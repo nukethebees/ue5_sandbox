@@ -27,6 +27,7 @@
 #include <ioj/profiles/sample_profile_records.h>
 #include <ioj/profiles/save_browser.h>
 #include <ioj/s7/sources.h>
+#include <ioj/settings/game_setting_category.h>
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_result.h>
@@ -526,11 +527,7 @@ void Application::apply_menu(MenuUpdate update) {
         }
         case Save:
         case Apply:
-        case KeepDisplay:
             apply_preferences();
-            break;
-        case RevertDisplay:
-            revert_display(host::ViewportOperation::Revert);
             break;
         case Stay:
         case Discard:
@@ -550,106 +547,37 @@ void Application::apply_menu(MenuUpdate update) {
 }
 
 /* **************************************** */
-// Preferences and display confirmation
+// Preferences
 /* **************************************** */
 void Application::apply_preferences() {
     auto& draft{menu_.settings_draft()};
     auto const category{settings_category(menu_.page())};
-    auto const transaction{menu_.transaction()};
-    if (!category || transaction == SettingsTransaction::Saving || !draft.is_dirty()) {
+    if (!category || menu_.transaction() == SettingsTransaction::Saving || !draft.is_dirty()) {
         return;
     }
-    auto const& values{draft.pending()};
-    if (transaction != SettingsTransaction::ConfirmDisplay &&
-        *category == GameSettingCategory::Video && draft.has_display_edits()) {
-        auto result{
-            window_.preview({values.video.window_mode, values.video.resolution}, endpoint_)};
-        if (!result) {
-            show_error(ApplicationError::ConfigureWindow, std::move(result.error()));
-            menu_.set_transaction(SettingsTransaction::Editing);
-            if (window_.has_preview()) {
-                revert_display(host::ViewportOperation::Rollback);
-            }
-        } else {
-            menu_.set_transaction(SettingsTransaction::Saving);
-        }
-        return;
-    }
+
     menu_.set_transaction(SettingsTransaction::Saving);
-    if (*category == GameSettingCategory::Video) {
-        endpoint_.apply_settings({host::PreferenceOperation::Save, values.video});
-        return;
-    }
-    finish_preferences(*category, {host::PreferenceOperation::Save, {}});
-}
-
-void Application::revert_display(host::ViewportOperation operation) {
-    auto result{window_.revert_preview(endpoint_, operation)};
-    if (result) {
-        menu_.set_transaction(SettingsTransaction::Saving);
-    } else {
-        show_error(ApplicationError::ConfigureWindow, std::move(result.error()));
-        menu_.set_transaction(SettingsTransaction::ConfirmDisplay);
-        menu_.restart_display_deadline();
-    }
-}
-
-void Application::finish_preferences(GameSettingCategory category,
-                                     host::SettingsAppliedView reply) {
-    auto& draft{menu_.settings_draft()};
-    if (reply.operation == host::PreferenceOperation::Restore) {
-        if (!reply.error.empty()) {
-            show_error(ApplicationError::ApplySettings, std::string{reply.error});
-        }
-        return;
-    }
     auto const& values{draft.pending()};
-    auto const& original{draft.applied()};
-    ApplicationResult result;
-    if (!reply.error.empty()) {
-        result =
-            std::unexpected{errors_.add(ApplicationError::ApplySettings, std::string{reply.error})};
-    }
-    if (result && category == GameSettingCategory::Video) {
-        if (auto verified{window_.verify_preview()}; !verified) {
-            result = std::unexpected{
-                errors_.add(ApplicationError::ConfigureWindow, std::move(verified.error()))};
-        }
-    }
-    if (result) {
-        if (auto saved{settings_.save_category(category, values, original)}; !saved) {
-            result = std::unexpected{
-                errors_.add(ApplicationError::SaveSettings, std::move(saved.error()))};
-        }
-    }
-    if (!result) {
+    if (auto saved{settings_.save_category(*category, values, draft.applied())}; !saved) {
         menu_.set_transaction(SettingsTransaction::Editing);
-        if (category == GameSettingCategory::Video && window_.has_preview()) {
-            revert_display(host::ViewportOperation::Rollback);
-        }
-        if (category == GameSettingCategory::Video) {
-            endpoint_.apply_settings({host::PreferenceOperation::Restore, original.video});
-        }
-        std::println(stderr, "{}", errors_.message(result.error()));
-    } else {
-        switch (category) {
-            case GameSettingCategory::Video:
-                settings_.apply(values.video);
-                window_.keep_preview(settings_);
-                break;
-            case GameSettingCategory::Audio:
-                settings_.apply(values.audio);
-                break;
-            case GameSettingCategory::Controls:
-                settings_.apply(values.controls);
-                input_.refresh_bindings();
-                break;
-            default:
-                break;
-        }
-        draft.begin(settings_.view().applied_values, settings_.view().defaults);
-        work_.close_settings_prompt(menu_, SettingsPromptResult::Saved);
+        show_error(ApplicationError::SaveSettings, std::move(saved.error()));
+        return;
     }
+
+    switch (*category) {
+        case GameSettingCategory::Audio:
+            settings_.apply(values.audio);
+            break;
+        case GameSettingCategory::Controls:
+            settings_.apply(values.controls);
+            input_.refresh_bindings();
+            break;
+        default:
+            break;
+    }
+
+    draft.begin(settings_.applied(), settings_.defaults());
+    work_.close_settings_prompt(menu_, SettingsPromptResult::Saved);
 }
 
 void Application::show_error(ApplicationError reason, std::string message) {
@@ -790,16 +718,12 @@ void Application::profile_action(MenuControl action) {
             }
             break;
         case MenuControl::ResetProfile:
-#if IOJ_SHIPPING
-            return;
-#else
             if (auto saved{profiles_.reset_test_profile(profiles::sample_profile_records())};
                 !saved) {
                 detail = std::move(saved.error());
                 result = Result::persistence_failed;
             }
             break;
-#endif
         case MenuControl::RefreshProfiles:
             if (auto loaded{profiles_.refresh()}; !loaded) {
                 detail = std::move(loaded.error());
