@@ -400,6 +400,7 @@ auto Renderer::initialize(SDL_Window& window,
 
 auto Renderer::render(SDL_Window& window,
                       sim::LevelSim const* simulation,
+                      RigidTransform3f const& camera,
                       ImDrawData* draw_data,
                       ApplicationErrors& errors) -> ApplicationResult {
     if (SDL_GetWindowFlags(&window) & SDL_WINDOW_MINIMIZED) {
@@ -436,12 +437,17 @@ auto Renderer::render(SDL_Window& window,
         return pass_error(commands, errors, result);
     }
 
+    // The shader maps the horizontal image edges to +/-1 for a 90-degree field of view.
+    auto axis = [&](Vector3f local) {
+        auto const world{camera.transform_vector(local)};
+        return Vector<float, 4>{world.x(), world.y(), world.z(), 0.f};
+    };
     Frame const frame{
-        .origin = {},
+        .origin = camera.location,
         .instance_count = static_cast<std::uint32_t>(geometry_->instances.size()),
-        .forward = {1, 0, 0, 0},
-        .right = {0, 1, 0, 0},
-        .up = {0, 0, 1, 0},
+        .forward = axis({1, 0, 0}),
+        .right = axis({0, 1, 0}),
+        .up = axis({0, 0, 1}),
     };
     SDL_PushGPUComputeUniformData(commands, 0, &frame, sizeof(frame));
 

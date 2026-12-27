@@ -12,6 +12,7 @@
 #include <ioj/files.h>
 #include <ioj/input/input_actions.h>
 #include <ioj/input/input_command.h>
+#include <ioj/input/observer_speed.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/levels/control_context.h>
@@ -19,12 +20,14 @@
 #include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
 #include <ioj/paths.h>
+#include <ioj/presentation/observer_camera.h>
 #include <ioj/profiles/create_profile_result.h>
 #include <ioj/profiles/level_score.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/progression.h>
 #include <ioj/profiles/sample_profile_records.h>
 #include <ioj/profiles/save_browser.h>
+#include <ioj/rigid_transform3f.h>
 #include <ioj/s7/sources.h>
 #include <ioj/settings/game_setting_category.h>
 #include <ioj/settings/game_settings_edit_state.h>
@@ -173,8 +176,11 @@ auto Application::draw_frame(ActiveLevel const* level) -> ApplicationResult {
         audio_.play_button_pressed(settings_.applied().audio);
     }
 
-    return renderer_.render(
-        *window_, level ? &level->simulation : nullptr, frame.draw_data, errors_);
+    return renderer_.render(*window_,
+                            level ? &level->simulation : nullptr,
+                            level ? level->camera.transform : RigidTransform3f{},
+                            frame.draw_data,
+                            errors_);
 }
 
 /* **************************************** */
@@ -228,6 +234,18 @@ auto Application::run_level_session(LaunchRequest request, RunMode mode, std::si
 
     std::optional<sim::LevelResult> outcome;
     ActiveLevel level{memory_, request, std::move(*built), outcome};
+    if (request.options.control_context == levels::ControlContext::Observer) {
+        auto const camera{presentation::make_observer_camera(
+            definition, request.options, initial_observer_speed(settings_.application().observer))};
+        if (!camera) {
+            return std::unexpected{errors_.add(ApplicationError::InitializeLevel,
+                                               "Could not resolve the initial observer camera")};
+        }
+        level.camera = *camera;
+    } else {
+        level.follow_player();
+    }
+
     auto result{capture_exceptions(
         errors_, [&] { return run_level_turns(level, outcome, mode, next_work); })};
     errors_.include_failure(result, capture_exceptions(errors_, [&]() -> ApplicationResult {
@@ -291,6 +309,8 @@ auto Application::run_level_turns(ActiveLevel& level,
             0.1,
             std::chrono::duration<double>{now - std::exchange(level.previous_frame, now)}.count())};
         result = level.simulation.advance(seconds);
+        level.follow_player();
+
         if (auto rendered{draw_frame(&level)}; !rendered) {
             return rendered;
         }

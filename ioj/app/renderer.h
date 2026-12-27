@@ -11,6 +11,8 @@
 struct ImDrawData;
 
 namespace ioj {
+struct RigidTransform3f;
+
 namespace sim {
 struct LevelSim;
 }
@@ -27,6 +29,7 @@ class Renderer {
                     ApplicationErrors& errors) -> ApplicationResult;
     auto render(SDL_Window& window,
                 sim::LevelSim const* simulation,
+                RigidTransform3f const& camera,
                 ImDrawData* draw_data,
                 ApplicationErrors& errors) -> ApplicationResult;
     void shutdown(SDL_Window& window);
