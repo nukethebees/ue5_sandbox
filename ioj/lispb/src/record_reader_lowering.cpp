@@ -2,7 +2,7 @@
 
 #include "lowering_context.h"
 #include "lowering_utils.h"
-#include "s7_export.h"
+#include "s7_exports.h"
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>

@@ -1,7 +1,7 @@
 #include <lispb/compiler.h>
 
 #include "interpreter.h"
-#include "s7_export.h"
+#include "s7_exports.h"
 #include "validation.h"
 
 #include <lispb/compilation_modules.h>

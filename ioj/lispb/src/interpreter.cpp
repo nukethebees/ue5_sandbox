@@ -2,7 +2,7 @@
 
 #include "cpp_requests.h"
 #include "property.h"
-#include "s7_export.h"
+#include "s7_exports.h"
 #include "semantic_columns.h"
 #include <ioj/enum_array.h>
 #include <ioj/min_max.h>

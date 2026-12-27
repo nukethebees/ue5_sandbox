@@ -31,7 +31,7 @@ target_sources(lispb
     src/packed_value_lowering.cpp
     src/record_lowering.cpp
     src/record_reader_lowering.cpp
-    src/s7_export.cpp
+    src/s7_exports.cpp
     src/soa_lowering.cpp
     src/soas.cpp
     src/source_formatter.cpp
@@ -60,7 +60,7 @@ endfunction()
 lispb_unity_group(syntax
   src/module_lookups.cpp
   src/lexer.cpp
-  src/macro_expansion.cpp
+  src/macro_evaluator.cpp
   src/parser.cpp
   src/reader.cpp
   src/diagnostic_reader.cpp

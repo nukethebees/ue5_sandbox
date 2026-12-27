@@ -1,9 +1,10 @@
+#include <lispb/macro_evaluator.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
-#include <lispb/macro_evaluator.h>
 #include <lispb/macro_expansions.h>
 #include <lispb/module_lookups.h>
 #include <lispb/syntax_indices.h>

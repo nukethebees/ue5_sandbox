@@ -1,4 +1,4 @@
-#include "s7_export.h"
+#include "s7_exports.h"
 
 #include <ioj/index_span.h>
 

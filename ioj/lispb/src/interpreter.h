@@ -1,7 +1,7 @@
 #pragma once
 
 #include "cpp_requests.h"
-#include "s7_export.h"
+#include "s7_exports.h"
 
 #include <lispb/error_or.h>
 #include <lispb/expr_id.h>

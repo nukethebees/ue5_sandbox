@@ -2,7 +2,7 @@
 #include "declaration_emission.h"
 #include "lowering.h"
 #include "lowering_context.h"
-#include "s7_export.h"
+#include "s7_exports.h"
 #include <ioj/enum_array.h>
 
 #include <lispb/cpp/cpp_file_definition.h>
