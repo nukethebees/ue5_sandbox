@@ -107,7 +107,8 @@ TEST(TypeId, PreservesCanonicalTypeEncodings) {
 }
 
 TEST(TypeGraph, ResolvesFundamentalTypesWithoutRegistration) {
-    TypeGraph const graph;
+    Strings strings;
+    TypeGraph const graph{strings};
     EXPECT_FALSE(graph.is_signed_integer(TypeId::make_boolean()));
 
     for (std::uint8_t bits{1}; bits <= 64; ++bits) {
