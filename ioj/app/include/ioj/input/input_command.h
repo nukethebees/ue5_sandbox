@@ -20,13 +20,12 @@ enum class InputCommandKind : std::uint8_t {
     Action = 0,
     Navigation = 1,
     Capture = 2,
-    ToggleFullscreen = 3,
 };
 } // namespace ioj
 namespace ioj {
 template <>
-inline constexpr MinMax<InputCommandKind> enum_range<InputCommandKind>{
-    InputCommandKind::Action, InputCommandKind::ToggleFullscreen};
+inline constexpr MinMax<InputCommandKind> enum_range<InputCommandKind>{InputCommandKind::Action,
+                                                                       InputCommandKind::Capture};
 } // namespace ioj
 namespace ioj {
 struct InputCommand : PackedValueBase<InputCommand, PackedStorage<std::uint16_t, 12>{}> {
@@ -34,7 +33,7 @@ struct InputCommand : PackedValueBase<InputCommand, PackedStorage<std::uint16_t,
     using Base = PackedValueBase<InputCommand, PackedStorage<std::uint16_t, 12>{}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr PackedField<storage_type, InputCommandKind, 10, 2> kind_layout{};
-    static constexpr PackedField<storage_type, host::PlayerAction, 0, 3> action_layout{};
+    static constexpr PackedField<storage_type, host::PlayerAction, 0, 1> action_layout{};
     static constexpr PackedField<storage_type, MenuCommand, 0, 3> navigation_layout{};
     static constexpr PackedField<storage_type, PhysicalKey, 0, 10> capture_layout{};
     constexpr InputCommand() noexcept = delete;
@@ -148,15 +147,13 @@ struct InputCommand : PackedValueBase<InputCommand, PackedStorage<std::uint16_t,
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
                ((extract<decltype(kind_layout)>() == InputCommandKind::Action &&
-                 extract<PackedField<storage_type, storage_type, 3, 7>>() == 0 &&
+                 extract<PackedField<storage_type, storage_type, 1, 9>>() == 0 &&
                  is_valid_action(extract<decltype(action_layout)>())) ||
                 (extract<decltype(kind_layout)>() == InputCommandKind::Navigation &&
                  extract<PackedField<storage_type, storage_type, 3, 7>>() == 0 &&
                  is_valid_navigation(extract<decltype(navigation_layout)>())) ||
                 (extract<decltype(kind_layout)>() == InputCommandKind::Capture &&
-                 is_valid_capture(extract<decltype(capture_layout)>())) ||
-                (extract<decltype(kind_layout)>() == InputCommandKind::ToggleFullscreen &&
-                 extract<PackedField<storage_type, storage_type, 0, 10>>() == 0));
+                 is_valid_capture(extract<decltype(capture_layout)>())));
     }
     [[nodiscard]] static constexpr InputCommand
         make_action(host::PlayerAction const action_value) noexcept {
@@ -179,17 +176,12 @@ struct InputCommand : PackedValueBase<InputCommand, PackedStorage<std::uint16_t,
             packed_pack<decltype(kind_layout)>(InputCommandKind::Capture) |
             packed_pack<decltype(capture_layout)>(capture_value)));
     }
-    [[nodiscard]] static constexpr InputCommand make_toggle_fullscreen() noexcept {
-        return from_raw(packed_pack<decltype(kind_layout)>(InputCommandKind::ToggleFullscreen));
-    }
 };
 } // namespace ioj
 namespace ioj {
 template <>
 struct EnumTraits<InputCommandKind> {
-    static constexpr std::array values{InputCommandKind::Action,
-                                       InputCommandKind::Navigation,
-                                       InputCommandKind::Capture,
-                                       InputCommandKind::ToggleFullscreen};
+    static constexpr std::array values{
+        InputCommandKind::Action, InputCommandKind::Navigation, InputCommandKind::Capture};
 };
 } // namespace ioj

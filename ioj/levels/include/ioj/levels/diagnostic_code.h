@@ -50,14 +50,13 @@ enum class DiagnosticCode : std::uint8_t {
     InvalidNumber = 37,
     UnknownSymbol = 38,
     InvalidSymbol = 39,
-    UnsupportedEditorFeature = 40,
-    MissingCampaignId = 41,
-    MissingCampaignLevels = 42,
-    DuplicateCampaignLevel = 43,
-    DuplicateLevelId = 44,
-    DuplicateCampaignId = 45,
-    UnavailableLevel = 46,
-    UnlockCycle = 47,
+    MissingCampaignId = 40,
+    MissingCampaignLevels = 41,
+    DuplicateCampaignLevel = 42,
+    DuplicateLevelId = 43,
+    DuplicateCampaignId = 44,
+    UnavailableLevel = 45,
+    UnlockCycle = 46,
 };
 } // namespace ioj::levels
 namespace ioj {

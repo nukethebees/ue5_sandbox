@@ -40,10 +40,6 @@ enum class DigitalAction : std::uint8_t {
     MenuPrevious = 20,
     MenuAccept = 21,
     MenuBack = 22,
-    BenchmarkNext = 23,
-    BenchmarkActivate = 24,
-    BenchmarkToggle = 25,
-    BenchmarkEnd = 26,
 };
 inline constexpr std::array<DigitalAction, 4ULL> digital_action_repeatable_navigation_values{
     DigitalAction::MenuUp,
@@ -57,7 +53,7 @@ inline constexpr std::array<DigitalAction, 4ULL> digital_action_repeatable_navig
 namespace ioj {
 template <>
 inline constexpr MinMax<DigitalAction> enum_range<DigitalAction>{DigitalAction::Pause,
-                                                                 DigitalAction::BenchmarkEnd};
+                                                                 DigitalAction::MenuBack};
 } // namespace ioj
 namespace ioj {
 // Logical bit width: 1.
@@ -101,13 +97,12 @@ enum class InputContext : std::uint8_t {
     Menu = 0,
     Gameplay = 1,
     Observer = 2,
-    Benchmark = 3,
 };
 } // namespace ioj
 namespace ioj {
 template <>
 inline constexpr MinMax<InputContext> enum_range<InputContext>{InputContext::Menu,
-                                                               InputContext::Benchmark};
+                                                               InputContext::Observer};
 } // namespace ioj
 namespace ioj {
 // Logical bit width: 1.
@@ -144,27 +139,24 @@ template <>
 inline constexpr MinMax<MenuCommand> enum_range<MenuCommand>{MenuCommand::Up, MenuCommand::Back};
 } // namespace ioj
 namespace ioj {
-// Logical bit width: 5.
+// Logical bit width: 4.
 enum class MenuControl : std::uint8_t {
     ReturnToLevels = 0,
     Launch = 1,
     BattleSpeed = 2,
     BattleDuration = 3,
-    SimulationOnly = 4,
-    CreateProfile = 5,
-    RefreshProfiles = 6,
-    ActivateProfile = 7,
-    ResetProfile = 8,
-    ProfileName = 9,
-    ConfirmCreate = 10,
-    CancelCreate = 11,
-    ResetCategory = 12,
-    Apply = 13,
-    Save = 14,
-    Discard = 15,
-    Stay = 16,
-    KeepDisplay = 17,
-    RevertDisplay = 18,
+    CreateProfile = 4,
+    RefreshProfiles = 5,
+    ActivateProfile = 6,
+    ResetProfile = 7,
+    ProfileName = 8,
+    ConfirmCreate = 9,
+    CancelCreate = 10,
+    ResetCategory = 11,
+    Apply = 12,
+    Save = 13,
+    Discard = 14,
+    Stay = 15,
 };
 inline constexpr std::array<MenuControl, 3ULL> menu_control_text_entry_values{
     MenuControl::BattleSpeed, MenuControl::BattleDuration, MenuControl::ProfileName};
@@ -176,20 +168,19 @@ inline constexpr std::array<MenuControl, 3ULL> menu_control_text_entry_values{
 namespace ioj {
 template <>
 inline constexpr MinMax<MenuControl> enum_range<MenuControl>{MenuControl::ReturnToLevels,
-                                                             MenuControl::RevertDisplay};
+                                                             MenuControl::Stay};
 } // namespace ioj
 namespace ioj {
-// Logical bit width: 4.
+// Logical bit width: 3.
 enum class MainMenuItem : std::uint8_t {
     SelectLevel = 0,
     DataArchive = 1,
-    Video = 2,
-    Gameplay = 3,
-    Audio = 4,
-    Controls = 5,
-    Accessibility = 6,
-    System = 7,
-    Quit = 8,
+    Gameplay = 2,
+    Audio = 3,
+    Controls = 4,
+    Accessibility = 5,
+    System = 6,
+    Quit = 7,
 };
 [[nodiscard]] constexpr MainMenuItem cycle_next(MainMenuItem const value) noexcept {
     switch (value) {
@@ -197,9 +188,6 @@ enum class MainMenuItem : std::uint8_t {
             return MainMenuItem::DataArchive;
         }
         case MainMenuItem::DataArchive: {
-            return MainMenuItem::Video;
-        }
-        case MainMenuItem::Video: {
             return MainMenuItem::Gameplay;
         }
         case MainMenuItem::Gameplay: {
@@ -234,11 +222,8 @@ enum class MainMenuItem : std::uint8_t {
         case MainMenuItem::DataArchive: {
             return MainMenuItem::SelectLevel;
         }
-        case MainMenuItem::Video: {
-            return MainMenuItem::DataArchive;
-        }
         case MainMenuItem::Gameplay: {
-            return MainMenuItem::Video;
+            return MainMenuItem::DataArchive;
         }
         case MainMenuItem::Audio: {
             return MainMenuItem::Gameplay;
@@ -305,9 +290,9 @@ template <>
 inline constexpr MinMax<FlightAxis> enum_range<FlightAxis>{FlightAxis::None, FlightAxis::Yaw};
 } // namespace ioj
 namespace ioj {
-struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint32_t, 27>{}> {
+struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint32_t, 23>{}> {
   public:
-    using Base = PackedValueBase<DigitalActions, PackedStorage<std::uint32_t, 27>{}>;
+    using Base = PackedValueBase<DigitalActions, PackedStorage<std::uint32_t, 23>{}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr PackedField<storage_type, bool, 0, 1> pause_layout{};
     static constexpr PackedField<storage_type, bool, 1, 1> boost_layout{};
@@ -332,10 +317,6 @@ struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint3
     static constexpr PackedField<storage_type, bool, 20, 1> menu_previous_layout{};
     static constexpr PackedField<storage_type, bool, 21, 1> menu_accept_layout{};
     static constexpr PackedField<storage_type, bool, 22, 1> menu_back_layout{};
-    static constexpr PackedField<storage_type, bool, 23, 1> benchmark_next_layout{};
-    static constexpr PackedField<storage_type, bool, 24, 1> benchmark_activate_layout{};
-    static constexpr PackedField<storage_type, bool, 25, 1> benchmark_toggle_layout{};
-    static constexpr PackedField<storage_type, bool, 26, 1> benchmark_end_layout{};
     constexpr DigitalActions() noexcept = default;
     constexpr explicit DigitalActions(bool const pause_value,
                                       bool const boost_value,
@@ -359,11 +340,7 @@ struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint3
                                       bool const menu_next_value,
                                       bool const menu_previous_value,
                                       bool const menu_accept_value,
-                                      bool const menu_back_value,
-                                      bool const benchmark_next_value,
-                                      bool const benchmark_activate_value,
-                                      bool const benchmark_toggle_value,
-                                      bool const benchmark_end_value) noexcept
+                                      bool const menu_back_value) noexcept
         : Base{static_cast<storage_type>(
               packed_pack<decltype(pause_layout)>(pause_value) |
               packed_pack<decltype(boost_layout)>(boost_value) |
@@ -387,11 +364,7 @@ struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint3
               packed_pack<decltype(menu_next_layout)>(menu_next_value) |
               packed_pack<decltype(menu_previous_layout)>(menu_previous_value) |
               packed_pack<decltype(menu_accept_layout)>(menu_accept_value) |
-              packed_pack<decltype(menu_back_layout)>(menu_back_value) |
-              packed_pack<decltype(benchmark_next_layout)>(benchmark_next_value) |
-              packed_pack<decltype(benchmark_activate_layout)>(benchmark_activate_value) |
-              packed_pack<decltype(benchmark_toggle_layout)>(benchmark_toggle_value) |
-              packed_pack<decltype(benchmark_end_layout)>(benchmark_end_value))} {}
+              packed_pack<decltype(menu_back_layout)>(menu_back_value))} {}
     [[nodiscard]] constexpr auto operator<=>(DigitalActions const&) const noexcept = default;
     [[nodiscard]] constexpr bool pause() const noexcept {
         return extract<decltype(pause_layout)>();
@@ -521,30 +494,6 @@ struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint3
     constexpr void set_menu_back(bool const value) noexcept {
         insert<decltype(menu_back_layout)>(value);
     }
-    [[nodiscard]] constexpr bool benchmark_next() const noexcept {
-        return extract<decltype(benchmark_next_layout)>();
-    }
-    constexpr void set_benchmark_next(bool const value) noexcept {
-        insert<decltype(benchmark_next_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool benchmark_activate() const noexcept {
-        return extract<decltype(benchmark_activate_layout)>();
-    }
-    constexpr void set_benchmark_activate(bool const value) noexcept {
-        insert<decltype(benchmark_activate_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool benchmark_toggle() const noexcept {
-        return extract<decltype(benchmark_toggle_layout)>();
-    }
-    constexpr void set_benchmark_toggle(bool const value) noexcept {
-        insert<decltype(benchmark_toggle_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool benchmark_end() const noexcept {
-        return extract<decltype(benchmark_end_layout)>();
-    }
-    constexpr void set_benchmark_end(bool const value) noexcept {
-        insert<decltype(benchmark_end_layout)>(value);
-    }
     [[nodiscard]] constexpr bool get(DigitalAction key) const noexcept {
         switch (key) {
             case DigitalAction::Pause:
@@ -593,14 +542,6 @@ struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint3
                 return menu_accept();
             case DigitalAction::MenuBack:
                 return menu_back();
-            case DigitalAction::BenchmarkNext:
-                return benchmark_next();
-            case DigitalAction::BenchmarkActivate:
-                return benchmark_activate();
-            case DigitalAction::BenchmarkToggle:
-                return benchmark_toggle();
-            case DigitalAction::BenchmarkEnd:
-                return benchmark_end();
             default:
                 assert((false && "Unmapped enum accessor key"));
                 std::unreachable();
@@ -654,14 +595,6 @@ struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint3
                 return set_menu_accept(value);
             case DigitalAction::MenuBack:
                 return set_menu_back(value);
-            case DigitalAction::BenchmarkNext:
-                return set_benchmark_next(value);
-            case DigitalAction::BenchmarkActivate:
-                return set_benchmark_activate(value);
-            case DigitalAction::BenchmarkToggle:
-                return set_benchmark_toggle(value);
-            case DigitalAction::BenchmarkEnd:
-                return set_benchmark_end(value);
             default:
                 assert((false && "Unmapped enum accessor key"));
                 std::unreachable();
@@ -694,11 +627,7 @@ struct EnumTraits<DigitalAction> {
                                        DigitalAction::MenuNext,
                                        DigitalAction::MenuPrevious,
                                        DigitalAction::MenuAccept,
-                                       DigitalAction::MenuBack,
-                                       DigitalAction::BenchmarkNext,
-                                       DigitalAction::BenchmarkActivate,
-                                       DigitalAction::BenchmarkToggle,
-                                       DigitalAction::BenchmarkEnd};
+                                       DigitalAction::MenuBack};
 };
 } // namespace ioj
 namespace ioj {
@@ -731,10 +660,8 @@ struct EnumTraits<MenuInputMode> {
 namespace ioj {
 template <>
 struct EnumTraits<InputContext> {
-    static constexpr std::array values{InputContext::Menu,
-                                       InputContext::Gameplay,
-                                       InputContext::Observer,
-                                       InputContext::Benchmark};
+    static constexpr std::array values{
+        InputContext::Menu, InputContext::Gameplay, InputContext::Observer};
 };
 } // namespace ioj
 namespace ioj {
@@ -755,7 +682,6 @@ template <>
 struct EnumTraits<MainMenuItem> {
     static constexpr std::array values{MainMenuItem::SelectLevel,
                                        MainMenuItem::DataArchive,
-                                       MainMenuItem::Video,
                                        MainMenuItem::Gameplay,
                                        MainMenuItem::Audio,
                                        MainMenuItem::Controls,

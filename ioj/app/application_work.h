@@ -40,28 +40,21 @@ struct PlayerResets : PackedValueBase<PlayerResets, PackedStorage<std::uint8_t, 
         insert<decltype(profiles_layout)>(value);
     }
 };
-// Logical bit width: 5.
+// Logical bit width: 4.
 enum class ApplicationError : std::uint8_t {
     LocateFiles = 0,
     LoadSettings = 1,
     OpenProfiles = 2,
     InitializeSdl = 3,
     ConfigureWindow = 4,
-    SynchronizeViewport = 5,
-    StartEngine = 6,
-    TickEngine = 7,
-    ShutdownEngine = 8,
-    CriticalEngineFailure = 9,
-    LoadCatalog = 10,
-    LoadLevel = 11,
-    InitializeLevel = 12,
-    ReleaseLevelWorld = 13,
-    AwaitReadiness = 14,
-    ApplySettings = 15,
-    SaveSettings = 16,
-    SaveProfile = 17,
-    SaveScore = 18,
-    UnexpectedException = 19,
+    Render = 5,
+    LoadCatalog = 6,
+    LoadLevel = 7,
+    InitializeLevel = 8,
+    SaveSettings = 9,
+    SaveProfile = 10,
+    SaveScore = 11,
+    UnexpectedException = 12,
 };
 } // namespace ioj
 namespace ioj {
@@ -142,26 +135,21 @@ struct LaunchRequestIndex
         insert<decltype(value_layout)>(value);
     }
 };
-struct ErrorHandle : PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 29>{}> {
+struct ErrorHandle : PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 32>{}> {
   public:
-    using Base = PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 29>{}>;
+    using Base = PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 32>{}>;
     using packed_integer_tag = packed::ScalarTag;
     using value_type = std::uint32_t;
     static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
     constexpr ErrorHandle() noexcept = default;
     constexpr explicit ErrorHandle(value_type const value) noexcept
-        : Base{packed_pack<decltype(value_layout)>(value)} {
-        assert((is_valid_value(value)));
-    }
+        : Base{packed_pack<decltype(value_layout)>(value)} {}
     [[nodiscard]] constexpr auto operator<=>(ErrorHandle const&) const noexcept = default;
-    [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
-        return value <= value_layout.value_mask;
-    }
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const) noexcept { return true; }
     [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
     }
     constexpr void set_value(value_type const value) noexcept {
-        assert((is_valid_value(value)));
         insert<decltype(value_layout)>(value);
     }
 };
@@ -170,10 +158,8 @@ enum class LoopControl : std::uint8_t {
     Launch = 0,
     ReturnToMainMenu = 1,
     Quit = 2,
-    Ready = 3,
-    RecoverToMainMenu = 4,
-    CloseSettingsPrompt = 5,
-    Navigate = 6,
+    CloseSettingsPrompt = 3,
+    Navigate = 4,
 };
 } // namespace ioj
 namespace ioj {
@@ -188,10 +174,9 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
     using packed_integer_tag = packed::IntegerTag;
     static constexpr PackedField<storage_type, LoopControl, 29, 3> kind_layout{};
     static constexpr PackedField<storage_type, storage_type, 0, 29> launch_layout{};
-    static constexpr PackedField<storage_type, storage_type, 0, 29> recover_to_main_menu_layout{};
     static constexpr PackedField<storage_type, SettingsPromptResult, 0, 2>
         close_settings_prompt_layout{};
-    static constexpr PackedField<storage_type, storage_type, 0, 6> navigate_layout{};
+    static constexpr PackedField<storage_type, storage_type, 0, 5> navigate_layout{};
     constexpr ApplicationWork() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(ApplicationWork const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(LoopControl const value) noexcept {
@@ -204,11 +189,6 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
         assert((extract<decltype(kind_layout)>() == LoopControl::Launch));
         return LaunchRequestIndex::from_raw(
             static_cast<LaunchRequestIndex::storage_type>(extract<decltype(launch_layout)>()));
-    }
-    [[nodiscard]] constexpr ErrorHandle recover_to_main_menu() const noexcept {
-        assert((extract<decltype(kind_layout)>() == LoopControl::RecoverToMainMenu));
-        return ErrorHandle::from_raw(static_cast<ErrorHandle::storage_type>(
-            extract<decltype(recover_to_main_menu_layout)>()));
     }
     [[nodiscard]] static constexpr bool
         is_valid_close_settings_prompt(SettingsPromptResult const value) noexcept {
@@ -227,15 +207,14 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
         return Base::is_valid() &&
                (extract<decltype(kind_layout)>() == LoopControl::Launch ||
                 (extract<decltype(kind_layout)>() >= LoopControl::ReturnToMainMenu &&
-                 extract<decltype(kind_layout)>() <= LoopControl::Ready &&
+                 extract<decltype(kind_layout)>() <= LoopControl::Quit &&
                  extract<PackedField<storage_type, storage_type, 0, 29>>() == 0) ||
-                extract<decltype(kind_layout)>() == LoopControl::RecoverToMainMenu ||
                 (extract<decltype(kind_layout)>() == LoopControl::CloseSettingsPrompt &&
                  extract<PackedField<storage_type, storage_type, 2, 27>>() == 0 &&
                  is_valid_close_settings_prompt(
                      extract<decltype(close_settings_prompt_layout)>())) ||
                 (extract<decltype(kind_layout)>() == LoopControl::Navigate &&
-                 extract<PackedField<storage_type, storage_type, 6, 23>>() == 0 &&
+                 extract<PackedField<storage_type, storage_type, 5, 24>>() == 0 &&
                  MenuDestination::from_raw(static_cast<MenuDestination::storage_type>(
                                                extract<decltype(navigate_layout)>()))
                      .is_valid()));
@@ -253,17 +232,6 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
     }
     [[nodiscard]] static constexpr ApplicationWork make_quit() noexcept {
         return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Quit));
-    }
-    [[nodiscard]] static constexpr ApplicationWork make_ready() noexcept {
-        return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Ready));
-    }
-    [[nodiscard]] static constexpr ApplicationWork
-        make_recover_to_main_menu(ErrorHandle const recover_to_main_menu_value) noexcept {
-        assert((recover_to_main_menu_value.is_valid()));
-        return from_raw(static_cast<storage_type>(
-            packed_pack<decltype(kind_layout)>(LoopControl::RecoverToMainMenu) |
-            packed_pack<decltype(recover_to_main_menu_layout)>(
-                static_cast<storage_type>(recover_to_main_menu_value.raw_value()))));
     }
     [[nodiscard]] static constexpr ApplicationWork make_close_settings_prompt(
         SettingsPromptResult const close_settings_prompt_value) noexcept {
@@ -285,10 +253,8 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
 namespace ioj {
 template <>
 inline constexpr auto enum_strings<ApplicationError, Name>{PackedStrings{
-    "LocateFiles\000LoadSettings\000OpenProfiles\000InitializeSdl\000ConfigureWindow\000Synchronize"
-    "Viewport\000StartEngine\000TickEngine\000ShutdownEngine\000CriticalEngineFailure\000LoadCatalo"
-    "g\000LoadLevel\000InitializeLevel\000ReleaseLevelWorld\000AwaitReadiness\000ApplySettings\000S"
-    "aveSettings\000SaveProfile\000SaveScore\000UnexpectedException",
-    std::array<std::uint16_t, 21>{0,   12,  25,  38,  52,  68,  88,  100, 111, 126, 148,
-                                  160, 170, 186, 204, 219, 233, 246, 258, 268, 288}}};
+    "LocateFiles\000LoadSettings\000OpenProfiles\000InitializeSdl\000ConfigureWindow\000Render\000L"
+    "oadCatalog\000LoadLevel\000InitializeLevel\000SaveSettings\000SaveProfile\000SaveScore\000Unex"
+    "pectedException",
+    std::array<std::uint8_t, 14>{0, 12, 25, 38, 52, 68, 75, 87, 97, 113, 126, 138, 148, 168}}};
 } // namespace ioj
