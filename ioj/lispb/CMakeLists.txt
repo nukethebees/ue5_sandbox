@@ -19,7 +19,6 @@ target_sources(lispb
     src/cpp_export.cpp
     src/cpp_string.cpp
     src/declaration_names.cpp
-    src/enum_domains.cpp
     src/enum_lowering.cpp
     src/enums.cpp
     src/generator.cpp
@@ -28,12 +27,9 @@ target_sources(lispb
     src/module_assembly.cpp
     src/packed_integer_value.cpp
     src/packed_value_lowering.cpp
-    src/record_fields.cpp
     src/record_lowering.cpp
     src/record_reader_lowering.cpp
     src/s7_export.cpp
-    src/interpreter_types.cpp
-    src/interpreter_exports.cpp
     src/soa_lowering.cpp
     src/soas.cpp
     src/source_formatter.cpp
