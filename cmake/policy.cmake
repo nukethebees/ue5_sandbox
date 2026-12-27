@@ -57,9 +57,21 @@ if(NOT IOJ_POLICY_AVAILABLE)
   return()
 endif()
 
+# Put the configuration contents in the command key for objects, PCHs and compiler caches.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${policy_config}")
+file(SHA256 "${policy_config}" policy_config_sha256)
+
 if(CMAKE_PCH_PROLOGUE STREQUAL "#pragma clang system_header")
+  # A failed clang-cl PCH build can leave its object behind. Track the digest
+  # as a file dependency so restoring the last successful command rebuilds it.
+  set(policy_header "${CMAKE_CURRENT_BINARY_DIR}/ioj_policy_config.h")
+  file(GENERATE OUTPUT "${policy_header}" CONTENT "// IOJ policy SHA-256: ${policy_config_sha256}\n")
+
   # Keep first-party headers included by CMake's PCH wrapper visible to policy.
-  set(CMAKE_PCH_PROLOGUE "#ifndef IOJ_NATIVE_POLICY_ACTIVE\n${CMAKE_PCH_PROLOGUE}\n#endif")
+  string(CONCAT CMAKE_PCH_PROLOGUE
+    "#ifdef IOJ_NATIVE_POLICY_ACTIVE\n#include \"${policy_header}\"\n"
+    "#else\n${CMAKE_PCH_PROLOGUE}\n#endif"
+  )
 endif()
 if(IOJ_POLICY_WARNINGS_AS_ERRORS)
   set(architecture_severity -Werror=ioj-architecture)
@@ -67,9 +79,6 @@ else()
   set(architecture_severity -Wno-error=ioj-architecture)
 endif()
 
-# Put the configuration contents in the command key for objects, PCHs and compiler caches.
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${policy_config}")
-file(SHA256 "${policy_config}" policy_config_sha256)
 string(CONCAT policy_flags "${policy_activation} ${architecture_severity} -Werror=ioj-naming"
   " ${policy_argument} config-sha256=${policy_config_sha256}"
   " ${policy_argument} \"native-root=${PROJECT_SOURCE_DIR}/ioj\""
