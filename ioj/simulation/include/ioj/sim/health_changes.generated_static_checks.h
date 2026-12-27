@@ -4,8 +4,8 @@
 #pragma once
 
 #include "ioj/memory/virtual_region.h"
-#include "ioj/sim/direct_damage_events.h"
 #include "ioj/sim/entities/entity_id.h"
+#include "ioj/sim/health_changes.h"
 #include "ioj/soa_column.h"
 
 #include <cstdint>

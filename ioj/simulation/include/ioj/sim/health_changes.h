@@ -13,17 +13,17 @@
 #include <new>
 #include <utility>
 namespace ioj::sim {
-struct DirectDamageEvents {
-    DirectDamageEvents() noexcept = default;
+struct HealthChanges {
+    HealthChanges() noexcept = default;
 
-    ~DirectDamageEvents() noexcept { ioj::memory::release_bytes(base_); }
+    ~HealthChanges() noexcept { ioj::memory::release_bytes(base_); }
 
-    DirectDamageEvents(DirectDamageEvents const&) = delete;
-    auto operator=(DirectDamageEvents const&) -> DirectDamageEvents& = delete;
+    HealthChanges(HealthChanges const&) = delete;
+    auto operator=(HealthChanges const&) -> HealthChanges& = delete;
 
-    DirectDamageEvents(DirectDamageEvents&& other) noexcept { take_storage(other); }
+    HealthChanges(HealthChanges&& other) noexcept { take_storage(other); }
 
-    auto operator=(DirectDamageEvents&& other) noexcept -> DirectDamageEvents& {
+    auto operator=(HealthChanges&& other) noexcept -> HealthChanges& {
         if (this != &other) {
             memory::release_bytes(base_);
             take_storage(other);
@@ -77,18 +77,18 @@ struct DirectDamageEvents {
 
     void reset() noexcept { size_ = 0; }
 
-    auto damaged_entities() noexcept -> EntityId* { return damaged_entities_; }
-    auto damaged_entities() const noexcept -> EntityId const* { return damaged_entities_; }
-    auto damaged_entities(this auto& self, std::uint32_t first) noexcept {
+    auto recipients() noexcept -> EntityId* { return recipients_; }
+    auto recipients() const noexcept -> EntityId const* { return recipients_; }
+    auto recipients(this auto& self, std::uint32_t first) noexcept {
         assert((first <= self.size_));
-        return self.damaged_entities() + first;
+        return self.recipients() + first;
     }
 
-    auto damage_amounts() noexcept -> std::int32_t* { return damage_amounts_; }
-    auto damage_amounts() const noexcept -> std::int32_t const* { return damage_amounts_; }
-    auto damage_amounts(this auto& self, std::uint32_t first) noexcept {
+    auto deltas() noexcept -> std::int32_t* { return deltas_; }
+    auto deltas() const noexcept -> std::int32_t const* { return deltas_; }
+    auto deltas(this auto& self, std::uint32_t first) noexcept {
         assert((first <= self.size_));
-        return self.damage_amounts() + first;
+        return self.deltas() + first;
     }
 
     auto instigators() noexcept -> EntityId* { return instigators_; }
@@ -104,21 +104,20 @@ struct DirectDamageEvents {
     static constexpr std::size_t column_stride{column_reservation + commitment_unit};
     static constexpr std::size_t reservation_size{2ULL * column_stride + column_reservation};
 
-    void take_storage(DirectDamageEvents& other) noexcept {
+    void take_storage(HealthChanges& other) noexcept {
         base_ = std::exchange(other.base_, {});
         size_ = std::exchange(other.size_, {});
         capacity_ = std::exchange(other.capacity_, {});
-        damaged_entities_ = std::exchange(other.damaged_entities_, {});
-        damage_amounts_ = std::exchange(other.damage_amounts_, {});
+        recipients_ = std::exchange(other.recipients_, {});
+        deltas_ = std::exchange(other.deltas_, {});
         instigators_ = std::exchange(other.instigators_, {});
     }
 
     void initialise_storage() noexcept {
         base_ = memory::reserve_bytes(reservation_size);
 
-        damaged_entities_ = std::launder(reinterpret_cast<EntityId*>(base_));
-        damage_amounts_ =
-            std::launder(reinterpret_cast<std::int32_t*>(base_ + column_stride + 64ULL));
+        recipients_ = std::launder(reinterpret_cast<EntityId*>(base_));
+        deltas_ = std::launder(reinterpret_cast<std::int32_t*>(base_ + column_stride + 64ULL));
         instigators_ =
             std::launder(reinterpret_cast<EntityId*>(base_ + 2ULL * column_stride + 128ULL));
     }
@@ -150,8 +149,8 @@ struct DirectDamageEvents {
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
 
-    EntityId* damaged_entities_{nullptr};
-    std::int32_t* damage_amounts_{nullptr};
+    EntityId* recipients_{nullptr};
+    std::int32_t* deltas_{nullptr};
     EntityId* instigators_{nullptr};
 };
 } // namespace ioj::sim
