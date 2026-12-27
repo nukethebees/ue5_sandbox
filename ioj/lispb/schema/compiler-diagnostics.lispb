@@ -8,32 +8,18 @@
 
   (diagnostic diagnostic-double-double float64-division-by-zero "{} / {}: division by zero")
 
-  (diagnostic diagnostic-double-keyword incompatible-float64-operand
-    "incompatible operand {} for {}")
-
   (diagnostic diagnostic-float-float float32-division-by-zero "{} / {}: division by zero")
-
-  (diagnostic diagnostic-float-keyword incompatible-float32-operand "incompatible operand {} for {}")
 
   (diagnostic diagnostic-keyword expected-a-initializer "expected a #{} initializer")
   (diagnostic diagnostic-keyword expected-form "expected '{}' form")
   (diagnostic diagnostic-keyword missing-required-property "missing required property ':{}'")
-
-  (diagnostic diagnostic-keyword-int32-uint64 expects-at-least-operands-got
-    "{} expects at least {} operands, got {}")
 
   (diagnostic diagnostic-keyword-string requires-a-cpp-raw-literal-got
     "{} requires a #cpp raw literal; got #{}")
 
   (diagnostic diagnostic-keyword-uint64 positional-count "'{}' requires {} positional value{}")
 
-  (diagnostic diagnostic-keyword-uint64-uint64 integer-addition-or-subtraction-overflow
-    "integer overflow applying {} to magnitudes {} and {}")
-
   (diagnostic diagnostic-magnitude integer-division-by-zero "{} / 0: division by zero")
-
-  (diagnostic diagnostic-magnitude-keyword incompatible-integer-operand
-    "incompatible operand {} for {}")
 
   (diagnostic diagnostic-no-arguments expected-import-module-name
     "expected (import module name ...)")
@@ -214,6 +200,7 @@
   (diagnostic diagnostic-string duplicate-binding "duplicate binding '{}'")
   (diagnostic diagnostic-string cyclic-declaration "cyclic declaration: {}")
   (diagnostic diagnostic-string unbound-symbol "unbound symbol '{}'")
+  (diagnostic diagnostic-string expected-callable-got "expected callable, got {}")
   (diagnostic diagnostic-string expected-number-got "expected number, got {}")
   (diagnostic diagnostic-string must-be-true-or-false "{} must be 'true' or 'false'")
   (diagnostic diagnostic-string is-out-of-range "{} is out of range")
@@ -229,16 +216,21 @@
     "{}: Enum value domain does not fit its signedness within the supported 64-bit analysis range.")
 
   (diagnostic diagnostic-string-double expected-integer-got-float64 "{} must be an integer, got {}")
+  (diagnostic diagnostic-string-double incompatible-float64-operand
+    "incompatible operand {1} for {0}")
 
   (diagnostic diagnostic-string-float expected-integer-got-float32 "{} must be an integer, got {}")
+  (diagnostic diagnostic-string-float incompatible-float32-operand
+    "incompatible operand {1} for {0}")
 
   (diagnostic diagnostic-string-int32-int32-int32 must-be-in-the-range-got
     "{} must be in the range {}..{}, got {}")
 
-  (diagnostic diagnostic-string-keyword incompatible-operand "incompatible operand {} for {}")
-
   (diagnostic diagnostic-string-magnitude has-duplicate-code-value "{} has duplicate code value: {}")
+  (diagnostic diagnostic-string-magnitude incompatible-integer-operand
+    "incompatible operand {1} for {0}")
 
+  (diagnostic diagnostic-string-string incompatible-operand "incompatible operand {1} for {0}")
   (diagnostic diagnostic-string-string invalid-export "Invalid {} export '{}'")
   (diagnostic diagnostic-string-string invalid-mapped-alignment "Invalid :alignment for '{}' ({})")
   (diagnostic diagnostic-string-string unsupported-physical-layout
@@ -320,6 +312,11 @@
   (diagnostic diagnostic-string-uint64 requires-a-nonnegative-integer-got
     "{} requires a nonnegative integer, got -{}")
   (diagnostic diagnostic-string-uint64 macro-expects-arguments "macro '{}' expects {} arguments")
+
+  (diagnostic diagnostic-string-uint64-uint64 expects-at-least-operands-got
+    "{} expects at least {} operands, got {}")
+  (diagnostic diagnostic-string-uint64-uint64 integer-addition-or-subtraction-overflow
+    "integer overflow applying {} to magnitudes {} and {}")
 
   (diagnostic diagnostic-uint64 for-list-expects-a-row-with-fields
     "for/list expects a row with {} fields")

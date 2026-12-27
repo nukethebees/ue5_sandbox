@@ -77,6 +77,12 @@ class Interpreter {
     S7Exports exports;
 
   private:
+    auto apply(EvalContext& context, FormId form, ExprId head, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+    auto apply_arithmetic(EvalContext& context,
+                          FormId form,
+                          BuiltinFunction op,
+                          std::span<ExprId const> operands) -> ErrorOr<ExprId>;
     static auto lookup_lexical(EvalContext const& context, StringId name) -> std::optional<ExprId>;
     auto lookup_value(EvalContext& context, FormId form) -> ErrorOr<ExprId>;
     auto eval_let(EvalContext& context, FormId form) -> ErrorOr<ExprId>;

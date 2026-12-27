@@ -18,9 +18,6 @@ namespace diagnostic_detail {
 template <typename... T>
 struct Signature {};
 #define LISPB_DIAGNOSTIC_SIGNATURES(X)                                                         \
-    X(diagnostic_magnitude_keyword, SignedMagnitude, LanguageKeyword)                          \
-    X(diagnostic_float_keyword, float, LanguageKeyword)                                        \
-    X(diagnostic_double_keyword, double, LanguageKeyword)                                      \
     X(diagnostic_string_float, StringId, float)                                                \
     X(diagnostic_string_double, StringId, double)                                              \
     X(diagnostic_string, StringId)                                                             \
@@ -33,13 +30,11 @@ struct Signature {};
     X(diagnostic_string_uint32_uint32, StringId, std::uint32_t, std::uint32_t)                 \
     X(diagnostic_string_string_uint64, StringId, StringId, std::uint64_t)                      \
     X(diagnostic_string_magnitude, StringId, SignedMagnitude)                                  \
-    X(diagnostic_string_keyword, StringId, LanguageKeyword)                                    \
-    X(diagnostic_keyword_int32_uint64, LanguageKeyword, std::int32_t, std::uint64_t)           \
     X(diagnostic_double_double, double, double)                                                \
     X(diagnostic_float_float, float, float)                                                    \
     X(diagnostic_magnitude, SignedMagnitude)                                                   \
     X(diagnostic_uint64_uint64, std::uint64_t, std::uint64_t)                                  \
-    X(diagnostic_keyword_uint64_uint64, LanguageKeyword, std::uint64_t, std::uint64_t)         \
+    X(diagnostic_string_uint64_uint64, StringId, std::uint64_t, std::uint64_t)                 \
     X(diagnostic_uint64, std::uint64_t)                                                        \
     X(diagnostic_keyword_uint64, LanguageKeyword, std::uint64_t)                               \
     X(diagnostic_char, char)

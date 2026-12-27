@@ -247,95 +247,121 @@ auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
             break;
     }
 
-    auto unknown_form = [&] {
+    auto const children{forms_.children(form)};
+    if (children.empty()) {
         return err<Result>(
             diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(forms_.span(form)));
-    };
-    auto const operation{forms_.head_keyword(form)};
-    if (!operation) {
-        return unknown_form();
     }
 
-    auto const op{*operation};
-    auto const children{forms_.children(form)};
-    switch (op) {
-        case LanguageKeyword::Let:
-            return eval_let(context, form);
-        case LanguageKeyword::Splice:
-            return err<Result>(
-                diagnostics_.add<DiagnosticKind::SpliceRequiresASiblingExpansionContext>(
-                    forms_.span(form)));
-        case LanguageKeyword::Quote:
-            if (children.size() != 2) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::QuotationRequiresOneOperand>(
-                    forms_.span(form)));
-            }
+    if (auto const keyword{forms_.head_keyword(form)}) {
+        switch (*keyword) {
+            case LanguageKeyword::Let:
+                return eval_let(context, form);
+            case LanguageKeyword::Splice:
+                return err<Result>(
+                    diagnostics_.add<DiagnosticKind::SpliceRequiresASiblingExpansionContext>(
+                        forms_.span(form)));
+            case LanguageKeyword::Quote:
+                if (children.size() != 2) {
+                    return err<Result>(
+                        diagnostics_.add<DiagnosticKind::QuotationRequiresOneOperand>(
+                            forms_.span(form)));
+                }
 
-            return ok<Result>(exprs.add_syntax(form, children[1]));
-        case LanguageKeyword::Unquote:
-            return err<Result>(
-                diagnostics_.add<DiagnosticKind::UnquoteOutsideQuasiquote>(forms_.span(form)));
-        case LanguageKeyword::UnquoteSplicing:
-            return err<Result>(
-                diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresAQuasiquotedList>(
-                    forms_.span(form)));
-        case LanguageKeyword::Add:
-        case LanguageKeyword::Subtract:
-        case LanguageKeyword::Multiply:
-        case LanguageKeyword::Divide:
-            break;
-        default:
-            return unknown_form();
+                return ok<Result>(exprs.add_syntax(form, children[1]));
+            case LanguageKeyword::Unquote:
+                return err<Result>(
+                    diagnostics_.add<DiagnosticKind::UnquoteOutsideQuasiquote>(forms_.span(form)));
+            case LanguageKeyword::UnquoteSplicing:
+                return err<Result>(
+                    diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresAQuasiquotedList>(
+                        forms_.span(form)));
+            default:
+                break;
+        }
     }
 
+    auto const head{eval(context, children.front())};
+    RETURN_IF_ERROR(head);
+
+    std::vector<ExprId> arguments;
+    arguments.reserve(children.size() - 1);
+    for (auto const child : children.subspan(1)) {
+        auto const argument{eval(context, child)};
+        RETURN_IF_ERROR(argument);
+        arguments.push_back(*argument);
+    }
+
+    return apply(context, form, *head, arguments);
+}
+
+/* **************************************** */
+// Expression evaluation
+/* **************************************** */
+auto Interpreter::apply(EvalContext& context,
+                        FormId form,
+                        ExprId head,
+                        std::span<ExprId const> arguments) -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+
+    if (head.kind() != ExprKind::BuiltinFunction) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedCallableGot>(
+            forms_.span(forms_.children(form).front()), spelling(context, head)));
+    }
+
+    return apply_arithmetic(context, form, context.exprs.builtin_function(head), arguments);
+}
+
+auto Interpreter::apply_arithmetic(EvalContext& context,
+                                   FormId form,
+                                   BuiltinFunction op,
+                                   std::span<ExprId const> operands) -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+
+    auto& exprs{context.exprs};
+    auto const name{builtin_names_[op]};
     auto incompatible = [&](ExprId rhs) -> FailureId {
         auto const span{forms_.span(exprs.origin(rhs))};
 
         switch (rhs.kind()) {
             case ExprKind::IntegerLiteral:
                 return diagnostics_.add<DiagnosticKind::IncompatibleIntegerOperand>(
-                    span, exprs.integer(rhs), op);
+                    span, name, exprs.integer(rhs));
             case ExprKind::Float32Literal:
                 return diagnostics_.add<DiagnosticKind::IncompatibleFloat32Operand>(
-                    span, exprs.float32(rhs), op);
+                    span, name, exprs.float32(rhs));
             case ExprKind::Float64Literal:
                 return diagnostics_.add<DiagnosticKind::IncompatibleFloat64Operand>(
-                    span, exprs.float64(rhs), op);
+                    span, name, exprs.float64(rhs));
             default:
                 return diagnostics_.add<DiagnosticKind::IncompatibleOperand>(
-                    span, spelling(context, rhs), op);
+                    span, name, spelling(context, rhs));
         }
     };
 
-    auto const operands{children.subspan(1)};
-    if ((op == LanguageKeyword::Subtract && operands.empty()) ||
-        (op == LanguageKeyword::Divide && operands.size() < 2)) {
+    if ((op == BuiltinFunction::Subtract && operands.empty()) ||
+        (op == BuiltinFunction::Divide && operands.size() < 2)) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectsAtLeastOperandsGot>(
-            forms_.span(form), op, op == LanguageKeyword::Divide ? 2 : 1, operands.size()));
+            forms_.span(form), name, op == BuiltinFunction::Divide ? 2u : 1u, operands.size()));
     }
 
     if (operands.empty()) {
         return ok<Result>(
-            exprs.add_integer(form, SignedMagnitude{op == LanguageKeyword::Multiply ? 1 : 0}));
+            exprs.add_integer(form, SignedMagnitude{op == BuiltinFunction::Multiply ? 1 : 0}));
     }
 
-    ExprId first;
-    ASSIGN_OR_RETURN(first, eval(context, operands.front()));
-
+    auto const first{operands.front()};
     auto const type{first.kind()};
     if (exprs.is_float(first)) {
         auto fold = [&](auto result) -> ErrorOr<decltype(result)> {
             using Result = ErrorOr<decltype(result)>;
 
             using Float = decltype(result);
-            if (op == LanguageKeyword::Subtract && operands.size() == 1) {
+            if (op == BuiltinFunction::Subtract && operands.size() == 1) {
                 result = -result;
             }
 
-            for (auto const operand : operands.subspan(1)) {
-                ExprId rhs;
-                ASSIGN_OR_RETURN(rhs, eval(context, operand));
-
+            for (auto const rhs : operands.subspan(1)) {
                 if (rhs.kind() != type) {
                     return err<Result>(incompatible(rhs));
                 }
@@ -343,16 +369,16 @@ auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
                 auto const value{static_cast<Float>(exprs.float_as_double(rhs))};
 
                 switch (op) {
-                    case LanguageKeyword::Add:
+                    case BuiltinFunction::Add:
                         result += value;
                         break;
-                    case LanguageKeyword::Subtract:
+                    case BuiltinFunction::Subtract:
                         result -= value;
                         break;
-                    case LanguageKeyword::Multiply:
+                    case BuiltinFunction::Multiply:
                         result *= value;
                         break;
-                    case LanguageKeyword::Divide:
+                    case BuiltinFunction::Divide:
                         if (value == 0) {
                             if constexpr (std::same_as<Float, float>) {
                                 return err<Result>(
@@ -367,8 +393,6 @@ auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
 
                         result /= value;
                         break;
-                    default:
-                        std::unreachable();
                 }
 
                 if (!std::isfinite(result)) {
@@ -399,14 +423,11 @@ auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
     }
 
     auto n{exprs.integer(first)};
-    if (op == LanguageKeyword::Subtract && operands.size() == 1) {
+    if (op == BuiltinFunction::Subtract && operands.size() == 1) {
         n = SignedMagnitude::from_parts(!n.negative, n.magnitude);
     }
 
-    for (auto const operand : operands.subspan(1)) {
-        ExprId rhs;
-        ASSIGN_OR_RETURN(rhs, eval(context, operand));
-
+    for (auto const rhs : operands.subspan(1)) {
         if (rhs.kind() != type) {
             return err<Result>(incompatible(rhs));
         }
@@ -416,26 +437,26 @@ auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
         auto b = v.magnitude;
         constexpr auto max = std::numeric_limits<std::uint64_t>::max();
 
-        if (op == LanguageKeyword::Multiply || op == LanguageKeyword::Divide) {
-            if (op == LanguageKeyword::Divide && b == 0) {
+        if (op == BuiltinFunction::Multiply || op == BuiltinFunction::Divide) {
+            if (op == BuiltinFunction::Divide && b == 0) {
                 return err<Result>(
                     diagnostics_.add<DiagnosticKind::IntegerDivisionByZero>(forms_.span(form), n));
             }
 
-            if (op == LanguageKeyword::Multiply && b && a > max / b) {
+            if (op == BuiltinFunction::Multiply && b && a > max / b) {
                 return err<Result>(diagnostics_.add<DiagnosticKind::IntegerMultiplicationOverflow>(
                     forms_.span(form), a, b));
             }
 
             n = SignedMagnitude::from_parts(n.negative != v.negative,
-                                            op == LanguageKeyword::Multiply ? a * b : a / b);
+                                            op == BuiltinFunction::Multiply ? a * b : a / b);
         } else {
-            auto sign = v.negative != (op == LanguageKeyword::Subtract);
+            auto sign = v.negative != (op == BuiltinFunction::Subtract);
             if (n.negative == sign) {
                 if (a > max - b) {
                     return err<Result>(
                         diagnostics_.add<DiagnosticKind::IntegerAdditionOrSubtractionOverflow>(
-                            forms_.span(form), op, a, b));
+                            forms_.span(form), name, a, b));
                 }
 
                 n = SignedMagnitude::from_parts(sign, a + b);
@@ -448,9 +469,6 @@ auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
     return ok<Result>(exprs.add_integer(form, n));
 }
 
-/* **************************************** */
-// Expression evaluation
-/* **************************************** */
 auto Interpreter::lookup_lexical(EvalContext const& context, StringId name)
     -> std::optional<ExprId> {
     auto id{current_frame(context)};
@@ -651,6 +669,8 @@ auto Interpreter::spelling(EvalContext const& context, ExprId id) const -> std::
             return "quoted syntax";
         case ExprKind::Type:
             return "type";
+        case ExprKind::BuiltinFunction:
+            return std::string{to_serialized_string(context.exprs.builtin_function(id))};
         case ExprKind::IntegerLiteral:
             return to_string(context.exprs.integer(id));
         case ExprKind::Float32Literal:
@@ -895,6 +915,7 @@ auto Interpreter::analyze_initializer(EvalContext& context, FormId form) -> Erro
         case ExprKind::ExportS7:
         case ExprKind::StringLiteral:
         case ExprKind::Type:
+        case ExprKind::BuiltinFunction:
             break;
     }
 
