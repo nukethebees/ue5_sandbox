@@ -75,6 +75,16 @@ TEST(HudModel, PlayerStatusAndFlightRetainPayloads) {
     EXPECT_EQ(aim_socket, initial.player->middle_socket);
     EXPECT_TRUE(almost_equal(aim_socket.location, Vector3f{10.f, 21.f, 31.f}, 1.e-5f));
     EXPECT_TRUE(almost_equal(aim_socket.forward(), Vector3f{0.f, 1.f, 0.f}, 1.e-5f));
+
+    auto counts{initial.entity_counts};
+    counts[player.team, EntityType::PlayerShip] = 0;
+    auto const changes{hud.advance(0.25, counts, std::nullopt)};
+    EXPECT_TRUE(changes.entity_counts());
+    EXPECT_FALSE(changes.player_status());
+    EXPECT_FALSE(changes.player_flight());
+    ASSERT_TRUE(hud.player_data());
+    EXPECT_EQ(hud.player_data()->health, initial.player->health);
+    EXPECT_EQ(hud.player_data()->aim_socket, initial.player->middle_socket);
 }
 
 }

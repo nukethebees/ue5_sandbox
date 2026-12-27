@@ -2,7 +2,6 @@
 #include <ioj/bridge/level_frame.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/entities/health.h>
 #include <ioj/sim/entities/health_type.h>
 #include <ioj/sim/lasers/laser_source.h>
 #include <ioj/sim/levels/blast_kind.h>
@@ -333,27 +332,23 @@ TEST(PlayerFlight, LethalCommandPublishesAtResolutionAndStoppedAdvanceClearsDeat
     EXPECT_FALSE(ship.is_alive(simulation.entity_tables()));
     ASSERT_EQ(events.deaths.size(), 1u);
     EXPECT_EQ(events.deaths.victims()[0], id);
-    auto const& ledger{simulation.entity_ledger()};
-    EXPECT_EQ(ledger.history(id.entity_type()).death_ticks()[id.index()], events.base_tick);
+    auto const& history{simulation.entity_ledger().history(id.entity_type())};
+    EXPECT_EQ(history.death_ticks()[id.index()], events.base_tick);
+    EXPECT_EQ(history.death_locations()[id.index()], events.deaths.locations()[0]);
 
     auto const* retired{simulation.player_ship_simulation()};
     ASSERT_NE(retired, nullptr);
     EXPECT_EQ(retired->entity_id(), id);
-    auto const death_location{events.deaths.locations()[0]};
+
     bridge::LevelFrameStorage storage;
-    auto const player_at_death{bridge::level_frame(simulation, storage).player};
-    ASSERT_TRUE(player_at_death);
-    EXPECT_TRUE(is_dead(player_at_death->health.health));
-    EXPECT_EQ(player_at_death->transform.location, death_location);
+    EXPECT_FALSE(bridge::level_frame(simulation, storage).player);
 
     simulation.stop_run(RunEndReason::WorldEnd);
     EXPECT_EQ(events.deaths.size(), 1u);
     simulation.advance(0.0);
     EXPECT_EQ(events.deaths.size(), 0u);
 
-    auto const stopped_player{bridge::level_frame(simulation, storage).player};
-    ASSERT_TRUE(stopped_player);
-    EXPECT_EQ(stopped_player->transform.location, death_location);
+    EXPECT_FALSE(bridge::level_frame(simulation, storage).player);
 }
 
 TEST(PlayerFlight, HeldBoostStartsOnlyWhenBrakeReleases) {
