@@ -1,4 +1,5 @@
 (import packed-flags packed-flags)
+(import project-schema form-id language-keyword)
 
 (integer-scalar string-id :bit-width 32)
 (record token-span (member offset string-id) (member count string-id))
@@ -12,10 +13,16 @@
   (column token-spans token-span)
   (column root-form-spans form-span))
 
+(table module-declarations
+  (column names string-id)
+  (column forms form-id)
+  (column keywords language-keyword))
+
 (export-cpp
   (map string-id "lispb::StringId" :header "lispb/indices.h")
   (map token-span "lispb::TokenSpan" :header "lispb/syntax_indices.h")
   (map form-span "lispb::FormSpan" :header "lispb/syntax_indices.h")
   (header "compilation_modules.h" (namespace lispb compilation-modules))
+  (header "module_declarations.h" (namespace lispb module-declarations))
   (header "s7_export_flags.h" (namespace lispb s7-export-flags))
   (header "s7_field_flags.h" (namespace lispb s7-field-flags)))

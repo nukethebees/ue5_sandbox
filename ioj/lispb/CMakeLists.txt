@@ -144,17 +144,13 @@ set(compiler_ir
   ${schema}/serialized-values.lispb
   ${compiler_schema}/compiler-ir-schema.lispb
 )
-set(compiler_tables
-  ${compiler_output} --
-  ${schema}/packed-flags.lispb
-  ${compiler_schema}/compiler-schema.lispb
-)
 set(compiler_language
   ${compiler_output} --
   ${schema}/packed-flags.lispb
   ${compiler_schema}/compiler-diagnostics.lispb
   ${schema}/common-scalars.lispb
   ${compiler_schema}/project-schema.lispb
+  ${compiler_schema}/compiler-schema.lispb
 )
 set(sandbox_code
   . --
@@ -238,7 +234,6 @@ endif()
 
 set(compilations
   compiler_ir
-  compiler_tables
   compiler_language
   sandbox_code
   compile_fixture
