@@ -177,7 +177,7 @@ TEST(FighterLiveCap, DerivedParticipantsIncludeFutureSpawns) {
     start_and_tick(scheduled_simulation);
     EXPECT_EQ(count_team(scheduled_simulation, Team::Blue), 3)
         << "Blue shares the carrier allowance with the scheduled red turret";
-    EXPECT_EQ(scheduled_simulation.read_access().turrets().get_entities().size(), 0);
+    EXPECT_EQ(scheduled_simulation.turrets().get_entities().size(), 0);
 }
 
 } // namespace tests

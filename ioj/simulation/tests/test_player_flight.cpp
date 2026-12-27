@@ -66,7 +66,7 @@ TEST(Mines, InitialContactsAndBlastsTriggerOncePerMineOnSuccessiveTicks) {
         std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     EXPECT_EQ(simulation.entity_ledger().count_alive(), 1);
     simulation.start();
-    auto const& events{simulation.read_access().frame_events()};
+    auto const& events{simulation.frame_events()};
     advance_ticks(simulation, 1);
     EXPECT_EQ(simulation.mine_ids().size(), 2U);
     EXPECT_TRUE(events.explosions.empty());
@@ -101,7 +101,7 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
     auto const origin{simulation.entity_tables().locations(EntityType::PlayerShip)[0].x()};
     advance_ticks(simulation, 1);
     EXPECT_EQ(simulation.missiles().size(), 0U);
-    auto const& events{simulation.read_access().frame_events()};
+    auto const& events{simulation.frame_events()};
     ASSERT_EQ(events.explosions.size(), 2U);
     advance_ticks(simulation, 1);
     ASSERT_EQ(events.explosions.size(), 2U);
@@ -125,7 +125,7 @@ TEST(Mines, LaserShotTriggersNeutralMine) {
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FirePressed};
     simulation.append_player_input({.events = press});
-    auto const& events{simulation.read_access().frame_events()};
+    auto const& events{simulation.frame_events()};
     for (int i{}; i < 20; ++i) {
         advance_ticks(simulation, 1);
         if (events.laser_impacts.size() != 0) {
@@ -217,7 +217,7 @@ TEST(PlayerFlight, MissileDetonatesOnCapitalShipDuringMultiTickAdvance) {
     advance_ticks(simulation, 1);
     auto const origin{simulation.entity_tables().locations(EntityType::PlayerShip)[0].x()};
     simulation.advance(2.1 * simulation.clock().tick_period());
-    auto const& events{simulation.read_access().frame_events()};
+    auto const& events{simulation.frame_events()};
     ASSERT_EQ(events.ticks.size(), 2U);
     EXPECT_EQ(events.ticks[0].explosions, 0U);
     EXPECT_EQ(events.ticks[1].explosions, 1U);
@@ -238,9 +238,9 @@ TEST(PlayerFlight, MissileExpirySchedulesBlastWithoutContact) {
     auto const origin{simulation.entity_tables().locations(EntityType::PlayerShip)[0].x()};
     advance_ticks(simulation, 1);
     EXPECT_EQ(simulation.missiles().size(), 0U);
-    EXPECT_TRUE(simulation.read_access().frame_events().explosions.empty());
+    EXPECT_TRUE(simulation.frame_events().explosions.empty());
     advance_ticks(simulation, 1);
-    auto const& blasts{simulation.read_access().frame_events().explosions};
+    auto const& blasts{simulation.frame_events().explosions};
     ASSERT_EQ(blasts.size(), 1U);
     EXPECT_EQ(blasts.front().configuration, BlastKind::Missile);
     EXPECT_NEAR(blasts.front().location.x(), origin + 50000.f / 60.f, 0.01f);
@@ -283,9 +283,9 @@ TEST(PlayerFlight, MissileDetonatesOnImpact) {
     EXPECT_EQ(simulation.missiles().size(), 0U);
     auto const contact_health{simulation.entity_tables().healths()[id]};
     EXPECT_LT(contact_health, initial);
-    EXPECT_TRUE(simulation.read_access().frame_events().explosions.empty());
+    EXPECT_TRUE(simulation.frame_events().explosions.empty());
     advance_ticks(simulation, 1);
-    auto const& blasts{simulation.read_access().frame_events().explosions};
+    auto const& blasts{simulation.frame_events().explosions};
     ASSERT_EQ(blasts.size(), 1U);
     EXPECT_LT(simulation.entity_tables().healths()[id], contact_health);
 }
@@ -301,7 +301,7 @@ TEST(PlayerFlight, QueuedTapProducesTransitionsOnOneTick) {
                                   player::PlayerInputKind::FireReleased};
     simulation.append_player_input({.events = commands});
     simulation.advance(0.0);
-    auto const& events{simulation.read_access().frame_events().player};
+    auto const& events{simulation.frame_events().player};
     EXPECT_TRUE(events.empty());
     advance_ticks(simulation, 1);
     ASSERT_EQ(events.size(), 2u);
@@ -319,7 +319,7 @@ TEST(PlayerFlight, LethalCommandPublishesAtResolutionAndStoppedAdvanceClearsDeat
     auto const id{ship.unique_entity_id};
     simulation.add_player_health(Health{-ship.health(simulation.entity_tables()).health.value()});
 
-    auto const& events{simulation.read_access().frame_events()};
+    auto const& events{simulation.frame_events()};
     simulation.advance(simulation.clock().tick_period());
     EXPECT_TRUE(ship.is_alive(simulation.entity_tables()));
     EXPECT_EQ(events.deaths.size(), 0u);
@@ -345,7 +345,7 @@ TEST(PlayerFlight, HeldBoostStartsOnlyWhenBrakeReleases) {
     LevelSim simulation{
         make_data().compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     simulation.start();
-    auto const& events{simulation.read_access().frame_events().player};
+    auto const& events{simulation.frame_events().player};
     constexpr std::array pressed{player::PlayerInputKind::BrakePressed,
                                  player::PlayerInputKind::BoostPressed};
     simulation.append_player_input({.events = pressed});

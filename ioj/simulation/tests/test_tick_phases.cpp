@@ -115,8 +115,7 @@ TEST(TickPhases, CarrierSpawnClearsTheCarrier) {
     simulation.advance(clk_period);
     simulation.advance(clk_period);
 
-    auto const view{simulation.read_access()};
-    auto const& fighters{view.fighters().entities()};
+    auto const& fighters{simulation.fighters().entities()};
     ASSERT_EQ(fighters.size(), 1);
     auto const fighter{fighters.entity_ids()[0]};
     EXPECT_TRUE(entity_is_alive(simulation, fighter));

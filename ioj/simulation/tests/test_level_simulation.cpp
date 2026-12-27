@@ -316,7 +316,7 @@ TEST(IojSimulation, QueuedPausePreservesPendingSpawnsUntilResume) {
     EXPECT_EQ(simulation.state(), LevelState::Running);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{5});
     EXPECT_EQ(simulation.capital_ships().num_instances(), 2);
-    EXPECT_NEAR(simulation.read_access().interpolation_alpha(), 0.25, 1.e-9);
+    EXPECT_NEAR(simulation.clock().interpolation_alpha(), 0.25, 1.e-9);
 
     simulation.pause();
     EXPECT_EQ(simulation.state(), LevelState::Running);

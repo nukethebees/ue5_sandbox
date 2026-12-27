@@ -82,7 +82,7 @@ TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
     simulation.start();
     simulation.advance(3.0);
 
-    auto const& events{simulation.read_access().frame_events()};
+    auto const& events{simulation.frame_events()};
     ASSERT_EQ(events.turret_changes.size(), 1U);
     EXPECT_EQ(events.turret_changes.kinds()[0], EntityFrameChangeKind::Remove);
     EXPECT_EQ(events.turret_changes.ids()[0], red);
