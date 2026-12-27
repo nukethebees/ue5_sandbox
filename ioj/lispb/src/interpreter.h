@@ -30,6 +30,10 @@
 
 namespace lispb {
 class ModuleLookups;
+struct Enumerators;
+struct RecordMember;
+
+enum class TypeUse { operand, export_target };
 
 struct EvalContext {
     Exprs exprs;
@@ -52,10 +56,6 @@ class Interpreter {
     S7Exports exports;
 
   private:
-    enum class TypeUse { operand, export_target };
-    struct Enumerators;
-    struct RecordMember;
-
     auto resolve_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;
     auto report_cycle(std::span<ModuleSymbolId const> cycle) -> FailureId;
     auto build_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;

@@ -791,16 +791,16 @@ auto Interpreter::analyze_soa(EvalContext& context, ModuleSymbolId symbol) -> Er
     return ok<Result>(id);
 }
 
-struct Interpreter::Enumerators {
-    struct Value {
-        StringId name;
-        SignedMagnitude code;
-        StringId display_name;
-        StringId serialized_name;
-        std::vector<StringId> groups;
-    };
+struct Enumerator {
+    StringId name;
+    SignedMagnitude code;
+    StringId display_name;
+    StringId serialized_name;
+    std::vector<StringId> groups;
+};
 
-    std::vector<Value> values;
+struct Enumerators {
+    std::vector<Enumerator> values;
     std::vector<std::optional<TypeId>> payloads;
 };
 
@@ -814,7 +814,7 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
     auto args{operands(form, is_case ? P::Case : P::Value, 1)};
     RETURN_IF_ERROR(args);
 
-    Enumerators::Value enumerator{};
+    Enumerator enumerator{};
     ASSIGN_OR_RETURN(enumerator.name,
                      forms_.identifier(diagnostics_, args->front(), "enumerator name"));
 
@@ -1053,7 +1053,7 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> E
     return ok<Result>(owner);
 }
 
-struct Interpreter::RecordMember {
+struct RecordMember {
     StringId name;
     TypeId type;
     StringId accessor_key{};
