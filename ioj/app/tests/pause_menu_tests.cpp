@@ -7,6 +7,7 @@
 #include <ioj/presentation/level_init.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/levels/run_outcome.h>
 
 #include <gtest/gtest.h>
 
@@ -50,9 +51,10 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
 
     simulation.pause();
     level.resume();
-    auto const result{simulation.stop_run(sim::RunEndReason::WorldEnd)};
+    auto const result{simulation.stop_run(sim::RunOutcome::make_quit())};
     ASSERT_TRUE(result);
-    EXPECT_EQ(result->reason, sim::RunEndReason::WorldEnd);
+    EXPECT_EQ(result->outcome, sim::RunOutcome::make_quit());
+    EXPECT_EQ(result->tick, sim::SimTick{1});
     EXPECT_EQ(simulation.state(), Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
 }

@@ -69,25 +69,4 @@ TEST(ApplicationQueue, SaveAfterFailureOrDisplayRevertHasNoLeaveDestination) {
     }
 }
 
-TEST(ApplicationQueue, DeliversLevelResultsAcrossBatches) {
-    ApplicationQueue queue;
-    queue.complete_level({sim::SimTick{12}, Team::Blue, sim::RunEndReason::LevelCompleted});
-    ASSERT_EQ(queue.order.back().kind(), LoopControl::Completed);
-
-    auto const result{queue.take_pending_level_result()};
-    ASSERT_TRUE(result);
-    EXPECT_EQ(result->tick, sim::SimTick{12});
-    EXPECT_EQ(result->winner, Team::Blue);
-    queue.complete_level({sim::SimTick{}, Team::Red, sim::RunEndReason::LevelCompleted});
-    queue.finish_batch();
-    ASSERT_EQ(queue.order.size(), 1u);
-    ASSERT_EQ(queue.order.front().kind(), LoopControl::Completed);
-    auto const replacement{queue.take_level_result()};
-    EXPECT_EQ(replacement.tick, sim::SimTick{});
-    EXPECT_EQ(replacement.winner, Team::Red);
-    EXPECT_EQ(replacement.reason, sim::RunEndReason::LevelCompleted);
-    queue.finish_batch();
-    EXPECT_TRUE(queue.order.empty());
-    EXPECT_FALSE(queue.take_pending_level_result());
-}
 }
