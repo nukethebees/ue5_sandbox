@@ -2,6 +2,8 @@
 
 (defmacro rounded () '(+ 16777216f32 1e0f32))
 (define rounded-value (rounded))
+(defmacro increment (value) `(+ ,value 1))
+(define x 2)
 
 (defmacro fields
   (name type &rest items)
@@ -15,6 +17,12 @@
   (member mask uint16 :default 0xFF)
   (member quotient int32 :default (/ -11 2 2))
   (member difference int32 :default (- 8 3 2))
+  (member empty-scope int32 :default (let () 7))
+  (member parallel int32
+    :default
+    (let ((x 4)) (let ((x 6) (y x)) (* x y))))
+  (member restored int32 :default (+ (let ((x 4)) (+ (let ((x 9)) x) x)) x))
+  (member macro-name int32 :default (let ((increment (increment 3))) (increment increment)))
   (member minimum int64 :default -9223372036854775808)
   (member direct float32 :default 16777217f32)
   (member evaluated float32 :default (+ 16777216f32 1e0f32))
