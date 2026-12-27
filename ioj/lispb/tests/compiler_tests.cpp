@@ -145,7 +145,7 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
     Tokens tokens;
     Forms forms;
     auto const file{sources.add("forms.lispb", R"(() (name 1 2f32 3.0 true "text" #cpp{x}cpp#))")};
-    auto const parsed{read_forms(diagnostics, sources, tokens, forms, file)};
+    auto const parsed{read_forms(diagnostics, strings, sources, tokens, forms, file)};
     ASSERT_TRUE(parsed) << diagnostics.message(parsed.error());
 
     auto const roots{forms.ids(*parsed)};
@@ -203,11 +203,11 @@ TEST(Interpreter, PreservesQuotedFormHandles) {
     Tokens tokens;
     Forms forms;
     auto const file{sources.add("quotes.lispb", "'name '(name 1)")};
-    auto const parsed{read_forms(diagnostics, sources, tokens, forms, file)};
+    auto const parsed{read_forms(diagnostics, strings, sources, tokens, forms, file)};
     ASSERT_TRUE(parsed) << diagnostics.message(parsed.error());
 
     ModuleLookups lookups;
-    Interpreter interpreter{diagnostics, tokens, forms, lookups};
+    Interpreter interpreter{diagnostics, strings, tokens, forms, lookups};
     auto const roots{forms.ids(*parsed)};
     ASSERT_EQ(roots.size(), 2u);
     constexpr std::array operand_kinds{FormKind::Symbol, FormKind::List};
