@@ -49,6 +49,17 @@ struct Counts {
         }
     }
 
+    void resize_uninitialised(std::uint32_t size) noexcept {
+        reserve(size);
+        size_ = size;
+    }
+
+    void unchecked_resize(std::uint32_t size) noexcept {
+        assert((size <= capacity_));
+
+        size_ = size;
+    }
+
     auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {
         auto const first{size_};
         assert((count <= capacity_ - first));
@@ -189,6 +200,17 @@ struct PairRows {
 
             unchecked_grow(required);
         }
+    }
+
+    void resize_uninitialised(std::uint32_t size) noexcept {
+        reserve(size);
+        size_ = size;
+    }
+
+    void unchecked_resize(std::uint32_t size) noexcept {
+        assert((size <= capacity_));
+
+        size_ = size;
     }
 
     auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {
@@ -381,6 +403,17 @@ struct Vectors {
         }
     }
 
+    void resize_uninitialised(std::uint32_t size) noexcept {
+        reserve(size);
+        size_ = size;
+    }
+
+    void unchecked_resize(std::uint32_t size) noexcept {
+        assert((size <= capacity_));
+
+        size_ = size;
+    }
+
     auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {
         auto const first{size_};
         assert((count <= capacity_ - first));
@@ -507,6 +540,17 @@ struct VectorGroups {
 
             unchecked_grow(required);
         }
+    }
+
+    void resize_uninitialised(std::uint32_t size) noexcept {
+        reserve(size);
+        size_ = size;
+    }
+
+    void unchecked_resize(std::uint32_t size) noexcept {
+        assert((size <= capacity_));
+
+        size_ = size;
     }
 
     auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {
@@ -668,6 +712,17 @@ struct SingleRows {
 
             unchecked_grow(required);
         }
+    }
+
+    void resize_uninitialised(std::uint32_t size) noexcept {
+        reserve(size);
+        size_ = size;
+    }
+
+    void unchecked_resize(std::uint32_t size) noexcept {
+        assert((size <= capacity_));
+
+        size_ = size;
     }
 
     auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {
@@ -845,6 +900,17 @@ struct SingleAlignmentRows {
 
             unchecked_grow(required);
         }
+    }
+
+    void resize_uninitialised(std::uint32_t size) noexcept {
+        reserve(size);
+        size_ = size;
+    }
+
+    void unchecked_resize(std::uint32_t size) noexcept {
+        assert((size <= capacity_));
+
+        size_ = size;
     }
 
     auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {

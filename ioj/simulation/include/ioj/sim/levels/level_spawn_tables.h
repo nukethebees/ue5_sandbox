@@ -50,6 +50,17 @@ struct LevelSpawnGroups {
         }
     }
 
+    void resize_uninitialised(std::uint32_t size) noexcept {
+        reserve(size);
+        size_ = size;
+    }
+
+    void unchecked_resize(std::uint32_t size) noexcept {
+        assert((size <= capacity_));
+
+        size_ = size;
+    }
+
     auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {
         auto const first{size_};
         assert((count <= capacity_ - first));
@@ -191,6 +202,17 @@ struct LevelCapitalSpawnEvents {
 
             unchecked_grow(required);
         }
+    }
+
+    void resize_uninitialised(std::uint32_t size) noexcept {
+        reserve(size);
+        size_ = size;
+    }
+
+    void unchecked_resize(std::uint32_t size) noexcept {
+        assert((size <= capacity_));
+
+        size_ = size;
     }
 
     auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {
@@ -449,6 +471,17 @@ struct LevelTurretSpawnEvents {
 
             unchecked_grow(required);
         }
+    }
+
+    void resize_uninitialised(std::uint32_t size) noexcept {
+        reserve(size);
+        size_ = size;
+    }
+
+    void unchecked_resize(std::uint32_t size) noexcept {
+        assert((size <= capacity_));
+
+        size_ = size;
     }
 
     auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {
