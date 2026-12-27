@@ -32,26 +32,31 @@ auto has_textured_triangle(ImDrawList const* list) -> bool {
     }
     return false;
 }
+
+class HeadlessMenuUi : public ::testing::Test {
+  protected:
+    void SetUp() override { ASSERT_TRUE(ImGui::GetIO().Fonts->Build()); }
+
+    MenuUi ui_;
+};
 }
 
-TEST(MenuUi, MainAndPauseHaveTexturedGeometry) {
-    MenuUi ui;
+TEST_F(HeadlessMenuUi, MainAndPauseHaveTexturedGeometry) {
     PhysicalInputBatch const events;
     ApplicationQueue work;
     for (auto const screen : {MenuScreen::Main, MenuScreen::Pause}) {
-        auto const* frame{ui.draw(screen, {1280, 720}, events, 1.f, work).draw_data};
+        auto const* frame{ui_.draw(screen, {1280, 720}, events, 1.f, work).draw_data};
         ASSERT_NE(frame, nullptr);
         ASSERT_GT(frame->TotalIdxCount, 0);
         EXPECT_TRUE(std::ranges::any_of(frame->CmdLists, has_textured_triangle));
     }
 }
 
-TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
-    MenuUi ui;
+TEST_F(HeadlessMenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
     PhysicalInputBatch events;
     ApplicationQueue work;
     auto const draw = [&] {
-        auto const frame{ui.draw(MenuScreen::Main, {1280, 720}, events, 1.f, work)};
+        auto const frame{ui_.draw(MenuScreen::Main, {1280, 720}, events, 1.f, work)};
         events.clear();
         return frame.event;
     };
@@ -72,13 +77,18 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
     EXPECT_EQ(work.order.front().navigate(), MenuDestination::make_page(MainMenuItem::SelectLevel));
 }
 
-TEST(MenuUi, ClosingClearsPreviousFrame) {
-    MenuUi ui;
+TEST_F(HeadlessMenuUi, ClosingClearsPreviousFrame) {
     PhysicalInputBatch const events;
     ApplicationQueue work;
     constexpr WindowSize size{1280, 720};
-    ASSERT_NE(ui.draw(MenuScreen::Pause, size, events, 1.f, work).draw_data, nullptr);
-    EXPECT_EQ(ui.draw(MenuScreen::Closed, size, events, 1.f, work).draw_data, nullptr);
-    EXPECT_EQ(ui.draw(MenuScreen::Completion, size, events, 1.f, work).draw_data, nullptr);
+    auto const* pause{ui_.draw(MenuScreen::Pause, size, events, 1.f, work).draw_data};
+    ASSERT_NE(pause, nullptr);
+    ASSERT_GT(pause->TotalIdxCount, 0);
+
+    for (auto const screen : {MenuScreen::Closed, MenuScreen::Completion}) {
+        auto const* frame{ui_.draw(screen, size, events, 1.f, work).draw_data};
+        ASSERT_NE(frame, nullptr);
+        EXPECT_EQ(frame->TotalIdxCount, 0);
+    }
 }
 }
