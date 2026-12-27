@@ -6,6 +6,7 @@
 #include "app/input/input_system.h"
 #include "app/launch_request.h"
 #include "app/menu_ui.h"
+#include "app/renderer.h"
 #include "app/run_mode.h"
 #include "app/window.h"
 #include <ioj/audio.h>
@@ -44,11 +45,13 @@ class Application {
                 PlayerSettings settings,
                 profiles::ProfileManager profiles,
                 std::filesystem::path scripts_directory);
+    ~Application();
     Application(Application const&) = delete;
     Application(Application&&) = delete;
     auto operator=(Application const&) -> Application& = delete;
     auto operator=(Application&&) -> Application& = delete;
-    auto run(CliArgs const& args) -> ApplicationResult;
+    auto run(CliArgs const& args, std::filesystem::path const& executable_directory)
+        -> ApplicationResult;
 
   private:
     using Clock = std::chrono::steady_clock;
@@ -61,7 +64,7 @@ class Application {
                          RunMode mode,
                          std::size_t& next_work) -> ApplicationResult;
     void close_level(ActiveLevel& level, std::optional<sim::LevelResult> result);
-    void draw_menu();
+    auto draw_frame() -> ApplicationResult;
     void process_input(Clock::time_point& previous_input, ActiveLevel* level);
     void dispatch_menu_work(ApplicationWork item, ActiveLevel* level);
     void dispatch_menu_command(MenuCommand navigation);
@@ -90,6 +93,7 @@ class Application {
     std::pmr::memory_resource& memory_;
     ApplicationQueue work_;
     Window window_;
+    Renderer renderer_;
     s7::S7Sources sources_;
     PlayerSettings settings_;
     MainMenu menu_;

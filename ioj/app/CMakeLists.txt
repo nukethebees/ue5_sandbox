@@ -57,6 +57,7 @@ target_sources(ioj-game
     startup.cpp
     cli_args.cpp
     application.cpp
+    renderer.cpp
     menu_ui.cpp
     windows/system_capabilities.cpp
 )

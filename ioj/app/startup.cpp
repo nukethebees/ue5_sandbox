@@ -77,8 +77,8 @@ auto run_game(CliArgs args, ApplicationErrors& errors) -> ApplicationResult {
         return std::unexpected{errors.add(LocateFiles, SDL_GetError())};
     }
 
-    auto const user_data{std::filesystem::path{reinterpret_cast<char8_t const*>(base)} /
-                         "UserData"};
+    std::filesystem::path const executable_directory{reinterpret_cast<char8_t const*>(base)};
+    auto const user_data{executable_directory / "UserData"};
     auto const settings_path{user_data / "preferences.scm"};
     auto const save_directory{user_data / "Profiles"};
     if (args.command == CliCommand::Reset) {
@@ -124,6 +124,6 @@ auto run_game(CliArgs args, ApplicationErrors& errors) -> ApplicationResult {
                             std::move(settings),
                             std::move(*profile_manager),
                             scripts_directory};
-    return application.run(args);
+    return application.run(args, executable_directory);
 }
 }

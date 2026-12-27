@@ -24,6 +24,7 @@
   (value open-profiles)
   (value initialize-sdl)
   (value configure-window)
+  (value render)
   (value load-catalog)
   (value load-level)
   (value initialize-level)

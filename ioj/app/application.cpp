@@ -100,11 +100,20 @@ Application::Application(ApplicationErrors& errors,
     menu_.settings_draft().begin(settings_.applied(), settings_.defaults());
 }
 
-auto Application::run(CliArgs const& args) -> ApplicationResult {
+Application::~Application() {
+    renderer_.shutdown(*window_);
+}
+
+auto Application::run(CliArgs const& args, std::filesystem::path const& executable_directory)
+    -> ApplicationResult {
     audio_.initialize();
     if (args.command == CliCommand::MainMenu) {
         menu_.open(MenuScreen::Main);
     } else if (auto result{queue_direct_launch(args)}; !result) {
+        return result;
+    }
+
+    if (auto result{renderer_.initialize(*window_, executable_directory, errors_)}; !result) {
         return result;
     }
 
@@ -116,7 +125,9 @@ auto Application::run(CliArgs const& args) -> ApplicationResult {
             next_work = 0;
             process_input(previous_input, nullptr);
             if (work_.order.empty()) {
-                draw_menu();
+                if (auto result{draw_frame()}; !result) {
+                    return result;
+                }
             }
             continue;
         }
@@ -126,8 +137,9 @@ auto Application::run(CliArgs const& args) -> ApplicationResult {
             case LoopControl::Launch: {
                 auto const request{work_.launches[item.launch().value()]};
                 if (auto result{run_level_session(request, args.run_mode, next_work)}; !result) {
-                    if (request.direct ||
-                        errors_.reason(result.error()) == ApplicationError::UnexpectedException) {
+                    auto const reason{errors_.reason(result.error())};
+                    if (request.direct || reason == ApplicationError::Render ||
+                        reason == ApplicationError::UnexpectedException) {
                         return result;
                     }
 
@@ -152,11 +164,13 @@ auto Application::run(CliArgs const& args) -> ApplicationResult {
     return {};
 }
 
-void Application::draw_menu() {
+auto Application::draw_frame() -> ApplicationResult {
     auto const frame{menu_ui_.draw(menu_.screen(), window_size, input_.events(), 1.f, work_)};
     if (frame.event == MenuUiEvent::ButtonPressed) {
         audio_.play_button_pressed(settings_.applied().audio);
     }
+
+    return renderer_.render(*window_, errors_);
 }
 
 /* **************************************** */
@@ -273,7 +287,10 @@ auto Application::run_level_turns(ActiveLevel& level,
             0.1,
             std::chrono::duration<double>{now - std::exchange(level.previous_frame, now)}.count())};
         result = level.simulation.advance(seconds);
-        draw_menu();
+        if (auto rendered{draw_frame()}; !rendered) {
+            return rendered;
+        }
+
         if (result || mode == RunMode::ExitWhenReady) {
             return {};
         }
