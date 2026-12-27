@@ -81,7 +81,7 @@ target_link_libraries(hwy
 )
 ioj_apply_abi(hwy)
 
-if(IOJ_WITH_UNREAL)
+if(WIN32)
   add_library(cpu_features STATIC EXCLUDE_FROM_ALL)
   add_library(CpuFeatures::cpu_features ALIAS cpu_features)
   target_sources(cpu_features

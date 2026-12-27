@@ -45,9 +45,4 @@ target_sources(ioj-exceptions
     ${simulation_exception_sources}
 )
 
-ioj_unreal_avx2_sources(
-  ${simulation_sources}
-  ${simulation_exception_sources}
-)
-
 add_subdirectory(tests)

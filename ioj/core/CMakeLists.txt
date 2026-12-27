@@ -32,11 +32,6 @@ target_link_libraries(ioj
     onecore
 )
 
-ioj_unreal_avx2_sources(
-  ${core_sources}
-  ${core_exception_sources}
-)
-
 set_source_files_properties(
   src/files.cpp
   src/virtual_region.cpp

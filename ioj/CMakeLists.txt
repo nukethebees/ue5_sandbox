@@ -98,10 +98,6 @@ target_link_libraries(ioj-common
     ioj-core-headers
     TBB::tbb
 )
-target_compile_definitions(ioj-common
-  INTERFACE
-    IOJ_SHIPPING=$<STREQUAL:${UE_CONFIGURATION},Shipping>
-)
 
 add_library(ioj STATIC)
 add_library(ioj-exceptions OBJECT)
@@ -142,23 +138,14 @@ endfunction()
 
 add_subdirectory(third_party EXCLUDE_FROM_ALL)
 
-if(IOJ_WITH_UNREAL)
-  set(IOJ_WITH_TRACY OFF)
-  if(IOJ_SHIPPING_BENCHMARKING OR UE_CONFIGURATION MATCHES "^(Debug|DebugGame|Development)$")
-    set(IOJ_WITH_TRACY ON)
-  endif()
-else()
-  option(IOJ_ENABLE_PROFILING "Enable Tracy in standalone ioj targets" ON)
-  set(IOJ_WITH_TRACY ${IOJ_ENABLE_PROFILING})
-endif()
-if(IOJ_WITH_TRACY)
+option(IOJ_ENABLE_PROFILING "Enable Tracy in ioj targets" ON)
+if(IOJ_ENABLE_PROFILING)
   set(TRACY_ENABLE ON)
   set(TRACY_ON_DEMAND ON)
   set(TRACY_ONLY_LOCALHOST ON)
   set(TRACY_NO_BROADCAST ON)
   set(TRACY_NO_CRASH_HANDLER ON)
   set(TRACY_STATIC OFF)
-  set(TRACY_MANUAL_LIFETIME ${IOJ_WITH_UNREAL})
 
   find_package(Threads REQUIRED)
   add_subdirectory(third_party/tracy EXCLUDE_FROM_ALL)
@@ -192,17 +179,6 @@ function(ioj_test target label)
   add_dependencies(ioj-tests ${target})
 endfunction()
 
-function(ioj_unreal_avx2_sources)
-  if(IOJ_WITH_UNREAL)
-    set_source_files_properties(${ARGN}
-      TARGET_DIRECTORY ioj
-      PROPERTIES
-        SKIP_PRECOMPILE_HEADERS ON
-        COMPILE_OPTIONS "$<TARGET_PROPERTY:ioj_unreal_avx2,INTERFACE_COMPILE_OPTIONS>"
-    )
-  endif()
-endfunction()
-
 add_subdirectory(profiling)
 add_subdirectory(lispb)
 add_subdirectory(core)
@@ -216,7 +192,6 @@ add_subdirectory(simulation)
 add_subdirectory(presentation)
 add_subdirectory(level_authoring)
 add_subdirectory(simulation_benchmark)
-add_subdirectory(shaders)
 if(WIN32)
   add_subdirectory(audio)
 endif()
@@ -236,22 +211,6 @@ if(WIN32)
   list(APPEND static_check_roots "${CMAKE_CURRENT_SOURCE_DIR}/app")
 endif()
 ioj_add_generated_static_checks(ioj ${static_check_roots})
-
-if(IOJ_WITH_UNREAL)
-  set(configuration "${UE_CONFIGURATION}")
-  if(IOJ_SHIPPING_BENCHMARKING)
-    set(configuration ShippingBenchmarking)
-  endif()
-  set(ioj_output "${PROJECT_SOURCE_DIR}/out/ioj/${UE_PLATFORM}/${configuration}")
-  set(outputs ioj tbb hwy)
-  if(IOJ_WITH_TRACY)
-    list(APPEND outputs TracyClient)
-  endif()
-  set_target_properties(${outputs} PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY "${ioj_output}"
-    RUNTIME_OUTPUT_DIRECTORY "${ioj_output}"
-  )
-endif()
 
 if(IOJ_POLICY_AVAILABLE)
   ioj_apply_directory_policy("${CMAKE_CURRENT_SOURCE_DIR}")

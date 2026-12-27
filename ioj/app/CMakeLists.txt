@@ -7,7 +7,7 @@ target_link_libraries(ioj-headless
   PRIVATE
     ioj
 )
-ioj_copy_runtime_dependencies(ioj-headless)
+ioj_stage_runtime_dependencies(ioj-headless)
 ioj_enable_warnings(ioj-headless)
 ioj_apply_abi(ioj-headless)
 set_target_properties(ioj-headless PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
@@ -39,13 +39,12 @@ if(WIN32)
   add_subdirectory(tests)
 endif()
 
-if(NOT IOJ_WITH_UNREAL)
-  return()
-endif()
-
-add_executable(ioj-game WIN32)
+add_executable(ioj-game)
 add_dependencies(ioj-game game-version)
-set_target_properties(ioj-game PROPERTIES OUTPUT_NAME ioj)
+set_target_properties(ioj-game PROPERTIES
+  OUTPUT_NAME ioj
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+)
 target_include_directories(ioj-game
   PRIVATE
     ..
@@ -68,14 +67,9 @@ target_sources(ioj-game
     windows/system_capabilities.cpp
 )
 target_compile_definitions(ioj-game PRIVATE SDL_MAIN_HANDLED)
-target_link_options(ioj-game
-  PRIVATE
-    /ENTRY:mainCRTStartup
-)
 target_link_libraries(ioj-game
   PRIVATE
     ioj
-    ioj::unreal_game
     imgui
     CLI11::CLI11
     CpuFeatures::cpu_features
@@ -87,5 +81,6 @@ target_link_libraries(ioj-game
     uuid
     user32
 )
-# FSandboxCoreModule owns the game process's profiler lifetime.
-ioj_copy_runtime_dependencies(ioj-game)
+ioj_stage_runtime_dependencies(ioj-game)
+ioj_enable_warnings(ioj-game)
+ioj_apply_abi(ioj-game)
