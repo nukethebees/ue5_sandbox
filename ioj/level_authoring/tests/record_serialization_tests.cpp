@@ -15,7 +15,7 @@ namespace {
 template <typename T>
 auto decode_record(std::string_view source) -> T {
     auto const ast{read_test_value(source).value()};
-    return s7::read<T>(s7::Reader{ast}, ast.root, "record").value();
+    return s7::read<T>(ast, ast.root, "record").value();
 }
 }
 

@@ -57,7 +57,7 @@ auto read_source(std::string_view const source, ReadMode mode = ReadMode::Create
     if (!ast) {
         return ioj::err<ReadResult<T>>(std::move(ast.error()));
     }
-    return read<T>(Reader{*ast, mode}, ast->root, "test");
+    return read<T>(*ast, ast->root, "test", mode);
 }
 
 template <typename T>

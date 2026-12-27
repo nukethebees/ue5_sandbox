@@ -585,7 +585,7 @@ TEST(IojLevelAuthoringReader, DecodesGraphInputsBeforeResolvingReferences) {
       :entities (list (entity :archetype 'capital-ship :team 'blue :position #(1 2 3)))
       :logic (logic (on :when (entity-destroyed 'missing) :do (win 'blue)))))")};
     ASSERT_TRUE(ast);
-    auto const input{s7::read<LevelInput>(s7::Reader{*ast}, ast->root, "level")};
+    auto const input{s7::read<LevelInput>(*ast, ast->root, "level")};
     ASSERT_TRUE(input);
     ASSERT_EQ(input->logic.expressions[0].kind(), ExprKind::EntityDestroyed);
     EXPECT_EQ(input->logic.payloads.destroyed[input->logic.expressions[0].index()].entity,

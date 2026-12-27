@@ -117,7 +117,7 @@ auto read_source(std::string_view const source) -> ReadResult<T> {
     if (!ast) {
         return ioj::err<ReadResult<T>>(std::move(ast.error()));
     }
-    return read<T>(Reader{*ast}, ast->root, "record");
+    return read<T>(*ast, ast->root, "record");
 }
 
 TEST(GeneratedS7Reader, OwningScalarChecksDomainBeforeConstructionAndFieldConstraints) {
