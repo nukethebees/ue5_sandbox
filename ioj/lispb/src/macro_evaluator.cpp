@@ -429,13 +429,13 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
 
         auto const name{tokens_.text_id(head_token)};
         ModuleId const module{tokens_.span(head_token).file};
-        auto const row{module_lookups.lookup(tokens_, module, name)};
-        if (!row) {
+        auto const id{module_lookups.lookup(tokens_, module, name)};
+        if (!id) {
             return expand_list(module_lookups, form, count, false, depth, trace, output, steps);
         }
 
-        ASSIGN_OR_RETURN(form,
-                         evaluate_macro(form, name, module_lookups.declaration_form(*row), trace));
+        auto const macro{module_lookups.declarations(id->module).forms()[id->row]};
+        ASSIGN_OR_RETURN(form, evaluate_macro(form, name, macro, trace));
         authored_root = false;
         ++depth;
     }

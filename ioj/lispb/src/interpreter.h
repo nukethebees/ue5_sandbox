@@ -26,6 +26,7 @@
 #include <vector>
 
 namespace lispb {
+struct DeclarationId;
 class ModuleLookups;
 
 class Interpreter {
@@ -54,7 +55,12 @@ class Interpreter {
         ExprId value{};
     };
 
-    auto resolve(std::size_t row) -> ErrorOr<ExprId>;
+    struct ModuleValues {
+        std::vector<Definition> definitions;
+        std::vector<std::optional<TypeId>> declaration_types;
+    };
+
+    auto resolve(DeclarationId id) -> ErrorOr<ExprId>;
     auto integer(FormId form, std::string_view purpose) -> ErrorOr<SignedMagnitude>;
     auto spelling(ExprId id) const -> std::string;
     auto boolean(FormId form, std::string_view purpose) -> ErrorOr<bool>;
@@ -112,8 +118,7 @@ class Interpreter {
     Forms const& forms_;
     ModuleLookups const& module_lookups_;
 
-    std::vector<Definition> definitions_;
-    std::vector<std::optional<TypeId>> declaration_types_;
+    std::vector<ModuleValues> module_values_;
     ModuleId module_{};
     std::set<TypeId> assigned_;
 };

@@ -5,10 +5,7 @@
 #include <lispb/expr_id.h>
 #include <lispb/form_id.h>
 #include <lispb/indices.h>
-#include <lispb/language_keyword.h>
-#include <lispb/module_lookups.h>
 #include <lispb/signed_magnitude.h>
-#include <lispb/syntax_indices.h>
 #include <lispb/type_id.h>
 
 #include <cassert>
@@ -25,16 +22,9 @@ class Exprs {
     using Kind = ExprKind;
     using Index = ExprLocalIdx;
 
-    void add_macros(ModuleLookups const& module_lookups) {
-        auto const count{module_lookups.declaration_count()};
-        for (std::size_t row{}; row < count; ++row) {
-            if (module_lookups.declaration_kind(row) != LanguageKeyword::Macro) {
-                break;
-            }
-
-            types_[ExprKind::Macro].push_back(TypeId::make_macro());
-            root_forms_[ExprKind::Macro].push_back(module_lookups.declaration_form(row));
-        }
+    void add_macro(FormId form) {
+        types_[ExprKind::Macro].push_back(TypeId::make_macro());
+        root_forms_[ExprKind::Macro].push_back(form);
     }
 
     void add_export_cpp(FormId form) {
