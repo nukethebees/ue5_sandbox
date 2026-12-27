@@ -1,4 +1,4 @@
-#include "s7_ownership.h"
+#include "gc_protection.h"
 #include "script_files.h"
 #include "script_loader.h"
 #include <ioj/s7/interpreter.h>

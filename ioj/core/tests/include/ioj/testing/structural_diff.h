@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/structural_diff.h>
+#include <ioj/diff_report.h>
 
 #include <gtest/gtest.h>
 

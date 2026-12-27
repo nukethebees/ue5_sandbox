@@ -1,6 +1,6 @@
 #include <ioj/aggregate_fields.h>
+#include <ioj/diff_report.h>
 #include <ioj/settings/attack_distance_band.h>
-#include <ioj/structural_diff.h>
 #include <ioj/testing/structural_diff.h>
 
 #include <gtest/gtest.h>

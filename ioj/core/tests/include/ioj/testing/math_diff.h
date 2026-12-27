@@ -1,7 +1,7 @@
 #pragma once
 
+#include <ioj/diff_report.h>
 #include <ioj/rigid_transform3f.h>
-#include <ioj/structural_diff.h>
 
 namespace ioj {
 template <typename T, std::size_t N>
