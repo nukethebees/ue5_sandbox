@@ -517,28 +517,29 @@ TEST(Compiler, RejectsDuplicateSchemeTagsAcrossModules) {
     EXPECT_EQ(compiler.diagnostics().kind(result.error()), DiagnosticKind::DuplicateS7RecordTag);
 }
 
-TEST(Compiler, ReportsQualifiedRecordTableCyclesWithinAndAcrossHeaders) {
+TEST(Compiler, RejectsRecordTableCyclesWithAndWithoutExports) {
     test_support::TemporaryProject files{"compiler", "cycle"};
     std::filesystem::path const sources[]{"cycle.lispb"};
     Compiler compiler;
-    for (auto headers :
-         {R"((header "All.h" (namespace data item rows)))",
-          R"((header "Item.h" (namespace data item)) (header "Rows.h" (namespace data rows)))"}) {
-        SCOPED_TRACE(headers);
+    for (auto exports : {"",
+                         R"((export-cpp (header "All.h" (namespace data item rows))))",
+                         R"((export-cpp
+               (header "Item.h" (namespace data item))
+               (header "Rows.h" (namespace data rows))))"}) {
+        SCOPED_TRACE(exports);
         files.write("cycle.lispb",
                     std::format(R"(
             (record item (member rows rows))
             (table rows (column items item))
-            (export-cpp {}))",
-                                headers));
+            {})",
+                                exports));
 
         auto const result{compiler.compile(sources, files.path({}))};
         ASSERT_FALSE(result);
         EXPECT_EQ(compiler.diagnostics().kind(result.error()),
-                  DiagnosticKind::CppCompleteDefinitionDependencyCycle);
-        EXPECT_TRUE(compiler.diagnostics()
-                        .message(result.error())
-                        .contains("data::Item -> data::Rows -> data::Item"));
+                  DiagnosticKind::IllegalByValueAggregateCycle);
+        EXPECT_TRUE(
+            compiler.diagnostics().message(result.error()).contains("item -> rows -> item"));
     }
 }
 
