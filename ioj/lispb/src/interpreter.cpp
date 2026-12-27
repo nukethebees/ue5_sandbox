@@ -395,7 +395,15 @@ auto Interpreter::resolve_symbol(EvalContext& context, ModuleSymbolId id)
     };
     if (auto const first{std::ranges::find_if(context.active, matches)};
         first != context.active.end()) {
-        return err<Result>(report_cycle({first, context.active.end()}));
+        std::string path;
+        for (auto dependency : std::ranges::subrange{first, context.active.end()}) {
+            path += strings_.view(module_lookups_.name(dependency));
+            path += " -> ";
+        }
+        path += strings_.view(module_lookups_.name(id));
+
+        return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDeclaration>(
+            forms_.span(module_lookups_.form(id)), path));
     }
 
     context.active.push_back(id);
@@ -405,28 +413,6 @@ auto Interpreter::resolve_symbol(EvalContext& context, ModuleSymbolId id)
 
     module_lookups_.resolve(id, *symbol);
     return symbol;
-}
-
-auto Interpreter::report_cycle(std::span<ModuleSymbolId const> cycle) -> FailureId {
-    auto const first{cycle.front()};
-    auto const name{module_lookups_.name(first)};
-    if (module_lookups_.keyword(first) == P::Definition) {
-        auto const expression{forms_.children(module_lookups_.form(first))[2]};
-        return diagnostics_.add<DiagnosticKind::CyclicDefinition>(forms_.span(expression), name);
-    }
-
-    if (std::ranges::all_of(
-            cycle, [this](ModuleSymbolId id) { return module_lookups_.keyword(id) == P::Table; })) {
-        return diagnostics_.add<DiagnosticKind::CyclicNestedSoa>({}, name);
-    }
-
-    std::string path;
-    for (auto id : cycle) {
-        path += strings_.view(module_lookups_.name(id));
-        path += " -> ";
-    }
-    path += strings_.view(name);
-    return diagnostics_.add<DiagnosticKind::IllegalByValueAggregateCycle>({}, path);
 }
 
 auto Interpreter::build_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol> {

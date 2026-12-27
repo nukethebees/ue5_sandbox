@@ -163,9 +163,6 @@
   (diagnostic diagnostic-string unterminated-raw-string "{}: unterminated raw string")
   (diagnostic diagnostic-string missing-or-unsupported-input "missing or unsupported input: {}")
   (diagnostic diagnostic-string unknown-logical-type-reference "Unknown logical type reference: {}")
-  (diagnostic diagnostic-string cyclic-nested-soa "Cyclic nested SOA: {}")
-  (diagnostic diagnostic-string illegal-by-value-aggregate-cycle
-    "Illegal by-value aggregate cycle: {}")
   (diagnostic diagnostic-string conflicting-scalar-descriptions-for-cpp-type
     "Conflicting scalar descriptions for C++ type '{}'")
   (diagnostic diagnostic-string must-not-be-empty "{} must not be empty")
@@ -215,7 +212,7 @@
   (diagnostic diagnostic-string single-allocation-flattened-leaf-name-collision
     "Single-allocation flattened leaf name collision: {}")
   (diagnostic diagnostic-string duplicate-binding "duplicate binding '{}'")
-  (diagnostic diagnostic-string cyclic-definition "cyclic definition '{}'")
+  (diagnostic diagnostic-string cyclic-declaration "cyclic declaration: {}")
   (diagnostic diagnostic-string unbound-symbol "unbound symbol '{}'")
   (diagnostic diagnostic-string expected-number-got "expected number, got {}")
   (diagnostic diagnostic-string must-be-true-or-false "{} must be 'true' or 'false'")

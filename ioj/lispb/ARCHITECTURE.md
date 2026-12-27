@@ -33,7 +33,7 @@ flowchart TD
     Resolve["Resolve a declaration"] --> Known{"Already published?"}
     Known -->|Yes| Return["Return the completed result"]
     Known -->|No| Active{"On the active stack?"}
-    Active -->|Yes| Cycle["Report a cycle"]
+    Active -->|Yes| Cycle["Report the dependency cycle (a → b → a)"]
     Active -->|No| Build["Push and evaluate"]
     Build -->|Each dependency| Resolve
     Build -->|Dependencies complete| Finish["Validate and store the result"]

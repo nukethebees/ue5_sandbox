@@ -57,7 +57,6 @@ class Interpreter {
 
   private:
     auto resolve_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;
-    auto report_cycle(std::span<ModuleSymbolId const> cycle) -> FailureId;
     auto build_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;
     auto eval_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ExprId>;
     auto integer(EvalContext& context, FormId form, std::string_view purpose)
