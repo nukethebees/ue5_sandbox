@@ -11,8 +11,6 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
-#include <utility>
 #include <vector>
 
 namespace lispb {
@@ -73,33 +71,6 @@ class Exprs {
     }
 
     auto origin(ExprId id) const -> FormId { return root_forms_[id.kind()][id.index()]; }
-
-    auto has_value(ExprId id) const -> bool { return try_value(id).has_value(); }
-
-    auto try_value(ExprId id) const -> std::optional<ExprId> {
-        switch (id.kind()) {
-            case ExprKind::IntegerLiteral:
-            case ExprKind::Float32Literal:
-            case ExprKind::Float64Literal:
-            case ExprKind::BooleanLiteral:
-            case ExprKind::StringLiteral:
-            case ExprKind::Syntax:
-            case ExprKind::Type:
-                return id;
-            case ExprKind::Macro:
-            case ExprKind::ExportCpp:
-            case ExprKind::ExportS7:
-                return std::nullopt;
-        }
-
-        std::unreachable();
-    }
-
-    auto get_value(ExprId id) const -> ExprId {
-        auto const value{try_value(id)};
-        assert(value.has_value());
-        return *value;
-    }
 
     auto integer(ExprId id) const -> SignedMagnitude {
         assert(id.kind() == ExprKind::IntegerLiteral);

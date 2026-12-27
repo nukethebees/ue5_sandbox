@@ -143,14 +143,13 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
 
     // Evaluate type declarations in their owning modules.
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
-        module_ = ModuleId{module_index};
-        auto const& declarations{module_lookups_.declarations(module_)};
+        ModuleId const module{module_index};
         auto const& types{preregistered_types_[module_index]};
-        auto const count{declarations.size()};
+        auto const count{types.size()};
         for (std::uint32_t row{}; row < count; ++row) {
             if (auto const type{types[row]}) {
                 EvalContext context;
-                RETURN_IF_ERROR(eval(context, declarations.forms()[row], *type));
+                RETURN_IF_ERROR(analyze_type(context, ModuleSymbolId{module, row}, *type));
             }
         }
     }
@@ -181,7 +180,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
 
     // Bind exports in module order.
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
-        module_ = ModuleId{module_index};
+        ModuleId const module{module_index};
 
         // Process S7 and C++ exports in source order.
         for (auto form : forms_.ids(root_form_spans[module_index])) {
@@ -190,7 +189,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
             switch (*word) {
                 case LanguageKeyword::ExportS7: {
                     EvalContext context;
-                    RETURN_IF_ERROR(analyze_s7(context, form));
+                    RETURN_IF_ERROR(analyze_s7(context, module, form));
                     break;
                 }
                 case LanguageKeyword::ExportCpp: {
@@ -205,13 +204,13 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
 
                         switch (*head) {
                             case LanguageKeyword::Map:
-                                RETURN_IF_ERROR(analyze_map(context, child));
+                                RETURN_IF_ERROR(analyze_map(context, module, child));
                                 break;
                             case LanguageKeyword::Header:
-                                RETURN_IF_ERROR(analyze_header(child));
+                                RETURN_IF_ERROR(analyze_header(context, module, child));
                                 break;
                             case LanguageKeyword::Post:
-                                RETURN_IF_ERROR(analyze_post(child));
+                                RETURN_IF_ERROR(analyze_post(context, module, child));
                                 break;
                             default:
                                 return unexpected_child(diagnostics_, tokens_, forms_, child);
@@ -230,8 +229,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
     return {};
 }
 
-auto Interpreter::eval(EvalContext& context, FormId form, std::optional<TypeId> declared_type)
-    -> ErrorOr<ExprId> {
+auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
     using Result = ErrorOr<ExprId>;
 
     auto& exprs{context.exprs};
@@ -276,44 +274,8 @@ auto Interpreter::eval(EvalContext& context, FormId form, std::optional<TypeId> 
     }
 
     auto const op{*operation};
-    auto const declaration{is_type_declaration(op)};
-    if (declaration && !declared_type) {
-        return unknown_form();
-    }
-
     auto const children{forms_.children(form)};
     switch (op) {
-        case LanguageKeyword::Enum:
-            RETURN_IF_ERROR(analyze_enum(context,
-                                         *declared_type,
-                                         form,
-                                         *declared_type,
-                                         graph.enums().enumerator_name.size()));
-            break;
-        case LanguageKeyword::EnumArray:
-            assert(graph.enum_arrays().index_type.size() == declared_type->enum_array().value());
-            assert(graph.enum_arrays().value_type.size() == declared_type->enum_array().value());
-            RETURN_IF_ERROR(analyze_enum_array(form));
-            break;
-        case LanguageKeyword::FloatingPoint:
-            assert(declared_type->floating_point_scalar().value() ==
-                   graph.floating_point_base_types_.size());
-            RETURN_IF_ERROR(analyze_floating_point(form));
-            break;
-        case LanguageKeyword::IntegerScalar:
-            RETURN_IF_ERROR(analyze_integer_scalar(context, *declared_type, form));
-            break;
-        case LanguageKeyword::Record:
-        case LanguageKeyword::PackedRecord:
-            RETURN_IF_ERROR(
-                analyze_record(context, *declared_type, form, op == LanguageKeyword::PackedRecord));
-            break;
-        case LanguageKeyword::TaggedUnion:
-            RETURN_IF_ERROR(analyze_tagged_union(context, *declared_type, form));
-            break;
-        case LanguageKeyword::Table:
-            RETURN_IF_ERROR(analyze_soa(*declared_type, form));
-            break;
         case LanguageKeyword::Splice:
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::SpliceRequiresASiblingExpansionContext>(
@@ -339,10 +301,6 @@ auto Interpreter::eval(EvalContext& context, FormId form, std::optional<TypeId> 
             break;
         default:
             return unknown_form();
-    }
-
-    if (declaration) {
-        return ok<Result>(exprs.add_type(form, *declared_type));
     }
 
     auto incompatible = [&](ExprId rhs) -> FailureId {
@@ -376,12 +334,10 @@ auto Interpreter::eval(EvalContext& context, FormId form, std::optional<TypeId> 
             exprs.add_integer(form, SignedMagnitude{op == LanguageKeyword::Multiply ? 1 : 0}));
     }
 
-    auto evaluate_result2{eval(context, operands.front())};
-    RETURN_IF_ERROR(evaluate_result2);
+    ExprId first;
+    ASSIGN_OR_RETURN(first, eval(context, operands.front()));
 
-    auto const first{exprs.get_value(*evaluate_result2)};
-    auto type = first.kind();
-
+    auto const type{first.kind()};
     if (exprs.is_float(first)) {
         auto fold = [&](auto result) -> ErrorOr<decltype(result)> {
             using Result = ErrorOr<decltype(result)>;
@@ -392,10 +348,9 @@ auto Interpreter::eval(EvalContext& context, FormId form, std::optional<TypeId> 
             }
 
             for (auto const operand : operands.subspan(1)) {
-                auto evaluate_result{eval(context, operand)};
-                RETURN_IF_ERROR(evaluate_result);
+                ExprId rhs;
+                ASSIGN_OR_RETURN(rhs, eval(context, operand));
 
-                auto const rhs{exprs.get_value(*evaluate_result)};
                 if (rhs.kind() != type) {
                     return err<Result>(incompatible(rhs));
                 }
@@ -464,10 +419,9 @@ auto Interpreter::eval(EvalContext& context, FormId form, std::optional<TypeId> 
     }
 
     for (auto const operand : operands.subspan(1)) {
-        auto evaluate_result3{eval(context, operand)};
-        RETURN_IF_ERROR(evaluate_result3);
+        ExprId rhs;
+        ASSIGN_OR_RETURN(rhs, eval(context, operand));
 
-        auto const rhs{exprs.get_value(*evaluate_result3)};
         if (rhs.kind() != type) {
             return err<Result>(incompatible(rhs));
         }
@@ -560,10 +514,9 @@ auto Interpreter::integer(EvalContext& context, FormId form, std::string_view pu
     -> ErrorOr<SignedMagnitude> {
     using Result = ErrorOr<SignedMagnitude>;
 
-    auto id_result{eval(context, form)};
-    RETURN_IF_ERROR(id_result);
+    ExprId id;
+    ASSIGN_OR_RETURN(id, eval(context, form));
 
-    auto const id{context.exprs.get_value(*id_result)};
     if (id.kind() == ExprKind::Float32Literal) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat32>(
             forms_.span(form), purpose, context.exprs.float32(id)));
@@ -611,10 +564,9 @@ auto Interpreter::boolean(EvalContext& context, FormId const form, std::string_v
     -> ErrorOr<bool> {
     using Result = ErrorOr<bool>;
 
-    auto id_result{eval(context, form)};
-    RETURN_IF_ERROR(id_result);
+    ExprId id;
+    ASSIGN_OR_RETURN(id, eval(context, form));
 
-    auto const id{context.exprs.get_value(*id_result)};
     if (id.kind() != ExprKind::BooleanLiteral) {
         return err<Result>(
             diagnostics_.add<DiagnosticKind::MustBeTrueOrFalse>(forms_.span(form), purpose));
@@ -734,7 +686,8 @@ auto Interpreter::string_list(FormId form, LanguageKeyword key) -> ErrorOr<std::
     return ok<Result>(std::move(result));
 }
 
-auto Interpreter::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
+auto Interpreter::named_type(EvalContext& context, ModuleId module, FormId form, TypeUse use)
+    -> ErrorOr<TypeId> {
     using Result = ErrorOr<TypeId>;
 
     if (use == TypeUse::operand) {
@@ -753,14 +706,16 @@ auto Interpreter::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
     auto name{forms_.identifier(diagnostics_, form, purpose)};
     RETURN_IF_ERROR(name);
 
-    auto const id{module_lookups_.try_lookup(tokens_, module_, *name)};
+    auto const id{module_lookups_.try_lookup(tokens_, module, *name)};
     if (!id || !is_type_declaration(module_lookups_.keyword(*id))) {
         return err<Result>(diagnostics_.add<DiagnosticKind::UnknownLogicalTypeReference>(
             forms_.token_span(form), *name));
     }
 
     if (use == TypeUse::export_target) {
-        return ok<Result>(module_lookups_.resolved(*id).type());
+        auto const expression{eval_symbol(context, *id)};
+        RETURN_IF_ERROR(expression);
+        return ok<Result>(context.exprs.type_value(*expression));
     }
 
     auto const type{preregistered_types_[id->owner.value][id->index]};
@@ -771,6 +726,35 @@ auto Interpreter::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
 /* **************************************** */
 // Type analysis
 /* **************************************** */
+auto Interpreter::analyze_type(EvalContext& context, ModuleSymbolId symbol, TypeId type)
+    -> DiagnosticId {
+    auto const form{module_lookups_.form(symbol)};
+    auto const word{module_lookups_.keyword(symbol)};
+    switch (word) {
+        case P::Enum:
+            return analyze_enum(
+                context, symbol.owner, type, form, type, graph.enums().enumerator_name.size());
+        case P::EnumArray:
+            assert(graph.enum_arrays().index_type.size() == type.enum_array().value());
+            assert(graph.enum_arrays().value_type.size() == type.enum_array().value());
+            return analyze_enum_array(context, symbol.owner, form);
+        case P::FloatingPoint:
+            assert(type.floating_point_scalar().value() == graph.floating_point_base_types_.size());
+            return analyze_floating_point(form);
+        case P::IntegerScalar:
+            return analyze_integer_scalar(context, type, form);
+        case P::Record:
+        case P::PackedRecord:
+            return analyze_record(context, symbol.owner, type, form, word == P::PackedRecord);
+        case P::TaggedUnion:
+            return analyze_tagged_union(context, symbol.owner, type, form);
+        case P::Table:
+            return analyze_soa(context, symbol.owner, type, form);
+        default:
+            std::unreachable();
+    }
+}
+
 auto Interpreter::analyze_initializer(EvalContext& context, FormId form) -> ErrorOr<Initializer> {
     using Result = ErrorOr<Initializer>;
 
@@ -792,10 +776,9 @@ auto Interpreter::analyze_initializer(EvalContext& context, FormId form) -> Erro
         return ok<Result>(add(InitializerKind::target, values.texts, tokens_.text_id(token)));
     }
 
-    auto id_result{eval(context, form)};
-    RETURN_IF_ERROR(id_result);
+    ExprId id;
+    ASSIGN_OR_RETURN(id, eval(context, form));
 
-    auto const id{context.exprs.get_value(*id_result)};
     switch (id.kind()) {
         case ExprKind::IntegerLiteral:
             return ok<Result>(
@@ -829,7 +812,8 @@ auto Interpreter::analyze_initializer(EvalContext& context, FormId form) -> Erro
         forms_.token_span(form)));
 }
 
-auto Interpreter::analyze_column(FormId form) -> DiagnosticId {
+auto Interpreter::analyze_column(EvalContext& context, ModuleId module, FormId form)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto args{operands(form, P::Column, 2)};
@@ -840,14 +824,15 @@ auto Interpreter::analyze_column(FormId form) -> DiagnosticId {
 
     auto name{forms_.identifier(diagnostics_, (*args)[0], "column name")};
     RETURN_IF_ERROR(name);
-    auto type{named_type((*args)[1])};
+    auto type{named_type(context, module, (*args)[1])};
     RETURN_IF_ERROR(type);
 
     graph.soas_.append_column(*name, *type);
     return {};
 }
 
-auto Interpreter::analyze_soa(TypeId record_id, FormId form) -> DiagnosticId {
+auto Interpreter::analyze_soa(EvalContext& context, ModuleId module, TypeId record_id, FormId form)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto& soas{graph.soas_};
@@ -858,7 +843,7 @@ auto Interpreter::analyze_soa(TypeId record_id, FormId form) -> DiagnosticId {
             return unexpected_child(diagnostics_, tokens_, forms_, child);
         }
 
-        RETURN_IF_ERROR(analyze_column(child));
+        RETURN_IF_ERROR(analyze_column(context, module, child));
     }
 
     soas.member_ranges[row] = declaration_range(start, soas.column_name.size());
@@ -866,6 +851,7 @@ auto Interpreter::analyze_soa(TypeId record_id, FormId form) -> DiagnosticId {
 }
 
 auto Interpreter::analyze_enumerator(EvalContext& context,
+                                     ModuleId module,
                                      TypeId owner,
                                      FormId form,
                                      std::size_t start) -> DiagnosticId {
@@ -886,7 +872,7 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
         if (!properties.empty()) {
             auto const first{properties.front()};
             if (is_leaf(first.kind()) || !property_key(tokens_, forms_, forms_.children(first))) {
-                ASSIGN_OR_RETURN(payload, named_type(first));
+                ASSIGN_OR_RETURN(payload, named_type(context, module, first));
                 properties = properties.subspan(1);
             }
         }
@@ -951,7 +937,8 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
     return {};
 }
 
-auto Interpreter::analyze_enum_array(FormId form) -> DiagnosticId {
+auto Interpreter::analyze_enum_array(EvalContext& context, ModuleId module, FormId form)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     std::optional<TypeId> index_type;
@@ -967,7 +954,7 @@ auto Interpreter::analyze_enum_array(FormId form) -> DiagnosticId {
             return duplicate_property(diagnostics_, tokens_, forms_, child);
         }
 
-        ASSIGN_OR_RETURN(type, named_type(forms_.children(child)[1]));
+        ASSIGN_OR_RETURN(type, named_type(context, module, forms_.children(child)[1]));
     }
 
     if (!index_type || !value_type) {
@@ -982,6 +969,7 @@ auto Interpreter::analyze_enum_array(FormId form) -> DiagnosticId {
 }
 
 auto Interpreter::analyze_enum(EvalContext& context,
+                               ModuleId module,
                                TypeId record_id,
                                FormId form,
                                TypeId owner,
@@ -998,7 +986,7 @@ auto Interpreter::analyze_enum(EvalContext& context,
     auto const parts{forms_.children(form)};
     for (auto child : parts.subspan(2)) {
         if (!tag && forms_.head_keyword(child) == P::Value) {
-            RETURN_IF_ERROR(analyze_enumerator(context, record_id, child, start));
+            RETURN_IF_ERROR(analyze_enumerator(context, module, record_id, child, start));
             continue;
         }
 
@@ -1046,16 +1034,15 @@ auto Interpreter::analyze_enum(EvalContext& context,
     return resolve_enum(record_id, owner, requested_width);
 }
 
-auto
-    Interpreter::analyze_record_member(EvalContext& context, TypeId owner, FormId form, bool packed)
-        -> DiagnosticId {
+auto Interpreter::analyze_record_member(
+    EvalContext& context, ModuleId module, TypeId owner, FormId form, bool packed) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto args{operands(form, P::Member, 2)};
     RETURN_IF_ERROR(args);
     auto name{forms_.identifier(diagnostics_, (*args)[0], "record member name")};
     RETURN_IF_ERROR(name);
-    auto type{named_type((*args)[1])};
+    auto type{named_type(context, module, (*args)[1])};
     RETURN_IF_ERROR(type);
 
     auto& records{graph.records_};
@@ -1097,7 +1084,7 @@ auto
                 forms_.token_span(parts[0]));
         }
 
-        auto accessor{named_type(parts[0])};
+        auto accessor{named_type(context, module, parts[0])};
         RETURN_IF_ERROR(accessor);
 
         auto& enumeration{records.accessor_enum[owner.record().value()]};
@@ -1115,8 +1102,11 @@ auto
     return {};
 }
 
-auto Interpreter::analyze_record(EvalContext& context, TypeId record_id, FormId form, bool packed)
-    -> DiagnosticId {
+auto Interpreter::analyze_record(EvalContext& context,
+                                 ModuleId module,
+                                 TypeId record_id,
+                                 FormId form,
+                                 bool packed) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto& records{graph.records_};
@@ -1128,7 +1118,7 @@ auto Interpreter::analyze_record(EvalContext& context, TypeId record_id, FormId 
     for (auto child : forms_.children(form).subspan(2)) {
         auto const head{forms_.head_keyword(child)};
         if (head == P::Member) {
-            RETURN_IF_ERROR(analyze_record_member(context, record_id, child, packed));
+            RETURN_IF_ERROR(analyze_record_member(context, module, record_id, child, packed));
             continue;
         }
         if (!packed && head == P::Constructor) {
@@ -1199,8 +1189,9 @@ auto Interpreter::tag_name(FormId form) -> ErrorOr<StringId> {
         diagnostics_.add<DiagnosticKind::ExpectedForm>(forms_.token_span(form), P::Tag));
 }
 
-auto Interpreter::analyze_tagged_union(EvalContext& context, TypeId id, FormId form)
-    -> DiagnosticId {
+auto
+    Interpreter::analyze_tagged_union(EvalContext& context, ModuleId module, TypeId id, FormId form)
+        -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto& unions{graph.tagged_unions_};
@@ -1217,7 +1208,7 @@ auto Interpreter::analyze_tagged_union(EvalContext& context, TypeId id, FormId f
 
             tag_form = child;
         } else if (head == P::Case) {
-            RETURN_IF_ERROR(analyze_enumerator(context, id, child, start));
+            RETURN_IF_ERROR(analyze_enumerator(context, module, id, child, start));
         } else {
             return unexpected_child(diagnostics_, tokens_, forms_, child);
         }
@@ -1231,7 +1222,7 @@ auto Interpreter::analyze_tagged_union(EvalContext& context, TypeId id, FormId f
     }
 
     auto const row{id.tagged_union().value()};
-    RETURN_IF_ERROR(analyze_enum(context, unions.tags[row], tag_form, id, start));
+    RETURN_IF_ERROR(analyze_enum(context, module, unions.tags[row], tag_form, id, start));
     unions.case_ranges[row] = declaration_range(case_start, unions.case_types.size());
     return {};
 }
@@ -2038,9 +2029,10 @@ auto Interpreter::analyze_namespace(FormId form, StringId header_path) -> ErrorO
     return name;
 }
 
-auto Interpreter::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
+auto Interpreter::claim_cpp_export(EvalContext& context, ModuleId module, FormId form)
+    -> ErrorOr<TypeId> {
     using Result = ErrorOr<TypeId>;
-    auto type{named_type(form, TypeUse::export_target)};
+    auto type{named_type(context, module, form, TypeUse::export_target)};
     RETURN_IF_ERROR(type);
     if (!assigned_.insert(*type).second) {
         return err<Result>(diagnostics_.add<DiagnosticKind::DuplicateExport>(
@@ -2049,12 +2041,12 @@ auto Interpreter::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
     return type;
 }
 
-auto Interpreter::analyze_map(EvalContext& context, FormId form) -> DiagnosticId {
+auto Interpreter::analyze_map(EvalContext& context, ModuleId module, FormId form) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto args{operands(form, P::Map, 2)};
     RETURN_IF_ERROR(args);
-    auto id{claim_cpp_export((*args)[0])};
+    auto id{claim_cpp_export(context, module, (*args)[0])};
     RETURN_IF_ERROR(id);
     auto spelling{forms_.text_id(diagnostics_, (*args)[1], "C++ spelling")};
     RETURN_IF_ERROR(spelling);
@@ -2096,7 +2088,8 @@ auto Interpreter::analyze_map(EvalContext& context, FormId form) -> DiagnosticId
     return {};
 }
 
-auto Interpreter::analyze_header(FormId form) -> DiagnosticId {
+auto Interpreter::analyze_header(EvalContext& context, ModuleId module, FormId form)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto args{operands(form, P::Header, 1)};
@@ -2106,7 +2099,7 @@ auto Interpreter::analyze_header(FormId form) -> DiagnosticId {
     ASSIGN_OR_RETURN(file.header, forms_.text_id(diagnostics_, args->front(), "header path"));
 
     auto const append = [&](FormId name) -> DiagnosticId {
-        auto binding{claim_cpp_export(name)};
+        auto binding{claim_cpp_export(context, module, name)};
         RETURN_IF_ERROR(binding);
         auto const type{*binding};
         if (type.kind() == TypeKind::FloatingPointScalar) {
@@ -2163,7 +2156,7 @@ auto Interpreter::analyze_header(FormId form) -> DiagnosticId {
     return {};
 }
 
-auto Interpreter::analyze_post(FormId form) -> DiagnosticId {
+auto Interpreter::analyze_post(EvalContext& context, ModuleId module, FormId form) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto args{operands(form, P::Post, 2)};
@@ -2172,7 +2165,7 @@ auto Interpreter::analyze_post(FormId form) -> DiagnosticId {
         return unexpected_child(diagnostics_, tokens_, forms_, (*args)[2]);
     }
 
-    auto target{named_type((*args)[0], TypeUse::export_target)};
+    auto target{named_type(context, module, (*args)[0], TypeUse::export_target)};
     RETURN_IF_ERROR(target);
     if (target->kind() != TypeKind::Record && target->kind() != TypeKind::IntegerScalar &&
         target->kind() != TypeKind::TaggedUnion) {
@@ -2272,10 +2265,9 @@ auto Interpreter::bind_s7_field(EvalContext& context, FormId form, std::size_t s
     auto bound = [&](FormId operand) -> ErrorOr<Initializer> {
         using Result = ErrorOr<Initializer>;
 
-        auto id_result{eval(context, operand)};
-        RETURN_IF_ERROR(id_result);
+        ExprId id;
+        ASSIGN_OR_RETURN(id, eval(context, operand));
 
-        auto const id{context.exprs.get_value(*id_result)};
         if (context.exprs.is_float(id)) {
             auto& values{exports.bounds.float64_values};
             auto const index{static_cast<std::uint32_t>(values.size())};
@@ -2360,7 +2352,7 @@ auto Interpreter::bind_s7_field(EvalContext& context, FormId form, std::size_t s
     return {};
 }
 
-auto Interpreter::bind_s7_type(EvalContext& context, FormId form) -> DiagnosticId {
+auto Interpreter::bind_s7_type(EvalContext& context, ModuleId module, FormId form) -> DiagnosticId {
     using Result = DiagnosticId;
     auto const list{form.kind() == FormKind::List};
     auto const children{list ? forms_.children(form) : std::span<FormId const>{}};
@@ -2369,7 +2361,7 @@ auto Interpreter::bind_s7_type(EvalContext& context, FormId form) -> DiagnosticI
             forms_.token_span(form));
     }
 
-    auto type{named_type(list ? children.front() : form, TypeUse::export_target)};
+    auto type{named_type(context, module, list ? children.front() : form, TypeUse::export_target)};
     RETURN_IF_ERROR(type);
     auto const array{type->kind() == TypeKind::EnumArray};
     if (!array &&
@@ -2406,10 +2398,9 @@ auto Interpreter::bind_s7_type(EvalContext& context, FormId form) -> DiagnosticI
             auto const operand{forms_.children(child)[1]};
             switch (*key) {
                 case P::Form: {
-                    auto id_result{eval(context, operand)};
-                    RETURN_IF_ERROR(id_result);
+                    ExprId value;
+                    ASSIGN_OR_RETURN(value, eval(context, operand));
 
-                    auto const value{context.exprs.get_value(*id_result)};
                     if (value.kind() != ExprKind::Syntax) {
                         return diagnostics_.add<DiagnosticKind::UnknownKeyword>(
                             forms_.token_span(operand),
@@ -2438,7 +2429,7 @@ auto Interpreter::bind_s7_type(EvalContext& context, FormId form) -> DiagnosticI
     return {};
 }
 
-auto Interpreter::analyze_s7(EvalContext& context, FormId form) -> DiagnosticId {
+auto Interpreter::analyze_s7(EvalContext& context, ModuleId module, FormId form) -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto request : forms_.children(form).subspan(1)) {
@@ -2465,7 +2456,7 @@ auto Interpreter::analyze_s7(EvalContext& context, FormId form) -> DiagnosticId 
 
         auto const start{exports.types.size()};
         for (auto entry : entries) {
-            RETURN_IF_ERROR(bind_s7_type(context, entry));
+            RETURN_IF_ERROR(bind_s7_type(context, module, entry));
         }
 
         if (constructors) {
