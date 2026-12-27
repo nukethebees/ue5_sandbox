@@ -1,7 +1,13 @@
+#include "support/collision_agent_storage.h"
 #include "support/simulation_test_support.h"
 #include <ioj/levels/collision_grid_geometry.h>
+#include <ioj/sim/entities/entity_death_info.h>
+#include <ioj/sim/explosions/explosions.h>
+#include <ioj/sim/health_manager.h>
+#include <ioj/sim/missiles/missiles.h>
 #include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/testing/entity_observations.h>
+#include <ioj/sim/time/sim_clock.h>
 
 #include <array>
 #include <memory_resource>
@@ -126,23 +132,39 @@ TEST(TickPhases, CarrierSpawnClearsTheCarrier) {
 }
 
 TEST(TickPhases, DeathCannotBeHealed) {
-    auto data{make_world()};
-    add_moving_player(data);
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    CollisionAgentStorage agents;
+    auto const player{agents.spawn(EntityType::PlayerShip)};
+    auto& memory{*std::pmr::new_delete_resource()};
+    Missiles missiles{memory, {}, SimClock{}};
+    ExplosionSystem explosions{memory};
+    HealthManager manager;
+    EntityDeathInfo deaths;
+    HealthManager::Removals removals;
+    auto const resolve{[&](SimTick tick) {
+        manager.resolve_changes(
+            agents.entity_tables, agents.ledger, missiles, explosions, tick, deaths, removals);
+    }};
 
-    auto const clk_period{simulation.clock().tick_period()};
-    auto const* player{simulation.player_ship_simulation()};
-    simulation.add_player_health(Health{-100});
-    simulation.start();
-    simulation.advance(clk_period);
-    EXPECT_TRUE(is_dead(player->health(simulation.entity_tables()).health));
-    simulation.add_player_health(Health{100});
-    EXPECT_TRUE(is_dead(player->health(simulation.entity_tables()).health));
-    simulation.advance(clk_period);
-    EXPECT_FALSE(entity_is_alive(simulation, player->entity_id()));
-    EXPECT_FALSE(observe_entity(simulation, player->entity_id()));
+    auto const& health{agents.entity_tables.healths()[player]};
+    manager.add_change(player, 25, {});
+    manager.add_change(player, 0, {});
+    resolve(SimTick{});
+    EXPECT_EQ(health, Health{125});
+    resolve(SimTick{1});
+    EXPECT_EQ(health, Health{125});
+    EXPECT_EQ(deaths.size(), 0U);
+
+    manager.add_change(player, -125, {});
+    manager.add_change(player, 100, {});
+    resolve(SimTick{2});
+    EXPECT_EQ(health, Health{0});
+    manager.add_change(player, 100, {});
+    resolve(SimTick{3});
+    EXPECT_EQ(health, Health{0});
+    ASSERT_EQ(deaths.size(), 1U);
+    EXPECT_EQ(deaths.victims()[0], player);
+    ASSERT_EQ(removals[EntityType::PlayerShip].size(), 1U);
+    EXPECT_EQ(removals[EntityType::PlayerShip].front(), player);
 }
 
 }

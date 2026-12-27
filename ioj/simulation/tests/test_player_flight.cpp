@@ -3,6 +3,7 @@
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health_type.h>
+#include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/lasers/laser_source.h>
 #include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/levels/explosion_event.h>
@@ -271,24 +272,35 @@ TEST(PlayerFlight, SecondaryFireRequiresNewPressAfterCooldown) {
 
 TEST(PlayerFlight, MissileDetonatesOnImpact) {
     auto data{make_data()};
-    add_capital_spawn(data, {833, 0, 0}, Team::Blue, 999.f);
+    auto const contact{data.runtime.collision.overlap_response.damage_per_overlap_detection.get()};
+    auto const blast{data.runtime.missiles.explosion.damage};
+    add_capital_spawn(data,
+                      {833, 0, 0},
+                      Team::Blue,
+                      999.f,
+                      60.f,
+                      settings::PositiveHealth{Health{contact + blast}});
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const id{simulation.capital_ships().get_entities().entity_ids()[0]};
-    auto const initial{simulation.entity_tables().healths()[id]};
+    auto const launcher{player_sim(simulation).entity_id()};
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FireSecondaryPressed};
     simulation.append_player_input({.events = press});
     advance_ticks(simulation, 2);
     EXPECT_EQ(simulation.missiles().size(), 0U);
-    auto const contact_health{simulation.entity_tables().healths()[id]};
-    EXPECT_LT(contact_health, initial);
+    EXPECT_EQ(simulation.entity_tables().healths()[id], Health{blast});
     EXPECT_TRUE(simulation.frame_events().explosions.empty());
+
     advance_ticks(simulation, 1);
-    auto const& blasts{simulation.frame_events().explosions};
-    ASSERT_EQ(blasts.size(), 1U);
-    EXPECT_LT(simulation.entity_tables().healths()[id], contact_health);
+    auto const& events{simulation.frame_events()};
+    ASSERT_EQ(events.explosions.size(), 1U);
+    EXPECT_EQ(simulation.entity_tables().healths()[id], Health{0});
+    EXPECT_EQ(simulation.entity_ledger().kills(launcher), 1U);
+    ASSERT_EQ(events.deaths.size(), 1U);
+    EXPECT_EQ(events.deaths.victims()[0], id);
+    EXPECT_EQ(events.deaths.killers()[0], launcher);
 }
 
 TEST(PlayerFlight, QueuedTapProducesTransitionsOnOneTick) {
@@ -312,13 +324,18 @@ TEST(PlayerFlight, QueuedTapProducesTransitionsOnOneTick) {
     EXPECT_TRUE(events.empty());
 }
 
-TEST(PlayerFlight, LethalCommandPublishesAtResolutionAndStoppedAdvanceClearsDeaths) {
+TEST(PlayerFlight, LethalContactPublishesAtResolutionAndStoppedAdvanceClearsDeaths) {
+    auto data{make_data()};
+    auto const contact{data.runtime.collision.overlap_response.damage_per_overlap_detection.get()};
+    data.runtime.player->config.cruise_speed = NonNegativeFinite<float>{0.f};
+    data.runtime.player->health = ShipHealth{Health{contact}};
+    add_capital_spawn(data, {}, Team::Blue, 999.f);
+
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
-        make_data().compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const& ship{player_sim(simulation)};
     auto const id{ship.entity_id()};
-    simulation.add_player_health(Health{-ship.health(simulation.entity_tables()).health.value()});
 
     auto const& events{simulation.frame_events()};
     simulation.advance(simulation.clock().tick_period());
@@ -330,6 +347,8 @@ TEST(PlayerFlight, LethalCommandPublishesAtResolutionAndStoppedAdvanceClearsDeat
     EXPECT_TRUE(ship.is_alive(simulation.entity_tables()));
     advance_ticks(simulation, 1);
     EXPECT_FALSE(ship.is_alive(simulation.entity_tables()));
+    EXPECT_TRUE(simulation.entity_tables().ids(EntityType::PlayerShip).empty());
+    EXPECT_EQ(simulation.entity_tables().ids(EntityType::CapitalShip).size(), 1U);
     ASSERT_EQ(events.deaths.size(), 1u);
     EXPECT_EQ(events.deaths.victims()[0], id);
     auto const& history{simulation.entity_ledger().history(id.entity_type())};

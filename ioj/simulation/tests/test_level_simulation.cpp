@@ -290,7 +290,6 @@ TEST(IojSimulation, RunsWithoutACompletionOrDurationEvent) {
 
     EXPECT_EQ(simulation.player_ship_simulation(), nullptr);
     simulation.start();
-    simulation.add_player_health(Health{10});
     constexpr std::array input{player::PlayerInputKind::FirePressed};
     simulation.append_player_input({.events = input});
     simulation.advance(1.0);

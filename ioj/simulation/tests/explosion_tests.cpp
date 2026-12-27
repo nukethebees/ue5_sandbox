@@ -1,48 +1,58 @@
 #include "support/collision_agent_storage.h"
 #include "support/simulation_clock.h"
 #include <ioj/presentation/explosion_effects.h>
-#include <ioj/sim/damage_queue.h>
+#include <ioj/sim/entities/entity_death_info.h>
 #include <ioj/sim/explosions/explosions.h>
+#include <ioj/sim/health_manager.h>
 #include <ioj/sim/levels/blast_kind.h>
+#include <ioj/sim/missiles/missiles.h>
 #include <ioj/sim/time/sim_clock.h>
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
 #include <memory_resource>
-#include <span>
 #include <vector>
 
 namespace ioj::sim::tests {
 TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
     CollisionQueryFixture fixture;
-    auto const player{fixture.owners.spawn(EntityType::PlayerShip)};
-    auto const edge{fixture.owners.spawn(EntityType::CapitalShip, {100, 0, 0})};
-    fixture.owners.spawn(EntityType::Turret, {100, 100, 0});
+    auto const player{fixture.owners.spawn(EntityType::PlayerShip, {}, {}, 500)};
+    auto const edge{fixture.owners.spawn(EntityType::CapitalShip, {100, 0, 0}, {}, 250)};
+    auto const outside{fixture.owners.spawn(EntityType::Turret, {100, 100, 0})};
     fixture.owners.refresh(fixture.queries);
 
     auto& memory{*std::pmr::new_delete_resource()};
     ExplosionSystem queue{memory};
-    DamageQueue damage;
+    Missiles missiles{memory, {}, SimClock{}};
+    HealthManager manager;
+    EntityDeathInfo deaths;
+    HealthManager::Removals removals;
     std::pmr::vector<ExplosionEvent> events;
+    auto& tables{fixture.owners.entity_tables};
+    auto& ledger{fixture.owners.ledger};
+    auto const resolve{[&](SimTick tick) {
+        queue.resolve(fixture.queries, manager, events);
+        manager.resolve_changes(tables, ledger, missiles, queue, tick, deaths, removals);
+    }};
+
     queue.initialise({100, PositiveFinite<float>{90.f}}, {250, PositiveFinite<float>{90.f}});
     queue.enqueue({{}, BlastKind::Missile, player});
     queue.enqueue({{}, BlastKind::Mine});
-    queue.resolve(fixture.queries, damage, events);
+    resolve(SimTick{});
     ASSERT_EQ(events.size(), 2U);
-    auto const& hits{damage.all_events()};
-    ASSERT_EQ(hits.size(), 4U);
-    std::span const ids{hits.damaged_entities(), hits.size()};
-    EXPECT_EQ(std::ranges::count(ids, player), 2);
-    EXPECT_EQ(std::ranges::count(ids, edge), 2);
-    EXPECT_TRUE(std::ranges::equal(std::span{hits.damage_amounts(), hits.size()},
-                                   std::array{250, 250, 100, 100}));
-    EXPECT_TRUE(std::ranges::equal(std::span{hits.instigators(), hits.size()},
-                                   std::array{player, player, EntityId{}, EntityId{}}));
+    EXPECT_EQ(tables.healths()[player], Health{150});
+    EXPECT_EQ(tables.healths()[edge], Health{0});
+    EXPECT_EQ(tables.healths()[outside], Health{100});
+    ASSERT_EQ(deaths.size(), 1U);
+    EXPECT_EQ(deaths.victims()[0], edge);
+    EXPECT_EQ(deaths.killers()[0], player);
+    EXPECT_EQ(ledger.kills(player), 1U);
 
-    queue.resolve(fixture.queries, damage, events);
+    resolve(SimTick{1});
     EXPECT_EQ(events.size(), 2U);
+    EXPECT_EQ(deaths.size(), 1U);
+    EXPECT_EQ(tables.healths()[player], Health{150});
 }
 
 TEST(ExplosionPresentation, GroupsByResolutionTickAndFreezesWhilePaused) {
