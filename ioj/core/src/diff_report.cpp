@@ -1,4 +1,4 @@
-#include <ioj/structural_diff.h>
+#include <ioj/diff_report.h>
 
 #include <format>
 #include <iterator>

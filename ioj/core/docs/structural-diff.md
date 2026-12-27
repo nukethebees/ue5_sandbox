@@ -1,6 +1,6 @@
 # Compare structured values
 
-Use `ioj::DiffReport` from `<ioj/structural_diff.h>` for field paths and mismatched values. Floats compare exactly. Pointers compare by identity.
+Use `ioj::DiffReport` from `<ioj/diff_report.h>` for field paths and mismatched values. Floats compare exactly. Pointers compare by identity.
 
 For an aggregate, define a static constexpr `member_names` array of C++ field names in declaration order to compare each field recursively. Generated records with structural comparison enabled supply this array. A custom `diff_members` overload takes precedence.
 

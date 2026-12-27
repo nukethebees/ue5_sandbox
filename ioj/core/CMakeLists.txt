@@ -17,7 +17,7 @@ set(core_exception_sources
   src/files.cpp
   src/paths.cpp
   src/display_name.cpp
-  src/structural_diff.cpp
+  src/diff_report.cpp
 )
 target_sources(ioj
   PRIVATE
