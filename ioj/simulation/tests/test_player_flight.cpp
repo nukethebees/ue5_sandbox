@@ -107,12 +107,7 @@ TEST(Mines, LaserShotTriggersNeutralMine) {
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FirePressed};
     simulation.append_player_input({.events = press});
-    for (int i{}; i < 20; ++i) {
-        advance_ticks(simulation, 1);
-        if (simulation.mine_ids().empty()) {
-            break;
-        }
-    }
+    advance_ticks(simulation, 20);
 
     ASSERT_TRUE(simulation.mine_ids().empty());
     EXPECT_EQ(simulation.entity_ledger().kills(player_id), KillCount{});
