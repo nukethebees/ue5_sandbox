@@ -205,7 +205,8 @@ enum class DiagnosticKind : std::uint8_t {
     RequiresANonnegativeIntegerGot = 190,
     MacroExpectsArguments = 191,
     ForListExpectsARowWithFields = 192,
-    IntegerMultiplicationOverflow = 193,
+    EvaluationDepthLimitExceeded = 193,
+    IntegerMultiplicationOverflow = 194,
 };
 using ioj::to_display_string;
 inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_char_values{
@@ -505,10 +506,11 @@ inline constexpr std::array<DiagnosticKind, 2ULL> diagnostic_kind_diagnostic_str
     return value >= DiagnosticKind::RequiresANonnegativeIntegerGot &&
            value <= DiagnosticKind::MacroExpectsArguments;
 }
-inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_uint64_values{
-    DiagnosticKind::ForListExpectsARowWithFields};
+inline constexpr std::array<DiagnosticKind, 2ULL> diagnostic_kind_diagnostic_uint64_values{
+    DiagnosticKind::ForListExpectsARowWithFields, DiagnosticKind::EvaluationDepthLimitExceeded};
 [[nodiscard]] constexpr bool is_diagnostic_uint64(DiagnosticKind const value) noexcept {
-    return value == DiagnosticKind::ForListExpectsARowWithFields;
+    return value >= DiagnosticKind::ForListExpectsARowWithFields &&
+           value <= DiagnosticKind::EvaluationDepthLimitExceeded;
 }
 inline constexpr std::array<DiagnosticKind, 1ULL> diagnostic_kind_diagnostic_uint64_uint64_values{
     DiagnosticKind::IntegerMultiplicationOverflow};
@@ -613,19 +615,20 @@ inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{PackedStrings
     "{}\000Enum '{}' known value domain requires at least {} bits but its semantic bit width is "
     "{}\000{} {}-bit width is smaller than the required {} bits\000{} requires a nonnegative "
     "integer, got -{}\000macro '{}' expects {} arguments\000for/list expects a row with {} "
-    "fields\000{} * {} overflows",
-    std::array<std::uint16_t, 195>{
-        0,    8,    34,   60,   91,   117,  148,  175,  194,  226,  266,  306,  342,  395,  420,
-        451,  485,  528,  569,  618,  664,  706,  728,  753,  803,  836,  867,  896,  927,  962,
-        1002, 1067, 1106, 1134, 1192, 1255, 1292, 1338, 1365, 1419, 1443, 1487, 1518, 1545, 1590,
-        1619, 1663, 1703, 1748, 1778, 1816, 1854, 1896, 1940, 1964, 1993, 2022, 2053, 2082, 2106,
-        2132, 2156, 2208, 2283, 2318, 2355, 2383, 2408, 2487, 2510, 2544, 2574, 2598, 2648, 2712,
-        2757, 2810, 2873, 2914, 2941, 2969, 3015, 3086, 3118, 3147, 3181, 3217, 3270, 3320, 3374,
-        3396, 3414, 3442, 3475, 3510, 3560, 3581, 3618, 3650, 3685, 3719, 3754, 3793, 3827, 3862,
-        3900, 3950, 3970, 4003, 4053, 4119, 4133, 4168, 4215, 4252, 4306, 4348, 4409, 4436, 4481,
-        4518, 4570, 4599, 4662, 4714, 4737, 4760, 4780, 4804, 4833, 4852, 4884, 4909, 4932, 4967,
-        4995, 5014, 5039, 5061, 5155, 5185, 5215, 5254, 5285, 5317, 5340, 5373, 5413, 5440, 5469,
-        5527, 5560, 5596, 5647, 5702, 5750, 5796, 5847, 5893, 5932, 5969, 6014, 6051, 6099, 6155,
-        6175, 6196, 6247, 6282, 6314, 6359, 6401, 6432, 6473, 6507, 6541, 6567, 6615, 6645, 6661,
-        6709, 6743, 6772, 6805, 6833, 6862, 6888, 6974, 7050, 7138, 7191, 7234, 7266, 7304, 7322}}};
+    "fields\000evaluation depth limit of {} exceeded\000{} * {} overflows",
+    std::array<std::uint16_t, 196>{
+        0,    8,    34,   60,   91,   117,  148,  175,  194,  226,  266,  306,  342,  395,
+        420,  451,  485,  528,  569,  618,  664,  706,  728,  753,  803,  836,  867,  896,
+        927,  962,  1002, 1067, 1106, 1134, 1192, 1255, 1292, 1338, 1365, 1419, 1443, 1487,
+        1518, 1545, 1590, 1619, 1663, 1703, 1748, 1778, 1816, 1854, 1896, 1940, 1964, 1993,
+        2022, 2053, 2082, 2106, 2132, 2156, 2208, 2283, 2318, 2355, 2383, 2408, 2487, 2510,
+        2544, 2574, 2598, 2648, 2712, 2757, 2810, 2873, 2914, 2941, 2969, 3015, 3086, 3118,
+        3147, 3181, 3217, 3270, 3320, 3374, 3396, 3414, 3442, 3475, 3510, 3560, 3581, 3618,
+        3650, 3685, 3719, 3754, 3793, 3827, 3862, 3900, 3950, 3970, 4003, 4053, 4119, 4133,
+        4168, 4215, 4252, 4306, 4348, 4409, 4436, 4481, 4518, 4570, 4599, 4662, 4714, 4737,
+        4760, 4780, 4804, 4833, 4852, 4884, 4909, 4932, 4967, 4995, 5014, 5039, 5061, 5155,
+        5185, 5215, 5254, 5285, 5317, 5340, 5373, 5413, 5440, 5469, 5527, 5560, 5596, 5647,
+        5702, 5750, 5796, 5847, 5893, 5932, 5969, 6014, 6051, 6099, 6155, 6175, 6196, 6247,
+        6282, 6314, 6359, 6401, 6432, 6473, 6507, 6541, 6567, 6615, 6645, 6661, 6709, 6743,
+        6772, 6805, 6833, 6862, 6888, 6974, 7050, 7138, 7191, 7234, 7266, 7304, 7342, 7360}}};
 } // namespace ioj
