@@ -195,7 +195,7 @@ TEST(LevelScore, ScoresOnlyCompletedRunsRelativeToThePlayerTeam) {
     auto const score_for = [](RunOutcome outcome) {
         auto data{make_battle_config()};
         data.runtime.clock_settings.tick_rate = Frequency::make(10);
-        add_player_spawn(data, {.team = Team::Blue});
+        add_player_spawn(data, {.config = {}, .team = Team::Blue});
         WorldlessSimulationTest harness{std::move(data).compile()};
         auto& simulation{harness.simulation()};
         simulation.start();
