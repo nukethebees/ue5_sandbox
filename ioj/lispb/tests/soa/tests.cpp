@@ -61,6 +61,63 @@ void expect_vector(float const* x, float const* y, float const* z, float first) 
     EXPECT_EQ(*z, first + 2);
 }
 
+TEST(Soa, ResizesWithoutRelocatingColumnsOrClearingRows) {
+    Vectors rows;
+    rows.resize_uninitialised(0);
+    EXPECT_EQ(rows.size(), 0u);
+    EXPECT_EQ(rows.capacity(), 0u);
+    EXPECT_EQ(rows.xs(), nullptr);
+    EXPECT_EQ(rows.ys(), nullptr);
+    EXPECT_EQ(rows.zs(), nullptr);
+
+    rows.resize_uninitialised(2);
+    ASSERT_EQ(rows.size(), 2u);
+    ASSERT_GE(rows.capacity(), 2u);
+    auto* const xs{rows.xs()};
+    auto* const ys{rows.ys()};
+    auto* const zs{rows.zs()};
+    set_vector(xs, ys, zs, 10);
+    set_vector(xs + 1, ys + 1, zs + 1, 20);
+
+    auto const last{rows.capacity()};
+    auto const grown_size{last + 1};
+    rows.resize_uninitialised(grown_size);
+    ASSERT_EQ(rows.size(), grown_size);
+    ASSERT_GE(rows.capacity(), grown_size);
+    auto const capacity{rows.capacity()};
+    auto const expect_storage = [&] {
+        EXPECT_EQ(rows.capacity(), capacity);
+        EXPECT_EQ(rows.xs(), xs);
+        EXPECT_EQ(rows.ys(), ys);
+        EXPECT_EQ(rows.zs(), zs);
+    };
+    expect_storage();
+    expect_vector(rows.xs(), rows.ys(), rows.zs(), 10);
+    expect_vector(rows.xs(1), rows.ys(1), rows.zs(1), 20);
+    set_vector(rows.xs(last), rows.ys(last), rows.zs(last), 30);
+
+    auto const expect_values = [&] {
+        expect_vector(rows.xs(), rows.ys(), rows.zs(), 10);
+        expect_vector(rows.xs(1), rows.ys(1), rows.zs(1), 20);
+        expect_vector(rows.xs(last), rows.ys(last), rows.zs(last), 30);
+    };
+    rows.resize_uninitialised(1);
+    EXPECT_EQ(rows.size(), 1u);
+    expect_storage();
+    rows.resize_uninitialised(grown_size);
+    ASSERT_EQ(rows.size(), grown_size);
+    expect_storage();
+    expect_values();
+
+    rows.unchecked_resize(0);
+    EXPECT_EQ(rows.size(), 0u);
+    expect_storage();
+    rows.unchecked_resize(capacity);
+    ASSERT_EQ(rows.size(), capacity);
+    expect_storage();
+    expect_values();
+}
+
 TEST(Soa, InsertsDistinctNestedGroupsAtTheSharedRowOffset) {
     SingleRows rows;
     rows.reserve(3);
@@ -311,6 +368,7 @@ TEST(Soa, ReservesLazilyAndRejectsRequestsAboveTheStaticMaximum) {
     EXPECT_EQ(rows.count(0), nullptr);
     EXPECT_EQ(std::as_const(rows).count(0), nullptr);
     EXPECT_DEATH(rows.reserve(Counts::max_size() + 1), "Table reservation exceeded");
+    EXPECT_DEATH(rows.resize_uninitialised(Counts::max_size() + 1), "Table reservation exceeded");
 
     rows.reserve(1);
     ASSERT_EQ(rows.capacity(), 16'384u);

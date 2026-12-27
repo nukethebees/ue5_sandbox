@@ -315,6 +315,7 @@ TEST(Validation, RejectsTableOperationAndStorageCollisions) {
                         "capacity",
                         "max-size",
                         "reserve",
+                        "resize-uninitialised",
                         "commitment-unit",
                         "column-reservation",
                         "column-stride",
@@ -324,6 +325,7 @@ TEST(Validation, RejectsTableOperationAndStorageCollisions) {
                         "unchecked-add-uninitialised",
                         "unchecked-grow",
                         "unchecked-remove-at-swap",
+                        "unchecked-resize",
                         "base"}) {
         expect_rejected(
             std::format(R"((table rows (column {} bool)) (export-cpp (header "Rows.h" rows)))",
