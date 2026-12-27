@@ -171,10 +171,9 @@ enum class LoopControl : std::uint8_t {
     ReturnToMainMenu = 1,
     Quit = 2,
     Ready = 3,
-    Completed = 4,
-    RecoverToMainMenu = 5,
-    CloseSettingsPrompt = 6,
-    Navigate = 7,
+    RecoverToMainMenu = 4,
+    CloseSettingsPrompt = 5,
+    Navigate = 6,
 };
 } // namespace ioj
 namespace ioj {
@@ -228,7 +227,7 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
         return Base::is_valid() &&
                (extract<decltype(kind_layout)>() == LoopControl::Launch ||
                 (extract<decltype(kind_layout)>() >= LoopControl::ReturnToMainMenu &&
-                 extract<decltype(kind_layout)>() <= LoopControl::Completed &&
+                 extract<decltype(kind_layout)>() <= LoopControl::Ready &&
                  extract<PackedField<storage_type, storage_type, 0, 29>>() == 0) ||
                 extract<decltype(kind_layout)>() == LoopControl::RecoverToMainMenu ||
                 (extract<decltype(kind_layout)>() == LoopControl::CloseSettingsPrompt &&
@@ -257,9 +256,6 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
     }
     [[nodiscard]] static constexpr ApplicationWork make_ready() noexcept {
         return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Ready));
-    }
-    [[nodiscard]] static constexpr ApplicationWork make_completed() noexcept {
-        return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Completed));
     }
     [[nodiscard]] static constexpr ApplicationWork
         make_recover_to_main_menu(ErrorHandle const recover_to_main_menu_value) noexcept {
