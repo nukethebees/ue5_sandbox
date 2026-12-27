@@ -35,10 +35,6 @@
 
 namespace ioj::sim {
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
 // Run level systems in tick-phase order.
 struct LevelSim {
     using tick_type = SimClock::tick_type;
@@ -71,15 +67,14 @@ struct LevelSim {
     // Configuration and commands
     /* **************************************** */
     void add_player_health(Health delta) {
-        auto& player{player_ship_simulation_.value()};
-        if (player.is_alive(entity_tables_)) {
-            player.add_health(delta);
+        if (player_ship_simulation_.is_alive(entity_tables_)) {
+            player_ship_simulation_.add_health(delta);
         }
     }
 
     void append_player_input(player::PlayerInputFrame input) {
-        if (player_ship_simulation_) {
-            player_ship_simulation_->input_queue_.append_frame(input);
+        if (player_ship_simulation_.entity_id().is_valid()) {
+            player_ship_simulation_.input_queue_.append_frame(input);
         }
     }
 
@@ -99,7 +94,7 @@ struct LevelSim {
     // Borrowed column pointers and projections expire on advance or state mutation.
     auto frame_events() const -> SimulationFrameEvents const& { return frame_events_; }
     auto player_ship_simulation() const -> player::Sim const* {
-        return player_ship_simulation_.has_value() ? &player_ship_simulation_.value() : nullptr;
+        return player_ship_simulation_.entity_id().is_valid() ? &player_ship_simulation_ : nullptr;
     }
 
     auto lasers() const -> lasers::Sim const& { return lasers_simulation_; }
@@ -132,7 +127,7 @@ struct LevelSim {
              std::uint32_t worker_count);
 
     auto level_spawn_context() -> LevelSpawnContext;
-    void initialise_subsystems(LevelSimInitData const& data, std::pmr::memory_resource& memory);
+    void initialise_subsystems(LevelSimInitData const& data);
 
     /* **************************************** */
     // Tick phases
@@ -159,7 +154,7 @@ struct LevelSim {
     Health::value_type damage_per_overlap_detection_;
 
     lasers::Sim lasers_simulation_;
-    std::optional<player::Sim> player_ship_simulation_;
+    player::Sim player_ship_simulation_;
     fighters::Sim fighters_simulation_;
     capital_ships::Sim capital_ships_simulation_;
     turrets::Sim turrets_simulation_;
@@ -171,7 +166,4 @@ struct LevelSim {
     LevelEventManager event_manager_;
     LevelSpawnManager spawn_manager_;
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 } // namespace ioj::sim

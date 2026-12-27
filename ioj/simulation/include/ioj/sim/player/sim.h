@@ -61,7 +61,10 @@ class Sim {
     /* **************************************** */
     // Construction and configuration
     /* **************************************** */
-    Sim(std::pmr::memory_resource& memory);
+    Sim(std::pmr::memory_resource& memory,
+        PlayerSpawnData const& spawn,
+        SimClock const& clock,
+        float missile_cooldown);
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;
@@ -92,11 +95,7 @@ class Sim {
     /* **************************************** */
     // Tick phases
     /* **************************************** */
-    void initialise(PlayerSpawnData const& spawn,
-                    EntityLedger& ledger,
-                    EntityTables& tables,
-                    SimClock const& clock,
-                    float missile_cooldown);
+    void initialise(PlayerSpawnData const& spawn, EntityLedger& ledger, EntityTables& tables);
     void prepare_tick(float dt);
     void think(float dt, EntityTables const& tables, PlayerEvents& events);
     void apply_movement(ActionInputs inputs);
@@ -128,20 +127,20 @@ class Sim {
     friend InitialisationInterface, PreparationInterface, ThinkingInterface, ActionInterface,
         sim::LevelSim;
 
-    PlayerSimConfig config_{};
-    Health max_health_{};
-    RigidTransform3f left_socket_{};
-    RigidTransform3f right_socket_{};
-    RigidTransform3f middle_socket_{};
-    ShipLaserMode laser_mode_{ShipLaserMode::Single};
-    std::int32_t lasers_per_burst_{3};
-    CooldownTicks laser_cooldown_period_{};
-    CooldownTicks missile_cooldown_period_{};
+    PlayerSimConfig const config_;
+    Health const max_health_;
+    RigidTransform3f const left_socket_;
+    RigidTransform3f const right_socket_;
+    RigidTransform3f const middle_socket_;
+    ShipLaserMode const laser_mode_;
+    std::int32_t const lasers_per_burst_;
+    CooldownTicks const laser_cooldown_period_;
+    CooldownTicks const missile_cooldown_period_;
 
     EntityId entity_id_{};
     FlightControllerState controller_{};
     PlayerResourceState resources_{};
-    PlayerPresentationState presentation_{};
+    PlayerPresentationState presentation_;
     PlayerFlightIntent flight_intent_{};
 
     CooldownTicks laser_cooldown_{};

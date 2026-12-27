@@ -45,24 +45,43 @@ namespace ioj::sim::player {
 /* **************************************** */
 // Construction and configuration
 /* **************************************** */
-// Level initialisation
-void Sim::initialise(PlayerSpawnData const& spawn,
-                     EntityLedger& ledger,
-                     EntityTables& tables,
-                     SimClock const& clock,
-                     float missile_cooldown) {
-    config_ = spawn.config;
-    laser_cooldown_period_ =
-        clock.duration_to_tick_period(Duration::make(config_.laser.fire_cooldown));
-    missile_cooldown_period_ = clock.duration_to_tick_period(Duration::make(missile_cooldown));
+namespace {
+auto lasers_per_burst(ShipTriggerMode const trigger) -> std::int32_t {
+    switch (trigger) {
+        case ShipTriggerMode::Single:
+            return 1;
+        case ShipTriggerMode::Burst3:
+            return 3;
+        case ShipTriggerMode::FullAuto:
+            return std::numeric_limits<std::int32_t>::max();
+        default:
+            fatal_error("Invalid player laser trigger mode.");
+    }
+}
+}
 
-    presentation_.body_transform = spawn.body_transform;
-    left_socket_ = spawn.left_socket;
-    right_socket_ = spawn.right_socket;
-    middle_socket_ = spawn.middle_socket;
-    laser_mode_ = spawn.laser_mode;
-    max_health_ = spawn.health.max_health;
+Sim::Sim(std::pmr::memory_resource& memory,
+         PlayerSpawnData const& spawn,
+         SimClock const& clock,
+         float missile_cooldown)
+    : config_{spawn.config}
+    , max_health_{spawn.health.max_health}
+    , left_socket_{spawn.left_socket}
+    , right_socket_{spawn.right_socket}
+    , middle_socket_{spawn.middle_socket}
+    , laser_mode_{spawn.laser_mode}
+    , lasers_per_burst_{lasers_per_burst(spawn.laser_trigger_mode)}
+    , laser_cooldown_period_{clock
+                                 .duration_to_tick_period(
+                                     Duration::make(config_.laser.fire_cooldown))
+                                 .get()}
+    , missile_cooldown_period_{clock.duration_to_tick_period(Duration::make(missile_cooldown))
+                                   .get()}
+    , presentation_{.body_transform = spawn.body_transform}
+    , input_queue_{memory}
+    , health_changes_{&memory} {}
 
+void Sim::initialise(PlayerSpawnData const& spawn, EntityLedger& ledger, EntityTables& tables) {
     constexpr auto type{EntityType::PlayerShip};
     ledger.record_spawns(tables.teams(), type, spawn.team, {&entity_id_, 1});
     tables.append(type, entity_id_.index(), 1, spawn.health.health);
@@ -79,29 +98,7 @@ void Sim::initialise(PlayerSpawnData const& spawn,
     resources_.thrust_energy = config_.thrust_energy_max;
     controller_.roll_angle = static_cast<float>(spawn.transform.rotator().roll);
     reset_speed_responses(0.f);
-
-    set_laser_mode(LaserFiringState::Idle);
-    switch (spawn.laser_trigger_mode) {
-        default: {
-            fatal_error("Invalid player laser trigger mode.");
-        }
-        case ShipTriggerMode::Single: {
-            lasers_per_burst_ = 1;
-            break;
-        }
-        case ShipTriggerMode::Burst3: {
-            lasers_per_burst_ = 3;
-            break;
-        }
-        case ShipTriggerMode::FullAuto: {
-            lasers_per_burst_ = std::numeric_limits<decltype(lasers_per_burst_)>::max();
-            break;
-        }
-    }
 }
-Sim::Sim(std::pmr::memory_resource& memory)
-    : input_queue_{memory}
-    , health_changes_{&memory} {}
 
 /* **************************************** */
 // Tick phases

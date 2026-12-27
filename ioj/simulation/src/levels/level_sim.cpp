@@ -51,6 +51,10 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     , entity_tables_{memory}
     , spatial_queries_{data.collision.grid_spec, data.collision.entity_bounds, memory}
     , damage_per_overlap_detection_{data.collision.overlap_response.damage_per_overlap_detection}
+    , player_ship_simulation_{memory,
+                              data.player.value_or(player::PlayerSpawnData{}),
+                              clock_,
+                              data.missiles.fire_cooldown}
     , fighters_simulation_{memory}
     , capital_ships_simulation_{memory}
     , turrets_simulation_{memory}
@@ -71,12 +75,13 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     timers_ = std::move(data.timers);
     event_manager_ = std::move(data.level_events);
 
-    initialise_subsystems(data, memory);
+    initialise_subsystems(data);
 
+    auto const player_id{player_ship_simulation_.entity_id()};
     spawn_manager_.initialise(event_manager_.spawn_count() +
-                              static_cast<std::uint32_t>(player_ship_simulation_.has_value()));
+                              static_cast<std::uint32_t>(player_id.is_valid()));
     if (data.player_entity_ref.is_valid()) {
-        spawn_manager_.set_entity_id(data.player_entity_ref, player_ship_simulation_->entity_id());
+        spawn_manager_.set_entity_id(data.player_entity_ref, player_id);
     }
 
     event_manager_.dispatch_preparation(spawn_manager_, level_spawn_context());
@@ -136,12 +141,10 @@ auto LevelSim::level_spawn_context() -> LevelSpawnContext {
             fighters_simulation_,
             {entity_tables_, clock_, entity_ledger_, task_manager_}};
 }
-void LevelSim::initialise_subsystems(LevelSimInitData const& data,
-                                     std::pmr::memory_resource& memory) {
+void LevelSim::initialise_subsystems(LevelSimInitData const& data) {
     if (data.player) {
-        auto& simulation{player_ship_simulation_.emplace(memory)};
-        player::InitialisationInterface{simulation}.initialise(
-            *data.player, entity_ledger_, entity_tables_, clock_, data.missiles.fire_cooldown);
+        player::InitialisationInterface{player_ship_simulation_}.initialise(
+            *data.player, entity_ledger_, entity_tables_);
     }
 
     capital_ships::InitialisationInterface{capital_ships_simulation_}.initialise(
@@ -210,9 +213,8 @@ auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
 /* **************************************** */
 void LevelSim::advance_tick(float const tick_period) {
     SANDBOX_PROFILE_SCOPE("LevelSim::advance_tick");
-    auto* const ship{player_ship_simulation_ && player_ship_simulation_->is_alive(entity_tables_)
-                         ? &*player_ship_simulation_
-                         : nullptr};
+    auto* const ship{player_ship_simulation_.is_alive(entity_tables_) ? &player_ship_simulation_
+                                                                      : nullptr};
 
     {
         fighters::PreparationInterface fighters_phase{fighters_simulation_};

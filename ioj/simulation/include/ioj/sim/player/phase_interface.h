@@ -2,7 +2,6 @@
 
 #include "ioj/sim/player/phase_inputs.h"
 #include "ioj/sim/player/sim.h"
-#include "ioj/sim/time/sim_clock.h"
 
 namespace ioj::sim::player {
 class InitialisationInterface {
@@ -10,12 +9,8 @@ class InitialisationInterface {
     InitialisationInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void initialise(PlayerSpawnData const& spawn,
-                    EntityLedger& ledger,
-                    EntityTables& tables,
-                    SimClock const& clock,
-                    float missile_cooldown) {
-        simulation_.initialise(spawn, ledger, tables, clock, missile_cooldown);
+    void initialise(PlayerSpawnData const& spawn, EntityLedger& ledger, EntityTables& tables) {
+        simulation_.initialise(spawn, ledger, tables);
     }
 
     friend sim::LevelSim;
