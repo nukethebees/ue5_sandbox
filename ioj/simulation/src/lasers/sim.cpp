@@ -1,6 +1,7 @@
 #include "ioj/sim/lasers/sim.h"
 
 #include <ioj/parallel_for.h>
+#include <ioj/require.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_scratch.h>
 #include <ioj/sim/health_manager.h>
@@ -38,7 +39,7 @@ auto Sim::append_spawn_requests(std::uint32_t const count) -> LaserSpawnBatch {
 
 // Preparation
 void Sim::commit_spawns(PreparationInputs const inputs) {
-    assert(is_preparation_mutation_allowed(inputs.clock));
+    require(is_preparation_mutation_allowed(inputs.clock), "Laser spawns require Preparation");
     SANDBOX_PROFILE_SCOPE("lasers::Sim::commit_spawns");
     process_pending_spawns();
     clear_spawn_buffers();
