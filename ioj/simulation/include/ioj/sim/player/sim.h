@@ -100,7 +100,6 @@ class Sim {
     void think(float dt, EntityTables const& tables, PlayerEvents& events);
     void apply_movement(ActionInputs inputs);
     void apply_health_changes(EntityTables& tables);
-    void retire(EntityTables& tables, std::span<EntityId const> removals);
 
     /* **************************************** */
     // Movement

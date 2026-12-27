@@ -225,9 +225,9 @@ flowchart LR
 * Each spawning subsystem initialises every spatial field in its new rows before any system
   reads or moves those rows.
 * The player controller integrates position, velocity and orientation once per tick.
-  Presentation reads live columns and the player's fixed spawn scale. During `ResolutionCommit`,
-  the controller saves the final transform and velocity in `PlayerPresentationState` immediately
-  before removing the row.
+  The bridge publishes `LevelFrame::player` from live columns only while the player is alive.
+  When player updates stop, the pawn, camera and HUD retain their last player state.
+  Other level presentation continues normally.
 
 ### Dense spatial lookups
 

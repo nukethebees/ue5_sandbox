@@ -48,19 +48,16 @@ auto frame_events(sim::SimulationFrameEvents const& events) -> presentation::Fra
 
 auto player_frame(sim::player::Sim const& player, sim::EntityTables const& tables, Team team)
     -> presentation::PlayerFrame {
-    auto const& state{player.presentation_state()};
     constexpr auto type{sim::EntityType::PlayerShip};
-    auto const alive{player.is_alive(tables)};
-    auto const orientations{tables.orientations(type)};
-    auto const transform{alive ? RigidTransform3f{orientations[0], tables.locations(type)[0]}
-                               : state.final_transform};
+    RigidTransform3f const transform{tables.orientations(type)[0], tables.locations(type)[0]};
+    auto const& body_transform{player.presentation_state().body_transform};
     return {.team = team,
             .transform = transform,
-            .body_transform = state.body_transform,
-            .middle_socket = player.middle_socket() * state.body_transform * transform,
+            .body_transform = body_transform,
+            .middle_socket = player.middle_socket() * body_transform * transform,
             .weapon_range = player.laser_effective_range(),
             .health = player.health(tables),
-            .velocity = alive ? sim::velocities(tables.motion(type))[0] : state.final_velocity,
+            .velocity = sim::velocities(tables.motion(type))[0],
             .boost_brake_state = player.controller_state().effective_action};
 }
 }
@@ -165,9 +162,10 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
         .entity_counts = level.entity_ledger().count_alive_per_team_and_type(),
         .events = frame_events(level.frame_events()),
     };
-    if (auto const* player{level.player_ship_simulation()}) {
+    if (auto const* player{level.player_ship_simulation()}; player && player->is_alive(tables)) {
         frame.player = player_frame(*player, tables, tables.teams()[player->entity_id()]);
     }
+
     return frame;
 }
 }

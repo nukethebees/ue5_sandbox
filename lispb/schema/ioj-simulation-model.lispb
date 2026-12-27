@@ -87,9 +87,7 @@
 
 (record player-presentation-state
   :generate-member-names true
-  (member body-transform ioj-rigid-transform3f :default #cpp{}cpp#)
-  (member final-transform ioj-rigid-transform3f :default #cpp{}cpp#)
-  (member final-velocity ioj-vector-3f :default #cpp{}cpp#))
+  (member body-transform ioj-rigid-transform3f :default #cpp{}cpp#))
 
 (record laser-source
   :comparison equality

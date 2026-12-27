@@ -403,10 +403,7 @@ void LevelSim::advance_tick(float const tick_period) {
                                                                     clock_,
                                                                     removals[EntityType::Turret]};
 
-                auto const& player_removals{removals[EntityType::PlayerShip]};
-                if (!player_removals.empty()) {
-                    ship->retire(entity_tables_, player_removals);
-                }
+                entity_tables_.remove(removals[EntityType::PlayerShip]);
                 capital_ships_commit.remove_entities(capital_inputs);
                 fighters_commit.remove_entities(fighter_inputs);
                 turrets_commit.remove_entities(turret_inputs);

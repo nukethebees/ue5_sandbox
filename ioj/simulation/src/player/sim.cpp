@@ -188,15 +188,6 @@ void Sim::apply_health_changes(EntityTables& tables) {
     health_changes_.clear();
 }
 
-void Sim::retire(EntityTables& tables, std::span<EntityId const> removals) {
-    constexpr auto type{EntityType::PlayerShip};
-    auto const& motion{tables.motion(type)};
-    auto const orientations{tables.orientations(type)};
-    presentation_.final_transform = {orientations[0], locations(motion)[0]};
-    presentation_.final_velocity = velocities(motion)[0];
-    tables.remove(removals);
-}
-
 /* **************************************** */
 // Movement
 /* **************************************** */
