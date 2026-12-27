@@ -219,11 +219,12 @@ TEST(Interpreter, PreservesQuotedFormHandles) {
         auto const operand{children[1]};
         EXPECT_EQ(operand.kind(), operand_kinds[i]);
 
-        auto const value{interpreter.eval(quote)};
+        EvalContext context;
+        auto const value{interpreter.eval(context, quote)};
         ASSERT_TRUE(value) << diagnostics.message(value.error());
         ASSERT_EQ(value->kind(), ExprKind::Syntax);
-        ASSERT_EQ(interpreter.exprs.origin(*value), quote);
-        EXPECT_EQ(interpreter.exprs.quoted(*value), operand);
+        ASSERT_EQ(context.exprs.origin(*value), quote);
+        EXPECT_EQ(context.exprs.quoted(*value), operand);
     }
 }
 
