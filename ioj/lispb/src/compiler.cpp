@@ -70,7 +70,7 @@ auto Compiler::process_imports(Tokens const& tokens,
     using Result = DiagnosticId;
 
     for (auto& root_form_span : root_form_spans) {
-        module_lookups.begin_module_imports();
+        module_lookups.begin_module();
         for (auto root : forms.ids(root_form_span)) {
             if (forms.head_keyword(tokens, root) != LanguageKeyword::ImportNames) {
                 break;

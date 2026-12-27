@@ -9,6 +9,7 @@
 #include <lispb/tokens.h>
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -68,7 +69,8 @@ auto check_macro_signature(Diagnostics& diagnostics,
 }
 }
 
-void ModuleLookups::begin_module_imports() {
+void ModuleLookups::begin_module() {
+    declarations_.emplace_back();
     auto const start{import_providers_.size()};
     module_import_spans_.push_back(declaration_range(start, start));
 }
@@ -81,12 +83,14 @@ void ModuleLookups::add_import(ModuleId provider, TokenId name_token) {
     imports = declaration_range(imports.offset, import_providers_.size());
 }
 
-auto ModuleLookups::lookup_local(ModuleId owner_module, StringId name) const
-    -> std::optional<std::size_t> {
-    auto const count{declaration_count()};
-    for (std::size_t row{}; row < count; ++row) {
-        if (names_[row] == name && owner_modules_[row] == owner_module) {
-            return row;
+auto ModuleLookups::lookup_local(ModuleId module, StringId name) const
+    -> std::optional<DeclarationId> {
+    auto const& table{declarations_[module.value]};
+    auto const count{table.size()};
+    auto const* names{table.names()};
+    for (std::uint32_t row{}; row < count; ++row) {
+        if (names[row] == name) {
+            return DeclarationId{module, row};
         }
     }
 
@@ -94,7 +98,7 @@ auto ModuleLookups::lookup_local(ModuleId owner_module, StringId name) const
 }
 
 auto ModuleLookups::lookup(Tokens const& tokens, ModuleId consumer_module, StringId name) const
-    -> std::optional<std::size_t> {
+    -> std::optional<DeclarationId> {
     if (auto local{lookup_local(consumer_module, name)}) {
         return local;
     }
@@ -122,13 +126,13 @@ auto ModuleLookups::check_imports(Diagnostics& diagnostics,
             auto const provider{import_providers_[i]};
             auto const span{tokens.span(import_name_tokens_[i])};
             auto const name{tokens.text_id(import_name_tokens_[i])};
-            auto const row{lookup(tokens, consumer, name)};
-            if (!row) {
+            auto const declaration{lookup(tokens, consumer, name)};
+            if (!declaration) {
                 return diagnostics.add<DiagnosticKind::ModuleDoesNotDefine>(
                     span, module_names[provider.value], name);
             }
 
-            if (owner_module(*row) != provider) {
+            if (declaration->module != provider) {
                 return diagnostics.add<DiagnosticKind::DuplicateBinding>(span, name);
             }
         }
@@ -145,8 +149,11 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
     using Result = DiagnosticId;
 
     auto const module_count{root_form_spans.size()};
+    assert(declarations_.size() == module_count);
+
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
         ModuleId const owner{module_index};
+        auto& table{declarations_[module_index]};
         for (auto form : forms.ids(root_form_spans[module_index])) {
             auto const children{form.kind() == FormKind::List ? forms.children(form)
                                                               : std::span<FormId const>{}};
@@ -190,10 +197,11 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
                                                                          *name);
             }
 
-            owner_modules_.push_back(owner);
-            names_.push_back(*name);
-            declaration_forms_.push_back(form);
-            declaration_kinds_.push_back(*word);
+            table.reserve(table.size() + 1);
+            auto const row{table.unchecked_add_uninitialised(1)};
+            table.names()[row] = *name;
+            table.forms()[row] = form;
+            table.keywords()[row] = *word;
         }
     }
 
