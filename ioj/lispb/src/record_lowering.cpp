@@ -47,22 +47,20 @@ class RecordLowering : public CppIRBuilder {
             std::vector<Syntax> names;
 
             for (auto const field : records.members(record_id)) {
-                names.push_back(
-                    string_literal(store_text(snake_case(ctx.text(records.member_name[field])))));
+                names.push_back(string_literal(snake_case(ctx.text(records.member_name[field]))));
             }
 
             auto const array_type{template_type(
                 standard.array,
                 {type_reference(standard.string_view), literal(static_cast<int>(names.size()))})};
-            members.add(constexpr_member(array_type, store_text("member_names"), init_list(names)));
+            members.add(constexpr_member(array_type, "member_names", init_list(names)));
         }
 
         if (records.comparison[row] != lispb::LanguageKeyword::None) {
             auto const three_way{records.comparison[row] == lispb::LanguageKeyword::ThreeWay};
             FunctionDefinition const comparison{
                 .name = this->name(three_way ? "operator<=>" : "operator=="),
-                .return_type =
-                    three_way ? intern_type("auto", {store_text("compare")}) : standard.bool_,
+                .return_type = three_way ? intern_type("auto", {"compare"}) : standard.bool_,
                 .parameters = {parameter(name + " const&", "")},
                 .implementation = {.kind = FunctionImplementationKind::defaulted},
                 .receiver = FunctionReceiver::const_};
@@ -78,16 +76,14 @@ class RecordLowering : public CppIRBuilder {
                 default_syntax = lower_initializer(ctx.ir, records.initializer_values, initializer);
             }
 
-            members.add(
-                instance_member(type,
-                                store_text(snake_case(ctx.text(records.member_name[member]))),
-                                default_syntax));
+            members.add(instance_member(
+                type, snake_case(ctx.text(records.member_name[member])), default_syntax));
         }
 
         members.append(lower_posts(ctx, record_id));
 
         auto const created_record{
-            add_record({.name = this->name(store_text(name)), .children = members.build()})};
+            add_record({.name = this->name(name), .children = members.build()})};
         return created_record;
     }
 };

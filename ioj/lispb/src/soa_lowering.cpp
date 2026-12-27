@@ -217,12 +217,12 @@ class SoaLowering : public CppIRBuilder {
         members.add(unchecked_grow(standard, columns, groups));
 
         members.add(blank_line());
-        members.add(instance_member(byte_pointer(), store_text("base_"), named("nullptr")));
-        members.add(instance_member(standard.u32, store_text("size_"), literal(0u)));
-        members.add(instance_member(standard.u32, store_text("capacity_"), literal(0u)));
+        members.add(instance_member(byte_pointer(), "base_", named("nullptr")));
+        members.add(instance_member(standard.u32, "size_", literal(0u)));
+        members.add(instance_member(standard.u32, "capacity_", literal(0u)));
         for (auto const& column : columns) {
             members.add(instance_member(
-                decorate_type(column.type, "", "*"), store_text(column.field), named("nullptr")));
+                decorate_type(column.type, "", "*"), column.field, named("nullptr")));
         }
 
         return DeclarationEmission{
@@ -238,7 +238,7 @@ class SoaLowering : public CppIRBuilder {
     auto raw(std::string_view body) -> NodeId { return raw_lines(std::array{store_text(body)}); }
 
     auto byte_pointer() -> CppTypeId {
-        auto const byte{named_type("std::byte", NameOrigin::global, {store_text("cstddef")})};
+        auto const byte{named_type("std::byte", NameOrigin::global, {"cstddef"})};
         return decorate_type(byte, "", "*");
     }
 
@@ -308,9 +308,8 @@ class SoaLowering : public CppIRBuilder {
         auto const reference{decorate_type(type, "", "&")};
         auto const copy_source{decorate_type(type, "", " const&")};
         auto const move_source{decorate_type(type, "", "&&")};
-        auto const release{named_type("ioj::memory::release_bytes",
-                                      NameOrigin::global,
-                                      {store_text("ioj/memory/virtual_region.h")})};
+        auto const release{named_type(
+            "ioj::memory::release_bytes", NameOrigin::global, {"ioj/memory/virtual_region.h"})};
         auto const distinct{binary(BinaryOperator::NotEqual,
                                    named("this"),
                                    unary(UnaryOperator::AddressOf, named("other")))};
@@ -350,8 +349,7 @@ class SoaLowering : public CppIRBuilder {
     auto take_storage(StandardTypes const& standard,
                       std::string const& owner,
                       std::span<PhysicalColumn const> columns) -> NodeId {
-        auto const exchange{
-            named_type("std::exchange", NameOrigin::global, {store_text("utility")})};
+        auto const exchange{named_type("std::exchange", NameOrigin::global, {"utility"})};
         auto const transfer = [&](std::string_view field) {
             auto const source{member_access(named("other"), field)};
             auto const value{call(exchange, {source, init_list({})})};
@@ -393,29 +391,27 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto storage_constants(StandardTypes const& standard, std::size_t count) -> Nodes {
-        auto const memory{named_type(
-            "ioj::memory", NameOrigin::global, {store_text("ioj/memory/virtual_region.h")})};
+        auto const memory{
+            named_type("ioj::memory", NameOrigin::global, {"ioj/memory/virtual_region.h"})};
         auto const unit{named("commitment_unit")};
         auto const region{named("column_reservation")};
         auto const total{count == 1 ? region
                                     : binary(BinaryOperator::Add, column_bytes(count - 1), region)};
         return {
             constexpr_member(intern_type("auto"),
-                             store_text("commitment_unit"),
+                             "commitment_unit",
                              scope_member(memory, "commitment_granularity")),
+            constexpr_member(standard.size_t, "column_reservation", literal(column_reservation)),
             constexpr_member(
-                standard.size_t, store_text("column_reservation"), literal(column_reservation)),
-            constexpr_member(standard.size_t,
-                             store_text("column_stride"),
-                             binary(BinaryOperator::Add, region, unit)),
-            constexpr_member(standard.size_t, store_text("reservation_size"), total),
+                standard.size_t, "column_stride", binary(BinaryOperator::Add, region, unit)),
+            constexpr_member(standard.size_t, "reservation_size", total),
         };
     }
 
     auto column_assertions(CppIR& ir, std::span<PhysicalColumn const> columns) -> Nodes {
         NodeListBuilder checks;
-        auto const memory{named_type(
-            "ioj::memory", NameOrigin::global, {store_text("ioj/memory/virtual_region.h")})};
+        auto const memory{
+            named_type("ioj::memory", NameOrigin::global, {"ioj/memory/virtual_region.h"})};
         auto const unit{scope_member(memory, "commitment_granularity")};
         auto const page{scope_member(memory, "os_page_size")};
         checks.add(
@@ -425,8 +421,8 @@ class SoaLowering : public CppIRBuilder {
                                     binary(BinaryOperator::Modulo, page, literal(max_alignment)),
                                     literal(0))));
 
-        auto const soa_column{type_reference(
-            named_type("ioj::SoaColumn", NameOrigin::global, {store_text("ioj/soa_column.h")}))};
+        auto const soa_column{
+            type_reference(named_type("ioj::SoaColumn", NameOrigin::global, {"ioj/soa_column.h"}))};
         auto const count{columns.size()};
         for (std::size_t i{}; i < count; ++i) {
             auto const& column{columns[i]};
@@ -451,10 +447,9 @@ class SoaLowering : public CppIRBuilder {
 
     auto initialise_storage(StandardTypes const& standard, std::span<PhysicalColumn const> columns)
         -> NodeId {
-        auto const reserve_bytes{named_type("ioj::memory::reserve_bytes",
-                                            NameOrigin::global,
-                                            {store_text("ioj/memory/virtual_region.h")})};
-        auto const launder{named_type("std::launder", NameOrigin::global, {store_text("new")})};
+        auto const reserve_bytes{named_type(
+            "ioj::memory::reserve_bytes", NameOrigin::global, {"ioj/memory/virtual_region.h"})};
+        auto const launder{named_type("std::launder", NameOrigin::global, {"new"})};
         NodeListBuilder body;
         body.add(expr_stmt(binary(BinaryOperator::Assign,
                                   named("base_"),
@@ -477,8 +472,7 @@ class SoaLowering : public CppIRBuilder {
     }
 
     auto reserve(StandardTypes const& standard) -> NodeId {
-        auto const require{
-            named_type("ioj::require", NameOrigin::global, {store_text("ioj/require.h")})};
+        auto const require{named_type("ioj::require", NameOrigin::global, {"ioj/require.h"})};
         auto const within_limit{
             binary(BinaryOperator::LessEqual, named("required"), call(name("max_size")))};
 
@@ -560,9 +554,8 @@ class SoaLowering : public CppIRBuilder {
         body.add(blank_line());
         body.add(variable("auto* const", "base", named("base_")));
 
-        auto const commit_bytes{named_type("ioj::memory::commit_bytes",
-                                           NameOrigin::global,
-                                           {store_text("ioj/memory/virtual_region.h")})};
+        auto const commit_bytes{named_type(
+            "ioj::memory::commit_bytes", NameOrigin::global, {"ioj/memory/virtual_region.h"})};
         Expr capacity{};
         for (auto const& group : groups) {
             auto const tag{suffix(group)};
@@ -596,8 +589,7 @@ class SoaLowering : public CppIRBuilder {
             body.add(blank_line());
             auto const usable{usable_rows(group, next)};
             if (capacity) {
-                auto const minimum{
-                    named_type("std::min", NameOrigin::global, {store_text("algorithm")})};
+                auto const minimum{named_type("std::min", NameOrigin::global, {"algorithm"})};
                 capacity = call(minimum, {capacity, usable});
             } else {
                 capacity = usable;

@@ -55,22 +55,20 @@ class PackedEmitter : public CppIRBuilder {
         auto const storage_type{standard.integer(bits)};
         auto const invalid{record_invalid(type_)};
         auto const descriptor{template_type(
-            named_type(
-                "ioj::PackedStorage", NameOrigin::global, {store_text("ioj/packed_value.h")}),
+            named_type("ioj::PackedStorage", NameOrigin::global, {"ioj/packed_value.h"}),
             {type_reference(storage_type), literal(static_cast<int>(bits))})};
         auto const storage{invalid ? init_list({literal(*invalid)}, descriptor)
                                    : init_list({}, descriptor)};
-        auto const base{template_type(named_type("ioj::PackedValueBase",
-                                                 NameOrigin::global,
-                                                 {store_text("ioj/packed_value.h")}),
-                                      {type_reference(type(name_)), storage})};
+        auto const base{template_type(
+            named_type("ioj::PackedValueBase", NameOrigin::global, {"ioj/packed_value.h"}),
+            {type_reference(type(name_)), storage})};
 
-        metadata_.push_back(using_declaration(text("Base"), base));
+        metadata_.push_back(using_declaration("Base", base));
         metadata_.push_back(using_declaration(
-            text("packed_integer_tag"),
+            "packed_integer_tag",
             named_type(scalar_owner() ? "ioj::packed::ScalarTag" : "ioj::packed::IntegerTag",
                        NameOrigin::global,
-                       {store_text("ioj/packed_value.h")})));
+                       {"ioj/packed_value.h"})));
         if (invalid) {
             constant("invalid_value",
                      type("storage_type"),
@@ -123,7 +121,7 @@ class PackedEmitter : public CppIRBuilder {
                                   "extract",
                                   "insert",
                                   "value_"}) {
-            inherited.push_back(text(symbol));
+            inherited.push_back(store_text(symbol));
         }
         context_.ir.set_scope_bindings(record, inherited);
 
@@ -179,8 +177,6 @@ class PackedEmitter : public CppIRBuilder {
         return standard.integer(graph_.bit_width(logical), graph_.is_signed_integer(logical));
     }
 
-    auto text(std::string_view value) -> StringId { return store_text(value); }
-
     auto type(std::string_view value, NameOrigin origin = NameOrigin::enclosing) -> CppTypeId {
         return named_type(value, origin);
     }
@@ -192,7 +188,7 @@ class PackedEmitter : public CppIRBuilder {
     auto value() -> Expr { return named("value"); }
 
     auto external(std::string_view name, std::string_view header) -> Syntax {
-        return type_reference(named_type(name, NameOrigin::global, {store_text(header)}));
+        return type_reference(named_type(name, NameOrigin::global, {header}));
     }
 
     auto invoke(std::string_view name, std::initializer_list<Syntax> args = {}) -> Expr {
@@ -282,12 +278,12 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     void constant(std::string const& name, CppTypeId target, Syntax initializer) {
-        metadata_.push_back(constexpr_member(target, text(name), initializer));
+        metadata_.push_back(constexpr_member(target, name, initializer));
     }
 
     auto packed_field_type(CppTypeId decoded, std::uint32_t offset, Expr bits) -> CppTypeId {
         auto const packed{
-            named_type("ioj::PackedField", NameOrigin::global, {store_text("ioj/packed_value.h")})};
+            named_type("ioj::PackedField", NameOrigin::global, {"ioj/packed_value.h"})};
         return template_type(packed,
                              {type_reference(type("storage_type")),
                               type_reference(decoded),
@@ -415,7 +411,7 @@ class PackedEmitter : public CppIRBuilder {
 
     auto default_constructor(bool available) -> NodeId {
         FunctionDefinition const fn{
-            .name = this->name(text(name_)),
+            .name = this->name(name_),
             .kind = FunctionKind::constructor,
             .implementation = {.kind = available ? FunctionImplementationKind::defaulted
                                                  : FunctionImplementationKind::deleted},
@@ -436,7 +432,7 @@ class PackedEmitter : public CppIRBuilder {
             FunctionDefinition const fn{
                 .name = this->name(equality ? "operator==" : "operator<=>"),
                 .return_type = equality ? context_.ir.types.standard_types().bool_
-                                        : intern_type("auto", {store_text("compare")}),
+                                        : intern_type("auto", {"compare"}),
                 .parameters = {parameter(owner, decoded ? "other" : "")},
                 .implementation =
                     decoded ? FunctionImplementation{.kind = FunctionImplementationKind::body,
@@ -733,7 +729,7 @@ class PackedEmitter : public CppIRBuilder {
         auto const raw{object || composite(logical.kind())};
         auto decoded{value_type(logical, payload)};
         if (scalar_owner()) {
-            metadata_.push_back(using_declaration(text("value_type"), decoded));
+            metadata_.push_back(using_declaration("value_type", decoded));
             decoded = type("value_type");
         }
         field_layout(layout, logical, bits, raw ? type("storage_type") : decoded, offset, raw);
@@ -926,7 +922,7 @@ class PackedEmitter : public CppIRBuilder {
                 body.push_back(assertion(invoke("is_valid")));
             }
 
-            std::array const initializers{MemberInitializer{text("Base"), bits}};
+            std::array const initializers{MemberInitializer{store_text("Base"), bits}};
             constructors_.push_back(
                 add_function({.name = name(name_),
                               .kind = FunctionKind::explicit_constructor,

@@ -64,11 +64,10 @@ class ModuleLowering : public CppIRBuilder {
         auto const row{array.enum_array().value()};
         auto const index{ctx.resolve(arrays.index_type[row])};
         auto const value{ctx.resolve(arrays.value_type[row])};
-        auto const alias{template_type(
-            named_type("ioj::EnumArray", NameOrigin::global, {store_text("ioj/enum_array.h")}),
-            {value, index})};
-        return {.header = {using_declaration(
-                    store_text(pascal_case(ctx.text(ctx.graph.name(array)))), alias)}};
+        auto const alias{
+            template_type(named_type("ioj::EnumArray", NameOrigin::global, {"ioj/enum_array.h"}),
+                          {value, index})};
+        return {.header = {using_declaration(pascal_case(ctx.text(ctx.graph.name(array))), alias)}};
     }
 };
 

@@ -107,15 +107,13 @@ class EnumLowering : public CppIRBuilder {
         auto const offset_type{standard.integer(bits)};
         auto const offsets_type{
             template_type(standard.array, {offset_type, intern_type(std::to_string(count))})};
-        auto initializer{init_list({literal_value, init_list(offset_values, offsets_type)},
-                                   named_type("ioj::PackedStrings",
-                                              NameOrigin::global,
-                                              {store_text("ioj/enum_strings.h")}))};
+        auto initializer{init_list(
+            {literal_value, init_list(offset_values, offsets_type)},
+            named_type("ioj::PackedStrings", NameOrigin::global, {"ioj/enum_strings.h"}))};
         if (!sparse_keys.empty()) {
-            initializer = init_list({init_list(sparse_keys, standard.array), initializer},
-                                    named_type("ioj::SparseEnumStrings",
-                                               NameOrigin::global,
-                                               {store_text("ioj/enum_strings.h")}));
+            initializer = init_list(
+                {init_list(sparse_keys, standard.array), initializer},
+                named_type("ioj::SparseEnumStrings", NameOrigin::global, {"ioj/enum_strings.h"}));
         }
 
         auto const variable_id{variable(
@@ -127,7 +125,7 @@ class EnumLowering : public CppIRBuilder {
             initializer,
             {.template_declaration = template_specialization(),
              .flags = VariableOptions::inline_constexpr})};
-        return ok<Result>(namespace_node(store_text("ioj"), {variable_id}));
+        return ok<Result>(namespace_node("ioj", {variable_id}));
     }
 
     auto lower_enum(LoweringContext& ctx, TypeId schema) -> ErrorOr<DeclarationEmission> {
@@ -158,8 +156,7 @@ class EnumLowering : public CppIRBuilder {
         emission.header_immediate_global = enum_range_declaration(ctx, schema, enum_type);
 
         if (enums.enum_array[row] || std::ranges::contains(helpers, LanguageKeyword::Traits)) {
-            emission.header_global = {
-                namespace_node(store_text("ioj"), enum_traits(ctx, schema, enum_type))};
+            emission.header_global = {namespace_node("ioj", enum_traits(ctx, schema, enum_type))};
         }
 
         std::vector<std::uint32_t> dense;
@@ -283,8 +280,7 @@ class EnumLowering : public CppIRBuilder {
         auto const last{std::ranges::max(values, {}, code)};
 
         auto const range_type{template_type(
-            named_type("ioj::MinMax", NameOrigin::global, {store_text("ioj/min_max.h")}),
-            {enum_type})};
+            named_type("ioj::MinMax", NameOrigin::global, {"ioj/min_max.h"}), {enum_type})};
         auto enumerator_value = [&](std::uint32_t const value) {
             return scope_member(enum_type,
                                 pascal_case(ctx.text(ctx.graph.enums().enumerator_name[value])));
@@ -296,7 +292,7 @@ class EnumLowering : public CppIRBuilder {
                      init_list({enumerator_value(first), enumerator_value(last)}),
                      {.template_declaration = template_specialization(),
                       .flags = VariableOptions::inline_constexpr})};
-        return {namespace_node(store_text("ioj"), {variable_id})};
+        return {namespace_node("ioj", {variable_id})};
     }
 
     auto group_declarations(LoweringContext& ctx,
@@ -343,11 +339,10 @@ class EnumLowering : public CppIRBuilder {
                                 {.flags = VariableOptions::inline_constexpr}));
 
             if (std::ranges::contains(enums.contiguous_groups[row], group)) {
-                auto const range_type{
-                    template_type(named_type("ioj::EnumeratorRange",
-                                             NameOrigin::global,
-                                             {store_text("ioj/enumerator_range.h")}),
-                                  {enum_type})};
+                auto const range_type{template_type(named_type("ioj::EnumeratorRange",
+                                                               NameOrigin::global,
+                                                               {"ioj/enumerator_range.h"}),
+                                                    {enum_type})};
                 auto const range_name{std::format(
                     "{}_{}_range", snake_case(ctx.text(enum_name)), snake_case(ctx.text(group)))};
                 result.add(variable(range_type,
@@ -421,8 +416,8 @@ class EnumLowering : public CppIRBuilder {
                                 : helper == lispb::LanguageKeyword::ToDisplayString
                                     ? "to_display_string"
                                     : "to_serialized_string"};
-                decls.add(using_import(
-                    named_type(std::format("ioj::{}", name), {store_text("ioj/enum_strings.h")})));
+                decls.add(
+                    using_import(named_type(std::format("ioj::{}", name), {"ioj/enum_strings.h"})));
             }
         }
 
@@ -508,8 +503,7 @@ class EnumLowering : public CppIRBuilder {
 
             auto const traits{add_record(
                 {.name = template_id(this->name("EnumTraits"), {type_reference(enum_type)}),
-                 .children = {
-                     constexpr_member(standard.array, store_text("values"), init_list(values))},
+                 .children = {constexpr_member(standard.array, "values", init_list(values))},
                  .template_declaration = template_specialization()})};
             result.add(traits);
         }
@@ -523,15 +517,14 @@ class EnumLowering : public CppIRBuilder {
 
     auto enum_formatter(LoweringContext& ctx, TypeId schema) -> NodeId {
         auto const enum_type{named_type("::" + ctx.spelling(schema), NameOrigin::global)};
-        auto const formatter{
-            add_record({.name = template_id(this->name("formatter"), {type_reference(enum_type)}),
-                        .children = {},
-                        .bases = {template_type(named_type("ioj::EnumFormatter",
-                                                           NameOrigin::global,
-                                                           {store_text("ioj/enum_formatter.h")}),
-                                                {enum_type})},
-                        .template_declaration = template_specialization()})};
-        return namespace_node(store_text("std"), {formatter});
+        auto const formatter{add_record(
+            {.name = template_id(this->name("formatter"), {type_reference(enum_type)}),
+             .children = {},
+             .bases = {template_type(
+                 named_type("ioj::EnumFormatter", NameOrigin::global, {"ioj/enum_formatter.h"}),
+                 {enum_type})},
+             .template_declaration = template_specialization()})};
+        return namespace_node("std", {formatter});
     }
 };
 

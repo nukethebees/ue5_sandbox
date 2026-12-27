@@ -62,7 +62,7 @@ class RecordReaderLowering : public CppIRBuilder {
         for (auto dependency : reader_includes(ctx, exports)) {
             reader.add(include(dependency, IncludeStyle::quoted));
         }
-        reader.add(namespace_node(store_text("ioj::s7"), nodes));
+        reader.add(namespace_node("ioj::s7", nodes));
         auto const path{record_reader_header_path(ctx.text(module.file.header))};
         return CppFileDefinition{.path = store_text(path), .nodes = reader.build()};
     }
@@ -79,7 +79,7 @@ class RecordReaderLowering : public CppIRBuilder {
         auto const value_type{named_type(ctx.spelling(type), NameOrigin::global)};
         auto const tag{ctx.graph.name(type)};
         NodeListBuilder schema;
-        schema.add(constexpr_member(standard.string_view, store_text("tag"), string_literal(tag)));
+        schema.add(constexpr_member(standard.string_view, "tag", string_literal(tag)));
 
         std::vector<Syntax> names;
         std::vector<CppTypeId> bases;
@@ -88,7 +88,7 @@ class RecordReaderLowering : public CppIRBuilder {
             auto const index{ctx.output.lower_type(ctx.ir.types, index_type, ctx.header)};
             bases.push_back(template_type(named_type("ioj::s7::EnumArrayProjection",
                                                      NameOrigin::global,
-                                                     {store_text("ioj/s7/record_projection.h")}),
+                                                     {"ioj/s7/record_projection.h"}),
                                           {index}));
             for (auto field : ctx.graph.enums().values(index_type)) {
                 names.push_back(string_literal(ctx.graph.enums().spelling(field)));
@@ -101,7 +101,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         schema.add(array_member(standard, "field_names", standard.string_view, names));
         if (exports.flags[row].positional()) {
-            schema.add(constexpr_member(standard.bool_, store_text("positional"), literal(true)));
+            schema.add(constexpr_member(standard.bool_, "positional", literal(true)));
         }
 
         auto const metadata{add_record({
@@ -112,10 +112,9 @@ class RecordReaderLowering : public CppIRBuilder {
             .dependencies = {store_text("ioj/s7/record_schema.h")},
         })};
 
-        auto const s7_namespace{store_text("ioj::s7")};
         auto const rules{exports.fields(row)};
         if (rules.empty()) {
-            header.add(namespace_node(s7_namespace, {metadata}));
+            header.add(namespace_node("ioj::s7", {metadata}));
             return;
         }
 
@@ -147,7 +146,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         auto const reader_name{template_id(name("TypeReader"), {type_reference(value_type)})};
         auto const forward{forward_declaration(reader_name, template_specialization())};
-        header.add(namespace_node(s7_namespace, {metadata, forward}));
+        header.add(namespace_node("ioj::s7", {metadata, forward}));
 
         auto const reader{add_record({
             .name = reader_name,
@@ -168,7 +167,7 @@ class RecordReaderLowering : public CppIRBuilder {
         auto reference = [&](std::string_view name) {
             return type_reference(named_type("ioj::s7::constraints::" + std::string{name},
                                              NameOrigin::global,
-                                             {store_text("ioj/s7/field_constraints.h")}));
+                                             {"ioj/s7/field_constraints.h"}));
         };
 
         auto const constraint{[&](std::string_view check) { checks.push_back(reference(check)); }};
@@ -204,7 +203,7 @@ class RecordReaderLowering : public CppIRBuilder {
                       std::span<Syntax const> values) -> NodeId {
         auto const array_type{template_type(
             standard.array, {type_reference(type), literal(static_cast<int>(values.size()))})};
-        return constexpr_member(array_type, store_text(name), init_list(values));
+        return constexpr_member(array_type, name, init_list(values));
     }
 
     auto field_checks(StandardTypes const& standard, Nodes body) -> NodeId {
