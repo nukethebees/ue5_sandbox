@@ -279,7 +279,7 @@ TEST(PlayerFlight, MissileDetonatesOnImpact) {
                       Team::Blue,
                       999.f,
                       60.f,
-                      settings::PositiveHealth{Health{contact + blast}});
+                      settings::PositiveHealth::make(Health{contact + blast}));
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
