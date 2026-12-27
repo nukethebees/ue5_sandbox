@@ -204,8 +204,8 @@
 
 (integer-scalar bounded-kind :bit-width 8 :minimum 0 :maximum 10)
 (record sample (member value entity-kind))
-(packed-record tagged-envelope (member prefix entity-kind) (member selection selection))
 (tagged-union nested-selection (tag nested-kind) (case empty) (case select selection))
+(packed-record tagged-envelope (member prefix entity-kind) (member selection selection))
 (tagged-union selection
   (tag selection-kind)
   (case none)
