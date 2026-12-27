@@ -18,7 +18,6 @@ Inspect the relevant code and applicable AGENTS.md files before proposing change
 
 Divide plans into stages small enough to avoid compactions.
 Non-terminal stages may leave the repo in a broken state.
-Agents must stop upon completing a stage and summarise their work.
 
 Make `.local/plans/<plan name>/` directory with `overview.md` and a numbered file per stage.
 
@@ -45,5 +44,6 @@ Each stage file must cover, where applicable:
 - Implementation log
 
 Before starting their stage, implementers must read `overview.md`, the previous stage's log (if applicable), and their plan file.
+Upon completing a stage, implementers must completely stop and summarise their work. The plan file must mention this.
 
 Present the plan for review. Do not implement it until approved.
