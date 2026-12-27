@@ -1,0 +1,71 @@
+{
+  "types": [
+    {
+      "name": "std::pair",
+      "factories": ["std::make_pair"]
+    },
+    {
+      "name": "std::tuple",
+      "factories": [
+        "std::make_tuple",
+        "std::tie",
+        "std::forward_as_tuple",
+        "std::tuple_cat"
+      ]
+    },
+    { "name": "std::variant" },
+    { "name": "std::deque" },
+    { "name": "std::list" },
+    { "name": "std::forward_list" },
+    {
+      "name": "std::shared_ptr",
+      "factories": [
+        "std::make_shared",
+        "std::allocate_shared",
+        "std::make_shared_for_overwrite",
+        "std::allocate_shared_for_overwrite",
+        "std::static_pointer_cast",
+        "std::dynamic_pointer_cast",
+        "std::const_pointer_cast",
+        "std::reinterpret_pointer_cast"
+      ]
+    },
+    { "name": "std::weak_ptr" },
+    { "name": "std::function" },
+    { "name": "std::move_only_function" },
+    {
+      "name": "std::any",
+      "factories": ["std::make_any"]
+    },
+    { "name": "std::multimap" },
+    { "name": "std::multiset" },
+    {
+      "name": "std::future",
+      "factories": ["std::async"]
+    },
+    { "name": "std::promise" },
+    { "name": "std::packaged_task" },
+    { "name": "std::regex" },
+    { "name": "ioj::Vector2d" },
+    { "name": "ioj::Vector3d" },
+    { "name": "ioj::Vector4d" },
+    { "name": "ioj::Quaternion4d" },
+    { "name": "ioj::Transform3d" }
+  ],
+  "functions": [
+    "std::bind",
+    "std::bind_front",
+    "std::bind_back",
+    "std::async",
+    "std::endl",
+    "std::system",
+    "::system"
+  ],
+  "variables": [
+    "std::cerr",
+    "std::cout"
+  ],
+  "includes": [
+    "iostream"
+  ]
+}
