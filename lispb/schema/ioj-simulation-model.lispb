@@ -8,7 +8,7 @@
 (import settings-records settings-record)
 (import sandbox-types
   ioj-cell-coord
-  ioj-transform3f
+  ioj-rigid-transform3f
   ioj-vector-3f
   settings-nonnegative-int
   settings-positive-int)
@@ -87,9 +87,8 @@
 
 (record player-presentation-state
   :generate-member-names true
-  (member body-transform ioj-transform3f :default #cpp{}cpp#)
-  (member spawn-scale ioj-vector-3f :default #cpp{1.f, 1.f, 1.f}cpp#)
-  (member final-transform ioj-transform3f :default #cpp{}cpp#)
+  (member body-transform ioj-rigid-transform3f :default #cpp{}cpp#)
+  (member final-transform ioj-rigid-transform3f :default #cpp{}cpp#)
   (member final-velocity ioj-vector-3f :default #cpp{}cpp#))
 
 (record laser-source

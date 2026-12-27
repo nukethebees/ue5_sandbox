@@ -26,10 +26,9 @@
   (member z float32 :default 0f32)
   (member w float32 :default 0f32))
 
-(record ioj-transform3f
+(record ioj-rigid-transform3f
   (member rotation ioj-quaternion-4f :default 'default)
-  (member location ioj-vector-3f :default 'default)
-  (member scale ioj-vector-3f :default #cpp{1.f, 1.f, 1.f}cpp#))
+  (member location ioj-vector-3f :default 'default))
 
 (record ioj-cell-coord
   (member x int32 :default 0)
@@ -48,7 +47,7 @@
     :header "ioj/sim/entities/entity_frame_change.h")
   (map ioj-vector-3f "Vector3f" :header "ioj/math_types.h")
   (map ioj-quaternion-4f "ioj::Quaternion4f" :header "ioj/quaternion.h" :alignment 16)
-  (map ioj-transform3f "ioj::Transform3f" :header "ioj/transform3f.h")
+  (map ioj-rigid-transform3f "ioj::RigidTransform3f" :header "ioj/rigid_transform3f.h")
   (map srgb-colour "ioj::SrgbColour" :header "ioj/srgb_colour.h")
   (map ioj-cell-coord "ioj::sim::CellCoord" :header "ioj/sim/collision/cell_coord.h")
   (map settings-positive-int "ioj::Positive<std::int32_t>" :header "ioj/constrained_numbers.h")

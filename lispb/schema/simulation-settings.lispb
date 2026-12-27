@@ -14,8 +14,7 @@
   (member direction ioj-vector-3f :default #cpp{1.f, 0.f, 0.f}cpp#))
 (settings-record attachment-transform
   (member location ioj-vector-3f :default #cpp{}cpp#)
-  (member rotation geometry-quaternion :default #cpp{0., 0., 0., 1.}cpp#)
-  (member scale ioj-vector-3f :default #cpp{1., 1., 1.}cpp#))
+  (member rotation geometry-quaternion :default #cpp{0., 0., 0., 1.}cpp#))
 
 (export-s7
   (constructors "LevelScripts/Libraries/simulation-settings.scm"
