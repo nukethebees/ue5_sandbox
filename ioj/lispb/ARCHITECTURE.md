@@ -5,16 +5,17 @@ flowchart TD
     CMake --> CLI --> CompilationModules
     CompilationModules --> Lexer --> Parser --> Forms
     Forms --> Prefix["Process leading imports in each module"]
-    Prefix --> Macros["Register authored macros across all modules"]
+    Prefix --> Macros["Register each module's authored macro prefix"]
     Macros --> Expansion["Expand with read-only macro lookup"]
-    Expansion --> Symbols["Append definitions and types after the macro rows"]
+    Expansion --> Symbols["Append expanded definitions and types to each module in source order"]
     Symbols --> Imports["Check imported names"]
     Imports --> Interpreter["Construct interpreter"]
     Interpreter --> Evaluation
     subgraph Run["Interpreter::run()"]
-        Evaluation["Register macros in Exprs"] --> Definitions["Evaluate definitions"]
-        Definitions --> Registration["Register built-ins, declared types and implicit tags with their names"]
-        Registration -->|Registered TypeId and form| Dispatch["Evaluate declaration bodies in row order with Interpreter::eval"]
+        Evaluation["Size all module caches and register each macro prefix in Exprs"] --> Definitions["Resolve definitions in module and source order"]
+        Definitions --> Builtins["Register built-ins"]
+        Builtins --> Registration["Register all types in module and source order, tags before unions"]
+        Registration -->|Registered TypeId and form| Dispatch["Evaluate type bodies in the same order"]
         Dispatch --> Types["Interpreter declaration builders populate TypeGraph"]
         Types --> Order["Check table cycles, resolve definitions and check aggregate cycles"]
         Order --> Binding["Visit C++ and S7 exports in module and source order"]
@@ -52,14 +53,16 @@ flowchart TD
 | Parser | Sole constructor of source syntax from tokens. |
 | Inputs | Each module has one source file. `ModuleId` aliases `SourceFileId` so a module in `CompilationModules` and its file in `Sources` share a zero-based index. Intern all exact filename stems before lexing. |
 | Imports | Each module's span owns its leading imports. Each row stores the provider's `ModuleId` and a token for the requested name and diagnostic span. Expansion rejects later imports. Lookup searches locally, then scans the consumer's span and checks only the first matching provider's own bindings. |
-| Symbol registration | Both passes visit modules in input order and roots in source order. `ModuleLookups` stores the owner, name, form and keyword for each declaration. After validation, reject a name already registered in the same module. |
-| Macro registration | The first pass visits only authored top-level `defmacro` forms. Validate each macro signature before checking for duplicates. Macro rows form a contiguous prefix of the declaration table. |
+| Declarations | `ModuleLookups` owns a generated `ModuleDeclarations` table for each module, indexed directly by `ModuleId`. Each `DeclarationId` pairs the owning module with a local row across three columns of names (`StringId`), forms (`FormId`) and keywords (`LanguageKeyword`). Empty tables reserve no virtual memory. |
+| Symbol registration | Both passes visit modules in input order and roots in source order. After validation, reject a name already registered in the same module. |
+| Macro registration | The first pass visits only authored top-level `defmacro` forms. Validate each macro signature before checking for duplicates. Macro rows form a contiguous prefix of each module's table. |
 | Expansion | Lookups are read-only and see only macros. Resolve each call in the module where its head token originated. Read parameters and bodies from `Forms`. Remove macro declarations and retain expanded definitions. Only authored top-level forms can introduce bindings with `define` or `defmacro`. |
 | Ordinary registration | The second pass appends definitions and types from expanded roots. A conflict with a macro is reported on the ordinary declaration regardless of source order. Export forms have no symbol row. |
 | Import checking | Before constructing the interpreter, reject conflicting bindings and require each provider to define every name requested from it. |
-| Definitions | `Interpreter` tracks resolution state by declaration row. It evaluates the third child, resolves forward references recursively and caches the resulting `ExprId`. Each reference returns that same identifier, preserving the producing form in `Exprs`. |
-| Semantic type registration | `Interpreter::run()` registers built-ins first, then declared types by name from `ModuleLookups`. It validates each nested tag name and registers the implicit enum immediately before its union. Before evaluating any declaration body, the interpreter stores each declared `TypeId` by row. Macro and definition rows remain empty. |
-| Semantic analysis | In row order, `run()` selects the owning module and passes the declaration form and registered `TypeId` to `eval()`. The interpreter's builders resolve references through registered rows. On success, `eval()` returns the `ExprId` of a `Type` expression carrying the registered `TypeId`. Operand evaluations receive only the form, so nested declarations produce `UnknownEvaluationForm`. |
+| Preparation | Before resolving definitions, `Interpreter` sizes each module's definition and type caches by local row and adds each macro prefix to `Exprs` in input order. |
+| Definitions | Visit definitions in module and source order. Resolve symbol expressions from the symbol token's originating module to preserve macro lexical scope. Evaluate the third child recursively for forward references and cache the resulting `ExprId` at the defining module's row. Reusing it preserves the producing form in `Exprs`. |
+| Semantic type registration | After definitions, register built-ins, then declared types in module and source order. Validate each nested tag name and register the implicit enum immediately before its union. Store each `TypeId` in its module's local slot. Macro and definition slots remain empty. |
+| Semantic analysis | After registering all types, visit their bodies in the same order. Set the current module and pass the form and registered `TypeId` to `eval()`. Resolve named types from the current module and read the provider's local type slot. On success, `eval()` returns the `ExprId` of a `Type` expression carrying the registered `TypeId`. Operand evaluations receive only the form, so nested declarations produce `UnknownEvaluationForm`. |
 | Semantic resolution | Finalize every type regardless of output selection. Store member, column and enum-array types as `TypeId`. Check enum codes, tag coverage, enum groups, duplicate columns, table cycles and flattened name collisions. |
 | Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members and ordered constructor member IDs. `Records` owns member initializers and their payloads. `TypeGraph::types()` visits registered types in order. Each type’s name is fixed at registration and stored in its kind’s partition. Payload-free cases use row zero. Indexed declarations use their `TypeLocalIdx`. Each nominal integer or floating-point scalar stores an inline base `TypeId`. These base types have no registration or metadata rows. |
 | Output binding | After finalization, `run()` visits roots in module and source order. The interpreter resolves local and imported names to logical IDs, builds checked `cpp::Requests` and `S7Exports` payloads and records each successful export in `Exprs`. Maps and headers claim each C++ type at most once across all modules. Posts bind to type IDs without claiming ownership. |
@@ -95,16 +98,20 @@ flowchart TD
         FrontEnd --> Prefix["Process each module's leading imports"]
         Prefix -->|Provider ModuleId and name token| Lookups
         Prefix -->|Remaining root forms| Register["Register authored macros"]
-        Register -->|Initial declaration rows| Lookups
-        Lookups -->|Read macro prefix| Macros["Temporary MacroEvaluator"]
+        Lookups -->|Owns| ImportRows["Import spans, providers and name tokens"]
+        Lookups -->|Owns by ModuleId| Tables["ModuleDeclarations per module"]
+        Tables --> Columns["StringId names, FormId forms, LanguageKeyword keywords"]
+        Register -->|Start each module's table| Tables
+        Lookups -->|Read each macro prefix| Macros["Temporary MacroEvaluator"]
         Macros -->|Expanded roots| Symbols["Register ordinary symbols"]
-        Symbols -->|Append definition and type rows| Lookups
+        Symbols -->|Append definition and type rows| Tables
         Lookups --> Imports["Check imports"]
         Imports -->|Success| Values["Interpreter"]
-        Lookups -->|Read declaration rows| Values
-        Values -->|Owns| Cache["Definition state and ExprId by declaration row"]
+        Lookups -->|DeclarationId pairs ModuleId and local row| Values
+        Values -->|Owns by ModuleId| ModuleValues["ModuleValues per module"]
+        ModuleValues --> Cache["Definition state and ExprId by local row"]
         Values -->|Owns| Exprs
-        Values -->|Owns| Types["Optional TypeId by declaration row"]
+        ModuleValues --> Types["Optional TypeId by local row"]
         Values -->|Owns| Graph["TypeGraph"]
         Values -->|Owns| Requests["cpp::Requests"]
         Values -->|Owns| S7["S7Exports"]
@@ -124,7 +131,7 @@ flowchart TD
         Builders & Binding -->|Evaluate operand form only| Eval
         Builders & Binding -->|Read payload by ExprId| Exprs
         Builders & Binding -->|Look up local and imported names| Lookups
-        Builders & Binding -->|Read registered types by row| Types
+        Builders & Binding -->|Read provider's local type slot| Types
         Binding -->|Checked maps, headers and posts| Requests
         Binding -->|Checked constructors and readers| S7
     end
