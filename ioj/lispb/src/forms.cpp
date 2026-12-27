@@ -29,11 +29,10 @@ auto Forms::add_leaf(TokenId const token, FormKind const kind, ExpansionId const
     return id;
 }
 
-auto Forms::add_list([[maybe_unused]] Tokens const& tokens,
-                     TokenId const token,
+auto Forms::add_list(TokenId const token,
                      std::span<FormId const> const children,
                      SourceSpan const end_span) -> FormId {
-    assert(tokens.kind(token) == TokenKind::LeftParenthesis);
+    assert(tokens_.kind(token) == TokenKind::LeftParenthesis);
 
     FormId const id{static_cast<std::uint32_t>(list_tokens_.size()), FormKind::List};
     list_tokens_.push_back(token);
@@ -52,8 +51,8 @@ auto Forms::token(FormId const id) const -> TokenId {
     return tokens[id.index()];
 }
 
-auto Forms::token_span(Tokens const& tokens, FormId const id) const -> SourceSpan {
-    auto result{tokens.span(token(id))};
+auto Forms::token_span(FormId const id) const -> SourceSpan {
+    auto result{tokens_.span(token(id))};
     auto const& expansions{is_leaf(id.kind()) ? leaf_expansions_ : list_expansions_};
     if (auto const expansion{expansions[id.index()]}; expansion != ExpansionId{}) {
         result.expansion = expansion;
@@ -62,8 +61,8 @@ auto Forms::token_span(Tokens const& tokens, FormId const id) const -> SourceSpa
     return result;
 }
 
-auto Forms::span(Tokens const& tokens, FormId const id) const -> SourceSpan {
-    auto result{token_span(tokens, id)};
+auto Forms::span(FormId const id) const -> SourceSpan {
+    auto result{token_span(id)};
     if (id.kind() == FormKind::List) {
         result.end_offset = list_end_offsets_[id.index()];
     }
@@ -71,7 +70,7 @@ auto Forms::span(Tokens const& tokens, FormId const id) const -> SourceSpan {
     return result;
 }
 
-auto Forms::head_keyword(Tokens const& tokens, FormId id) const -> std::optional<LanguageKeyword> {
+auto Forms::head_keyword(FormId id) const -> std::optional<LanguageKeyword> {
     assert(id.is_valid());
     if (is_leaf(id.kind())) {
         return std::nullopt;
@@ -82,7 +81,7 @@ auto Forms::head_keyword(Tokens const& tokens, FormId id) const -> std::optional
         return std::nullopt;
     }
 
-    return tokens.keyword(token(child_ids.front()));
+    return tokens_.keyword(token(child_ids.front()));
 }
 
 auto Forms::ids(FormSpan const span) const -> std::span<FormId const> {
@@ -109,33 +108,30 @@ auto Forms::append_ids(std::span<FormId const> const ids) -> FormSpan {
     return span;
 }
 
-auto Forms::text_id(Diagnostics& diagnostics,
-                    Tokens const& tokens,
-                    FormId form,
-                    std::string_view diagnostic_label) const -> ErrorOr<StringId> {
+auto Forms::text_id(Diagnostics& diagnostics, FormId form, std::string_view diagnostic_label) const
+    -> ErrorOr<StringId> {
     using Result = ErrorOr<StringId>;
 
     if (form.kind() != FormKind::Symbol && form.kind() != FormKind::String) {
-        return err<Result>(diagnostics.add<DiagnosticKind::MustBeTextOrASymbol>(
-            token_span(tokens, form), diagnostic_label));
+        return err<Result>(diagnostics.add<DiagnosticKind::MustBeTextOrASymbol>(token_span(form),
+                                                                                diagnostic_label));
     }
 
-    return ok<Result>(tokens.text_id(token(form)));
+    return ok<Result>(tokens_.text_id(token(form)));
 }
 
 auto Forms::identifier(Diagnostics& diagnostics,
-                       Tokens const& tokens,
                        FormId form,
                        std::string_view diagnostic_label) const -> ErrorOr<StringId> {
     using Result = ErrorOr<StringId>;
 
-    auto value_result{text_id(diagnostics, tokens, form, diagnostic_label)};
+    auto value_result{text_id(diagnostics, form, diagnostic_label)};
     RETURN_IF_ERROR(value_result);
     auto const value{*value_result};
 
-    if (!tokens.spelling(token(form)).logical_identifier()) {
-        return err<Result>(diagnostics.add<DiagnosticKind::InvalidLogicalIdentifier>(
-            token_span(tokens, form), value));
+    if (!tokens_.spelling(token(form)).logical_identifier()) {
+        return err<Result>(
+            diagnostics.add<DiagnosticKind::InvalidLogicalIdentifier>(token_span(form), value));
     }
 
     return ok<Result>(value);

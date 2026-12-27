@@ -49,14 +49,14 @@ inline auto unexpected_child(Diagnostics& diagnostics,
                              Tokens const& tokens,
                              Forms const& forms,
                              FormId child) -> FailureId {
-    auto const span{forms.token_span(tokens, child)};
+    auto const span{forms.token_span(child)};
     if (is_leaf(child.kind())) {
         return diagnostics.add<DiagnosticKind::ExpectedAPropertyOrNestedDeclaration>(span);
     }
 
     auto const parts{forms.children(child)};
     if (auto key{property_key(tokens, forms, parts)}) {
-        return diagnostics.add<DiagnosticKind::UnknownProperty>(forms.token_span(tokens, *key),
+        return diagnostics.add<DiagnosticKind::UnknownProperty>(forms.token_span(*key),
                                                                 tokens.text_id(forms.token(*key)));
     }
 
@@ -73,7 +73,7 @@ inline auto duplicate_property(Diagnostics& diagnostics,
                                Forms const& forms,
                                FormId child) -> FailureId {
     auto const key{*property_key(tokens, forms, forms.children(child))};
-    return diagnostics.add<DiagnosticKind::DuplicateProperty>(forms.token_span(tokens, key),
+    return diagnostics.add<DiagnosticKind::DuplicateProperty>(forms.token_span(key),
                                                               tokens.text_id(forms.token(key)));
 }
 

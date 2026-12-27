@@ -179,7 +179,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
 
         // Process S7 and C++ exports in source order.
         for (auto form : forms_.ids(root_form_spans[module_index])) {
-            auto const word{forms_.head_keyword(tokens_, form)};
+            auto const word{forms_.head_keyword(form)};
             assert(word);
             switch (*word) {
                 case LanguageKeyword::ExportS7:
@@ -189,7 +189,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
                 case LanguageKeyword::ExportCpp:
                     // Analyze C++ maps, headers and posts.
                     for (auto child : forms_.children(form).subspan(1)) {
-                        auto const head{forms_.head_keyword(tokens_, child)};
+                        auto const head{forms_.head_keyword(child)};
                         if (!head) {
                             return unexpected_child(diagnostics_, tokens_, forms_, child);
                         }
@@ -247,20 +247,20 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
             }
 
             return err<Result>(diagnostics_.add<DiagnosticKind::UnboundSymbol>(
-                forms_.span(tokens_, form), tokens_.text(strings_, token)));
+                forms_.span(form), tokens_.text(strings_, token)));
         }
         case FormKind::RawLiteral:
-            return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(
-                forms_.span(tokens_, form)));
+            return err<Result>(
+                diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(forms_.span(form)));
         case FormKind::List:
             break;
     }
 
     auto unknown_form = [&] {
         return err<Result>(
-            diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(forms_.span(tokens_, form)));
+            diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(forms_.span(form)));
     };
-    auto const operation{forms_.head_keyword(tokens_, form)};
+    auto const operation{forms_.head_keyword(form)};
     if (!operation) {
         return unknown_form();
     }
@@ -304,21 +304,21 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
         case LanguageKeyword::Splice:
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::SpliceRequiresASiblingExpansionContext>(
-                    forms_.span(tokens_, form)));
+                    forms_.span(form)));
         case LanguageKeyword::Quote:
             if (children.size() != 2) {
                 return err<Result>(diagnostics_.add<DiagnosticKind::QuotationRequiresOneOperand>(
-                    forms_.span(tokens_, form)));
+                    forms_.span(form)));
             }
 
             return ok<Result>(exprs.add_syntax(form, children[1]));
         case LanguageKeyword::Unquote:
-            return err<Result>(diagnostics_.add<DiagnosticKind::UnquoteOutsideQuasiquote>(
-                forms_.span(tokens_, form)));
+            return err<Result>(
+                diagnostics_.add<DiagnosticKind::UnquoteOutsideQuasiquote>(forms_.span(form)));
         case LanguageKeyword::UnquoteSplicing:
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresAQuasiquotedList>(
-                    forms_.span(tokens_, form)));
+                    forms_.span(form)));
         case LanguageKeyword::Add:
         case LanguageKeyword::Subtract:
         case LanguageKeyword::Multiply:
@@ -333,7 +333,7 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
     }
 
     auto incompatible = [&](ExprId rhs) -> FailureId {
-        auto const span{forms_.span(tokens_, exprs.origin(rhs))};
+        auto const span{forms_.span(exprs.origin(rhs))};
 
         switch (rhs.kind()) {
             case ExprKind::IntegerLiteral:
@@ -355,10 +355,7 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
     if ((op == LanguageKeyword::Subtract && operands.empty()) ||
         (op == LanguageKeyword::Divide && operands.size() < 2)) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectsAtLeastOperandsGot>(
-            forms_.span(tokens_, form),
-            op,
-            op == LanguageKeyword::Divide ? 2 : 1,
-            operands.size()));
+            forms_.span(form), op, op == LanguageKeyword::Divide ? 2 : 1, operands.size()));
     }
 
     if (operands.empty()) {
@@ -407,11 +404,11 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
                             if constexpr (std::same_as<Float, float>) {
                                 return err<Result>(
                                     diagnostics_.add<DiagnosticKind::Float32DivisionByZero>(
-                                        forms_.span(tokens_, form), result, value));
+                                        forms_.span(form), result, value));
                             } else {
                                 return err<Result>(
                                     diagnostics_.add<DiagnosticKind::Float64DivisionByZero>(
-                                        forms_.span(tokens_, form), result, value));
+                                        forms_.span(form), result, value));
                             }
                         }
 
@@ -423,7 +420,7 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
 
                 if (!std::isfinite(result)) {
                     return err<Result>(diagnostics_.add<DiagnosticKind::FloatingResultOutOfRange>(
-                        forms_.span(tokens_, form)));
+                        forms_.span(form)));
                 }
             }
 
@@ -445,7 +442,7 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
 
     if (type != ExprKind::IntegerLiteral) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedNumberGot>(
-            forms_.span(tokens_, exprs.origin(first)), spelling(first)));
+            forms_.span(exprs.origin(first)), spelling(first)));
     }
 
     auto n{exprs.integer(first)};
@@ -469,13 +466,13 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
 
         if (op == LanguageKeyword::Multiply || op == LanguageKeyword::Divide) {
             if (op == LanguageKeyword::Divide && b == 0) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::IntegerDivisionByZero>(
-                    forms_.span(tokens_, form), n));
+                return err<Result>(
+                    diagnostics_.add<DiagnosticKind::IntegerDivisionByZero>(forms_.span(form), n));
             }
 
             if (op == LanguageKeyword::Multiply && b && a > max / b) {
                 return err<Result>(diagnostics_.add<DiagnosticKind::IntegerMultiplicationOverflow>(
-                    forms_.span(tokens_, form), a, b));
+                    forms_.span(form), a, b));
             }
 
             n = SignedMagnitude::from_parts(n.negative != v.negative,
@@ -486,7 +483,7 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
                 if (a > max - b) {
                     return err<Result>(
                         diagnostics_.add<DiagnosticKind::IntegerAdditionOrSubtractionOverflow>(
-                            forms_.span(tokens_, form), op, a, b));
+                            forms_.span(form), op, a, b));
                 }
 
                 n = SignedMagnitude::from_parts(sign, a + b);
@@ -514,7 +511,7 @@ auto Interpreter::resolve(DeclarationId id) -> ErrorOr<ExprId> {
     auto const expression{forms_.children(declarations.forms()[id.row])[2]};
     if (definition.state == DefinitionState::resolving) {
         return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
-            forms_.span(tokens_, expression), strings_.view(declarations.names()[id.row])));
+            forms_.span(expression), strings_.view(declarations.names()[id.row])));
     }
 
     definition.state = DefinitionState::resolving;
@@ -541,17 +538,17 @@ auto Interpreter::integer(FormId form, std::string_view purpose) -> ErrorOr<Sign
     auto const id{exprs.get_value(*id_result)};
     if (id.kind() == ExprKind::Float32Literal) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat32>(
-            forms_.span(tokens_, form), purpose, exprs.float32(id)));
+            forms_.span(form), purpose, exprs.float32(id)));
     }
 
     if (id.kind() == ExprKind::Float64Literal) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat64>(
-            forms_.span(tokens_, form), purpose, exprs.float64(id)));
+            forms_.span(form), purpose, exprs.float64(id)));
     }
 
     if (id.kind() != ExprKind::IntegerLiteral) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MustBeAnIntegerGot>(
-            forms_.span(tokens_, form), purpose, spelling(id)));
+            forms_.span(form), purpose, spelling(id)));
     }
 
     return ok<Result>(exprs.integer(id));
@@ -590,8 +587,8 @@ auto Interpreter::boolean(FormId const form, std::string_view const purpose) -> 
 
     auto const id{exprs.get_value(*id_result)};
     if (id.kind() != ExprKind::BooleanLiteral) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::MustBeTrueOrFalse>(
-            forms_.span(tokens_, form), purpose));
+        return err<Result>(
+            diagnostics_.add<DiagnosticKind::MustBeTrueOrFalse>(forms_.span(form), purpose));
     }
 
     return ok<Result>(exprs.boolean(id));
@@ -607,7 +604,7 @@ auto Interpreter::bounded_integer(FormId const form, std::string_view const purp
     auto const max{static_cast<std::uint64_t>(std::numeric_limits<int>::max())};
     if (n.magnitude > max + static_cast<unsigned>(n.negative)) {
         return err<Result>(
-            diagnostics_.add<DiagnosticKind::IsOutOfRange>(forms_.span(tokens_, form), purpose));
+            diagnostics_.add<DiagnosticKind::IsOutOfRange>(forms_.span(form), purpose));
     }
 
     return ok<Result>(static_cast<int>(n.negative ? -static_cast<std::int64_t>(n.magnitude)
@@ -623,7 +620,7 @@ auto Interpreter::operands(FormId form, P kind, std::size_t required)
     auto const args{forms_.children(form).subspan(1)};
     if (args.size() < required) {
         return err<Result>(diagnostics_.add<DiagnosticKind::PositionalCount>(
-            forms_.token_span(tokens_, form), kind, required));
+            forms_.token_span(form), kind, required));
     }
 
     return ok<Result>(args);
@@ -633,14 +630,14 @@ auto Interpreter::keyword(FormId form, std::string_view purpose, bool (*allowed)
     -> ErrorOr<P> {
     using Result = ErrorOr<P>;
 
-    auto spelling{forms_.text_id(diagnostics_, tokens_, form, purpose)};
+    auto spelling{forms_.text_id(diagnostics_, form, purpose)};
     RETURN_IF_ERROR(spelling);
     if (auto const value{tokens_.keyword(forms_.token(form))}; value && allowed(*value)) {
         return ok<Result>(*value);
     }
 
     return err<Result>(diagnostics_.add<DiagnosticKind::UnknownKeyword>(
-        forms_.token_span(tokens_, form), purpose, *spelling));
+        forms_.token_span(form), purpose, *spelling));
 }
 
 auto Interpreter::enum_helpers(FormId list) -> ErrorOr<std::vector<P>> {
@@ -648,8 +645,8 @@ auto Interpreter::enum_helpers(FormId list) -> ErrorOr<std::vector<P>> {
 
     auto const purpose{to_serialized_string(P::Helpers)};
     if (list.kind() != FormKind::List) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::MustBeAList>(
-            forms_.token_span(tokens_, list), purpose));
+        return err<Result>(
+            diagnostics_.add<DiagnosticKind::MustBeAList>(forms_.token_span(list), purpose));
     }
 
     KeywordMask seen;
@@ -660,7 +657,7 @@ auto Interpreter::enum_helpers(FormId list) -> ErrorOr<std::vector<P>> {
         auto const index{std::to_underlying(*value)};
         if (seen.test(index)) {
             return err<Result>(diagnostics_.add<DiagnosticKind::HasAnInvalidOrDuplicateHelper>(
-                forms_.token_span(tokens_, item), purpose));
+                forms_.token_span(item), purpose));
         }
 
         seen.set(index);
@@ -677,7 +674,7 @@ auto Interpreter::width(FormId form, std::string_view purpose) -> ErrorOr<BitWid
     RETURN_IF_ERROR(value);
     if (*value < 1 || *value > 64) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MustBeInTheRangeGot>(
-            forms_.span(tokens_, form), purpose, 1, 64, *value));
+            forms_.span(form), purpose, 1, 64, *value));
     }
 
     return ok<Result>(BitWidth{static_cast<std::uint8_t>(*value)});
@@ -688,8 +685,8 @@ auto Interpreter::string_list(FormId form, LanguageKeyword key) -> ErrorOr<std::
 
     auto const purpose{to_serialized_string(key)};
     if (form.kind() != FormKind::List) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::MustBeAList>(
-            forms_.token_span(tokens_, form), purpose));
+        return err<Result>(
+            diagnostics_.add<DiagnosticKind::MustBeAList>(forms_.token_span(form), purpose));
     }
 
     auto const children{forms_.children(form)};
@@ -699,8 +696,8 @@ auto Interpreter::string_list(FormId form, LanguageKeyword key) -> ErrorOr<std::
     auto const identifiers{key == P::Groups || key == P::ContiguousGroups};
     for (auto const child : children) {
         ASSIGN_OR_RETURN(result.emplace_back(),
-                         identifiers ? forms_.identifier(diagnostics_, tokens_, child, purpose)
-                                     : forms_.text_id(diagnostics_, tokens_, child, purpose));
+                         identifiers ? forms_.identifier(diagnostics_, child, purpose)
+                                     : forms_.text_id(diagnostics_, child, purpose));
     }
 
     return ok<Result>(std::move(result));
@@ -713,7 +710,7 @@ auto Interpreter::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
         auto const token{forms_.token(form)};
         if (form.kind() != FormKind::Symbol) {
             return err<Result>(diagnostics_.add<DiagnosticKind::UnknownLogicalTypeReference>(
-                forms_.token_span(tokens_, form), tokens_.text_id(token)));
+                forms_.token_span(form), tokens_.text_id(token)));
         }
 
         if (tokens_.keyword(token) == P::Bool) {
@@ -722,7 +719,7 @@ auto Interpreter::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
     }
 
     auto const purpose{use == TypeUse::operand ? "type reference" : "exported type"};
-    auto name{forms_.identifier(diagnostics_, tokens_, form, purpose)};
+    auto name{forms_.identifier(diagnostics_, form, purpose)};
     RETURN_IF_ERROR(name);
 
     if (auto const id{module_lookups_.lookup(tokens_, module_, *name)}) {
@@ -733,7 +730,7 @@ auto Interpreter::named_type(FormId form, TypeUse use) -> ErrorOr<TypeId> {
     }
 
     return err<Result>(diagnostics_.add<DiagnosticKind::UnknownLogicalTypeReference>(
-        forms_.token_span(tokens_, form), *name));
+        forms_.token_span(form), *name));
 }
 
 /* **************************************** */
@@ -754,7 +751,7 @@ auto Interpreter::analyze_initializer(FormId form) -> ErrorOr<Initializer> {
         auto const token{forms_.token(form)};
         if (tokens_.keyword(token) != P::Cpp) {
             return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedAInitializer>(
-                forms_.token_span(tokens_, form), P::Cpp));
+                forms_.token_span(form), P::Cpp));
         }
 
         return ok<Result>(add(InitializerKind::target, values.texts, tokens_.text_id(token)));
@@ -793,7 +790,7 @@ auto Interpreter::analyze_initializer(FormId form) -> ErrorOr<Initializer> {
     }
 
     return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedAScalarInitializerOrCppExpression>(
-        forms_.token_span(tokens_, form)));
+        forms_.token_span(form)));
 }
 
 auto Interpreter::analyze_column(FormId form) -> DiagnosticId {
@@ -805,7 +802,7 @@ auto Interpreter::analyze_column(FormId form) -> DiagnosticId {
         return unexpected_child(diagnostics_, tokens_, forms_, (*args)[2]);
     }
 
-    auto name{forms_.identifier(diagnostics_, tokens_, (*args)[0], "column name")};
+    auto name{forms_.identifier(diagnostics_, (*args)[0], "column name")};
     RETURN_IF_ERROR(name);
     auto type{named_type((*args)[1])};
     RETURN_IF_ERROR(type);
@@ -821,7 +818,7 @@ auto Interpreter::analyze_soa(TypeId record_id, FormId form) -> DiagnosticId {
     auto const start{soas.column_name.size()};
     auto const row{record_id.table().value()};
     for (auto child : forms_.children(form).subspan(2)) {
-        if (forms_.head_keyword(tokens_, child) != P::Column) {
+        if (forms_.head_keyword(child) != P::Column) {
             return unexpected_child(diagnostics_, tokens_, forms_, child);
         }
 
@@ -842,7 +839,7 @@ auto Interpreter::analyze_enumerator(TypeId owner, FormId form, std::size_t star
     auto& enums{graph.enums_};
     auto const id{enums.append_enumerator()};
     ASSIGN_OR_RETURN(enums.enumerator_name[id],
-                     forms_.identifier(diagnostics_, tokens_, args->front(), "enumerator name"));
+                     forms_.identifier(diagnostics_, args->front(), "enumerator name"));
 
     auto properties{args->subspan(1)};
     if (is_case) {
@@ -869,12 +866,12 @@ auto Interpreter::analyze_enumerator(TypeId owner, FormId form, std::size_t star
                 break;
             case P::DisplayName:
             case P::SerializedName: {
-                auto name{forms_.text_id(diagnostics_, tokens_, value, to_serialized_string(*key))};
+                auto name{forms_.text_id(diagnostics_, value, to_serialized_string(*key))};
                 RETURN_IF_ERROR(name);
                 auto const display{*key == P::DisplayName};
                 if (!name->value) {
                     return diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(
-                        forms_.token_span(tokens_, value),
+                        forms_.token_span(value),
                         std::format("Enum '{}' value '{}' {} name",
                                     strings_.view(graph.name(owner)),
                                     strings_.view(enums.enumerator_name[id]),
@@ -904,7 +901,7 @@ auto Interpreter::analyze_enumerator(TypeId owner, FormId form, std::size_t star
         } else if (previous.magnitude == (std::numeric_limits<std::uint64_t>::max)()) {
             auto const kind{is_case ? "Tagged union" : "Enum"};
             return diagnostics_.add<DiagnosticKind::ImplicitEnumeratorOverflow>(
-                forms_.token_span(tokens_, args->front()),
+                forms_.token_span(args->front()),
                 std::format("{} '{}'", kind, strings_.view(graph.name(owner))),
                 enums.enumerator_name[id]);
         } else {
@@ -936,7 +933,7 @@ auto Interpreter::analyze_enum_array(FormId form) -> DiagnosticId {
 
     if (!index_type || !value_type) {
         return diagnostics_.add<DiagnosticKind::MissingRequiredProperty>(
-            forms_.token_span(tokens_, form), index_type ? P::Value : P::Index);
+            forms_.token_span(form), index_type ? P::Value : P::Index);
     }
 
     auto& arrays{graph.enum_arrays_};
@@ -958,7 +955,7 @@ auto Interpreter::analyze_enum(TypeId record_id, FormId form, TypeId owner, std:
     KeywordMask seen;
     auto const parts{forms_.children(form)};
     for (auto child : parts.subspan(2)) {
-        if (!tag && forms_.head_keyword(tokens_, child) == P::Value) {
+        if (!tag && forms_.head_keyword(child) == P::Value) {
             RETURN_IF_ERROR(analyze_enumerator(record_id, child, start));
             continue;
         }
@@ -969,12 +966,11 @@ auto Interpreter::analyze_enum(TypeId record_id, FormId form, TypeId owner, std:
         switch (*key) {
             case P::Description: {
                 auto& description{enums.description[row]};
-                ASSIGN_OR_RETURN(description,
-                                 forms_.text_id(diagnostics_, tokens_, value, "description"));
+                ASSIGN_OR_RETURN(description, forms_.text_id(diagnostics_, value, "description"));
                 auto const text{strings_.view(*description)};
                 if (text.find_first_of("\r\n") != std::string_view::npos || text.ends_with('\\')) {
                     return diagnostics_.add<DiagnosticKind::EnumDescriptionMustFitOnOneCommentLine>(
-                        forms_.token_span(tokens_, parts[1]));
+                        forms_.token_span(parts[1]));
                 }
                 break;
             }
@@ -1013,7 +1009,7 @@ auto Interpreter::analyze_record_member(TypeId owner, FormId form, bool packed) 
 
     auto args{operands(form, P::Member, 2)};
     RETURN_IF_ERROR(args);
-    auto name{forms_.identifier(diagnostics_, tokens_, (*args)[0], "record member name")};
+    auto name{forms_.identifier(diagnostics_, (*args)[0], "record member name")};
     RETURN_IF_ERROR(name);
     auto type{named_type((*args)[1])};
     RETURN_IF_ERROR(type);
@@ -1049,12 +1045,12 @@ auto Interpreter::analyze_record_member(TypeId owner, FormId form, bool packed) 
                                                         : std::span<FormId const>{}};
         if (parts.size() != 2) {
             return diagnostics_.add<DiagnosticKind::ExpectedEnumAccessorEnumEnumerator>(
-                forms_.token_span(tokens_, value));
+                forms_.token_span(value));
         }
 
         if (parts[0].kind() != FormKind::Symbol) {
             return diagnostics_.add<DiagnosticKind::ExpectedALispbEnumReference>(
-                forms_.token_span(tokens_, parts[0]));
+                forms_.token_span(parts[0]));
         }
 
         auto accessor{named_type(parts[0])};
@@ -1063,13 +1059,13 @@ auto Interpreter::analyze_record_member(TypeId owner, FormId form, bool packed) 
         auto& enumeration{records.accessor_enum[owner.record().value()]};
         if (!packed || records.member_type[member] != TypeId::make_boolean() ||
             (enumeration && *enumeration != *accessor)) {
-            return diagnostics_.add<DiagnosticKind::UnknownProperty>(
-                forms_.token_span(tokens_, value), "enum-accessor");
+            return diagnostics_.add<DiagnosticKind::UnknownProperty>(forms_.token_span(value),
+                                                                     "enum-accessor");
         }
 
         enumeration = *accessor;
         ASSIGN_OR_RETURN(records.member_accessor_key[member],
-                         forms_.identifier(diagnostics_, tokens_, parts[1], "accessor enumerator"));
+                         forms_.identifier(diagnostics_, parts[1], "accessor enumerator"));
     }
 
     return {};
@@ -1085,7 +1081,7 @@ auto Interpreter::analyze_record(TypeId record_id, FormId form, bool packed) -> 
     FormId constructor{};
     KeywordMask seen;
     for (auto child : forms_.children(form).subspan(2)) {
-        auto const head{forms_.head_keyword(tokens_, child)};
+        auto const head{forms_.head_keyword(child)};
         if (head == P::Member) {
             RETURN_IF_ERROR(analyze_record_member(record_id, child, packed));
             continue;
@@ -1093,7 +1089,7 @@ auto Interpreter::analyze_record(TypeId record_id, FormId form, bool packed) -> 
         if (!packed && head == P::Constructor) {
             if (constructor.is_valid()) {
                 return diagnostics_.add<DiagnosticKind::DuplicateRecordConstructor>(
-                    forms_.token_span(tokens_, child));
+                    forms_.token_span(child));
             }
 
             constructor = child;
@@ -1109,7 +1105,7 @@ auto Interpreter::analyze_record(TypeId record_id, FormId form, bool packed) -> 
                                  keyword(value, "record comparison", is_schema_comparison));
                 if (records.comparison[row] == P::None) {
                     return diagnostics_.add<DiagnosticKind::ExpectedEqualityOrThreeWay>(
-                        forms_.token_span(tokens_, value));
+                        forms_.token_span(value));
                 }
                 break;
             case P::InvalidValue: {
@@ -1118,7 +1114,7 @@ auto Interpreter::analyze_record(TypeId record_id, FormId form, bool packed) -> 
                 RETURN_IF_ERROR(number);
                 if (number->negative) {
                     return diagnostics_.add<DiagnosticKind::RequiresANonnegativeIntegerGot>(
-                        forms_.span(tokens_, value), purpose, number->magnitude);
+                        forms_.span(value), purpose, number->magnitude);
                 }
 
                 records.invalid_value[row] = number->magnitude;
@@ -1145,17 +1141,17 @@ auto Interpreter::tag_name(FormId form) -> ErrorOr<StringId> {
     using Result = ErrorOr<StringId>;
 
     for (auto child : forms_.children(form).subspan(2)) {
-        if (forms_.head_keyword(tokens_, child) != P::Tag) {
+        if (forms_.head_keyword(child) != P::Tag) {
             continue;
         }
 
         auto const args{operands(child, P::Tag, 1)};
         RETURN_IF_ERROR(args);
-        return forms_.identifier(diagnostics_, tokens_, args->front(), "enum name");
+        return forms_.identifier(diagnostics_, args->front(), "enum name");
     }
 
     return err<Result>(
-        diagnostics_.add<DiagnosticKind::ExpectedForm>(forms_.token_span(tokens_, form), P::Tag));
+        diagnostics_.add<DiagnosticKind::ExpectedForm>(forms_.token_span(form), P::Tag));
 }
 
 auto Interpreter::analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId {
@@ -1166,11 +1162,11 @@ auto Interpreter::analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId {
     auto const start{graph.enums_.enumerator_name.size()};
     FormId tag_form{};
     for (auto child : forms_.children(form).subspan(2)) {
-        auto const head{forms_.head_keyword(tokens_, child)};
+        auto const head{forms_.head_keyword(child)};
         if (head == P::Tag) {
             if (tag_form.is_valid()) {
                 return diagnostics_.add<DiagnosticKind::TaggedUnionHasMoreThanOneTag>(
-                    forms_.token_span(tokens_, child));
+                    forms_.token_span(child));
             }
 
             tag_form = child;
@@ -1185,7 +1181,7 @@ auto Interpreter::analyze_tagged_union(TypeId id, FormId form) -> DiagnosticId {
 
     if (case_start == unions.case_types.size()) {
         return diagnostics_.add<DiagnosticKind::TaggedUnionRequiresAtLeastOneCase>(
-            forms_.token_span(tokens_, form));
+            forms_.token_span(form));
     }
 
     auto const row{id.tagged_union().value()};
@@ -1199,7 +1195,7 @@ auto Interpreter::analyze_integer_code(FormId form) -> ErrorOr<NamedCode> {
 
     auto args{operands(form, P::Code, 1)};
     RETURN_IF_ERROR(args);
-    auto name{forms_.identifier(diagnostics_, tokens_, args->front(), "integer code name")};
+    auto name{forms_.identifier(diagnostics_, args->front(), "integer code name")};
     RETURN_IF_ERROR(name);
 
     std::optional<PackedIntegerValue> value;
@@ -1216,7 +1212,7 @@ auto Interpreter::analyze_integer_code(FormId form) -> ErrorOr<NamedCode> {
 
     if (!value) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MissingRequiredProperty>(
-            forms_.token_span(tokens_, form), P::Value));
+            forms_.token_span(form), P::Value));
     }
 
     return ok<Result>(NamedCode{*name, *value});
@@ -1232,7 +1228,7 @@ auto Interpreter::analyze_integer_scalar(TypeId type, FormId form) -> Diagnostic
     std::vector<NamedCode> named_codes;
     KeywordMask seen;
     for (auto child : forms_.children(form).subspan(2)) {
-        if (forms_.head_keyword(tokens_, child) == P::Code) {
+        if (forms_.head_keyword(child) == P::Code) {
             ASSIGN_OR_RETURN(named_codes.emplace_back(), analyze_integer_code(child));
             continue;
         }
@@ -1258,7 +1254,7 @@ auto Interpreter::analyze_integer_scalar(TypeId type, FormId form) -> Diagnostic
         }
     }
 
-    auto const span{forms_.token_span(tokens_, form)};
+    auto const span{forms_.token_span(form)};
     auto const ctx{"Integer scalar"};
     if (!bit_width && (!lower || !upper)) {
         return diagnostics_
@@ -1366,8 +1362,8 @@ auto Interpreter::analyze_floating_point(FormId form) -> DiagnosticId {
     }
 
     if (!value) {
-        return diagnostics_.add<DiagnosticKind::MissingRequiredProperty>(
-            forms_.token_span(tokens_, form), P::Format);
+        return diagnostics_.add<DiagnosticKind::MissingRequiredProperty>(forms_.token_span(form),
+                                                                         P::Format);
     }
 
     auto const base{*value == P::Ieee754Binary32 ? FloatingPointFormat::Ieee754Binary32
@@ -1694,8 +1690,7 @@ auto Interpreter::analyze_constructor(TypeId record, FormId constructor) -> Diag
     auto const arguments{inferred ? std::span<FormId const>{}
                                   : forms_.children(constructor).subspan(1)};
     bool all{};
-    if (arguments.size() == 1 &&
-        forms_.head_keyword(tokens_, arguments.front()) == LanguageKeyword::Quote) {
+    if (arguments.size() == 1 && forms_.head_keyword(arguments.front()) == LanguageKeyword::Quote) {
         auto const quoted{forms_.children(arguments.front())};
         all = quoted.size() == 2 && quoted[1].kind() == FormKind::Symbol &&
               tokens_.keyword(forms_.token(quoted[1])) == LanguageKeyword::All;
@@ -1705,8 +1700,8 @@ auto Interpreter::analyze_constructor(TypeId record, FormId constructor) -> Diag
     std::vector<std::uint32_t> selected;
     if (!inferred && !all) {
         for (auto const form : arguments) {
-            auto const span{forms_.token_span(tokens_, form)};
-            auto const key{forms_.identifier(diagnostics_, tokens_, form, "constructor argument")};
+            auto const span{forms_.token_span(form)};
+            auto const key{forms_.identifier(diagnostics_, form, "constructor argument")};
             RETURN_IF_ERROR(key);
 
             auto const member{std::ranges::find(
@@ -1730,9 +1725,7 @@ auto Interpreter::analyze_constructor(TypeId record, FormId constructor) -> Diag
             selected.push_back(member);
         } else if (absent && !std::ranges::contains(selected, member)) {
             return diagnostics_.add<DiagnosticKind::OmittedMemberRequiresInitializer>(
-                forms_.token_span(tokens_, constructor),
-                graph.name(record),
-                records.member_name[member]);
+                forms_.token_span(constructor), graph.name(record), records.member_name[member]);
         }
     }
 
@@ -1975,7 +1968,7 @@ auto Interpreter::cpp_lines(FormId value, LanguageKeyword key) -> ErrorOr<std::v
     auto const token{forms_.token(value)};
     if (tokens_.keyword(token) != P::Cpp) {
         return err<Result>(diagnostics_.add<DiagnosticKind::RequiresACppRawLiteralGot>(
-            forms_.token_span(tokens_, value), key, tokens_.tag(strings_, token)));
+            forms_.token_span(value), key, tokens_.tag(strings_, token)));
     }
 
     auto const text{tokens_.text_id(token)};
@@ -1988,11 +1981,11 @@ auto Interpreter::cpp_lines(FormId value, LanguageKeyword key) -> ErrorOr<std::v
 
 auto Interpreter::analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId> {
     using Result = ErrorOr<StringId>;
-    auto name{forms_.text_id(diagnostics_, tokens_, form, "namespace")};
+    auto name{forms_.text_id(diagnostics_, form, "namespace")};
     RETURN_IF_ERROR(name);
     if (!name->value) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(
-            forms_.token_span(tokens_, form),
+            forms_.token_span(form),
             std::format("Module '{}' namespace", strings_.view(header_path))));
     }
     return name;
@@ -2004,7 +1997,7 @@ auto Interpreter::claim_cpp_export(FormId form) -> ErrorOr<TypeId> {
     RETURN_IF_ERROR(type);
     if (!assigned_.insert(*type).second) {
         return err<Result>(diagnostics_.add<DiagnosticKind::DuplicateExport>(
-            forms_.token_span(tokens_, form), "C++", graph.name(*type)));
+            forms_.token_span(form), "C++", graph.name(*type)));
     }
     return type;
 }
@@ -2016,7 +2009,7 @@ auto Interpreter::analyze_map(FormId form) -> DiagnosticId {
     RETURN_IF_ERROR(args);
     auto id{claim_cpp_export((*args)[0])};
     RETURN_IF_ERROR(id);
-    auto spelling{forms_.text_id(diagnostics_, tokens_, (*args)[1], "C++ spelling")};
+    auto spelling{forms_.text_id(diagnostics_, (*args)[1], "C++ spelling")};
     RETURN_IF_ERROR(spelling);
 
     std::optional<StringId> header;
@@ -2028,16 +2021,14 @@ auto Interpreter::analyze_map(FormId form) -> DiagnosticId {
         auto const value{forms_.children(child)[1]};
         switch (*key) {
             case P::Header:
-                ASSIGN_OR_RETURN(header, forms_.text_id(diagnostics_, tokens_, value, "header"));
+                ASSIGN_OR_RETURN(header, forms_.text_id(diagnostics_, value, "header"));
                 break;
             case P::Alignment: {
                 auto const bytes{bounded_integer(value, "mapped record alignment")};
                 RETURN_IF_ERROR(bytes);
                 if (*bytes <= 0 || !std::has_single_bit(static_cast<unsigned>(*bytes))) {
                     return diagnostics_.add<DiagnosticKind::InvalidMappedAlignment>(
-                        forms_.span(tokens_, value),
-                        graph.name(*id),
-                        "expected a positive power of two");
+                        forms_.span(value), graph.name(*id), "expected a positive power of two");
                 }
 
                 alignment = static_cast<std::size_t>(*bytes);
@@ -2048,7 +2039,7 @@ auto Interpreter::analyze_map(FormId form) -> DiagnosticId {
         }
     }
 
-    auto const span{forms_.token_span(tokens_, form)};
+    auto const span{forms_.token_span(form)};
     if (*spelling == StringId{} || header == StringId{}) {
         return diagnostics_.add<DiagnosticKind::InvalidExport>(span, "C++", graph.name(*id));
     }
@@ -2065,8 +2056,7 @@ auto Interpreter::analyze_header(FormId form) -> DiagnosticId {
     RETURN_IF_ERROR(args);
     auto& request{requests.headers.emplace_back()};
     auto& file{request.file};
-    ASSIGN_OR_RETURN(file.header,
-                     forms_.text_id(diagnostics_, tokens_, args->front(), "header path"));
+    ASSIGN_OR_RETURN(file.header, forms_.text_id(diagnostics_, args->front(), "header path"));
 
     auto const append = [&](FormId name) -> DiagnosticId {
         auto binding{claim_cpp_export(name)};
@@ -2074,7 +2064,7 @@ auto Interpreter::analyze_header(FormId form) -> DiagnosticId {
         auto const type{*binding};
         if (type.kind() == TypeKind::FloatingPointScalar) {
             return diagnostics_.add<DiagnosticKind::InvalidExport>(
-                forms_.token_span(tokens_, name), "C++", graph.name(type));
+                forms_.token_span(name), "C++", graph.name(type));
         }
 
         if (type.kind() == TypeKind::TaggedUnion) {
@@ -2084,7 +2074,7 @@ auto Interpreter::analyze_header(FormId form) -> DiagnosticId {
         return {};
     };
 
-    auto const span{forms_.token_span(tokens_, form)};
+    auto const span{forms_.token_span(form)};
     KeywordMask seen;
     for (auto child : args->subspan(1)) {
         if (is_leaf(child.kind())) {
@@ -2096,7 +2086,7 @@ auto Interpreter::analyze_header(FormId form) -> DiagnosticId {
             continue;
         }
 
-        if (forms_.head_keyword(tokens_, child) == P::Namespace) {
+        if (forms_.head_keyword(child) == P::Namespace) {
             auto const body{forms_.children(child)};
             if (!request.declarations.empty() || body.size() < 3) {
                 return diagnostics_.add<DiagnosticKind::InvalidExport>(span, "C++", "namespace");
@@ -2140,14 +2130,14 @@ auto Interpreter::analyze_post(FormId form) -> DiagnosticId {
     if (target->kind() != TypeKind::Record && target->kind() != TypeKind::IntegerScalar &&
         target->kind() != TypeKind::TaggedUnion) {
         return diagnostics_.add<DiagnosticKind::InvalidExport>(
-            forms_.token_span(tokens_, form), "C++", graph.name(*target));
+            forms_.token_span(form), "C++", graph.name(*target));
     }
 
     auto const fragment{(*args)[1]};
     auto const token{forms_.token(fragment)};
     if (fragment.kind() != FormKind::RawLiteral || tokens_.keyword(token) != P::Cpp) {
         return diagnostics_.add<DiagnosticKind::RequiresACppRawLiteralGot>(
-            forms_.token_span(tokens_, fragment), P::Post, tokens_.tag(strings_, token));
+            forms_.token_span(fragment), P::Post, tokens_.tag(strings_, token));
     }
 
     requests.post_targets.push_back(*target);
@@ -2220,7 +2210,7 @@ auto Interpreter::bind_s7_field(FormId form, std::size_t start) -> DiagnosticId 
 
     auto args{operands(form, P::Field, 1)};
     RETURN_IF_ERROR(args);
-    auto name{forms_.identifier(diagnostics_, tokens_, args->front(), "S7 field")};
+    auto name{forms_.identifier(diagnostics_, args->front(), "S7 field")};
     RETURN_IF_ERROR(name);
 
     auto const& records{graph.records_};
@@ -2228,8 +2218,7 @@ auto Interpreter::bind_s7_field(FormId form, std::size_t start) -> DiagnosticId 
     auto const member{std::ranges::find(
         members, *name, [&](std::uint32_t id) { return records.member_name[id]; })};
     if (member == members.end()) {
-        return diagnostics_.add<DiagnosticKind::InvalidS7FieldName>(
-            forms_.token_span(tokens_, form), *name);
+        return diagnostics_.add<DiagnosticKind::InvalidS7FieldName>(forms_.token_span(form), *name);
     }
 
     auto bound = [&](FormId operand) -> ErrorOr<Initializer> {
@@ -2248,14 +2237,14 @@ auto Interpreter::bind_s7_field(FormId form, std::size_t start) -> DiagnosticId 
 
         if (id.kind() != ExprKind::IntegerLiteral) {
             return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedANumericBound>(
-                forms_.token_span(tokens_, operand)));
+                forms_.token_span(operand)));
         }
 
         auto const integer{exprs.integer(id)};
         if (integer.negative && !packed_integer_fits(integer, 64, true)) {
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::S7IntegerBoundIsBelowTheSigned64BitRange>(
-                    forms_.token_span(tokens_, operand)));
+                    forms_.token_span(operand)));
         }
 
         auto& values{exports.bounds.integers};
@@ -2308,12 +2297,12 @@ auto Interpreter::bind_s7_field(FormId form, std::size_t start) -> DiagnosticId 
     }
     if (has_minimum && has_maximum && bound_exceeds(exports.bounds, minimum, maximum)) {
         return diagnostics_.add<DiagnosticKind::S7FieldMinimumExceedsMaximum>(
-            forms_.token_span(tokens_, form));
+            forms_.token_span(form));
     }
 
     if (std::ranges::contains(std::span{exports.field_member}.subspan(start), *member)) {
-        return diagnostics_.add<DiagnosticKind::DuplicateS7FieldName>(
-            forms_.token_span(tokens_, form), *name);
+        return diagnostics_.add<DiagnosticKind::DuplicateS7FieldName>(forms_.token_span(form),
+                                                                      *name);
     }
 
     exports.field_member.push_back(*member);
@@ -2329,7 +2318,7 @@ auto Interpreter::bind_s7_type(FormId form) -> DiagnosticId {
     auto const children{list ? forms_.children(form) : std::span<FormId const>{}};
     if (list && children.empty()) {
         return diagnostics_.add<DiagnosticKind::NestedDeclarationMustBeginWithASymbol>(
-            forms_.token_span(tokens_, form));
+            forms_.token_span(form));
     }
 
     auto type{named_type(list ? children.front() : form, TypeUse::export_target)};
@@ -2338,11 +2327,11 @@ auto Interpreter::bind_s7_type(FormId form) -> DiagnosticId {
     if (!array &&
         (type->kind() != TypeKind::Record || graph.records_.packed[type->record().value()])) {
         return diagnostics_.add<DiagnosticKind::InvalidExport>(
-            forms_.token_span(tokens_, form), "S7", graph.name(*type));
+            forms_.token_span(form), "S7", graph.name(*type));
     }
     if (exports.find(*type)) {
         return diagnostics_.add<DiagnosticKind::DuplicateExport>(
-            forms_.token_span(tokens_, form), "S7", graph.name(*type));
+            forms_.token_span(form), "S7", graph.name(*type));
     }
     if (array) {
         RETURN_IF_ERROR(
@@ -2359,7 +2348,7 @@ auto Interpreter::bind_s7_type(FormId form) -> DiagnosticId {
             if (array) {
                 return unexpected_child(diagnostics_, tokens_, forms_, child);
             }
-            if (forms_.head_keyword(tokens_, child) == P::Field) {
+            if (forms_.head_keyword(child) == P::Field) {
                 RETURN_IF_ERROR(bind_s7_field(child, start));
                 continue;
             }
@@ -2375,7 +2364,7 @@ auto Interpreter::bind_s7_type(FormId form) -> DiagnosticId {
                     auto const value{exprs.get_value(*id_result)};
                     if (value.kind() != ExprKind::Syntax) {
                         return diagnostics_.add<DiagnosticKind::UnknownKeyword>(
-                            forms_.token_span(tokens_, operand),
+                            forms_.token_span(operand),
                             "S7 form",
                             tokens_.text_id(forms_.token(operand)));
                     }
@@ -2405,7 +2394,7 @@ auto Interpreter::analyze_s7(FormId form) -> DiagnosticId {
     using Result = DiagnosticId;
 
     for (auto request : forms_.children(form).subspan(1)) {
-        auto const head{forms_.head_keyword(tokens_, request)};
+        auto const head{forms_.head_keyword(request)};
         if (head != P::Constructors && head != P::Readers) {
             return unexpected_child(diagnostics_, tokens_, forms_, request);
         }
@@ -2415,11 +2404,11 @@ auto Interpreter::analyze_s7(FormId form) -> DiagnosticId {
         RETURN_IF_ERROR(args);
         auto entries{*args};
         if (constructors) {
-            auto path{forms_.text_id(diagnostics_, tokens_, entries.front(), "constructors path")};
+            auto path{forms_.text_id(diagnostics_, entries.front(), "constructors path")};
             RETURN_IF_ERROR(path);
             if (!path->value) {
                 return diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(
-                    forms_.token_span(tokens_, entries.front()), "constructors path");
+                    forms_.token_span(entries.front()), "constructors path");
             }
 
             exports.constructor_paths.push_back(*path);

@@ -15,18 +15,18 @@
 namespace lispb {
 class Forms {
   public:
+    explicit Forms(Tokens const& tokens)
+        : tokens_{tokens} {}
+
     [[nodiscard]] auto add_leaf(TokenId token, FormKind kind, ExpansionId expansion = {}) -> FormId;
-    [[nodiscard]] auto add_list(Tokens const& tokens,
-                                TokenId token,
-                                std::span<FormId const> children,
-                                SourceSpan end_span) -> FormId;
+    [[nodiscard]] auto
+        add_list(TokenId token, std::span<FormId const> children, SourceSpan end_span) -> FormId;
 
     [[nodiscard]] auto token(FormId id) const -> TokenId;
-    [[nodiscard]] auto token_span(Tokens const& tokens, FormId id) const -> SourceSpan;
-    [[nodiscard]] auto span(Tokens const& tokens, FormId id) const -> SourceSpan;
+    [[nodiscard]] auto token_span(FormId id) const -> SourceSpan;
+    [[nodiscard]] auto span(FormId id) const -> SourceSpan;
 
-    [[nodiscard]] auto head_keyword(Tokens const& tokens, FormId id) const
-        -> std::optional<LanguageKeyword>;
+    [[nodiscard]] auto head_keyword(FormId id) const -> std::optional<LanguageKeyword>;
 
     // Appending form IDs can invalidate views from ids() and children(). Retain FormId or FormSpan
     // across edits.
@@ -36,15 +36,15 @@ class Forms {
     [[nodiscard]] auto append_ids(std::span<FormId const> ids) -> FormSpan;
 
     [[nodiscard]] auto text_id(Diagnostics& diagnostics,
-                               Tokens const& tokens,
                                FormId form,
                                std::string_view diagnostic_label) const -> ErrorOr<StringId>;
     [[nodiscard]] auto identifier(Diagnostics& diagnostics,
-                                  Tokens const& tokens,
                                   FormId form,
                                   std::string_view diagnostic_label) const -> ErrorOr<StringId>;
 
   private:
+    Tokens const& tokens_;
+
     std::vector<TokenId> leaf_tokens_;
     std::vector<ExpansionId> leaf_expansions_;
 

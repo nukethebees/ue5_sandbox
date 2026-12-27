@@ -36,8 +36,7 @@ class Compiler {
     auto load_modules(std::span<StringId> module_names,
                       std::span<std::filesystem::path const> paths,
                       std::filesystem::path const& path_base) -> DiagnosticId;
-    auto process_imports(Tokens const& tokens,
-                         Forms const& forms,
+    auto process_imports(Forms const& forms,
                          std::span<FormSpan> root_form_spans,
                          std::span<StringId const> module_names,
                          ModuleLookups& module_lookups) -> DiagnosticId;

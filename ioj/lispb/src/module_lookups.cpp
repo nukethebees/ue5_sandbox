@@ -27,12 +27,12 @@ auto check_macro_signature(Diagnostics& diagnostics,
     auto const parameter_list{children[2]};
     if (parameter_list.kind() != FormKind::List) {
         return diagnostics.add<DiagnosticKind::ExpectedDefmacroNameParametersExpression>(
-            forms.token_span(tokens, form));
+            forms.token_span(form));
     }
 
     auto const keyword{tokens.keyword(forms.token(children[1]))};
     if (keyword && is_reserved_macro_name(*keyword)) {
-        return diagnostics.add<DiagnosticKind::InvalidMacroName>(forms.token_span(tokens, form));
+        return diagnostics.add<DiagnosticKind::InvalidMacroName>(forms.token_span(form));
     }
 
     auto const parameters{forms.children(parameter_list)};
@@ -47,7 +47,7 @@ auto check_macro_signature(Diagnostics& diagnostics,
         if (word == LanguageKeyword::Rest) {
             if (i + 2 != count) {
                 return diagnostics.add<DiagnosticKind::RestRequiresOneFinalParameter>(
-                    forms.token_span(tokens, form));
+                    forms.token_span(form));
             }
 
             ++i;
@@ -59,10 +59,10 @@ auto check_macro_signature(Diagnostics& diagnostics,
         if (parameter.kind() != FormKind::Symbol || word == LanguageKeyword::Rest ||
             std::ranges::contains(preceding, tokens.text_id(token), parameter_name)) {
             return diagnostics.add<DiagnosticKind::InvalidOrDuplicateMacroParameter>(
-                forms.token_span(tokens, parameter));
+                forms.token_span(parameter));
         }
 
-        RETURN_IF_ERROR(forms.identifier(diagnostics, tokens, parameter, "macro parameter"));
+        RETURN_IF_ERROR(forms.identifier(diagnostics, parameter, "macro parameter"));
     }
 
     return {};
@@ -169,14 +169,14 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
                 auto const expected{macros_only ? 4u : 3u};
                 if (children.size() != expected || children[1].kind() != FormKind::Symbol) {
                     return diagnostics.add<DiagnosticKind::InvalidBindingDeclaration>(
-                        forms.token_span(tokens, form));
+                        forms.token_span(form));
                 }
             } else {
                 if (!word || !is_declaration_form(*word) || children.size() < 2) {
                     auto const head{has_head ? tokens.text_id(forms.token(children.front()))
                                              : StringId{}};
                     return diagnostics.add<DiagnosticKind::UnknownTopLevelLispbDeclaration>(
-                        forms.token_span(tokens, form), head);
+                        forms.token_span(form), head);
                 }
 
                 if (!is_type_declaration(*word)) {
@@ -185,7 +185,7 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
             }
 
             auto name{forms.identifier(
-                diagnostics, tokens, children[1], binding ? "binding" : "declaration name")};
+                diagnostics, children[1], binding ? "binding" : "declaration name")};
             RETURN_IF_ERROR(name);
 
             if (macros_only) {
@@ -193,8 +193,7 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
             }
 
             if (lookup_local(owner, *name)) {
-                return diagnostics.add<DiagnosticKind::DuplicateBinding>(forms.span(tokens, form),
-                                                                         *name);
+                return diagnostics.add<DiagnosticKind::DuplicateBinding>(forms.span(form), *name);
             }
 
             table.reserve(table.size() + 1);

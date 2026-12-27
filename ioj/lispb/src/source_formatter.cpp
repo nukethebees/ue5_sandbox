@@ -41,27 +41,6 @@ struct Config {
     unsigned indent{2};
 };
 
-struct Document {
-    lispb::Tokens tokens;
-    lispb::Forms forms;
-    FormSpan root_form_span;
-};
-
-auto parse_document(Diagnostics& diagnostics,
-                    Strings& strings,
-                    Sources& sources,
-                    View path,
-                    View text) -> ErrorOr<Document> {
-    using Result = ErrorOr<Document>;
-
-    Document doc;
-    auto file{sources.add(path, text)};
-    ASSIGN_OR_RETURN(doc.root_form_span,
-                     read_forms(diagnostics, strings, sources, doc.tokens, doc.forms, file));
-
-    return ok<Result>(std::move(doc));
-}
-
 auto read(Diagnostics& diagnostics, fs::path const& path) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
@@ -93,31 +72,31 @@ auto configuration(Diagnostics& diagnostics, Strings& strings, Sources& sources)
     auto read_result{read(diagnostics, path)};
     RETURN_IF_ERROR(read_result);
 
-    auto parse_document_result{
-        parse_document(diagnostics, strings, sources, path.string(), std::move(*read_result))};
-    RETURN_IF_ERROR(parse_document_result);
-    auto& doc{*parse_document_result};
-    if (doc.root_form_span.count != 1) {
+    Tokens tokens;
+    Forms forms{tokens};
+    auto const file{sources.add(path.string(), *read_result)};
+    auto const parsed{read_forms(diagnostics, strings, sources, tokens, forms, file)};
+    RETURN_IF_ERROR(parsed);
+
+    if (parsed->count != 1) {
         return err<Result>(diagnostics.add<DiagnosticKind::LispbFormatRequiresOneFormatForm>({}));
     }
 
-    auto const root{doc.forms.ids(doc.root_form_span).front()};
-    if (doc.forms.head_keyword(doc.tokens, root) != LanguageKeyword::Format) {
-        return err<Result>(diagnostics.add<DiagnosticKind::ExpectedForm>(
-            doc.forms.token_span(doc.tokens, root), LanguageKeyword::Format));
+    auto const root{forms.ids(*parsed).front()};
+    if (forms.head_keyword(root) != LanguageKeyword::Format) {
+        return err<Result>(diagnostics.add<DiagnosticKind::ExpectedForm>(forms.token_span(root),
+                                                                         LanguageKeyword::Format));
     }
 
     auto number = [&](FormId id, unsigned& result) -> DiagnosticId {
         if (id.kind() != FormKind::Integer) {
-            return diagnostics.add<DiagnosticKind::ExpectedAPositiveInteger>(
-                doc.forms.token_span(doc.tokens, id));
+            return diagnostics.add<DiagnosticKind::ExpectedAPositiveInteger>(forms.token_span(id));
         }
 
-        auto const value{doc.tokens.literal_integer(doc.forms.token(id))};
+        auto const value{tokens.literal_integer(forms.token(id))};
         if (value.negative || value.magnitude == 0 ||
             value.magnitude > std::numeric_limits<unsigned>::max()) {
-            return diagnostics.add<DiagnosticKind::ExpectedAPositiveInteger>(
-                doc.forms.token_span(doc.tokens, id));
+            return diagnostics.add<DiagnosticKind::ExpectedAPositiveInteger>(forms.token_span(id));
         }
 
         result = static_cast<unsigned>(value.magnitude);
@@ -125,10 +104,10 @@ auto configuration(Diagnostics& diagnostics, Strings& strings, Sources& sources)
     };
 
     KeywordMask seen;
-    for (auto child : doc.forms.children(root).subspan(1)) {
-        auto key{unique_property(diagnostics, doc.tokens, doc.forms, child, seen)};
+    for (auto child : forms.children(root).subspan(1)) {
+        auto key{unique_property(diagnostics, tokens, forms, child, seen)};
         RETURN_IF_ERROR(key);
-        auto const operand{doc.forms.children(child)[1]};
+        auto const operand{forms.children(child)[1]};
         switch (*key) {
             case LanguageKeyword::LineLength:
                 RETURN_IF_ERROR(number(operand, config.width));
@@ -137,7 +116,7 @@ auto configuration(Diagnostics& diagnostics, Strings& strings, Sources& sources)
                 RETURN_IF_ERROR(number(operand, config.indent));
                 break;
             default:
-                return err<Result>(unexpected_child(diagnostics, doc.tokens, doc.forms, child));
+                return err<Result>(unexpected_child(diagnostics, tokens, forms, child));
         }
     }
 
@@ -151,16 +130,13 @@ class Printer {
         , config_{config}
         , newline_{newline} {}
 
-    auto print(Tokens const& tokens,
-               Forms const& forms,
-               FormSpan root_form_span,
-               size_t indent,
-               size_t column) -> std::string {
+    auto print(Forms const& forms, FormSpan root_form_span, size_t indent, size_t column)
+        -> std::string {
         column_ = column;
         size_t cursor{};
 
         for (auto id : forms.ids(root_form_span)) {
-            auto span{forms.span(tokens, id)};
+            auto span{forms.span(id)};
             trivia(source_.substr(cursor, span.offset - cursor), indent);
 
             if (cursor != 0 && !at_start()) {
@@ -168,8 +144,8 @@ class Printer {
             }
 
             pad(indent);
-            measure(tokens, forms, id);
-            form(tokens, forms, id, indent, 0);
+            measure(forms, id);
+            form(forms, id, indent, 0);
             cursor = span.end_offset;
         }
 
@@ -236,21 +212,20 @@ class Printer {
         }
     }
 
-    auto reader_prefix(Tokens const& tokens,
-                       Forms const& forms,
+    auto reader_prefix(Forms const& forms,
                        std::span<FormId const> children,
                        SourceByteOffset start) const -> View {
         if (source_[start] == '(') {
             return {};
         }
 
-        auto const end{source_[start] == ':' ? forms.span(tokens, children[1]).offset
-                                             : forms.span(tokens, children[0]).end_offset};
+        auto const end{source_[start] == ':' ? forms.span(children[1]).offset
+                                             : forms.span(children[0]).end_offset};
         return source_.substr(start, end - start);
     }
 
-    auto measure(Tokens const& tokens, Forms const& forms, lispb::FormId id) -> size_t {
-        auto const span{forms.span(tokens, id)};
+    auto measure(Forms const& forms, lispb::FormId id) -> size_t {
+        auto const span{forms.span(id)};
         auto const unlimited{static_cast<size_t>(config_.width) + 1};
         if (is_leaf(id.kind())) {
             auto const raw{source_.substr(span.offset, span.end_offset - span.offset)};
@@ -259,12 +234,11 @@ class Printer {
 
         size_t width{};
         auto const children{forms.children(id)};
-        if (auto const prefix{reader_prefix(tokens, forms, children, span.offset)};
-            !prefix.empty()) {
+        if (auto const prefix{reader_prefix(forms, children, span.offset)}; !prefix.empty()) {
             auto const operand{children[1]};
             auto const start{span.offset + prefix.size()};
-            auto const gap{source_.substr(start, forms.span(tokens, operand).offset - start)};
-            width = prefix.size() + measure(tokens, forms, operand);
+            auto const gap{source_.substr(start, forms.span(operand).offset - start)};
+            width = prefix.size() + measure(forms, operand);
 
             if (prefix.contains('\n') || gap.contains(';') || std::ranges::count(gap, '\n') >= 2) {
                 width = unlimited;
@@ -280,11 +254,10 @@ class Printer {
             };
 
             for (auto child : children) {
-                auto child_span{forms.span(tokens, child)};
+                auto child_span{forms.span(child)};
                 account_gap(child_span.offset);
-                width =
-                    std::min(unlimited,
-                             width + measure(tokens, forms, child) + (cursor != span.offset + 1U));
+                width = std::min(unlimited,
+                                 width + measure(forms, child) + (cursor != span.offset + 1U));
                 cursor = child_span.end_offset;
             }
 
@@ -300,18 +273,17 @@ class Printer {
         return width;
     }
 
-    void compact(Tokens const& tokens, Forms const& forms, lispb::FormId id) {
-        auto const span{forms.span(tokens, id)};
+    void compact(Forms const& forms, lispb::FormId id) {
+        auto const span{forms.span(id)};
         if (is_leaf(id.kind())) {
             append(source_.substr(span.offset, span.end_offset - span.offset));
             return;
         }
 
         auto const children{forms.children(id)};
-        if (auto const prefix{reader_prefix(tokens, forms, children, span.offset)};
-            !prefix.empty()) {
+        if (auto const prefix{reader_prefix(forms, children, span.offset)}; !prefix.empty()) {
             append(prefix);
-            compact(tokens, forms, children[1]);
+            compact(forms, children[1]);
 
             return;
         }
@@ -322,58 +294,51 @@ class Printer {
                 append(" ");
             }
 
-            compact(tokens, forms, child);
+            compact(forms, child);
         }
 
         append(")");
     }
 
-    void form(Tokens const& tokens,
-              Forms const& forms,
-              lispb::FormId id,
-              size_t indent,
-              size_t closings) {
-        auto const span{forms.span(tokens, id)};
+    void form(Forms const& forms, lispb::FormId id, size_t indent, size_t closings) {
+        auto const span{forms.span(id)};
         if (is_leaf(id.kind())) {
             append(source_.substr(span.offset, span.end_offset - span.offset));
             return;
         }
 
         auto const children{forms.children(id)};
-        if (auto const prefix{reader_prefix(tokens, forms, children, span.offset)};
-            !prefix.empty()) {
+        if (auto const prefix{reader_prefix(forms, children, span.offset)}; !prefix.empty()) {
             auto const operand{children[1]};
             append(prefix);
             if (!prefix.starts_with(':')) {
                 auto const start{span.offset + prefix.size()};
-                trivia(source_.substr(start, forms.span(tokens, operand).offset - start), indent);
+                trivia(source_.substr(start, forms.span(operand).offset - start), indent);
                 pad(indent);
             }
 
-            form(tokens, forms, operand, indent, closings);
+            form(forms, operand, indent, closings);
 
             return;
         }
 
         if (column_ + list_widths_[id.index()] + closings <= config_.width) {
-            compact(tokens, forms, id);
+            compact(forms, id);
             return;
         }
 
         append("(");
         size_t cursor{span.offset + 1U};
-        auto const import_list{!children.empty() && children.front().kind() == FormKind::Symbol &&
-                               tokens.keyword(forms.token(children.front())) ==
-                                   LanguageKeyword::ImportNames};
+        auto const import_list{forms.head_keyword(id) == LanguageKeyword::ImportNames};
 
         for (auto child : children) {
-            auto const child_span{forms.span(tokens, child)};
+            auto const child_span{forms.span(child)};
             auto const first{cursor == span.offset + 1U};
             trivia(source_.substr(cursor, child_span.offset - cursor), indent + config_.indent);
 
             if (!first && !at_start()) {
                 if ((import_list && child != children[1]) || child.kind() == FormKind::List ||
-                    column_ + 1 + measure(tokens, forms, child) > config_.width) {
+                    column_ + 1 + measure(forms, child) > config_.width) {
                     line();
                 } else {
                     append(" ");
@@ -381,11 +346,8 @@ class Printer {
             }
 
             pad(indent + config_.indent);
-            form(tokens,
-                 forms,
-                 child,
-                 indent + config_.indent,
-                 child == children.back() ? closings + 1 : 0);
+            form(
+                forms, child, indent + config_.indent, child == children.back() ? closings + 1 : 0);
             cursor = child_span.end_offset;
         }
 
@@ -415,7 +377,10 @@ auto render(Diagnostics& diagnostics,
             size_t offset = 0) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
-    auto parsed{parse_document(diagnostics, strings, sources, path, source)};
+    Tokens tokens;
+    Forms forms{tokens};
+    auto const file{sources.add(path, source)};
+    auto const parsed{read_forms(diagnostics, strings, sources, tokens, forms, file)};
     if (!parsed) {
         if (offset) {
             diagnostics.relocate(
@@ -425,9 +390,7 @@ auto render(Diagnostics& diagnostics,
         return err<Result>(parsed.error());
     }
 
-    auto const& doc{*parsed};
-    return ok<Result>(Printer{source, config, newline}.print(
-        doc.tokens, doc.forms, doc.root_form_span, indent, column));
+    return ok<Result>(Printer{source, config, newline}.print(forms, *parsed, indent, column));
 }
 
 auto cpp_columns(View text) -> size_t {

@@ -56,10 +56,10 @@ auto MacroEvaluator::traced_syntax(FormId form, ExpansionId trace) -> FormId {
         children.push_back(traced_syntax(forms_.children(form)[i], trace));
     }
 
-    auto list_span{forms_.span(tokens_, form)};
+    auto list_span{forms_.span(form)};
     list_span.expansion = trace;
 
-    return forms_.add_list(tokens_, forms_.token(form), children, list_span);
+    return forms_.add_list(forms_.token(form), children, list_span);
 }
 
 auto MacroEvaluator::evaluate_macro(FormId form,
@@ -78,7 +78,7 @@ auto MacroEvaluator::evaluate_macro(FormId form,
     auto const parameter_count{variadic ? size - 2 : size};
     if (arguments.size() < parameter_count || (!variadic && arguments.size() != parameter_count)) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MacroExpectsArguments>(
-            forms_.token_span(tokens_, form), name, parameter_count));
+            forms_.token_span(form), name, parameter_count));
     }
 
     std::vector<Binding> bindings;
@@ -93,17 +93,16 @@ auto MacroEvaluator::evaluate_macro(FormId form,
         auto const rest{tokens_.text_id(forms_.token(parameters.back()))};
         auto const tail{arguments.subspan(parameter_count)};
         std::vector<FormId> rest_arguments{tail.begin(), tail.end()};
-        auto list{forms_.add_list(
-            tokens_, forms_.token(form), rest_arguments, forms_.span(tokens_, form))};
+        auto list{forms_.add_list(forms_.token(form), rest_arguments, forms_.span(form))};
         bindings.push_back({rest, list});
     }
 
-    auto invocation{forms_.token_span(tokens_, form)};
+    auto invocation{forms_.token_span(form)};
     if (expansion != ExpansionId{}) {
         invocation.expansion = expansion;
     }
 
-    expansion = expansions_.add(name, invocation, forms_.token_span(tokens_, body));
+    expansion = expansions_.add(name, invocation, forms_.token_span(body));
 
     switch (body.kind()) {
         case FormKind::Integer:
@@ -111,8 +110,8 @@ auto MacroEvaluator::evaluate_macro(FormId form,
         case FormKind::Float64:
         case FormKind::Boolean:
         case FormKind::String:
-            return err<Result>(diagnostics_.add<DiagnosticKind::MacroMustReturnSyntax>(
-                forms_.token_span(tokens_, body)));
+            return err<Result>(
+                diagnostics_.add<DiagnosticKind::MacroMustReturnSyntax>(forms_.token_span(body)));
         default:
             return evaluate(body, bindings);
     }
@@ -131,7 +130,7 @@ auto MacroEvaluator::evaluate(FormId form, std::vector<Binding>& bindings) -> Er
             }
 
             return err<Result>(
-                diagnostics_.add<DiagnosticKind::UnboundSymbol>(forms_.span(tokens_, form), name));
+                diagnostics_.add<DiagnosticKind::UnboundSymbol>(forms_.span(form), name));
         }
 
         case FormKind::String:
@@ -141,8 +140,8 @@ auto MacroEvaluator::evaluate(FormId form, std::vector<Binding>& bindings) -> Er
         case FormKind::Boolean:
             return ok<Result>(form);
         case FormKind::RawLiteral:
-            return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(
-                forms_.span(tokens_, form)));
+            return err<Result>(
+                diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(forms_.span(form)));
         case FormKind::List:
             break;
     }
@@ -153,21 +152,21 @@ auto MacroEvaluator::evaluate(FormId form, std::vector<Binding>& bindings) -> Er
                              : std::nullopt};
     if (!operation) {
         return err<Result>(
-            diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(forms_.span(tokens_, form)));
+            diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(forms_.span(form)));
     }
 
     switch (*operation) {
         case LanguageKeyword::Splice:
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::SpliceRequiresASiblingExpansionContext>(
-                    forms_.span(tokens_, form)));
+                    forms_.span(form)));
         case LanguageKeyword::ForList:
             return collect(form, children, bindings);
         case LanguageKeyword::Quote:
         case LanguageKeyword::Quasiquote: {
             if (children.size() != 2) {
                 return err<Result>(diagnostics_.add<DiagnosticKind::QuotationRequiresOneOperand>(
-                    forms_.span(tokens_, form)));
+                    forms_.span(form)));
             }
 
             auto const operand{children[1]};
@@ -185,27 +184,27 @@ auto MacroEvaluator::evaluate(FormId form, std::vector<Binding>& bindings) -> Er
 
             if (parts.size() != 2) {
                 return err<Result>(diagnostics_.add<DiagnosticKind::QuotationRequiresOneOperand>(
-                    forms_.span(tokens_, operand)));
+                    forms_.span(operand)));
             }
 
             if (head == LanguageKeyword::UnquoteSplicing) {
                 return err<Result>(
                     diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresAQuasiquotedList>(
-                        forms_.span(tokens_, operand)));
+                        forms_.span(operand)));
             }
 
             return evaluate(parts[1], bindings);
         }
         case LanguageKeyword::Unquote:
-            return err<Result>(diagnostics_.add<DiagnosticKind::UnquoteOutsideQuasiquote>(
-                forms_.span(tokens_, form)));
+            return err<Result>(
+                diagnostics_.add<DiagnosticKind::UnquoteOutsideQuasiquote>(forms_.span(form)));
         case LanguageKeyword::UnquoteSplicing:
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresAQuasiquotedList>(
-                    forms_.span(tokens_, form)));
+                    forms_.span(form)));
         default:
-            return err<Result>(diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(
-                forms_.span(tokens_, form)));
+            return err<Result>(
+                diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(forms_.span(form)));
     }
 }
 
@@ -216,7 +215,7 @@ auto MacroEvaluator::collect(FormId form,
 
     if (children.size() != 3) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedForListPatternSequenceBody>(
-            forms_.span(tokens_, form)));
+            forms_.span(form)));
     }
 
     auto const clause{children[1]};
@@ -224,7 +223,7 @@ auto MacroEvaluator::collect(FormId form,
                                                      : std::span<FormId const>{}};
     if (parts.size() != 2) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedPatternSequenceInForList>(
-            forms_.span(tokens_, clause)));
+            forms_.span(clause)));
     }
 
     auto const pattern{parts[0]};
@@ -238,10 +237,10 @@ auto MacroEvaluator::collect(FormId form,
             std::ranges::contains(names, tokens_.text_id(forms_.token(field)))) {
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::ExpectedADistinctBindingNameInForList>(
-                    forms_.span(tokens_, field)));
+                    forms_.span(field)));
         }
 
-        auto const name{forms_.identifier(diagnostics_, tokens_, field, "for/list binding")};
+        auto const name{forms_.identifier(diagnostics_, field, "for/list binding")};
         RETURN_IF_ERROR(name);
         names.push_back(*name);
     }
@@ -249,8 +248,8 @@ auto MacroEvaluator::collect(FormId form,
     auto const rows{evaluate(sequence, bindings)};
     RETURN_IF_ERROR(rows);
     if (rows->kind() != FormKind::List) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::ForListRequiresListSyntax>(
-            forms_.span(tokens_, sequence)));
+        return err<Result>(
+            diagnostics_.add<DiagnosticKind::ForListRequiresListSyntax>(forms_.span(sequence)));
     }
 
     auto const count{forms_.children(*rows).size()};
@@ -266,7 +265,7 @@ auto MacroEvaluator::collect(FormId form,
             auto const values{list ? forms_.children(row) : std::span<FormId const>{}};
             if (!list || values.size() != width) {
                 return err<Result>(diagnostics_.add<DiagnosticKind::ForListExpectsARowWithFields>(
-                    forms_.span(tokens_, row), width));
+                    forms_.span(row), width));
             }
 
             for (std::size_t j{}; j < width; ++j) {
@@ -282,8 +281,7 @@ auto MacroEvaluator::collect(FormId form,
         results.push_back(*result);
     }
 
-    return ok<Result>(
-        forms_.add_list(tokens_, forms_.token(form), results, forms_.span(tokens_, form)));
+    return ok<Result>(forms_.add_list(forms_.token(form), results, forms_.span(form)));
 }
 
 auto MacroEvaluator::quasiquote(FormId form, std::size_t count, std::vector<Binding>& bindings)
@@ -312,18 +310,18 @@ auto MacroEvaluator::quasiquote(FormId form, std::size_t count, std::vector<Bind
                 if (splice) {
                     return err<Result>(
                         diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresOneOperand>(
-                            forms_.span(tokens_, child)));
+                            forms_.span(child)));
                 }
 
                 return err<Result>(diagnostics_.add<DiagnosticKind::QuotationRequiresOneOperand>(
-                    forms_.span(tokens_, child)));
+                    forms_.span(child)));
             }
 
             ASSIGN_OR_RETURN(expanded, evaluate(parts[1], bindings));
             if (splice && expanded.kind() != FormKind::List) {
                 return err<Result>(
                     diagnostics_.add<DiagnosticKind::UnquoteSplicingRequiresListSyntax>(
-                        forms_.span(tokens_, child)));
+                        forms_.span(child)));
             }
         } else {
             ASSIGN_OR_RETURN(expanded, quasiquote(child, parts.size(), bindings));
@@ -342,9 +340,8 @@ auto MacroEvaluator::quasiquote(FormId form, std::size_t count, std::vector<Bind
         }
     }
 
-    return ok<Result>(
-        changed ? forms_.add_list(tokens_, forms_.token(form), children, forms_.span(tokens_, form))
-                : form);
+    return ok<Result>(changed ? forms_.add_list(forms_.token(form), children, forms_.span(form))
+                              : form);
 }
 
 auto MacroEvaluator::expand_form(ModuleLookups const& module_lookups,
@@ -377,7 +374,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         if ((trace != ExpansionId{} && ++steps > 100000) || depth > 128) {
             return diagnostics_
                 .add<DiagnosticKind::RecursiveMacroExpansionOrExpansionLimitExceeded>(
-                    forms_.token_span(tokens_, form));
+                    forms_.token_span(form));
         }
 
         if (is_leaf(form.kind())) {
@@ -401,7 +398,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
 
         if (head == LanguageKeyword::Unquote || head == LanguageKeyword::UnquoteSplicing) {
             return diagnostics_.add<DiagnosticKind::UnquoteOutsideQuasiquote>(
-                forms_.token_span(tokens_, form));
+                forms_.token_span(form));
         }
 
         if (authored_root && head == LanguageKeyword::Macro) {
@@ -413,8 +410,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         }
 
         if ((head && is_module_form(*head)) || head == LanguageKeyword::Include) {
-            return diagnostics_.add<DiagnosticKind::UnexpectedBindingForm>(
-                forms_.token_span(tokens_, form));
+            return diagnostics_.add<DiagnosticKind::UnexpectedBindingForm>(forms_.token_span(form));
         }
 
         if (head == LanguageKeyword::Splice) {
@@ -465,8 +461,7 @@ auto MacroEvaluator::expand_list(ModuleLookups const& module_lookups,
 
     auto const children{std::span{output}.subspan(start)};
     if (binding && children.size() != count) {
-        return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(
-            forms_.token_span(tokens_, form));
+        return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(forms_.token_span(form));
     }
 
     auto result{form};
@@ -477,16 +472,16 @@ auto MacroEvaluator::expand_list(ModuleLookups const& module_lookups,
             auto const head{tokens_.keyword(forms_.token(children.front()))};
             if (head && (is_module_form(*head) || *head == LanguageKeyword::Include)) {
                 return diagnostics_.add<DiagnosticKind::UnexpectedBindingForm>(
-                    forms_.token_span(tokens_, children.front()));
+                    forms_.token_span(children.front()));
             }
         }
 
-        auto list_span{forms_.span(tokens_, form)};
+        auto list_span{forms_.span(form)};
         if (trace != ExpansionId{}) {
             list_span.expansion = trace;
         }
 
-        result = forms_.add_list(tokens_, forms_.token(form), children, list_span);
+        result = forms_.add_list(forms_.token(form), children, list_span);
     }
 
     output.resize(start);

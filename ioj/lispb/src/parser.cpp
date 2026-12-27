@@ -107,11 +107,11 @@ auto Parser::form() -> ErrorOr<FormId> {
             auto const quote{strings_.intern(to_serialized_string(LanguageKeyword::Quote))};
             auto const symbol{forms_.add_leaf(tokens_.add(strings_, TokenKind::Symbol, quote, span),
                                               FormKind::Symbol)};
-            head = forms_.add_list(tokens_, opening, std::array{symbol, head}, span);
+            head = forms_.add_list(opening, std::array{symbol, head}, span);
         }
 
-        return ok<Result>(forms_.add_list(
-            tokens_, opening, std::array{head, operand}, forms_.span(tokens_, operand)));
+        return ok<Result>(
+            forms_.add_list(opening, std::array{head, operand}, forms_.span(operand)));
     }
 
     if (kind != TokenKind::LeftParenthesis) {
@@ -126,7 +126,7 @@ auto Parser::form() -> ErrorOr<FormId> {
         if (next_kind == TokenKind::RightParenthesis) {
             ++index_;
             auto const result{forms_.add_list(
-                tokens_, token, std::span{children_}.subspan(child_begin), tokens_.span(next))};
+                token, std::span{children_}.subspan(child_begin), tokens_.span(next))};
             children_.resize(child_begin);
 
             return ok<Result>(result);
