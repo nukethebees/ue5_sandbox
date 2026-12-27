@@ -27,9 +27,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <initializer_list>
 #include <limits>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -209,7 +211,7 @@ auto CppIR::include(StringId path, IncludeStyle style) -> NodeId {
 }
 
 auto CppIR::assertion(Expr condition) -> NodeId {
-    return macro_statement(name("assert", {strings.intern("cassert")}), {parenthesized(condition)});
+    return macro_statement(name("assert", {"cassert"}), {parenthesized(condition)});
 }
 
 auto CppIR::include_dependencies() -> NodeId {
@@ -409,6 +411,13 @@ auto CppIR::raw_lines(std::span<StringId const> lines) -> NodeId {
 
 auto CppIR::name(std::string_view value, std::span<StringId const> dependencies) -> Syntax {
     return name(strings.intern(value), dependencies);
+}
+
+auto CppIR::name(std::string_view value, std::initializer_list<std::string_view> dependencies)
+    -> Syntax {
+    std::string const spelling{value};
+    auto const ids{CppTypes::intern_dependencies(strings, dependencies)};
+    return name(spelling, ids);
 }
 
 auto CppIR::name(StringId value, std::span<StringId const> dependencies) -> Syntax {

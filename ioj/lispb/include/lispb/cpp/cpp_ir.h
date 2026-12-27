@@ -199,7 +199,10 @@ class CppIR {
     // Refer to a local name. Use type_reference with structured CppTypes for qualified symbols.
     auto name(std::string_view value, std::span<StringId const> dependencies = {}) -> Syntax;
     auto name(StringId value, std::span<StringId const> dependencies = {}) -> Syntax;
-    auto name(std::string_view value, std::initializer_list<StringId> dependencies) -> Syntax {
+    auto name(std::string_view value, std::initializer_list<std::string_view> dependencies)
+        -> Syntax;
+    template <std::same_as<StringId> Id>
+    auto name(std::string_view value, std::initializer_list<Id> dependencies) -> Syntax {
         return name(value, std::span<StringId const>{dependencies});
     }
 

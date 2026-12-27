@@ -9,6 +9,7 @@
 #include <lispb/cpp/switches.h>
 #include <lispb/language_keyword.h>
 
+#include <concepts>
 #include <initializer_list>
 #include <optional>
 #include <span>
@@ -25,16 +26,28 @@ class CppIRBuilder {
         return ir_.types.intern(spelling, dependencies);
     }
 
-    CppTypeId intern_type(std::string_view spelling, std::initializer_list<StringId> dependencies) {
+    CppTypeId intern_type(std::string_view spelling,
+                          std::initializer_list<std::string_view> dependencies) {
         return ir_.types.intern(spelling, dependencies);
+    }
+
+    template <std::same_as<StringId> Id>
+    CppTypeId intern_type(std::string_view spelling, std::initializer_list<Id> dependencies) {
+        return ir_.types.intern(spelling, std::span<StringId const>{dependencies});
     }
 
     CppTypeId named_type(std::string_view spelling, std::span<StringId const> dependencies = {}) {
         return ir_.types.named(spelling, dependencies);
     }
 
-    CppTypeId named_type(std::string_view spelling, std::initializer_list<StringId> dependencies) {
+    CppTypeId named_type(std::string_view spelling,
+                         std::initializer_list<std::string_view> dependencies) {
         return ir_.types.named(spelling, dependencies);
+    }
+
+    template <std::same_as<StringId> Id>
+    CppTypeId named_type(std::string_view spelling, std::initializer_list<Id> dependencies) {
+        return ir_.types.named(spelling, std::span<StringId const>{dependencies});
     }
 
     CppTypeId named_type(std::string_view spelling,
@@ -45,8 +58,15 @@ class CppIRBuilder {
 
     CppTypeId named_type(std::string_view spelling,
                          NameOrigin origin,
-                         std::initializer_list<StringId> dependencies) {
+                         std::initializer_list<std::string_view> dependencies) {
         return ir_.types.named(spelling, origin, dependencies);
+    }
+
+    template <std::same_as<StringId> Id>
+    CppTypeId named_type(std::string_view spelling,
+                         NameOrigin origin,
+                         std::initializer_list<Id> dependencies) {
+        return ir_.types.named(spelling, origin, std::span<StringId const>{dependencies});
     }
 
     CppTypeId compose_type(std::span<CppTypePart const> parts) { return ir_.types.compose(parts); }

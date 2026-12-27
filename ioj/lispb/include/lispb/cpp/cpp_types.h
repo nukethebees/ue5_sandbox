@@ -9,6 +9,7 @@
 #include <lispb/cpp/standard_types.h>
 #include <lispb/indices.h>
 
+#include <concepts>
 #include <cstdint>
 #include <initializer_list>
 #include <optional>
@@ -37,13 +38,19 @@ class CppTypes {
     // Reuse a complete metadata match; equal spellings alone never identify types.
     auto intern(std::string_view spelling, std::span<StringId const> dependencies = {})
         -> CppTypeId;
-    auto intern(std::string_view spelling, std::initializer_list<StringId> dependencies)
+    auto intern(std::string_view spelling, std::initializer_list<std::string_view> dependencies)
         -> CppTypeId;
+    template <std::same_as<StringId> Id>
+    auto intern(std::string_view spelling, std::initializer_list<Id> dependencies) -> CppTypeId {
+        return intern(spelling, std::span<StringId const>{dependencies});
+    }
 
     // Resolve names from the enclosing scope unless a global origin is supplied.
     auto named(std::string_view spelling, std::span<StringId const> dependencies = {}) -> CppTypeId;
-    auto named(std::string_view spelling, std::initializer_list<StringId> dependencies)
-        -> CppTypeId {
+    auto named(std::string_view spelling, std::initializer_list<std::string_view> dependencies)
+        -> CppTypeId;
+    template <std::same_as<StringId> Id>
+    auto named(std::string_view spelling, std::initializer_list<Id> dependencies) -> CppTypeId {
         return named(spelling, std::span<StringId const>{dependencies});
     }
 
@@ -52,7 +59,10 @@ class CppTypes {
                std::span<StringId const> dependencies = {}) -> CppTypeId;
     auto named(std::string_view spelling,
                NameOrigin origin,
-               std::initializer_list<StringId> dependencies) -> CppTypeId {
+               std::initializer_list<std::string_view> dependencies) -> CppTypeId;
+    template <std::same_as<StringId> Id>
+    auto named(std::string_view spelling, NameOrigin origin, std::initializer_list<Id> dependencies)
+        -> CppTypeId {
         return named(spelling, origin, std::span<StringId const>{dependencies});
     }
 
@@ -84,6 +94,9 @@ class CppTypes {
 
   private:
     friend CppIR, CppRenderer;
+    static auto intern_dependencies(Strings& strings,
+                                    std::initializer_list<std::string_view> dependencies)
+        -> std::vector<StringId>;
     auto decltype_type(Syntax operand, std::span<StringId const> dependencies) -> CppTypeId;
     auto template_type(Syntax expression, std::span<StringId const> dependencies) -> CppTypeId;
     void initialise_standard_types();

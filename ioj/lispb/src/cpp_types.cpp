@@ -20,6 +20,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace lispb::cpp {
 
@@ -30,7 +31,7 @@ CppTypes::CppTypes(Strings& strings)
 
 void CppTypes::initialise_standard_types() {
     auto library = [&](std::string_view name, std::string_view header) {
-        return named(name, NameOrigin::global, {strings_.intern(header)});
+        return named(name, NameOrigin::global, {header});
     };
 
     std = {
@@ -124,14 +125,37 @@ auto CppTypes::find(StringId const spelling,
     return std::nullopt;
 }
 
+auto CppTypes::intern_dependencies(Strings& strings,
+                                   std::initializer_list<std::string_view> dependencies)
+    -> std::vector<StringId> {
+    if (dependencies.size() == 0) {
+        return {};
+    }
+    if (dependencies.size() == 1) {
+        return {strings.intern(*dependencies.begin())};
+    }
+
+    // Inserting a header can invalidate later views into the same string store.
+    std::vector<std::string> const headers{dependencies.begin(), dependencies.end()};
+    std::vector<StringId> ids;
+    ids.reserve(headers.size());
+    for (auto const& header : headers) {
+        ids.push_back(strings.intern(header));
+    }
+
+    return ids;
+}
+
 auto CppTypes::intern(std::string_view const spelling, std::span<StringId const> const dependencies)
     -> CppTypeId {
     return intern_shape(spelling, dependencies, {});
 }
 
 auto CppTypes::intern(std::string_view const spelling,
-                      std::initializer_list<StringId> const dependencies) -> CppTypeId {
-    return intern(spelling, std::span{dependencies});
+                      std::initializer_list<std::string_view> dependencies) -> CppTypeId {
+    std::string const name{spelling};
+    auto const ids{intern_dependencies(strings_, dependencies)};
+    return intern(name, ids);
 }
 
 auto CppTypes::intern_shape(std::string_view const spelling,
@@ -147,6 +171,11 @@ auto CppTypes::intern_shape(std::string_view const spelling,
 
 auto CppTypes::named(std::string_view const spelling, std::span<StringId const> const dependencies)
     -> CppTypeId {
+    return named(spelling, NameOrigin::enclosing, dependencies);
+}
+
+auto CppTypes::named(std::string_view spelling,
+                     std::initializer_list<std::string_view> dependencies) -> CppTypeId {
     return named(spelling, NameOrigin::enclosing, dependencies);
 }
 
@@ -188,6 +217,14 @@ auto CppTypes::named(std::string_view const spelling,
     }
 
     return result;
+}
+
+auto CppTypes::named(std::string_view spelling,
+                     NameOrigin origin,
+                     std::initializer_list<std::string_view> dependencies) -> CppTypeId {
+    std::string const name{spelling};
+    auto const ids{intern_dependencies(strings_, dependencies)};
+    return named(name, origin, ids);
 }
 
 auto CppTypes::compose(std::span<CppTypePart const> const parts) -> CppTypeId {
