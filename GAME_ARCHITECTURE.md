@@ -284,8 +284,8 @@ flowchart TD
     Zero["Tick zero<br/>Build the initial grid and publish the first frame"] --> B[BetweenTicks]
     B -->|running and a tick is due| P["Preparation<br/>Commit spawns"]
     P --> T["Thinking<br/>Choose actions using the last published grid"]
-    T --> A["Action<br/>Trace lasers, resolve pending blasts, move, then rebuild for overlaps"]
-    A --> R["Resolution<br/>Apply damage and evaluate level logic"]
+    T --> A["Action<br/>Trace lasers, resolve pending blasts, move, check overlaps and expire missiles"]
+    A --> R["Resolution<br/>Resolve signed health changes, then evaluate level logic"]
     R --> C["ResolutionCommit<br/>Retire entities and compact dense columns"]
     C --> B
     B -->|terminal result| Stop[Stopped]
@@ -299,7 +299,7 @@ flowchart TD
 * Tick zero may complete the level.
 * Dispatch tick-end events before adding time (even paused) and after each tick.
 * Observe queued pause for one advance before resume.
-* Damage accumulates within a fixed tick. Frame events accumulate across the ticks of one outer
+* Health changes accumulate within a fixed tick. Frame events accumulate across the ticks of one outer
   advance, with cumulative event counts marking each tick boundary.
 * Use integer simulation ticks for gameplay timers, cooldowns, delays and scheduling
 
@@ -310,23 +310,28 @@ flowchart TD
     Launcher[Launch request] -->|next tick| Move[Integrate straight-line missile motion]
     Move --> Overlap[Check every indexed entity for overlaps each tick]
     Overlap --> Contact[One hit per distinct overlapping entity]
-    Contact --> Queue[Damage queue]
-    Laser[Laser hit] --> Queue
-    Expiry[120 seconds in simulation ticks] --> Queue
-    Queue --> Damage[Traverse queued events once and apply positive damage to live entities]
-    Damage -->|lethal hit| Death[Record death immediately in the ledger and frame events]
+    Contact --> Manager[HealthManager]
+    Laser[Laser hit] --> Manager
+    Expiry[120 seconds in simulation ticks] --> Manager
+    Manager --> Resolve[Consume signed changes in order for live entities]
+    Resolve -->|has health| Health[Add delta to current health]
+    Health -->|result at or below zero| Death[Record death immediately in the ledger and frame events]
+    Resolve -->|no health and negative delta| Death
     Death -->|missile or mine destroyed| Pending[Queue blast]
     Death -->|capital destroyed| Effect[Visual effect only]
-    Death --> Conditions[Evaluate conditions before retirement]
+    Resolve -->|after all changes| Reset[HealthManager clears pending changes]
+    Reset --> Conditions[Evaluate conditions before retirement]
+    Death --> Removals[Per-type removals]
+    Removals --> Commit
     Conditions --> Commit[Retire dead entities in ResolutionCommit]
     Pending -->|next tick| Blast[Resolve against intersecting entity boxes]
-    Blast --> Queue
+    Blast --> Manager
     Blast --> Effect
 ```
 
 When multiple hits kill an entity in the same tick, which hit receives kill credit is unspecified. Mines grant no kill credit. Every missile death, including expiry, queues a blast attributed to its launcher.
 
-Missiles and mines have neither health nor team membership. Positive damage kills them. Missiles have no target. A missile can pass through an object between successive overlap checks.
+Missiles and mines have neither health nor team membership. Missiles have no target. A missile can pass through an object between successive overlap checks.
 
 
 [Level timing](LevelScripts/docs/logic.md)
