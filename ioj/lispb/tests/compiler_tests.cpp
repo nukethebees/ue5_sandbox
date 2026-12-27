@@ -144,7 +144,7 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
     Diagnostics diagnostics{strings};
     Sources sources{strings};
     Tokens tokens;
-    Forms forms;
+    Forms forms{tokens};
     auto const file{sources.add("forms.lispb", R"(() (name 1 2f32 3.0 true "text" #cpp{x}cpp#))")};
     auto const parsed{read_forms(diagnostics, strings, sources, tokens, forms, file)};
     ASSERT_TRUE(parsed) << diagnostics.message(parsed.error());
@@ -171,8 +171,8 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
 
     EXPECT_EQ(tokens.kind(forms.token(roots[0])), TokenKind::LeftParenthesis);
     EXPECT_EQ(tokens.text(strings, forms.token(children[0])), "name");
-    auto const list_span{forms.span(tokens, roots[0])};
-    auto const leaf_span{forms.span(tokens, children[0])};
+    auto const list_span{forms.span(roots[0])};
+    auto const leaf_span{forms.span(children[0])};
     EXPECT_EQ(list_span.offset, 0u);
     EXPECT_EQ(list_span.end_offset, 2u);
     EXPECT_EQ(leaf_span.offset, 4u);
@@ -182,16 +182,16 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
 TEST(Forms, PreservesExpansionProvenanceForSharedTokens) {
     Strings strings;
     Tokens tokens;
-    Forms forms;
+    Forms forms{tokens};
     constexpr SourceSpan original{SourceFileId{0}, 4, 8, ExpansionId{0}};
     auto const token{tokens.add(strings, TokenKind::Symbol, strings.intern("name"), original)};
     auto const first{forms.add_leaf(token, FormKind::Symbol, ExpansionId{1})};
     auto const second{forms.add_leaf(token, FormKind::Symbol, ExpansionId{2})};
     auto const untraced{forms.add_leaf(token, FormKind::Symbol)};
 
-    EXPECT_EQ(forms.token_span(tokens, first).expansion, ExpansionId{1});
-    EXPECT_EQ(forms.token_span(tokens, second).expansion, ExpansionId{2});
-    EXPECT_EQ(forms.token_span(tokens, untraced).expansion, original.expansion);
+    EXPECT_EQ(forms.token_span(first).expansion, ExpansionId{1});
+    EXPECT_EQ(forms.token_span(second).expansion, ExpansionId{2});
+    EXPECT_EQ(forms.token_span(untraced).expansion, original.expansion);
     for (auto const id : std::array{first, second, untraced}) {
         EXPECT_EQ(forms.token(id), token);
     }
@@ -202,7 +202,7 @@ TEST(Interpreter, PreservesQuotedFormHandles) {
     Diagnostics diagnostics{strings};
     Sources sources{strings};
     Tokens tokens;
-    Forms forms;
+    Forms forms{tokens};
     auto const file{sources.add("quotes.lispb", "'name '(name 1)")};
     auto const parsed{read_forms(diagnostics, strings, sources, tokens, forms, file)};
     ASSERT_TRUE(parsed) << diagnostics.message(parsed.error());
