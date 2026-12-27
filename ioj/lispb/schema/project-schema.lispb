@@ -166,7 +166,8 @@
     (line-length "line-length" ())
     (indent-width "indent-width" ())
     ("true" "true" ())
-    ("false" "false" ())))
+    ("false" "false" ())
+    (let "let" (reserved-macro-name))))
 
 (export-cpp
   (header "expr_id.h" (namespace lispb expr-kind expr-local-idx expr-id))
