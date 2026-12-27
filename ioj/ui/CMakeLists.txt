@@ -4,7 +4,7 @@ target_include_directories(ioj-common
 )
 target_sources(ioj
   PRIVATE
-    src/entity_overlay.cpp
+    src/collector.cpp
     src/layout_check.cpp
     src/radar_2d.cpp
     src/radar.cpp
@@ -14,7 +14,9 @@ target_sources(ioj-exceptions
   PRIVATE
     src/graph_plot.cpp
     src/heatmap_2d.cpp
+    src/heatmap_2d/data.cpp
     src/histogram.cpp
+    src/histogram/data.cpp
     src/stacked_bar_chart.cpp
 )
 

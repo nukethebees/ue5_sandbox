@@ -132,9 +132,4 @@ auto build_mesh_batches(std::span<CellGeometry const> const cells, Vector2f cons
     }
     return result;
 }
-
-void Data::clear_grid() {
-    grid_ = {};
-}
-
 }
