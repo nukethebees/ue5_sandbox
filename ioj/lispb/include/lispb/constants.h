@@ -1,5 +1,6 @@
 #pragma once
 
+#include <lispb/builtin_function.h>
 #include <lispb/expr_id.h>
 #include <lispb/exprs.h>
 #include <lispb/form_id.h>
@@ -41,6 +42,8 @@ class Constants {
                 return append(strings_, exprs.string(expression));
             case ExprKind::Syntax:
                 return append(quoted_forms_, exprs.quoted(expression));
+            case ExprKind::BuiltinFunction:
+                return append(builtin_functions_, exprs.builtin_function(expression));
             default:
                 std::unreachable();
         }
@@ -65,6 +68,8 @@ class Constants {
                 return exprs.add_string(form, strings_[index]);
             case ExprKind::Syntax:
                 return exprs.add_syntax(form, quoted_forms_[index]);
+            case ExprKind::BuiltinFunction:
+                return exprs.add_builtin_function(form, builtin_functions_[index]);
             default:
                 std::unreachable();
         }
@@ -81,5 +86,6 @@ class Constants {
     std::vector<std::uint8_t> booleans_;
     std::vector<StringId> strings_;
     std::vector<FormId> quoted_forms_;
+    std::vector<BuiltinFunction> builtin_functions_;
 };
 }

@@ -2,6 +2,7 @@
 
 #include <ioj/enum_array.h>
 
+#include <lispb/builtin_function.h>
 #include <lispb/expr_id.h>
 #include <lispb/form_id.h>
 #include <lispb/indices.h>
@@ -70,6 +71,11 @@ class Exprs {
         return append(ExprKind::Type, form, type_values_.size() - 1);
     }
 
+    auto add_builtin_function(FormId form, BuiltinFunction value) -> ExprId {
+        builtin_functions_.push_back(value);
+        return append(ExprKind::BuiltinFunction, form, builtin_functions_.size() - 1);
+    }
+
     auto origin(ExprId id) const -> FormId { return root_forms_[id.kind()][id.index()]; }
 
     auto integer(ExprId id) const -> SignedMagnitude {
@@ -116,6 +122,11 @@ class Exprs {
         return type_values_[id.index()];
     }
 
+    auto builtin_function(ExprId id) const -> BuiltinFunction {
+        assert(id.kind() == ExprKind::BuiltinFunction);
+        return builtin_functions_[id.index()];
+    }
+
   private:
     auto append(ExprKind kind, FormId form, std::size_t index) -> ExprId {
         auto& roots{root_forms_[kind]};
@@ -135,5 +146,6 @@ class Exprs {
     std::vector<StringId> strings_;
     std::vector<FormId> quoted_forms_;
     std::vector<TypeId> type_values_;
+    std::vector<BuiltinFunction> builtin_functions_;
 };
 }
