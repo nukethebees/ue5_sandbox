@@ -758,8 +758,7 @@ auto Interpreter::analyze_type(EvalContext& context, ModuleSymbolId symbol, Type
 auto Interpreter::analyze_initializer(EvalContext& context, FormId form) -> ErrorOr<Initializer> {
     using Result = ErrorOr<Initializer>;
 
-    auto& values{graph.records_.initializer_values};
-    auto const add = [&](InitializerKind kind, auto& column, auto value) {
+    auto const add = [](InitializerKind kind, auto& column, auto value) {
         auto const index{static_cast<std::uint32_t>(column.size())};
         column.push_back(value);
 
@@ -773,12 +772,15 @@ auto Interpreter::analyze_initializer(EvalContext& context, FormId form) -> Erro
                 forms_.token_span(form), P::Cpp));
         }
 
-        return ok<Result>(add(InitializerKind::target, values.texts, tokens_.text_id(token)));
+        return ok<Result>(add(InitializerKind::target,
+                              graph.records_.initializer_values.texts,
+                              tokens_.text_id(token)));
     }
 
     ExprId id;
     ASSIGN_OR_RETURN(id, eval(context, form));
 
+    auto& values{graph.records_.initializer_values};
     switch (id.kind()) {
         case ExprKind::IntegerLiteral:
             return ok<Result>(
@@ -812,41 +814,41 @@ auto Interpreter::analyze_initializer(EvalContext& context, FormId form) -> Erro
         forms_.token_span(form)));
 }
 
-auto Interpreter::analyze_column(EvalContext& context, ModuleId module, FormId form)
+auto Interpreter::analyze_soa(EvalContext& context, ModuleId module, TypeId id, FormId form)
     -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto args{operands(form, P::Column, 2)};
-    RETURN_IF_ERROR(args);
-    if (args->size() > 2) {
-        return unexpected_child(diagnostics_, tokens_, forms_, (*args)[2]);
-    }
+    struct Column {
+        StringId name;
+        TypeId type;
+    };
 
-    auto name{forms_.identifier(diagnostics_, (*args)[0], "column name")};
-    RETURN_IF_ERROR(name);
-    auto type{named_type(context, module, (*args)[1])};
-    RETURN_IF_ERROR(type);
-
-    graph.soas_.append_column(*name, *type);
-    return {};
-}
-
-auto Interpreter::analyze_soa(EvalContext& context, ModuleId module, TypeId record_id, FormId form)
-    -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    auto& soas{graph.soas_};
-    auto const start{soas.column_name.size()};
-    auto const row{record_id.table().value()};
+    std::vector<Column> columns;
     for (auto child : forms_.children(form).subspan(2)) {
         if (forms_.head_keyword(child) != P::Column) {
             return unexpected_child(diagnostics_, tokens_, forms_, child);
         }
 
-        RETURN_IF_ERROR(analyze_column(context, module, child));
+        auto args{operands(child, P::Column, 2)};
+        RETURN_IF_ERROR(args);
+        if (args->size() > 2) {
+            return unexpected_child(diagnostics_, tokens_, forms_, (*args)[2]);
+        }
+
+        auto name{forms_.identifier(diagnostics_, (*args)[0], "column name")};
+        RETURN_IF_ERROR(name);
+        auto type{named_type(context, module, (*args)[1])};
+        RETURN_IF_ERROR(type);
+        columns.push_back({*name, *type});
     }
 
-    soas.member_ranges[row] = declaration_range(start, soas.column_name.size());
+    auto& soas{graph.soas_};
+    auto const start{soas.column_name.size()};
+    for (auto const& column : columns) {
+        soas.append_column(column.name, column.type);
+    }
+
+    soas.member_ranges[id.table().value()] = declaration_range(start, soas.column_name.size());
     return {};
 }
 
@@ -1034,8 +1036,19 @@ auto Interpreter::analyze_enum(EvalContext& context,
     return resolve_enum(record_id, owner, requested_width);
 }
 
-auto Interpreter::analyze_record_member(
-    EvalContext& context, ModuleId module, TypeId owner, FormId form, bool packed) -> DiagnosticId {
+struct Interpreter::RecordMember {
+    StringId name;
+    TypeId type;
+    StringId accessor_key{};
+    Initializer initializer{};
+};
+
+auto Interpreter::analyze_record_member(EvalContext& context,
+                                        ModuleId module,
+                                        FormId form,
+                                        bool packed,
+                                        std::optional<TypeId>& accessor_enum,
+                                        std::vector<RecordMember>& members) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto args{operands(form, P::Member, 2)};
@@ -1045,29 +1058,23 @@ auto Interpreter::analyze_record_member(
     auto type{named_type(context, module, (*args)[1])};
     RETURN_IF_ERROR(type);
 
-    auto& records{graph.records_};
-    assert(records.member_name.size() < std::numeric_limits<std::uint32_t>::max());
-    auto const member{static_cast<std::uint32_t>(records.member_name.size())};
-    records.member_name.push_back(*name);
-    records.member_type.push_back(*type);
-    detail::append_defaults(records.member_accessor_key, records.member_initializer);
-
+    RecordMember member{*name, *type};
     for (auto child : args->subspan(2)) {
         auto const key{property_keyword(tokens_, forms_, child)};
         if (!packed && key == P::Default) {
-            auto& initializer{records.member_initializer[member]};
-            if (initializer.kind != InitializerKind::absent) {
+            if (member.initializer.kind != InitializerKind::absent) {
                 return duplicate_property(diagnostics_, tokens_, forms_, child);
             }
 
-            ASSIGN_OR_RETURN(initializer, analyze_initializer(context, forms_.children(child)[1]));
+            ASSIGN_OR_RETURN(member.initializer,
+                             analyze_initializer(context, forms_.children(child)[1]));
             continue;
         }
 
         if (key != P::EnumAccessor) {
             return unexpected_child(diagnostics_, tokens_, forms_, child);
         }
-        if (records.member_accessor_key[member].value) {
+        if (member.accessor_key.value) {
             return duplicate_property(diagnostics_, tokens_, forms_, child);
         }
 
@@ -1087,18 +1094,18 @@ auto Interpreter::analyze_record_member(
         auto accessor{named_type(context, module, parts[0])};
         RETURN_IF_ERROR(accessor);
 
-        auto& enumeration{records.accessor_enum[owner.record().value()]};
-        if (!packed || records.member_type[member] != TypeId::make_boolean() ||
-            (enumeration && *enumeration != *accessor)) {
+        if (!packed || member.type != TypeId::make_boolean() ||
+            (accessor_enum && *accessor_enum != *accessor)) {
             return diagnostics_.add<DiagnosticKind::UnknownProperty>(forms_.token_span(value),
                                                                      "enum-accessor");
         }
 
-        enumeration = *accessor;
-        ASSIGN_OR_RETURN(records.member_accessor_key[member],
+        accessor_enum = *accessor;
+        ASSIGN_OR_RETURN(member.accessor_key,
                          forms_.identifier(diagnostics_, parts[1], "accessor enumerator"));
     }
 
+    members.push_back(member);
     return {};
 }
 
@@ -1109,16 +1116,18 @@ auto Interpreter::analyze_record(EvalContext& context,
                                  bool packed) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto& records{graph.records_};
-    auto const row{record_id.record().value()};
-    records.packed[row] = packed;
-    auto const start{records.member_name.size()};
+    std::vector<RecordMember> members;
+    std::optional<TypeId> accessor_enum;
+    std::optional<std::uint64_t> invalid_value;
+    auto comparison{P::None};
+    bool generate_member_names{};
     FormId constructor{};
     KeywordMask seen;
     for (auto child : forms_.children(form).subspan(2)) {
         auto const head{forms_.head_keyword(child)};
         if (head == P::Member) {
-            RETURN_IF_ERROR(analyze_record_member(context, module, record_id, child, packed));
+            RETURN_IF_ERROR(
+                analyze_record_member(context, module, child, packed, accessor_enum, members));
             continue;
         }
         if (!packed && head == P::Constructor) {
@@ -1136,9 +1145,9 @@ auto Interpreter::analyze_record(EvalContext& context,
         auto const value{forms_.children(child)[1]};
         switch (*key) {
             case P::Comparison:
-                ASSIGN_OR_RETURN(records.comparison[row],
+                ASSIGN_OR_RETURN(comparison,
                                  keyword(value, "record comparison", is_schema_comparison));
-                if (records.comparison[row] == P::None) {
+                if (comparison == P::None) {
                     return diagnostics_.add<DiagnosticKind::ExpectedEqualityOrThreeWay>(
                         forms_.token_span(value));
                 }
@@ -1152,16 +1161,32 @@ auto Interpreter::analyze_record(EvalContext& context,
                         forms_.span(value), purpose, number->magnitude);
                 }
 
-                records.invalid_value[row] = number->magnitude;
+                invalid_value = number->magnitude;
                 break;
             }
             case P::GenerateMemberNames:
-                ASSIGN_OR_RETURN(records.generate_member_names[row],
+                ASSIGN_OR_RETURN(generate_member_names,
                                  boolean(context, value, "generate-member-names"));
                 break;
             default:
                 return unexpected_child(diagnostics_, tokens_, forms_, child);
         }
+    }
+
+    auto& records{graph.records_};
+    auto const row{record_id.record().value()};
+    records.packed[row] = packed;
+    records.comparison[row] = comparison;
+    records.invalid_value[row] = invalid_value;
+    records.generate_member_names[row] = generate_member_names;
+    records.accessor_enum[row] = accessor_enum;
+
+    auto const start{records.member_name.size()};
+    for (auto const& member : members) {
+        records.member_name.push_back(member.name);
+        records.member_type.push_back(member.type);
+        records.member_accessor_key.push_back(member.accessor_key);
+        records.member_initializer.push_back(member.initializer);
     }
 
     records.member_ranges[row] = declaration_range(start, records.member_name.size());

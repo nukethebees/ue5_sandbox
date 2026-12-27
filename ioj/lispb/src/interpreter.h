@@ -54,6 +54,7 @@ class Interpreter {
   private:
     enum class Edges { tables, aggregate };
     enum class TypeUse { operand, export_target };
+    struct RecordMember;
 
     auto resolve_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;
     auto eval_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ExprId>;
@@ -78,7 +79,6 @@ class Interpreter {
 
     auto analyze_type(EvalContext& context, ModuleSymbolId symbol, TypeId type) -> DiagnosticId;
     auto analyze_initializer(EvalContext& context, FormId form) -> ErrorOr<Initializer>;
-    auto analyze_column(EvalContext& context, ModuleId module, FormId form) -> DiagnosticId;
     auto analyze_soa(EvalContext& context, ModuleId module, TypeId id, FormId form) -> DiagnosticId;
     auto analyze_enumerator(EvalContext& context,
                             ModuleId module,
@@ -94,9 +94,10 @@ class Interpreter {
                       std::size_t start) -> DiagnosticId;
     auto analyze_record_member(EvalContext& context,
                                ModuleId module,
-                               TypeId owner,
                                FormId form,
-                               bool packed) -> DiagnosticId;
+                               bool packed,
+                               std::optional<TypeId>& accessor_enum,
+                               std::vector<RecordMember>& members) -> DiagnosticId;
     auto analyze_record(EvalContext& context, ModuleId module, TypeId id, FormId form, bool packed)
         -> DiagnosticId;
     auto tag_name(FormId form) -> ErrorOr<StringId>;
