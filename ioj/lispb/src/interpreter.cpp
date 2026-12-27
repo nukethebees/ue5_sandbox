@@ -728,19 +728,33 @@ auto Interpreter::named_type(EvalContext& context, ModuleId module, FormId form,
 /* **************************************** */
 auto Interpreter::analyze_type(EvalContext& context, ModuleSymbolId symbol, TypeId type)
     -> DiagnosticId {
+    using Result = DiagnosticId;
+
     auto const form{module_lookups_.form(symbol)};
     auto const word{module_lookups_.keyword(symbol)};
     switch (word) {
         case P::Enum:
         case P::TaggedUnion:
             return analyze_enum(context, symbol.owner, type, form);
-        case P::EnumArray:
-            assert(graph.enum_arrays().index_type.size() == type.enum_array().value());
-            assert(graph.enum_arrays().value_type.size() == type.enum_array().value());
-            return analyze_enum_array(context, symbol.owner, form);
-        case P::FloatingPoint:
+        case P::EnumArray: {
+            auto const array{analyze_enum_array(context, symbol.owner, form)};
+            RETURN_IF_ERROR(array);
+
+            auto& arrays{graph.enum_arrays_};
+            assert(arrays.index_type.size() == type.enum_array().value());
+            assert(arrays.value_type.size() == type.enum_array().value());
+            arrays.index_type.push_back(array->index);
+            arrays.value_type.push_back(array->value);
+            return {};
+        }
+        case P::FloatingPoint: {
+            auto const format{analyze_floating_point(form)};
+            RETURN_IF_ERROR(format);
+
             assert(type.floating_point_scalar().value() == graph.floating_point_base_types_.size());
-            return analyze_floating_point(form);
+            graph.floating_point_base_types_.push_back(TypeId::make_floating_point(*format));
+            return {};
+        }
         case P::IntegerScalar:
             return analyze_integer_scalar(context, type, form);
         case P::Record:
@@ -947,34 +961,31 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
 }
 
 auto Interpreter::analyze_enum_array(EvalContext& context, ModuleId module, FormId form)
-    -> DiagnosticId {
-    using Result = DiagnosticId;
+    -> ErrorOr<EnumArrayOperands> {
+    using Result = ErrorOr<EnumArrayOperands>;
 
     std::optional<TypeId> index_type;
     std::optional<TypeId> value_type;
     for (auto child : forms_.children(form).subspan(2)) {
         auto const key{property_keyword(tokens_, forms_, child)};
         if (key != P::Index && key != P::Value) {
-            return unexpected_child(diagnostics_, tokens_, forms_, child);
+            return err<Result>(unexpected_child(diagnostics_, tokens_, forms_, child));
         }
 
         auto& type{key == P::Index ? index_type : value_type};
         if (type) {
-            return duplicate_property(diagnostics_, tokens_, forms_, child);
+            return err<Result>(duplicate_property(diagnostics_, tokens_, forms_, child));
         }
 
         ASSIGN_OR_RETURN(type, named_type(context, module, forms_.children(child)[1]));
     }
 
     if (!index_type || !value_type) {
-        return diagnostics_.add<DiagnosticKind::MissingRequiredProperty>(
-            forms_.token_span(form), index_type ? P::Value : P::Index);
+        return err<Result>(diagnostics_.add<DiagnosticKind::MissingRequiredProperty>(
+            forms_.token_span(form), index_type ? P::Value : P::Index));
     }
 
-    auto& arrays{graph.enum_arrays_};
-    arrays.index_type.push_back(*index_type);
-    arrays.value_type.push_back(*value_type);
-    return {};
+    return ok<Result>(EnumArrayOperands{*index_type, *value_type});
 }
 
 auto Interpreter::tag_name(FormId form) -> ErrorOr<StringId> {
@@ -1417,6 +1428,10 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, TypeId type, Form
         }
     }
 
+    auto const base{signedness ? TypeId::make_signed_integer(effective)
+                               : TypeId::make_unsigned_integer(effective)};
+    auto const covers_encoding{range.min == start && range.max == end};
+
     auto const row{type.integer_scalar().value()};
     auto& domains{graph.integer_scalars_};
     assert(row == domains.base_types.size());
@@ -1424,28 +1439,27 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, TypeId type, Form
     assert(row == domains.maximum_value.size());
     assert(row == domains.covers_encoding.size());
 
-    domains.base_types.push_back(signedness ? TypeId::make_signed_integer(effective)
-                                            : TypeId::make_unsigned_integer(effective));
+    domains.base_types.push_back(base);
     domains.minimum_value.push_back(minimum_value);
     domains.maximum_value.push_back(maximum_value);
     domains.named_codes.emplace_back();
     domains.named_codes.set(row, named_codes);
-    domains.covers_encoding.push_back(range.min == start && range.max == end);
+    domains.covers_encoding.push_back(covers_encoding);
 
     return {};
 }
 
-auto Interpreter::analyze_floating_point(FormId form) -> DiagnosticId {
-    using Result = DiagnosticId;
+auto Interpreter::analyze_floating_point(FormId form) -> ErrorOr<FloatingPointFormat> {
+    using Result = ErrorOr<FloatingPointFormat>;
 
     std::optional<P> value;
     for (auto child : forms_.children(form).subspan(2)) {
         if (property_keyword(tokens_, forms_, child) != P::Format) {
-            return unexpected_child(diagnostics_, tokens_, forms_, child);
+            return err<Result>(unexpected_child(diagnostics_, tokens_, forms_, child));
         }
 
         if (value) {
-            return duplicate_property(diagnostics_, tokens_, forms_, child);
+            return err<Result>(duplicate_property(diagnostics_, tokens_, forms_, child));
         }
 
         ASSIGN_OR_RETURN(
@@ -1454,14 +1468,12 @@ auto Interpreter::analyze_floating_point(FormId form) -> DiagnosticId {
     }
 
     if (!value) {
-        return diagnostics_.add<DiagnosticKind::MissingRequiredProperty>(forms_.token_span(form),
-                                                                         P::Format);
+        return err<Result>(diagnostics_.add<DiagnosticKind::MissingRequiredProperty>(
+            forms_.token_span(form), P::Format));
     }
 
-    auto const base{*value == P::Ieee754Binary32 ? FloatingPointFormat::Ieee754Binary32
-                                                 : FloatingPointFormat::Ieee754Binary64};
-    graph.floating_point_base_types_.push_back(TypeId::make_floating_point(base));
-    return {};
+    return ok<Result>(*value == P::Ieee754Binary32 ? FloatingPointFormat::Ieee754Binary32
+                                                   : FloatingPointFormat::Ieee754Binary64);
 }
 
 /* **************************************** */

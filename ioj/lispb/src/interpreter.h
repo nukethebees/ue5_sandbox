@@ -54,6 +54,10 @@ class Interpreter {
   private:
     enum class Edges { tables, aggregate };
     enum class TypeUse { operand, export_target };
+    struct EnumArrayOperands {
+        TypeId index;
+        TypeId value;
+    };
     struct Enumerators;
     struct RecordMember;
 
@@ -86,7 +90,8 @@ class Interpreter {
                             TypeId owner,
                             FormId form,
                             Enumerators& enumerators) -> DiagnosticId;
-    auto analyze_enum_array(EvalContext& context, ModuleId module, FormId form) -> DiagnosticId;
+    auto analyze_enum_array(EvalContext& context, ModuleId module, FormId form)
+        -> ErrorOr<EnumArrayOperands>;
     auto tag_name(FormId form) -> ErrorOr<StringId>;
     auto collect_cases(EvalContext& context,
                        ModuleId module,
@@ -105,7 +110,7 @@ class Interpreter {
         -> DiagnosticId;
     auto analyze_integer_code(EvalContext& context, FormId form) -> ErrorOr<NamedCode>;
     auto analyze_integer_scalar(EvalContext& context, TypeId type, FormId form) -> DiagnosticId;
-    auto analyze_floating_point(FormId form) -> DiagnosticId;
+    auto analyze_floating_point(FormId form) -> ErrorOr<FloatingPointFormat>;
 
     auto resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8_t> requested_width)
         -> DiagnosticId;
