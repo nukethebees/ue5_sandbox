@@ -16,8 +16,7 @@ flowchart TD
         Definitions --> Registration["Register built-ins, declared types and implicit tags with their names"]
         Registration -->|Registered TypeId and form| Dispatch["Evaluate declaration bodies in row order with Interpreter::eval"]
         Dispatch --> Types["Interpreter declaration builders populate TypeGraph"]
-        Types --> Finalize["Call Interpreter::finalize once"]
-        Finalize --> Order["Check table cycles, resolve definitions and check aggregate cycles"]
+        Types --> Order["Check table cycles, resolve definitions and check aggregate cycles"]
         Order --> Binding["Visit C++ and S7 exports in module and source order"]
     end
     Order --> Graph["TypeGraph with logical widths"]
@@ -60,7 +59,7 @@ flowchart TD
 | Import checking | Before constructing the interpreter, reject conflicting bindings and require each provider to define every name requested from it. |
 | Definitions | `Interpreter` tracks resolution state by declaration row. It evaluates the third child, resolves forward references recursively and caches the resulting `ExprId`. Each reference returns that same identifier, preserving the producing form in `Exprs`. |
 | Semantic type registration | `Interpreter::run()` registers built-ins first, then declared types by name from `ModuleLookups`. It validates each nested tag name and registers the implicit enum immediately before its union. Before evaluating any declaration body, the interpreter stores each declared `TypeId` by row. Macro and definition rows remain empty. |
-| Semantic analysis | In row order, `run()` selects the owning module and passes the declaration form and registered `TypeId` to `eval()`. The interpreter's builders resolve references through registered rows. On success, `eval()` returns the `ExprId` of a `Type` expression carrying the registered `TypeId`. Operand evaluations receive only the form, so nested declarations produce `UnknownEvaluationForm`. After all bodies succeed, `run()` calls `finalize()` once. |
+| Semantic analysis | In row order, `run()` selects the owning module and passes the declaration form and registered `TypeId` to `eval()`. The interpreter's builders resolve references through registered rows. On success, `eval()` returns the `ExprId` of a `Type` expression carrying the registered `TypeId`. Operand evaluations receive only the form, so nested declarations produce `UnknownEvaluationForm`. |
 | Semantic resolution | Finalize every type regardless of output selection. Store member, column and enum-array types as `TypeId`. Check enum codes, tag coverage, enum groups, duplicate columns, table cycles and flattened name collisions. |
 | Type graph | Own registered types, exact interned kebab-case names, declaration ranges, record members and ordered constructor member IDs. `Records` owns member initializers and their payloads. `TypeGraph::types()` visits registered types in order. Each type’s name is fixed at registration and stored in its kind’s partition. Payload-free cases use row zero. Indexed declarations use their `TypeLocalIdx`. Each nominal integer or floating-point scalar stores an inline base `TypeId`. These base types have no registration or metadata rows. |
 | Output binding | After finalization, `run()` visits roots in module and source order. The interpreter resolves local and imported names to logical IDs, builds checked `cpp::Requests` and `S7Exports` payloads and records each successful export in `Exprs`. Maps and headers claim each C++ type at most once across all modules. Posts bind to type IDs without claiming ownership. |
@@ -120,8 +119,7 @@ flowchart TD
         Cache -->|Return cached ExprId| Eval
         Eval -->|Registered declaration| Builders["Interpreter declaration builders"]
         Builders -->|Populate types| Graph
-        Run -->|After all declarations| Finalize["Interpreter::finalize()"]
-        Finalize --> Graph
+        Run -->|Resolve types and check cycles after all declarations| Graph
         Run -->|After finalization| Binding["Interpreter export handlers"]
         Builders & Binding -->|Evaluate operand form only| Eval
         Builders & Binding -->|Read payload by ExprId| Exprs

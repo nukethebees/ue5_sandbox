@@ -88,7 +88,6 @@ class Interpreter {
     auto resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId;
     auto resolve_record(TypeId record) -> DiagnosticId;
     auto analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId;
-    auto finalize() -> DiagnosticId;
     auto validate_enum_array(TypeId array) -> DiagnosticId;
     auto resolve_definition(TypeId type) -> DiagnosticId;
     auto check_cycles(Edges edges) -> DiagnosticId;

@@ -98,6 +98,8 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
 
     auto const declaration_count{module_lookups_.declaration_count()};
     definitions_.resize(declaration_count);
+
+    // Resolve top-level definitions.
     for (std::size_t row{}; row < declaration_count; ++row) {
         if (module_lookups_.declaration_kind(row) == LanguageKeyword::Definition) {
             RETURN_IF_ERROR(resolve(row));
@@ -110,6 +112,8 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
     graph.register_type(TypeKind::ExportS7, strings_.intern("export-s7"));
 
     declaration_types_.resize(declaration_count);
+
+    // Register declared types and implicit union tags.
     for (std::size_t row{}; row < declaration_count; ++row) {
         auto const word{module_lookups_.declaration_kind(row)};
         if (!is_type_declaration(word)) {
@@ -125,6 +129,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         declaration_types_[row] = graph.register_type(type_kind(word), module_lookups_.name(row));
     }
 
+    // Evaluate type declarations in their owning modules.
     for (std::size_t row{}; row < declaration_count; ++row) {
         if (!declaration_types_[row]) {
             continue;
@@ -134,11 +139,22 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         RETURN_IF_ERROR(eval(module_lookups_.declaration_form(row), declaration_types_[row]));
     }
 
-    RETURN_IF_ERROR(finalize());
+    RETURN_IF_ERROR(check_cycles(Edges::tables));
+
+    // Resolve types in registration order.
+    for (auto type : graph.types()) {
+        RETURN_IF_ERROR(resolve_definition(type));
+    }
+
+    RETURN_IF_ERROR(check_cycles(Edges::aggregate));
 
     auto const module_count{root_form_spans.size()};
+
+    // Bind exports in module order.
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
         module_ = ModuleId{module_index};
+
+        // Process S7 and C++ exports in source order.
         for (auto form : forms_.ids(root_form_spans[module_index])) {
             auto const word{forms_.head_keyword(tokens_, form)};
             assert(word);
@@ -148,6 +164,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
                     exprs.add_export_s7(form);
                     break;
                 case LanguageKeyword::ExportCpp:
+                    // Analyze C++ maps, headers and posts.
                     for (auto child : forms_.children(form).subspan(1)) {
                         auto const head{forms_.head_keyword(tokens_, child)};
                         if (!head) {
@@ -1697,17 +1714,6 @@ auto Interpreter::analyze_constructor(TypeId record, FormId constructor) -> Diag
 /* **************************************** */
 // Type graph validation
 /* **************************************** */
-auto Interpreter::finalize() -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    RETURN_IF_ERROR(check_cycles(Edges::tables));
-    for (auto type : graph.types()) {
-        RETURN_IF_ERROR(resolve_definition(type));
-    }
-
-    return check_cycles(Edges::aggregate);
-}
-
 auto Interpreter::validate_enum_array(TypeId array) -> DiagnosticId {
     auto const& arrays{graph.enum_arrays_};
     auto const context{std::format("Enum-array '{}'", strings_.view(graph.name(array)))};
