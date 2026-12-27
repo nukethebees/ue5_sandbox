@@ -41,3 +41,7 @@
 	path = ioj/third_party/miniaudio
 	url = https://github.com/mackron/miniaudio.git
 	shallow = true
+[submodule "ioj/third_party/tinybvh"]
+	path = ioj/third_party/tinybvh
+	url = https://github.com/jbikker/tinybvh.git
+	shallow = true

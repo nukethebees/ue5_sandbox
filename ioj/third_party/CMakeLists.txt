@@ -16,6 +16,26 @@ add_subdirectory(cli11 EXCLUDE_FROM_ALL)
 add_subdirectory(oneTBB_integration EXCLUDE_FROM_ALL)
 
 if(WIN32)
+  add_library(tinybvh STATIC EXCLUDE_FROM_ALL)
+  target_sources(tinybvh
+    PRIVATE
+      tinybvh.cpp
+  )
+  target_include_directories(tinybvh SYSTEM
+    PUBLIC
+      "${CMAKE_CURRENT_SOURCE_DIR}/tinybvh"
+  )
+  target_compile_definitions(tinybvh
+    PUBLIC
+      TINYBVH_NO_SIMD
+  )
+  target_link_libraries(tinybvh
+    PRIVATE
+      ioj::asan
+      ioj::cxx_standard
+  )
+  ioj_apply_abi(tinybvh)
+
   add_library(miniaudio STATIC EXCLUDE_FROM_ALL)
   target_sources(miniaudio
     PRIVATE

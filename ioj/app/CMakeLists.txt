@@ -70,6 +70,7 @@ target_link_libraries(ioj-game
   PRIVATE
     ioj
     imgui
+    tinybvh
     CLI11::CLI11
     CpuFeatures::cpu_features
     SDL3::SDL3-static
