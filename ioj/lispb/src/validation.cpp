@@ -67,11 +67,13 @@ class Validator {
             "reservation_size",
             "reserve",
             "reset",
+            "resize_uninitialised",
             "size",
             "take_storage",
             "unchecked_add_uninitialised",
             "unchecked_grow",
             "unchecked_remove_at_swap",
+            "unchecked_resize",
         };
         if (std::ranges::contains(owner_members, name)) {
             return diagnostics_.add<DiagnosticKind::CollidesWithGeneratedApi>({}, ctx, name);

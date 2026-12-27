@@ -191,6 +191,25 @@ class SoaLowering : public CppIRBuilder {
         members.add(blank_line());
         members.add(reserve(standard));
         members.add(blank_line());
+
+        auto const size{named("size")};
+        auto const set_size{expr_stmt(binary(BinaryOperator::Assign, named("size_"), size))};
+        members.add(operation(standard,
+                              "resize_uninitialised",
+                              standard.void_,
+                              {parameter(standard.u32, "size")},
+                              {expr_stmt(call(name("reserve"), {size})), set_size}));
+        members.add(blank_line());
+        members.add(
+            operation(standard,
+                      "unchecked_resize",
+                      standard.void_,
+                      {parameter(standard.u32, "size")},
+                      {assertion(binary(BinaryOperator::LessEqual, size, named("capacity_"))),
+                       blank_line(),
+                       set_size}));
+        members.add(blank_line());
+
         members.add(insertion(standard));
         members.add(blank_line());
         members.add(remove_at_swap(standard));

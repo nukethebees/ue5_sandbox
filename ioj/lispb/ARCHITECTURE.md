@@ -259,13 +259,13 @@ above 64 bytes and tables with more than 1,024 physical columns.
 ```mermaid
 flowchart TD
     Empty["Default or moved from · null pointers, size and capacity zero"]
-    Empty -->|First positive reserve within max_size| Reserve["Reserve 2 GiB per column with 64 KiB gaps between regions"]
+    Empty -->|First positive reserve or checked resize within max_size| Reserve["Reserve 2 GiB per column with 64 KiB gaps between regions"]
     Reserve --> Pointers["Cache laundered pointers at region i + i × 64 bytes"]
     Pointers -->|Previous extents are zero| Grow["Round requested bytes up once per group"]
     Grow --> Commit["Commit the increase in each region of each growing group"]
-    Commit --> Ready["Set capacity to the minimum usable group row count"]
-    Ready -->|Reserve beyond capacity within max_size| Previous["Recover previous group extents from capacity"] --> Grow
-    Ready -->|Reset| Ready
+    Commit --> Ready["Capacity is the minimum usable group row count"]
+    Ready -->|Reserve or checked resize beyond capacity within max_size| Previous["Recover previous group extents from capacity"] --> Grow
+    Ready -->|Resize within capacity or reset| Count["Change only the row count"] --> Ready
     Ready -->|Transfer storage to another owner| Empty
 ```
 
@@ -291,8 +291,11 @@ For positive rows, `extent(rows)` rounds `rows × s + p` up to 64 KiB. After gro
 
 Physical elements and their subobjects must support implicit lifetime. Elements must be
 trivially copyable, copy constructible, copy assignable and destructible. Insertion returns
-the first row. Reset clears only the row count. Consumers must assign complete values before
-reading, copying or modifying them, including through packed setters and swap removal.
+the first row. `resize_uninitialised` reserves capacity as needed before setting the row count.
+`unchecked_resize` requires the new size to fit within capacity. Reset sets the count to zero.
+Resizing and resetting preserve column addresses and written values without initialising rows
+or decommitting storage. Consumers must assign complete values before reading, copying or
+modifying them, including through packed setters and swap removal.
 
 ## Native readers and generation conventions
 
