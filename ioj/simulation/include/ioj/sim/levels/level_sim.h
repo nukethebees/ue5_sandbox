@@ -20,6 +20,7 @@
 #include <ioj/sim/mines/mines.h>
 #include <ioj/sim/missiles/missiles.h>
 #include <ioj/sim/player/player_events.h>
+#include <ioj/sim/player/player_input_frame.h>
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/turrets/sim.h>
@@ -65,8 +66,8 @@ struct LevelSim {
     // Configuration and commands
     /* **************************************** */
     void append_player_input(player::PlayerInputFrame input) {
-        if (player_ship_simulation_.entity_id().is_valid()) {
-            player_ship_simulation_.input_queue_.append_frame(input);
+        if (player_ship_simulation_.is_alive(entity_tables_)) {
+            input_queue_.append_frame(input);
         }
     }
 
@@ -143,6 +144,7 @@ struct LevelSim {
 
     lasers::Sim lasers_simulation_;
     player::Sim player_ship_simulation_;
+    player::PlayerInputEvents input_queue_;
     fighters::Sim fighters_simulation_;
     capital_ships::Sim capital_ships_simulation_;
     turrets::Sim turrets_simulation_;

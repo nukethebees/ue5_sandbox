@@ -49,10 +49,10 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     , entity_tables_{memory}
     , spatial_queries_{data.collision.grid_spec, data.collision.entity_bounds, memory}
     , damage_per_overlap_detection_{data.collision.overlap_response.damage_per_overlap_detection}
-    , player_ship_simulation_{memory,
-                              data.player.value_or(player::PlayerSpawnData{}),
+    , player_ship_simulation_{data.player.value_or(player::PlayerSpawnData{}),
                               clock_,
                               data.missiles.fire_cooldown}
+    , input_queue_{memory}
     , fighters_simulation_{memory}
     , capital_ships_simulation_{memory}
     , turrets_simulation_{memory}
@@ -302,8 +302,10 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters_phase.think(fighter_inputs);
                 if (ship) {
                     player::ThinkingInterface{*ship}.think(
-                        tick_period, entity_tables_, frame_events_.player);
+                        tick_period, entity_tables_, input_queue_.view(), frame_events_.player);
+                    input_queue_.clear_events();
                 }
+
                 entity_tables_.update_orientations();
                 fighters_phase.generate_fire_commands(fighter_inputs);
                 turrets_phase.generate_fire_commands(turret_inputs);
@@ -334,8 +336,15 @@ void LevelSim::advance_tick(float const tick_period) {
                 }
 
                 if (ship) {
+                    auto const input{input_queue_.view()};
                     player::ActionInputs const inputs{
-                        lasers_simulation_, missiles_, entity_tables_, tick_period};
+                        .laser_simulation = lasers_simulation_,
+                        .missiles = missiles_,
+                        .tables = entity_tables_,
+                        .dt = tick_period,
+                        .pitch = input.pitch,
+                        .yaw = input.yaw,
+                    };
                     player::ActionInterface{*ship}.apply_movement(inputs);
                 }
 

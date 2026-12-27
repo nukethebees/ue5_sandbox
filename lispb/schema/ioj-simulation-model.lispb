@@ -73,13 +73,6 @@
 
 (packed-record player-held-controls (packed-flags boost brake emergency-brake))
 
-(record player-flight-intent
-  :generate-member-names true
-  (member pitch float32 :default 0f32)
-  (member yaw float32 :default 0f32)
-  (member accelerator float32 :default 0f32)
-  (member held player-held-controls :default #cpp{}cpp#))
-
 (record player-resource-state
   :generate-member-names true
   (member thrust-energy float32 :default 1f32)
@@ -143,8 +136,6 @@
     (namespace ioj::sim overlap-response-config))
   (header "ioj/simulation/include/ioj/sim/player/player_held_controls.h"
     (namespace ioj::sim::player player-held-controls))
-  (header "ioj/simulation/include/ioj/sim/player/player_flight_intent.h"
-    (namespace ioj::sim::player player-flight-intent))
   (header "ioj/simulation/include/ioj/sim/player/player_resource_state.h"
     (namespace ioj::sim::player player-resource-state))
   (header "ioj/simulation/include/ioj/sim/player/player_presentation_state.h"

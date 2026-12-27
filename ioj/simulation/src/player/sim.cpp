@@ -60,10 +60,7 @@ auto lasers_per_burst(ShipTriggerMode const trigger) -> std::int32_t {
 }
 }
 
-Sim::Sim(std::pmr::memory_resource& memory,
-         PlayerSpawnData const& spawn,
-         SimClock const& clock,
-         float missile_cooldown)
+Sim::Sim(PlayerSpawnData const& spawn, SimClock const& clock, float missile_cooldown)
     : config_{spawn.config}
     , max_health_{spawn.health.max_health}
     , left_socket_{spawn.left_socket}
@@ -77,8 +74,7 @@ Sim::Sim(std::pmr::memory_resource& memory,
                                  .get()}
     , missile_cooldown_period_{clock.duration_to_tick_period(Duration::make(missile_cooldown))
                                    .get()}
-    , presentation_{.body_transform = spawn.body_transform}
-    , input_queue_{memory} {}
+    , presentation_{.body_transform = spawn.body_transform} {}
 
 void Sim::initialise(PlayerSpawnData const& spawn, EntityLedger& ledger, EntityTables& tables) {
     constexpr auto type{EntityType::PlayerShip};
@@ -116,7 +112,10 @@ void Sim::prepare_tick(float const dt) {
 }
 
 // Thinking
-void Sim::think(float const dt, EntityTables const& tables, PlayerEvents& events) {
+void Sim::think(float const dt,
+                EntityTables const& tables,
+                PlayerInputFrame const input,
+                PlayerEvents& events) {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::think");
     constexpr auto type{EntityType::PlayerShip};
     auto const velocity{velocities(tables.motion(type))[0]};
@@ -124,36 +123,32 @@ void Sim::think(float const dt, EntityTables const& tables, PlayerEvents& events
     auto const forward{rotate_vector(orientations[0], Vector3f{1.f, 0.f, 0.f})};
     auto const speed{dot(velocity, forward)};
 
-    apply_inputs(speed, events);
-    update_boost_brake(dt, speed, events);
-    update_body_orientation(dt);
+    apply_inputs(speed, input, events);
+    update_boost_brake(dt, speed, input.accelerator, events);
+    update_body_orientation(dt, input.pitch, input.yaw);
     update_laser_firing();
 }
-void Sim::apply_inputs(float speed, PlayerEvents& events) {
-    auto const input{input_queue_.view()};
-    flight_intent_.pitch = input.pitch;
-    flight_intent_.yaw = input.yaw;
-    flight_intent_.accelerator = input.accelerator;
 
+void Sim::apply_inputs(float speed, PlayerInputFrame const input, PlayerEvents& events) {
     for (auto const event : input.events) {
         switch (event) {
             case PlayerInputKind::BoostPressed:
-                flight_intent_.held.set_boost(true);
+                held_controls_.set_boost(true);
                 break;
             case PlayerInputKind::BoostReleased:
-                flight_intent_.held.set_boost(false);
+                held_controls_.set_boost(false);
                 break;
             case PlayerInputKind::BrakePressed:
-                flight_intent_.held.set_brake(true);
+                held_controls_.set_brake(true);
                 break;
             case PlayerInputKind::BrakeReleased:
-                flight_intent_.held.set_brake(false);
+                held_controls_.set_brake(false);
                 break;
             case PlayerInputKind::EmergencyBrakePressed:
-                flight_intent_.held.set_emergency_brake(true);
+                held_controls_.set_emergency_brake(true);
                 break;
             case PlayerInputKind::EmergencyBrakeReleased:
-                flight_intent_.held.set_emergency_brake(false);
+                held_controls_.set_emergency_brake(false);
                 break;
             case PlayerInputKind::FireSecondaryPressed:
                 secondary_fire_ = SecondaryFire::Requested;
@@ -168,10 +163,8 @@ void Sim::apply_inputs(float speed, PlayerEvents& events) {
                 continue;
         }
 
-        update_propulsion_action(speed, events);
+        update_propulsion_action(speed, input.accelerator, events);
     }
-
-    input_queue_.clear_events();
 }
 
 /* **************************************** */
@@ -198,8 +191,8 @@ void Sim::apply_movement(ActionInputs const inputs) {
     auto velocity{velocities(motion)[0]};
     RigidTransform3f world{orientations[0], locations(motion)[0]};
 
-    auto const pitch{static_cast<double>(flight_intent_.pitch * config_.turn_rate) * dt};
-    auto const yaw{static_cast<double>(flight_intent_.yaw * config_.turn_rate) * dt};
+    auto const pitch{static_cast<double>(inputs.pitch * config_.turn_rate) * dt};
+    auto const yaw{static_cast<double>(inputs.yaw * config_.turn_rate) * dt};
     world.rotation = world.rotation * to_quaternion(Rotator3d{pitch, yaw, 0.0});
     normalize(world.rotation);
     auto rotation{world.rotator()};
@@ -268,26 +261,29 @@ void Sim::apply_movement(ActionInputs const inputs) {
     }
 }
 
-void Sim::update_body_orientation(float const dt) {
+void Sim::update_body_orientation(float const dt, float const pitch, float const yaw) {
     auto const current_rotation{presentation_.body_transform.rotator()};
-    auto const target_pitch{flight_intent_.pitch * config_.pitch_angle_max};
+    auto const target_pitch{pitch * config_.pitch_angle_max};
     auto const new_pitch{player_movement::interpolate_to(
         current_rotation.pitch, target_pitch, dt, config_.pitch_speed)};
 
-    auto const target_yaw{flight_intent_.yaw * config_.yaw_angle_max};
+    auto const target_yaw{yaw * config_.yaw_angle_max};
     auto const new_yaw{
         player_movement::interpolate_to(current_rotation.yaw, target_yaw, dt, config_.yaw_speed)};
 
-    auto const turn_target{flight_intent_.yaw * config_.turn_bank_angle_max};
-    auto const turn_speed{flight_intent_.yaw * config_.turn_bank_speed};
+    auto const turn_target{yaw * config_.turn_bank_angle_max};
+    auto const turn_speed{yaw * config_.turn_bank_speed};
     auto const roll_speed{std::max(config_.turn_bank_speed, std::abs(turn_speed))};
     auto const new_roll{
         player_movement::interpolate_to(current_rotation.roll, turn_target, dt, roll_speed)};
     presentation_.body_transform.rotation = to_quaternion(Rotator3d{new_pitch, new_yaw, new_roll});
 }
 
-void Sim::update_boost_brake(float const dt, float speed, PlayerEvents& events) {
-    update_propulsion_action(speed, events);
+void Sim::update_boost_brake(float const dt,
+                             float speed,
+                             float const accelerator,
+                             PlayerEvents& events) {
+    update_propulsion_action(speed, accelerator, events);
 
     auto energy_change{config_.energy_recharge.get()};
     switch (controller_.effective_action) {
@@ -309,20 +305,20 @@ void Sim::update_boost_brake(float const dt, float speed, PlayerEvents& events) 
     resources_.thrust_energy =
         std::clamp<float>(resources_.thrust_energy, 0.f, config_.thrust_energy_max);
     if (resources_.thrust_energy <= 0.f) {
-        update_propulsion_action(speed, events);
+        update_propulsion_action(speed, accelerator, events);
     }
 }
 
-void Sim::update_propulsion_action(float speed, PlayerEvents& events) {
+void Sim::update_propulsion_action(float speed, float const accelerator, PlayerEvents& events) {
     auto const has_energy = [this](float const drain) {
         return drain == 0.f || resources_.thrust_energy > 0.f;
     };
     auto action{BoostBrakeState::None};
-    if (flight_intent_.held.emergency_brake() && has_energy(config_.brake_energy_drain)) {
+    if (held_controls_.emergency_brake() && has_energy(config_.brake_energy_drain)) {
         action = BoostBrakeState::EmergencyBrake;
-    } else if (flight_intent_.held.brake() && has_energy(config_.brake_energy_drain)) {
+    } else if (held_controls_.brake() && has_energy(config_.brake_energy_drain)) {
         action = BoostBrakeState::Brake;
-    } else if ((flight_intent_.held.boost() || flight_intent_.accelerator > 0.f) &&
+    } else if ((held_controls_.boost() || accelerator > 0.f) &&
                has_energy(config_.boost_energy_drain)) {
         action = BoostBrakeState::Boost;
     }

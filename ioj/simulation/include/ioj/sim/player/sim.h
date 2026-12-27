@@ -8,7 +8,8 @@
 #include <ioj/sim/player/laser_firing_state.h>
 #include <ioj/sim/player/phase_inputs.h>
 #include <ioj/sim/player/player_events.h>
-#include <ioj/sim/player/player_flight_intent.h>
+#include <ioj/sim/player/player_held_controls.h>
+#include <ioj/sim/player/player_input_frame.h>
 #include <ioj/sim/player/player_presentation_state.h>
 #include <ioj/sim/player/player_resource_state.h>
 #include <ioj/sim/player/player_sim_config.h>
@@ -19,11 +20,9 @@
 #include <ioj/vector_value_math.h>
 
 #include <cstdint>
-#include <memory_resource>
 #include <span>
 
 namespace ioj::sim {
-struct LevelSim;
 class EntityLedger;
 struct EntityTables;
 }
@@ -60,10 +59,7 @@ class Sim {
     /* **************************************** */
     // Construction and configuration
     /* **************************************** */
-    Sim(std::pmr::memory_resource& memory,
-        PlayerSpawnData const& spawn,
-        SimClock const& clock,
-        float missile_cooldown);
+    Sim(PlayerSpawnData const& spawn, SimClock const& clock, float missile_cooldown);
     Sim(Sim const&) = delete;
     Sim(Sim&&) = delete;
     auto operator=(Sim const&) -> Sim& = delete;
@@ -95,17 +91,17 @@ class Sim {
     /* **************************************** */
     void initialise(PlayerSpawnData const& spawn, EntityLedger& ledger, EntityTables& tables);
     void prepare_tick(float dt);
-    void think(float dt, EntityTables const& tables, PlayerEvents& events);
+    void think(float dt, EntityTables const& tables, PlayerInputFrame input, PlayerEvents& events);
     void apply_movement(ActionInputs inputs);
 
     /* **************************************** */
     // Movement
     /* **************************************** */
     void reset_speed_responses(float speed);
-    void update_body_orientation(float dt);
-    void apply_inputs(float speed, PlayerEvents& events);
-    void update_boost_brake(float dt, float speed, PlayerEvents& events);
-    void update_propulsion_action(float speed, PlayerEvents& events);
+    void update_body_orientation(float dt, float pitch, float yaw);
+    void apply_inputs(float speed, PlayerInputFrame input, PlayerEvents& events);
+    void update_boost_brake(float dt, float speed, float accelerator, PlayerEvents& events);
+    void update_propulsion_action(float speed, float accelerator, PlayerEvents& events);
 
     /* **************************************** */
     // Weapons
@@ -119,8 +115,7 @@ class Sim {
     /* **************************************** */
     // Dependencies and internal state
     /* **************************************** */
-    friend InitialisationInterface, PreparationInterface, ThinkingInterface, ActionInterface,
-        sim::LevelSim;
+    friend InitialisationInterface, PreparationInterface, ThinkingInterface, ActionInterface;
 
     PlayerSimConfig const config_;
     Health const max_health_;
@@ -136,7 +131,7 @@ class Sim {
     FlightControllerState controller_{};
     PlayerResourceState resources_{};
     PlayerPresentationState presentation_;
-    PlayerFlightIntent flight_intent_{};
+    PlayerHeldControls held_controls_{};
 
     CooldownTicks laser_cooldown_{};
     CooldownTicks missile_cooldown_{};
@@ -144,8 +139,6 @@ class Sim {
     LaserFiringState laser_firing_state_{LaserFiringState::Idle};
     bool fire_requested_{};
     SecondaryFire secondary_fire_{};
-
-    PlayerInputEvents input_queue_;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

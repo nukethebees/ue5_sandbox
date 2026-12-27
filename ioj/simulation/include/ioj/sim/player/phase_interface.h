@@ -1,7 +1,12 @@
 #pragma once
 
 #include "ioj/sim/player/phase_inputs.h"
+#include "ioj/sim/player/player_input_frame.h"
 #include "ioj/sim/player/sim.h"
+
+namespace ioj::sim {
+struct LevelSim;
+}
 
 namespace ioj::sim::player {
 class InitialisationInterface {
@@ -33,8 +38,11 @@ class ThinkingInterface {
     ThinkingInterface(Sim& new_target)
         : simulation_{new_target} {}
 
-    void think(float const dt, EntityTables const& tables, PlayerEvents& events) {
-        simulation_.think(dt, tables, events);
+    void think(float const dt,
+               EntityTables const& tables,
+               PlayerInputFrame const input,
+               PlayerEvents& events) {
+        simulation_.think(dt, tables, input, events);
     }
 
     friend sim::LevelSim;

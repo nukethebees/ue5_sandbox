@@ -15,5 +15,7 @@ struct ActionInputs {
     Missiles& missiles;
     EntityTables& tables;
     float dt;
+    float pitch;
+    float yaw;
 };
 } // namespace ioj::sim::player
