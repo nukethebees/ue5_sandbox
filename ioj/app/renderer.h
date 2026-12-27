@@ -13,6 +13,7 @@
 struct ImDrawData;
 
 namespace ioj {
+struct FrameTimings;
 struct RigidTransform3f;
 
 namespace sim {
@@ -36,6 +37,7 @@ class Renderer {
                 sim::LevelSim const* simulation,
                 RigidTransform3f const& camera,
                 ImDrawData* draw_data,
+                FrameTimings& sample,
                 ApplicationErrors& errors) -> FrameResult;
     void shutdown(SDL_Window& window);
 

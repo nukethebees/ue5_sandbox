@@ -13,6 +13,7 @@ struct ImGuiContext;
 namespace ioj {
 struct ActiveLevel;
 struct ApplicationQueue;
+struct FrameTimings;
 struct PhysicalInputBatch;
 
 enum class MenuUiEvent : std::uint8_t { None, ButtonPressed };
@@ -31,7 +32,8 @@ class MenuUi {
               PhysicalInputBatch const& events,
               float pixel_density,
               ApplicationQueue& work,
-              ActiveLevel const* level = nullptr) -> MenuFrame;
+              ActiveLevel const* level = nullptr,
+              FrameTimings const* timings = nullptr) -> MenuFrame;
 
   private:
     struct DestroyContext {

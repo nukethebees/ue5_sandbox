@@ -4,6 +4,7 @@
 #include "app/application_errors.h"
 #include "app/application_work.h"
 #include "app/cli_args.h"
+#include "app/frame_timings.h"
 #include "app/input/input_system.h"
 #include "app/menu_ui.h"
 #include "app/run_mode.h"
@@ -46,6 +47,7 @@
 #include <algorithm>
 #include <cassert>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -130,7 +132,8 @@ auto Application::run(CliArgs const& args, std::filesystem::path const& executab
             next_work = 0;
             process_input(previous_input, nullptr);
             if (work_.order.empty()) {
-                if (auto result{draw_frame(nullptr)}; !result) {
+                FrameTimings sample{};
+                if (auto result{draw_frame(nullptr, sample)}; !result) {
                     return std::unexpected{result.error()};
                 }
             }
@@ -141,6 +144,7 @@ auto Application::run(CliArgs const& args, std::filesystem::path const& executab
         switch (item.kind()) {
             case LoopControl::Launch: {
                 auto const request{work_.launches[item.launch().value()]};
+                reset_frame_timings();
                 if (auto result{run_level_session(request, args.run_mode, next_work)}; !result) {
                     auto const reason{errors_.reason(result.error())};
                     if (request.direct || reason == ApplicationError::Render ||
@@ -152,6 +156,7 @@ auto Application::run(CliArgs const& args, std::filesystem::path const& executab
                     menu_.open(MenuScreen::Main);
                 }
 
+                reset_frame_timings();
                 previous_input = Clock::now();
                 break;
             }
@@ -169,19 +174,58 @@ auto Application::run(CliArgs const& args, std::filesystem::path const& executab
     return {};
 }
 
-auto Application::draw_frame(ActiveLevel const* level) -> FrameResult {
+auto Application::draw_frame(ActiveLevel const* level, FrameTimings& sample) -> FrameResult {
     ImGui_ImplSDLGPU3_NewFrame();
-    auto const frame{
-        menu_ui_.draw(menu_.screen(), window_size, input_.events(), 1.f, work_, level)};
+    auto const frame{menu_ui_.draw(
+        menu_.screen(), window_size, input_.events(), 1.f, work_, level, &average_timings_)};
     if (frame.event == MenuUiEvent::ButtonPressed) {
         audio_.play_button_pressed(settings_.applied().audio);
     }
 
-    return renderer_.render(*window_,
-                            level ? &level->simulation : nullptr,
-                            level ? level->camera.transform : RigidTransform3f{},
-                            frame.draw_data,
-                            errors_);
+    auto const result{renderer_.render(*window_,
+                                       level ? &level->simulation : nullptr,
+                                       level ? level->camera.transform : RigidTransform3f{},
+                                       frame.draw_data,
+                                       sample,
+                                       errors_)};
+    if (!result) {
+        return result;
+    }
+
+    if (*result == FrameStatus::Submitted) {
+        record_submission(sample);
+    } else {
+        reset_frame_timings();
+    }
+    return result;
+}
+
+void Application::reset_frame_timings() {
+    average_timings_ = {};
+    previous_submission_ = {};
+}
+
+void Application::record_submission(FrameTimings& sample) {
+    auto const now{Clock::now()};
+    auto const previous{std::exchange(previous_submission_, now)};
+    if (previous == Clock::time_point{}) {
+        return;
+    }
+
+    sample.frame_ms = FrameMilliseconds{now - previous}.count();
+    if (average_timings_.frame_ms == 0.f) {
+        average_timings_ = sample;
+        return;
+    }
+
+    constexpr float smoothing_ms{250.f};
+    auto const weight{-std::expm1(-sample.frame_ms / smoothing_ms)};
+    auto& mean{average_timings_};
+    mean.frame_ms = std::lerp(mean.frame_ms, sample.frame_ms, weight);
+    mean.simulation_ms = std::lerp(mean.simulation_ms, sample.simulation_ms, weight);
+    mean.extraction_ms = std::lerp(mean.extraction_ms, sample.extraction_ms, weight);
+    mean.tlas_ms = std::lerp(mean.tlas_ms, sample.tlas_ms, weight);
+    mean.swapchain_wait_ms = std::lerp(mean.swapchain_wait_ms, sample.swapchain_wait_ms, weight);
 }
 
 /* **************************************** */
@@ -318,10 +362,14 @@ auto Application::run_level_turns(ActiveLevel& level,
             level.camera.advance(input_.observer_input(), seconds);
         }
 
+        FrameTimings sample{};
+        auto const simulation_start{Clock::now()};
         result = level.simulation.advance(seconds);
+        sample.simulation_ms = FrameMilliseconds{Clock::now() - simulation_start}.count();
+
         level.follow_player();
 
-        auto const rendered{draw_frame(&level)};
+        auto const rendered{draw_frame(&level, sample)};
         if (!rendered) {
             return std::unexpected{rendered.error()};
         }

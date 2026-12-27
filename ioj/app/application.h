@@ -3,6 +3,7 @@
 #include "app/application_errors.h"
 #include "app/application_queue.h"
 #include "app/application_work.h"
+#include "app/frame_timings.h"
 #include "app/input/input_system.h"
 #include "app/launch_request.h"
 #include "app/menu_ui.h"
@@ -64,7 +65,9 @@ class Application {
                          RunMode mode,
                          std::size_t& next_work) -> ApplicationResult;
     void close_level(ActiveLevel& level, std::optional<sim::LevelResult> result);
-    auto draw_frame(ActiveLevel const* level) -> FrameResult;
+    auto draw_frame(ActiveLevel const* level, FrameTimings& sample) -> FrameResult;
+    void reset_frame_timings();
+    void record_submission(FrameTimings& sample);
     void process_input(Clock::time_point& previous_input, ActiveLevel* level);
     void dispatch_menu_work(ApplicationWork item, ActiveLevel* level);
     void dispatch_menu_command(MenuCommand navigation);
@@ -105,5 +108,8 @@ class Application {
     std::filesystem::path scripts_directory_;
     std::pmr::vector<levels::LevelDefinition> level_definitions_;
     std::uint16_t level_generation_{};
+
+    FrameTimings average_timings_{};
+    Clock::time_point previous_submission_{};
 };
 }

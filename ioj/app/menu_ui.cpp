@@ -3,6 +3,7 @@
 #include "app/active_level.h"
 #include "app/application_queue.h"
 #include "app/application_work.h"
+#include "app/frame_timings.h"
 #include "app/input/physical/physical_input_batch.h"
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/physical/button_state.h>
@@ -21,6 +22,8 @@
 
 #include <algorithm>
 #include <chrono>
+#include <format>
+#include <string>
 
 namespace ioj {
 namespace {
@@ -146,6 +149,35 @@ void pause_menu(ImVec2 display) {
     ImGui::Begin("Pause", nullptr, flags);
     ImGui::End();
 }
+
+void timing_overlay(ImVec2 display, MenuScreen screen, FrameTimings const& timings) {
+    constexpr auto labels{"FPS\nFrame\nSimulation\nExtraction\nTLAS\nSwapchain wait"};
+    std::string values;
+    if (timings.frame_ms > 0.f) {
+        values = std::format("{:7.0f}\n{:7.2f} ms\n{:7.2f} ms\n{:7.2f} ms\n{:7.2f} ms\n{:7.2f} ms",
+                             1000.f / timings.frame_ms,
+                             timings.frame_ms,
+                             timings.simulation_ms,
+                             timings.extraction_ms,
+                             timings.tlas_ms,
+                             timings.swapchain_wait_ms);
+    } else {
+        values = "     --\n     -- ms\n     -- ms\n     -- ms\n     -- ms\n     -- ms";
+    }
+
+    constexpr float margin{12.f};
+    constexpr float padding{8.f};
+    auto const label_size{ImGui::CalcTextSize(labels)};
+    auto const width{label_size.x + ImGui::CalcTextSize(values.c_str()).x + 3.f * padding};
+    auto const left{screen == MenuScreen::Main ? display.x - margin - width : margin};
+    auto& draw{*ImGui::GetForegroundDrawList()};
+    draw.AddRectFilled({left, margin},
+                       {left + width, margin + label_size.y + 2.f * padding},
+                       IM_COL32(12, 18, 24, 210));
+    draw.AddText({left + padding, margin + padding}, IM_COL32(190, 210, 225, 255), labels);
+    draw.AddText(
+        {left + label_size.x + 2.f * padding, margin + padding}, IM_COL32_WHITE, values.c_str());
+}
 }
 
 MenuUi::MenuUi() {
@@ -169,7 +201,8 @@ auto MenuUi::draw(MenuScreen screen,
                   PhysicalInputBatch const& events,
                   float pixel_density,
                   ApplicationQueue& work,
-                  ActiveLevel const* level) -> MenuFrame {
+                  ActiveLevel const* level,
+                  FrameTimings const* timings) -> MenuFrame {
     if (size.width <= 0 || size.height <= 0) {
         previous_frame_ = {};
         return {};
@@ -203,6 +236,10 @@ auto MenuUi::draw(MenuScreen screen,
             break;
         default:
             break;
+    }
+
+    if (timings) {
+        timing_overlay(io.DisplaySize, screen, *timings);
     }
 
     ImGui::Render();

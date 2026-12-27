@@ -1,6 +1,7 @@
 #include "app/renderer.h"
 
 #include "app/application_work.h"
+#include "app/frame_timings.h"
 #include "app/window.h"
 #include "shaders/traversal.h"
 #include <ioj/files.h>
@@ -25,6 +26,7 @@
 
 #include <array>
 #include <bit>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -264,8 +266,10 @@ struct Renderer::Geometry {
         }
     }
 
-    auto upload(SDL_GPUDevice* device, SDL_GPUCommandBuffer* commands, ApplicationErrors& errors)
-        -> ApplicationResult {
+    auto upload(SDL_GPUDevice* device,
+                SDL_GPUCommandBuffer* commands,
+                FrameTimings& sample,
+                ApplicationErrors& errors) -> ApplicationResult {
         std::array<std::span<std::byte const>, binding_count> data{};
         if (!instances.empty()) {
             if (instances.size() > (1u << 24)) {
@@ -278,6 +282,7 @@ struct Renderer::Geometry {
             auto& tree{tlas.bvh};
             tree.settings.keepSplitting = true;
             auto const count{static_cast<std::uint32_t>(instances.size())};
+            auto const tlas_start{std::chrono::steady_clock::now()};
             tree.Build(instances.data(), count, static_cast<tinybvh::BVHBase**>(nullptr), 0);
             if (tree.Depth() > IOJ_TLAS_DEPTH || tree.LeafCount() != count) {
                 return std::unexpected{errors.add(
@@ -285,6 +290,9 @@ struct Renderer::Geometry {
                     "TLAS exceeds traversal depth or failed to split into single-instance leaves")};
             }
             tlas.ConvertFrom(tree, false);
+            sample.tlas_ms =
+                FrameMilliseconds{std::chrono::steady_clock::now() - tlas_start}.count();
+
             data[0] = std::as_bytes(std::span{tlas.bvhNode, tlas.usedNodes});
             data[1] = std::as_bytes(std::span{tree.primIdx, tree.idxCount});
             data[2] = std::as_bytes(std::span{instance_data});
@@ -417,7 +425,9 @@ auto Renderer::render(SDL_Window& window,
                       sim::LevelSim const* simulation,
                       RigidTransform3f const& camera,
                       ImDrawData* draw_data,
+                      FrameTimings& sample,
                       ApplicationErrors& errors) -> FrameResult {
+    using Clock = std::chrono::steady_clock;
     if (SDL_GetWindowFlags(&window) & SDL_WINDOW_MINIMIZED) {
         SDL_Delay(16);
         return FrameStatus::Skipped;
@@ -430,6 +440,7 @@ auto Renderer::render(SDL_Window& window,
 
     SDL_GPUBlitInfo blit{};
     auto& target{blit.destination};
+    auto const wait_start{Clock::now()};
     if (!SDL_WaitAndAcquireGPUSwapchainTexture(
             commands, &window, &target.texture, &target.w, &target.h)) {
         ApplicationResult failure{gpu_error(errors, "Acquiring the swapchain texture")};
@@ -439,6 +450,7 @@ auto Renderer::render(SDL_Window& window,
         return std::unexpected{failure.error()};
     }
 
+    sample.swapchain_wait_ms = FrameMilliseconds{Clock::now() - wait_start}.count();
     if (!target.texture) {
         if (!SDL_CancelGPUCommandBuffer(commands)) {
             return gpu_error(errors, "Cancelling an empty frame");
@@ -447,8 +459,13 @@ auto Renderer::render(SDL_Window& window,
         return FrameStatus::Skipped;
     }
 
+    auto const extraction_start{Clock::now()};
     geometry_->populate(simulation);
-    if (auto result{geometry_->upload(device_, commands, errors)}; !result) {
+    if (simulation) {
+        sample.extraction_ms = FrameMilliseconds{Clock::now() - extraction_start}.count();
+    }
+
+    if (auto result{geometry_->upload(device_, commands, sample, errors)}; !result) {
         return pass_error(commands, errors, result);
     }
 
