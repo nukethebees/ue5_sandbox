@@ -9,6 +9,7 @@
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
+#include <lispb/cpp/standard_types.h>
 #include <lispb/declaration_names.h>
 #include <lispb/indices.h>
 #include <lispb/initializer.h>
@@ -36,6 +37,7 @@ class RecordLowering : public CppIRBuilder {
 
   private:
     auto record_node(LoweringContext& ctx, TypeId record_id) -> NodeId {
+        auto const& standard{ctx.ir.types.standard_types()};
         auto const& records{ctx.graph.records()};
         auto const row{record_id.record().value()};
         auto const name{pascal_case(ctx.text(ctx.graph.name(record_id)))};
@@ -49,9 +51,9 @@ class RecordLowering : public CppIRBuilder {
                     string_literal(store_text(snake_case(ctx.text(records.member_name[field])))));
             }
 
-            auto const array_type{template_type(std_types().array,
-                                                {type_reference(std_types().string_view),
-                                                 literal(static_cast<int>(names.size()))})};
+            auto const array_type{template_type(
+                standard.array,
+                {type_reference(standard.string_view), literal(static_cast<int>(names.size()))})};
             members.add(constexpr_member(array_type, store_text("member_names"), init_list(names)));
         }
 
@@ -60,7 +62,7 @@ class RecordLowering : public CppIRBuilder {
             FunctionDefinition const comparison{
                 .name = this->name(three_way ? "operator<=>" : "operator=="),
                 .return_type =
-                    three_way ? intern_type("auto", {store_text("compare")}) : std_types().bool_,
+                    three_way ? intern_type("auto", {store_text("compare")}) : standard.bool_,
                 .parameters = {parameter(name + " const&", "")},
                 .implementation = {.kind = FunctionImplementationKind::defaulted},
                 .receiver = FunctionReceiver::const_};

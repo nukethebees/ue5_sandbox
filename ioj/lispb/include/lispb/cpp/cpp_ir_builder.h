@@ -18,8 +18,6 @@ class CppIRBuilder {
     CppIRBuilder(CppIR& new_target)
         : ir_{new_target} {}
 
-    StandardTypes const& std_types() const { return ir_.types.standard_types(); }
-
     CppTypeId intern_type(std::string_view spelling, std::span<StringId const> dependencies = {}) {
         return ir_.types.intern(spelling, dependencies);
     }

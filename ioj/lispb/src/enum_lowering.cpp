@@ -16,6 +16,7 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
+#include <lispb/cpp/standard_types.h>
 #include <lispb/cpp/switches.h>
 #include <lispb/declaration_names.h>
 #include <lispb/diagnostics.h>
@@ -49,10 +50,12 @@ class EnumLowering : public CppIRBuilder {
     /* **************************************** */
     // Lowering
     /* **************************************** */
-    auto enum_count_specialization(CppTypeId enum_type, std::size_t const count) -> NodeId {
+    auto enum_count_specialization(StandardTypes const& standard,
+                                   CppTypeId enum_type,
+                                   std::size_t const count) -> NodeId {
         FunctionDefinition const function{
             .name = template_id(this->name("enum_count"), {type_reference(enum_type)}),
-            .return_type = std_types().size_t,
+            .return_type = standard.size_t,
             .implementation = {.kind = FunctionImplementationKind::body,
                                .body = {return_stmt(literal(count))}},
             .exception_kind = FunctionExceptionKind::noexcept_,
@@ -61,7 +64,8 @@ class EnumLowering : public CppIRBuilder {
         return add_function(function);
     }
 
-    auto enum_strings_specialization(Diagnostics& diagnostics,
+    auto enum_strings_specialization(StandardTypes const& standard,
+                                     Diagnostics& diagnostics,
                                      std::string_view qualified,
                                      std::string_view category,
                                      std::span<std::string const> names,
@@ -100,15 +104,15 @@ class EnumLowering : public CppIRBuilder {
             offset_values.push_back(literal(offset));
         }
 
-        auto const offset_type{std_types().integer(bits)};
+        auto const offset_type{standard.integer(bits)};
         auto const offsets_type{
-            template_type(std_types().array, {offset_type, intern_type(std::to_string(count))})};
+            template_type(standard.array, {offset_type, intern_type(std::to_string(count))})};
         auto initializer{init_list({literal_value, init_list(offset_values, offsets_type)},
                                    named_type("ioj::PackedStrings",
                                               NameOrigin::global,
                                               {store_text("ioj/enum_strings.h")}))};
         if (!sparse_keys.empty()) {
-            initializer = init_list({init_list(sparse_keys, std_types().array), initializer},
+            initializer = init_list({init_list(sparse_keys, standard.array), initializer},
                                     named_type("ioj::SparseEnumStrings",
                                                NameOrigin::global,
                                                {store_text("ioj/enum_strings.h")}));
@@ -233,8 +237,12 @@ class EnumLowering : public CppIRBuilder {
             }
         }
 
-        return enum_strings_specialization(
-            ctx.diagnostics, qualified, category, names, sparse_keys);
+        return enum_strings_specialization(ctx.ir.types.standard_types(),
+                                           ctx.diagnostics,
+                                           qualified,
+                                           category,
+                                           names,
+                                           sparse_keys);
     }
 
     auto enum_values(LoweringContext& ctx, TypeId schema) -> std::vector<EnumeratorDefinition> {
@@ -255,8 +263,9 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_underlying_type(LoweringContext& ctx, TypeId schema) -> CppTypeId {
-        return std_types().integer(ctx.graph.bit_width(schema),
-                                   ctx.graph.enums().signedness[schema.enumeration().value()] != 0);
+        return ctx.ir.types.standard_types().integer(
+            ctx.graph.bit_width(schema),
+            ctx.graph.enums().signedness[schema.enumeration().value()] != 0);
     }
 
     auto enum_bit_width_comment(LoweringContext& ctx, TypeId const schema) -> NodeId {
@@ -294,6 +303,7 @@ class EnumLowering : public CppIRBuilder {
                             TypeId const schema,
                             CppTypeId const enum_type,
                             StringId const enum_name) -> Nodes {
+        auto const& standard{ctx.ir.types.standard_types()};
         auto const& enums{ctx.graph.enums()};
         auto const row{schema.enumeration().value()};
         auto const values{enums.values(schema)};
@@ -326,7 +336,7 @@ class EnumLowering : public CppIRBuilder {
             auto const array_name{std::format(
                 "{}_{}_values", snake_case(ctx.text(enum_name)), snake_case(ctx.text(group)))};
             auto const array_type{template_type(
-                std_types().array, {type_reference(enum_type), literal(array_values.size())})};
+                standard.array, {type_reference(enum_type), literal(array_values.size())})};
             result.add(variable(array_type,
                                 this->name(array_name),
                                 init_list(array_values),
@@ -380,7 +390,7 @@ class EnumLowering : public CppIRBuilder {
 
             result.add(add_function(
                 {.name = this->name("is_" + snake_case(ctx.text(group))),
-                 .return_type = std_types().bool_,
+                 .return_type = standard.bool_,
                  .parameters = {parameter(decorate_type(enum_type, "", " const"), "value")},
                  .implementation = {.kind = FunctionImplementationKind::body, .body = body},
                  .exception_kind = FunctionExceptionKind::noexcept_,
@@ -481,6 +491,7 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_traits(LoweringContext& ctx, TypeId schema, CppTypeId const enum_type) -> Nodes {
+        auto const& standard{ctx.ir.types.standard_types()};
         auto const& enums{ctx.graph.enums()};
         auto const members{enums.values(schema)};
         NodeListBuilder result;
@@ -498,13 +509,13 @@ class EnumLowering : public CppIRBuilder {
             auto const traits{add_record(
                 {.name = template_id(this->name("EnumTraits"), {type_reference(enum_type)}),
                  .children = {
-                     constexpr_member(std_types().array, store_text("values"), init_list(values))},
+                     constexpr_member(standard.array, store_text("values"), init_list(values))},
                  .template_declaration = template_specialization()})};
             result.add(traits);
         }
 
         if (enums.enum_array[row]) {
-            result.add(enum_count_specialization(enum_type, members.size()));
+            result.add(enum_count_specialization(standard, enum_type, members.size()));
         }
 
         return result.build();

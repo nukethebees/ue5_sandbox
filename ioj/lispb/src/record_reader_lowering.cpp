@@ -9,6 +9,7 @@
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/include_style.h>
 #include <lispb/cpp/node_list_builder.h>
+#include <lispb/cpp/standard_types.h>
 #include <lispb/initializer.h>
 #include <lispb/records.h>
 #include <lispb/strings.h>
@@ -74,11 +75,11 @@ class RecordReaderLowering : public CppIRBuilder {
                     NodeListBuilder& readers) {
         auto const type{exports.types[row]};
         auto const& records{ctx.graph.records()};
+        auto const& standard{ctx.ir.types.standard_types()};
         auto const value_type{named_type(ctx.spelling(type), NameOrigin::global)};
         auto const tag{ctx.graph.name(type)};
         NodeListBuilder schema;
-        schema.add(
-            constexpr_member(std_types().string_view, store_text("tag"), string_literal(tag)));
+        schema.add(constexpr_member(standard.string_view, store_text("tag"), string_literal(tag)));
 
         std::vector<Syntax> names;
         std::vector<CppTypeId> bases;
@@ -98,10 +99,9 @@ class RecordReaderLowering : public CppIRBuilder {
             }
         }
 
-        schema.add(array_member("field_names", std_types().string_view, names));
+        schema.add(array_member(standard, "field_names", standard.string_view, names));
         if (exports.flags[row].positional()) {
-            schema.add(
-                constexpr_member(std_types().bool_, store_text("positional"), literal(true)));
+            schema.add(constexpr_member(standard.bool_, store_text("positional"), literal(true)));
         }
 
         auto const metadata{add_record({
@@ -138,11 +138,11 @@ class RecordReaderLowering : public CppIRBuilder {
 
         NodeListBuilder declarations;
         if (!absent.empty()) {
-            declarations.add(array_member("allows_none", std_types().size_t, absent));
+            declarations.add(array_member(standard, "allows_none", standard.size_t, absent));
         }
 
         if (auto body{checks.build()}; !body.empty()) {
-            declarations.add(field_checks(std::move(body)));
+            declarations.add(field_checks(standard, std::move(body)));
         }
 
         auto const reader_name{template_id(name("TypeReader"), {type_reference(value_type)})};
@@ -198,22 +198,24 @@ class RecordReaderLowering : public CppIRBuilder {
         return checks;
     }
 
-    auto array_member(std::string_view name, CppTypeId type, std::span<Syntax const> values)
-        -> NodeId {
+    auto array_member(StandardTypes const& standard,
+                      std::string_view name,
+                      CppTypeId type,
+                      std::span<Syntax const> values) -> NodeId {
         auto const array_type{template_type(
-            std_types().array, {type_reference(type), literal(static_cast<int>(values.size()))})};
+            standard.array, {type_reference(type), literal(static_cast<int>(values.size()))})};
         return constexpr_member(array_type, store_text(name), init_list(values));
     }
 
-    auto field_checks(Nodes body) -> NodeId {
+    auto field_checks(StandardTypes const& standard, Nodes body) -> NodeId {
         return add_function({
             .name = name("checks"),
-            .return_type = std_types().void_,
+            .return_type = standard.void_,
             .parameters = {parameter("auto&&", "check")},
             .implementation = {.kind = FunctionImplementationKind::body, .body = std::move(body)},
             .receiver = FunctionReceiver::static_,
-            .template_declaration = template_declaration(
-                {value_template_parameter(std_types().size_t, store_text("I"))}),
+            .template_declaration =
+                template_declaration({value_template_parameter(standard.size_t, store_text("I"))}),
         });
     }
 

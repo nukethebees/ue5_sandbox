@@ -5,6 +5,7 @@
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_ir_builder.h>
+#include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/function_exception_kind.h>
@@ -17,6 +18,7 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
+#include <lispb/cpp/standard_types.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/declaration_names.h>
 #include <lispb/diagnostics.h>
@@ -167,6 +169,7 @@ class SoaLowering : public CppIRBuilder {
         auto const maximum{resolve_storage(ctx, table, columns, groups)};
         RETURN_IF_ERROR(maximum);
 
+        auto const& standard{ctx.ir.types.standard_types()};
         NodeListBuilder members;
         members.add(add_function({.name = name(owner),
                                   .kind = FunctionKind::constructor,
@@ -175,46 +178,48 @@ class SoaLowering : public CppIRBuilder {
         members.add(blank_line());
         members.append(special_members(ctx.ir, owner));
         members.add(blank_line());
-        members.add(row_count("size"));
-        members.add(row_count("capacity"));
-        members.add(operation("max_size",
-                              std_types().u32,
+        members.add(row_count(standard, "size"));
+        members.add(row_count(standard, "capacity"));
+        members.add(operation(standard,
+                              "max_size",
+                              standard.u32,
                               {},
                               {return_stmt(literal(*maximum))},
                               FunctionReceiver::static_,
                               FunctionDefinition::constexpr_function));
 
         members.add(blank_line());
-        members.add(reserve());
+        members.add(reserve(standard));
         members.add(blank_line());
-        members.add(insertion());
+        members.add(insertion(standard));
         members.add(blank_line());
-        members.add(remove_at_swap());
+        members.add(remove_at_swap(standard));
         members.add(blank_line());
         members.add(
-            operation("reset",
-                      std_types().void_,
+            operation(standard,
+                      "reset",
+                      standard.void_,
                       {},
                       {expr_stmt(binary(BinaryOperator::Assign, named("size_"), literal(0)))}));
         members.add(blank_line());
         for (auto const& column : columns) {
-            members.append(pointer_accessors(column));
+            members.append(pointer_accessors(standard, column));
             members.add(blank_line());
         }
 
         members.add(access(LanguageKeyword::Private));
-        members.append(storage_constants(columns.size()));
+        members.append(storage_constants(standard, columns.size()));
         members.add(blank_line());
-        members.add(take_storage(owner, columns));
+        members.add(take_storage(standard, owner, columns));
         members.add(blank_line());
-        members.add(initialise_storage(columns));
+        members.add(initialise_storage(standard, columns));
         members.add(blank_line());
-        members.add(unchecked_grow(columns, groups));
+        members.add(unchecked_grow(standard, columns, groups));
 
         members.add(blank_line());
         members.add(instance_member(byte_pointer(), store_text("base_"), named("nullptr")));
-        members.add(instance_member(std_types().u32, store_text("size_"), literal(0u)));
-        members.add(instance_member(std_types().u32, store_text("capacity_"), literal(0u)));
+        members.add(instance_member(standard.u32, store_text("size_"), literal(0u)));
+        members.add(instance_member(standard.u32, store_text("capacity_"), literal(0u)));
         for (auto const& column : columns) {
             members.add(instance_member(
                 decorate_type(column.type, "", "*"), store_text(column.field), named("nullptr")));
@@ -237,13 +242,14 @@ class SoaLowering : public CppIRBuilder {
         return decorate_type(byte, "", "*");
     }
 
-    auto operation(std::string_view function,
+    auto operation(StandardTypes const& standard,
+                   std::string_view function,
                    CppTypeId result,
                    std::vector<FunctionParameterId> parameters,
                    Nodes body,
                    FunctionReceiver receiver = FunctionReceiver::unqualified,
                    FunctionFlags flags = {}) -> NodeId {
-        auto const kind{result == std_types().void_ || result == intern_type("auto")
+        auto const kind{result == standard.void_ || result == intern_type("auto")
                             ? FunctionKind::ordinary
                             : FunctionKind::trailing_return};
         return add_function({.name = name(function),
@@ -256,15 +262,16 @@ class SoaLowering : public CppIRBuilder {
                              .flags = flags});
     }
 
-    auto row_count(std::string const& field) -> NodeId {
-        return operation(field,
-                         std_types().u32,
+    auto row_count(StandardTypes const& standard, std::string const& field) -> NodeId {
+        return operation(standard,
+                         field,
+                         standard.u32,
                          {},
                          {return_stmt(named(field + "_"))},
                          FunctionReceiver::const_);
     }
 
-    auto pointer_accessors(PhysicalColumn const& column) -> Nodes {
+    auto pointer_accessors(StandardTypes const& standard, PhysicalColumn const& column) -> Nodes {
         std::string_view accessor{column.field};
         accessor.remove_suffix(1);
 
@@ -273,18 +280,21 @@ class SoaLowering : public CppIRBuilder {
         auto const bounds{binary(BinaryOperator::LessEqual, first, member_access(self, "size_"))};
         auto const offset{binary(BinaryOperator::Add, member_call(self, accessor), first)};
         return {
-            operation(accessor,
+            operation(standard,
+                      accessor,
                       decorate_type(column.type, "", "*"),
                       {},
                       {return_stmt(named(column.field))}),
-            operation(accessor,
+            operation(standard,
+                      accessor,
                       decorate_type(column.type, "", " const*"),
                       {},
                       {return_stmt(named(column.field))},
                       FunctionReceiver::const_),
-            operation(accessor,
+            operation(standard,
+                      accessor,
                       intern_type("auto"),
-                      {parameter("this auto&", "self"), parameter(std_types().u32, "first")},
+                      {parameter("this auto&", "self"), parameter(standard.u32, "first")},
                       {assertion(bounds), return_stmt(offset)}),
         };
     }
@@ -325,7 +335,8 @@ class SoaLowering : public CppIRBuilder {
                           .implementation = {.body = {expr_stmt(transfer)}},
                           .exception_kind = FunctionExceptionKind::noexcept_}),
             blank_line(),
-            operation("operator=",
+            operation(ir.types.standard_types(),
+                      "operator=",
                       reference,
                       {parameter(move_source, "other")},
                       {if_stmt(distinct,
@@ -336,7 +347,9 @@ class SoaLowering : public CppIRBuilder {
         };
     }
 
-    auto take_storage(std::string const& owner, std::span<PhysicalColumn const> columns) -> NodeId {
+    auto take_storage(StandardTypes const& standard,
+                      std::string const& owner,
+                      std::span<PhysicalColumn const> columns) -> NodeId {
         auto const exchange{
             named_type("std::exchange", NameOrigin::global, {store_text("utility")})};
         auto const transfer = [&](std::string_view field) {
@@ -354,8 +367,9 @@ class SoaLowering : public CppIRBuilder {
         }
 
         auto const type{named_type(owner, NameOrigin::enclosing)};
-        return operation("take_storage",
-                         std_types().void_,
+        return operation(standard,
+                         "take_storage",
+                         standard.void_,
                          {parameter(decorate_type(type, "", "&"), "other")},
                          body.build());
     }
@@ -378,7 +392,7 @@ class SoaLowering : public CppIRBuilder {
             BinaryOperator::Add, base, column_bytes(column.region_offset / column_stride));
     }
 
-    auto storage_constants(std::size_t count) -> Nodes {
+    auto storage_constants(StandardTypes const& standard, std::size_t count) -> Nodes {
         auto const memory{named_type(
             "ioj::memory", NameOrigin::global, {store_text("ioj/memory/virtual_region.h")})};
         auto const unit{named("commitment_unit")};
@@ -390,11 +404,11 @@ class SoaLowering : public CppIRBuilder {
                              store_text("commitment_unit"),
                              scope_member(memory, "commitment_granularity")),
             constexpr_member(
-                std_types().size_t, store_text("column_reservation"), literal(column_reservation)),
-            constexpr_member(std_types().size_t,
+                standard.size_t, store_text("column_reservation"), literal(column_reservation)),
+            constexpr_member(standard.size_t,
                              store_text("column_stride"),
                              binary(BinaryOperator::Add, region, unit)),
-            constexpr_member(std_types().size_t, store_text("reservation_size"), total),
+            constexpr_member(standard.size_t, store_text("reservation_size"), total),
         };
     }
 
@@ -435,7 +449,8 @@ class SoaLowering : public CppIRBuilder {
         return checks.build();
     }
 
-    auto initialise_storage(std::span<PhysicalColumn const> columns) -> NodeId {
+    auto initialise_storage(StandardTypes const& standard, std::span<PhysicalColumn const> columns)
+        -> NodeId {
         auto const reserve_bytes{named_type("ioj::memory::reserve_bytes",
                                             NameOrigin::global,
                                             {store_text("ioj/memory/virtual_region.h")})};
@@ -458,19 +473,20 @@ class SoaLowering : public CppIRBuilder {
                 binary(BinaryOperator::Assign, named(column.field), call(launder, {cast}))));
         }
 
-        return operation("initialise_storage", std_types().void_, {}, body.build());
+        return operation(standard, "initialise_storage", standard.void_, {}, body.build());
     }
 
-    auto reserve() -> NodeId {
+    auto reserve(StandardTypes const& standard) -> NodeId {
         auto const require{
             named_type("ioj::require", NameOrigin::global, {store_text("ioj/require.h")})};
         auto const within_limit{
             binary(BinaryOperator::LessEqual, named("required"), call(name("max_size")))};
 
         return operation(
+            standard,
             "reserve",
-            std_types().void_,
-            {parameter(std_types().u32, "required")},
+            standard.void_,
+            {parameter(standard.u32, "required")},
             {raw("if (required > capacity_) [[unlikely]] {"),
              expr_stmt(call(require, {within_limit, string_literal("Table reservation exceeded")})),
              blank_line(),
@@ -478,9 +494,12 @@ class SoaLowering : public CppIRBuilder {
              raw("}")});
     }
 
-    auto extent(CommitmentGroup const& group, Expr rows, bool round_up) -> Expr {
+    auto extent(StandardTypes const& standard,
+                CommitmentGroup const& group,
+                Expr rows,
+                bool round_up) -> Expr {
         auto bytes{group.element_size == 1
-                       ? static_cast_expr(std_types().size_t, rows)
+                       ? static_cast_expr(standard.size_t, rows)
                        : binary(BinaryOperator::Multiply, rows, literal(group.element_size))};
         if (group.max_padding) {
             bytes = binary(BinaryOperator::Add, bytes, literal(group.max_padding));
@@ -510,7 +529,8 @@ class SoaLowering : public CppIRBuilder {
         return binary(BinaryOperator::Divide, bytes, literal(group.element_size));
     }
 
-    auto unchecked_grow(std::span<PhysicalColumn const> columns,
+    auto unchecked_grow(StandardTypes const& standard,
+                        std::span<PhysicalColumn const> columns,
                         std::span<CommitmentGroup const> groups) -> NodeId {
         auto const heterogeneous{groups.size() > 1};
         auto const suffix = [&](CommitmentGroup const& group) {
@@ -523,12 +543,13 @@ class SoaLowering : public CppIRBuilder {
         NodeListBuilder reconstruct;
         for (auto const& group : groups) {
             auto const previous{"previous" + suffix(group)};
-            body.add(variable(std_types().size_t, previous));
+            body.add(variable(standard.size_t, previous));
 
             auto const round_up{heterogeneous || commitment_granularity % group.element_size ||
                                 group.max_padding % group.element_size};
-            reconstruct.add(expr_stmt(binary(
-                BinaryOperator::Assign, named(previous), extent(group, old_capacity, round_up))));
+            reconstruct.add(expr_stmt(binary(BinaryOperator::Assign,
+                                             named(previous),
+                                             extent(standard, group, old_capacity, round_up))));
         }
 
         body.add(blank_line());
@@ -548,7 +569,8 @@ class SoaLowering : public CppIRBuilder {
             auto const previous{named("previous" + tag)};
             auto const next{named("next" + tag)};
             auto const additional{named("additional" + tag)};
-            body.add(variable("auto const", "next" + tag, extent(group, named("required"), true)));
+            body.add(variable(
+                "auto const", "next" + tag, extent(standard, group, named("required"), true)));
             body.add(variable("auto const",
                               "additional" + tag,
                               binary(BinaryOperator::Subtract, next, previous)));
@@ -582,22 +604,23 @@ class SoaLowering : public CppIRBuilder {
             }
         }
 
-        body.add(expr_stmt(binary(BinaryOperator::Assign,
-                                  named("capacity_"),
-                                  static_cast_expr(std_types().u32, capacity))));
-        return operation("unchecked_grow",
-                         std_types().void_,
-                         {parameter(std_types().u32, "required")},
+        body.add(expr_stmt(binary(
+            BinaryOperator::Assign, named("capacity_"), static_cast_expr(standard.u32, capacity))));
+        return operation(standard,
+                         "unchecked_grow",
+                         standard.void_,
+                         {parameter(standard.u32, "required")},
                          body.build());
     }
 
-    auto insertion() -> NodeId {
+    auto insertion(StandardTypes const& standard) -> NodeId {
         auto const available{binary(BinaryOperator::Subtract, named("capacity_"), named("first"))};
         auto const end{binary(BinaryOperator::Add, named("first"), named("count"))};
 
-        return operation("unchecked_add_uninitialised",
-                         std_types().u32,
-                         {parameter(std_types().u32, "count")},
+        return operation(standard,
+                         "unchecked_add_uninitialised",
+                         standard.u32,
+                         {parameter(standard.u32, "count")},
                          {variable("auto const", "first", named("size_")),
                           assertion(binary(BinaryOperator::LessEqual, named("count"), available)),
                           blank_line(),
@@ -605,11 +628,12 @@ class SoaLowering : public CppIRBuilder {
                           return_stmt(named("first"))});
     }
 
-    auto remove_at_swap() -> NodeId {
+    auto remove_at_swap(StandardTypes const& standard) -> NodeId {
         return operation(
+            standard,
             "unchecked_remove_at_swap",
-            std_types().void_,
-            {parameter("this auto&", "self"), parameter(std_types().u32, "index")},
+            standard.void_,
+            {parameter("this auto&", "self"), parameter(standard.u32, "index")},
             {raw("auto& [base, rows, committed, ...columns]{self};"),
              assertion(binary(BinaryOperator::Less, named("index"), named("rows"))),
              blank_line(),

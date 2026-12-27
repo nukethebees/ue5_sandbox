@@ -8,6 +8,7 @@
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/member_initializers.h>
+#include <lispb/cpp/standard_types.h>
 #include <lispb/cpp/switches.h>
 #include <lispb/declaration_names.h>
 #include <lispb/diagnostics.h>
@@ -49,8 +50,9 @@ class PackedEmitter : public CppIRBuilder {
 
     auto emit() -> ErrorOr<DeclarationEmission> {
         using Result = ErrorOr<DeclarationEmission>;
+        auto const& standard{context_.ir.types.standard_types()};
         auto const bits{graph_.bit_width(type_)};
-        auto const storage_type{std_types().integer(bits)};
+        auto const storage_type{standard.integer(bits)};
         auto const invalid{record_invalid(type_)};
         auto const descriptor{template_type(
             named_type(
@@ -82,7 +84,7 @@ class PackedEmitter : public CppIRBuilder {
         if (validity) {
             auto const base_valid{call(scope_name(type("Base"), "is_valid"), {})};
             functions_.push_back(emit_function("is_valid",
-                                               std_types().bool_,
+                                               standard.bool_,
                                                FunctionReceiver::const_,
                                                {},
                                                {return_stmt(*all({base_valid, validity}))}));
@@ -170,10 +172,11 @@ class PackedEmitter : public CppIRBuilder {
         if (composite(logical.kind())) {
             return type("storage_type");
         }
+        auto const& standard{context_.ir.types.standard_types()};
         if (is_floating_point(logical.kind())) {
-            return graph_.bit_width(logical) == 32 ? std_types().f32 : std_types().f64;
+            return graph_.bit_width(logical) == 32 ? standard.f32 : standard.f64;
         }
-        return std_types().integer(graph_.bit_width(logical), graph_.is_signed_integer(logical));
+        return standard.integer(graph_.bit_width(logical), graph_.is_signed_integer(logical));
     }
 
     auto text(std::string_view value) -> StringId { return store_text(value); }
@@ -346,7 +349,7 @@ class PackedEmitter : public CppIRBuilder {
                        Nodes const& body) -> NodeId {
         FunctionFlags flags;
         flags.set_is_constexpr(true);
-        flags.set_is_nodiscard(result != std_types().void_);
+        flags.set_is_nodiscard(result != context_.ir.types.standard_types().void_);
 
         return add_function({
             .name = this->name(name),
@@ -377,6 +380,7 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     void enum_accessor(CppTypeId enumeration, bool setter) {
+        auto const& standard{context_.ir.types.standard_types()};
         std::vector<SwitchCase> cases;
         for (auto member : graph_.records().members(type_)) {
             auto const key{graph_.records().member_accessor_key[member]};
@@ -395,15 +399,15 @@ class PackedEmitter : public CppIRBuilder {
              save_nodes({assertion(binary(BinaryOperator::LogicalAnd,
                                           literal(false),
                                           string_literal("Unmapped enum accessor key"))),
-                         expr_stmt(call(std_types().unreachable))}),
+                         expr_stmt(call(standard.unreachable))}),
              false});
         std::vector<FunctionParameterId> parameters{parameter(enumeration, "key")};
         if (setter) {
-            parameters.push_back(parameter(std_types().bool_, "value"));
+            parameters.push_back(parameter(standard.bool_, "value"));
         }
         functions_.push_back(
             emit_function(setter ? "set" : "get",
-                          setter ? std_types().void_ : std_types().bool_,
+                          setter ? standard.void_ : standard.bool_,
                           setter ? FunctionReceiver::unqualified : FunctionReceiver::const_,
                           parameters,
                           {switch_stmt(named("key"), cases)}));
@@ -431,8 +435,8 @@ class PackedEmitter : public CppIRBuilder {
             auto const decoded{!defaulted && !equality};
             FunctionDefinition const fn{
                 .name = this->name(equality ? "operator==" : "operator<=>"),
-                .return_type =
-                    equality ? std_types().bool_ : intern_type("auto", {store_text("compare")}),
+                .return_type = equality ? context_.ir.types.standard_types().bool_
+                                        : intern_type("auto", {store_text("compare")}),
                 .parameters = {parameter(owner, decoded ? "other" : "")},
                 .implementation =
                     decoded ? FunctionImplementation{.kind = FunctionImplementationKind::body,
@@ -561,6 +565,7 @@ class PackedEmitter : public CppIRBuilder {
     }
 
     auto scalar(TypeId logical, std::string const& name, CppTypeId decoded) -> Predicate {
+        auto const& standard{context_.ir.types.standard_types()};
         auto const bits{graph_.bit_width(logical)};
         auto const prefix{scalar_owner() ? "" : name + "_"};
         auto const layout{name + "_layout"};
@@ -584,7 +589,7 @@ class PackedEmitter : public CppIRBuilder {
             if (logical.kind() == K::Enumeration &&
                 context_.output.representation(logical).type != CppTypeId{}) {
                 width = binary(BinaryOperator::LessEqual,
-                               call(std_types().to_underlying, {value()}),
+                               call(standard.to_underlying, {value()}),
                                member_access(named(layout), "value_mask"));
             } else if (graph_.is_signed_integer(logical)) {
                 width =
@@ -595,7 +600,7 @@ class PackedEmitter : public CppIRBuilder {
             }
         }
         functions_.push_back(emit_function("is_valid_" + name,
-                                           std_types().bool_,
+                                           standard.bool_,
                                            FunctionReceiver::static_,
                                            {const_parameter(decoded, checked ? "value" : "")},
                                            {return_stmt(boolean(all({domain, width})))}));
@@ -751,7 +756,7 @@ class PackedEmitter : public CppIRBuilder {
                 auto const encoded{encode_input(setter, logical, name, value(), object)};
                 setter.push_back(insert_member(layout, encoded));
                 functions_.push_back(emit_function("set_" + name,
-                                                   std_types().void_,
+                                                   context_.ir.types.standard_types().void_,
                                                    FunctionReceiver::unqualified,
                                                    {const_parameter(decoded, "value")},
                                                    setter));
