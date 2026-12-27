@@ -114,7 +114,6 @@ class Sim {
     /* **************************************** */
     // Weapons
     /* **************************************** */
-    void set_laser_mode(LaserFiringState mode) noexcept;
     void update_laser_firing();
     void fire_laser();
     void fire_lasers_from(ActionInputs inputs,

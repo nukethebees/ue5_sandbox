@@ -11,7 +11,7 @@
   (value double :display-name "Double" :serialized-name "double")
   (value hyper :display-name "Hyper" :serialized-name "hyper"))
 
-(enum laser-firing-state (value idle) (value burst))
+(enum laser-firing-state (value idle) (value firing))
 
 (enum ship-trigger-mode
   :helpers (traits to-string to-serialized-string)

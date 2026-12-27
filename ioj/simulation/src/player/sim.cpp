@@ -160,12 +160,12 @@ void Sim::apply_inputs(float speed, PlayerEvents& events) {
                 secondary_fire_ = SecondaryFire::Requested;
                 continue;
             case PlayerInputKind::FirePressed:
-                set_laser_mode(LaserFiringState::Burst);
+                laser_firing_state_ = LaserFiringState::Firing;
                 lasers_fired_this_burst_ = 0;
                 laser_cooldown_ = 0;
                 continue;
             case PlayerInputKind::FireReleased:
-                set_laser_mode(LaserFiringState::Idle);
+                laser_firing_state_ = LaserFiringState::Idle;
                 continue;
         }
 
@@ -368,23 +368,18 @@ void Sim::update_propulsion_action(float speed, PlayerEvents& events) {
 // Weapons
 /* **************************************** */
 
-void Sim::set_laser_mode(LaserFiringState const mode) noexcept {
-    laser_firing_state_ = mode;
-}
-
 void Sim::update_laser_firing() {
     auto const cooldown_finished{laser_cooldown_ == 0};
     switch (laser_firing_state_) {
         case LaserFiringState::Idle: {
             break;
         }
-        case LaserFiringState::Burst: {
+        case LaserFiringState::Firing: {
             if (cooldown_finished) {
                 fire_laser();
-                laser_cooldown_ = laser_cooldown_period_;
 
                 if (lasers_fired_this_burst_ >= lasers_per_burst_) {
-                    set_laser_mode(LaserFiringState::Idle);
+                    laser_firing_state_ = LaserFiringState::Idle;
                 }
             }
             break;

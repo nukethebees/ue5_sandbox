@@ -11,11 +11,11 @@ namespace ioj::sim {
 // Logical bit width: 1.
 enum class LaserFiringState : std::uint8_t {
     Idle = 0,
-    Burst = 1,
+    Firing = 1,
 };
 } // namespace ioj::sim
 namespace ioj {
 template <>
 inline constexpr MinMax<sim::LaserFiringState> enum_range<sim::LaserFiringState>{
-    sim::LaserFiringState::Idle, sim::LaserFiringState::Burst};
+    sim::LaserFiringState::Idle, sim::LaserFiringState::Firing};
 } // namespace ioj
