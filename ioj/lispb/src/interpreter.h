@@ -3,6 +3,7 @@
 #include "cpp_requests.h"
 #include "s7_exports.h"
 
+#include <lispb/constants.h>
 #include <lispb/error_or.h>
 #include <lispb/expr_id.h>
 #include <lispb/exprs.h>
@@ -11,6 +12,7 @@
 #include <lispb/initializer.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
+#include <lispb/resolved_symbol.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
@@ -35,7 +37,7 @@ class Interpreter {
                 Strings& strings,
                 Tokens const& tokens,
                 Forms const& forms,
-                ModuleLookups const& module_lookups);
+                ModuleLookups& module_lookups);
 
     auto run(std::span<FormSpan const> root_form_spans) -> DiagnosticId;
     auto eval(FormId form, std::optional<TypeId> declared_type = {}) -> ErrorOr<ExprId>;
@@ -46,21 +48,15 @@ class Interpreter {
     S7Exports exports;
 
   private:
-    enum class DefinitionState : std::uint8_t { pending, resolving, resolved };
     enum class Edges { tables, aggregate };
     enum class TypeUse { operand, export_target };
 
-    struct Definition {
-        DefinitionState state{};
-        ExprId value{};
-    };
-
     struct ModuleValues {
-        std::vector<Definition> definitions;
+        std::vector<std::uint8_t> active_definitions;
         std::vector<std::optional<TypeId>> declaration_types;
     };
 
-    auto resolve(ModuleSymbolId id) -> ErrorOr<ExprId>;
+    auto resolve_constant(ModuleSymbolId id) -> ErrorOr<ConstantId>;
     auto integer(FormId form, std::string_view purpose) -> ErrorOr<SignedMagnitude>;
     auto spelling(ExprId id) const -> std::string;
     auto boolean(FormId form, std::string_view purpose) -> ErrorOr<bool>;
@@ -116,8 +112,9 @@ class Interpreter {
     Strings& strings_;
     Tokens const& tokens_;
     Forms const& forms_;
-    ModuleLookups const& module_lookups_;
+    ModuleLookups& module_lookups_;
 
+    Constants constants_;
     std::vector<ModuleValues> module_values_;
     ModuleId module_{};
     std::set<TypeId> assigned_;

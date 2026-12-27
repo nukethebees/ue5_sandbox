@@ -23,6 +23,7 @@
 #include <lispb/module_symbol_id.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
+#include <lispb/resolved_symbol.h>
 #include <lispb/s7_field_flags.h>
 #include <lispb/semantic_range.h>
 #include <lispb/signed_magnitude.h>
@@ -85,7 +86,7 @@ Interpreter::Interpreter(Diagnostics& diagnostics,
                          Strings& strings,
                          Tokens const& tokens,
                          Forms const& forms,
-                         ModuleLookups const& module_lookups)
+                         ModuleLookups& module_lookups)
     : graph{strings}
     , diagnostics_{diagnostics}
     , strings_{strings}
@@ -102,7 +103,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         auto const& declarations{module_lookups_.declarations(ModuleId{module_index})};
         auto const count{declarations.size()};
         auto& values{module_values_[module_index]};
-        values.definitions.resize(count);
+        values.active_definitions.resize(count);
         values.declaration_types.resize(count);
 
         for (std::uint32_t row{}; row < count; ++row) {
@@ -121,9 +122,13 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         auto const count{declarations.size()};
         for (std::uint32_t row{}; row < count; ++row) {
             if (declarations.keywords()[row] == LanguageKeyword::Definition) {
-                RETURN_IF_ERROR(resolve(ModuleSymbolId{module, row}));
+                RETURN_IF_ERROR(resolve_constant(ModuleSymbolId{module, row}));
             }
         }
+    }
+
+    for (auto& values : module_values_) {
+        std::vector<std::uint8_t>{}.swap(values.active_definitions);
     }
 
     graph.register_type(TypeKind::Boolean, "bool");
@@ -242,12 +247,15 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
             auto const name{tokens_.text_id(token)};
             ModuleId const module{tokens_.span(token).file};
             auto const id{module_lookups_.try_lookup(tokens_, module, name)};
-            if (id && module_lookups_.keyword(*id) == LanguageKeyword::Definition) {
-                return resolve(*id);
+            if (!id || module_lookups_.keyword(*id) != LanguageKeyword::Definition) {
+                return err<Result>(diagnostics_.add<DiagnosticKind::UnboundSymbol>(
+                    forms_.span(form), tokens_.text(strings_, token)));
             }
 
-            return err<Result>(diagnostics_.add<DiagnosticKind::UnboundSymbol>(
-                forms_.span(form), tokens_.text(strings_, token)));
+            auto const constant{resolve_constant(*id)};
+            RETURN_IF_ERROR(constant);
+
+            return ok<Result>(constants_.materialize(*constant, exprs));
         }
         case FormKind::RawLiteral:
             return err<Result>(
@@ -499,34 +507,30 @@ auto Interpreter::eval(FormId form, std::optional<TypeId> declared_type) -> Erro
 /* **************************************** */
 // Expression evaluation
 /* **************************************** */
-auto Interpreter::resolve(ModuleSymbolId id) -> ErrorOr<ExprId> {
-    using Result = ErrorOr<ExprId>;
+auto Interpreter::resolve_constant(ModuleSymbolId id) -> ErrorOr<ConstantId> {
+    using Result = ErrorOr<ConstantId>;
 
     assert(module_lookups_.keyword(id) == LanguageKeyword::Definition);
-    auto& definition{module_values_[id.owner.value].definitions[id.index]};
-    if (definition.state == DefinitionState::resolved) {
-        return ok<Result>(definition.value);
+    if (auto const symbol{module_lookups_.try_resolved(id)}) {
+        return ok<Result>(symbol->constant());
     }
 
     auto const expression{forms_.children(module_lookups_.form(id))[2]};
-    if (definition.state == DefinitionState::resolving) {
+    auto& active{module_values_[id.owner.value].active_definitions[id.index]};
+    if (active) {
         return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
             forms_.span(expression), strings_.view(module_lookups_.name(id))));
     }
 
-    definition.state = DefinitionState::resolving;
+    active = 1;
+    auto const value{eval(expression)};
+    active = 0;
+    RETURN_IF_ERROR(value);
 
-    auto evaluate_result{eval(expression)};
-    if (!evaluate_result) {
-        definition.state = DefinitionState::pending;
+    auto const constant{constants_.add(exprs, *value)};
+    module_lookups_.resolve(id, ResolvedSymbol::make_constant(constant));
 
-        return err<Result>(evaluate_result.error());
-    }
-
-    definition.value = *evaluate_result;
-    definition.state = DefinitionState::resolved;
-
-    return ok<Result>(definition.value);
+    return ok<Result>(constant);
 }
 
 auto Interpreter::integer(FormId form, std::string_view purpose) -> ErrorOr<SignedMagnitude> {
