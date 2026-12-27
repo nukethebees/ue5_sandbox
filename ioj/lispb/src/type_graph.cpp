@@ -85,6 +85,7 @@ auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
 
     switch (kind) {
         case TypeKind::Boolean:
+            bit_widths_[kind].back() = 1;
             return types_.emplace_back(TypeId::make_boolean());
         case TypeKind::Macro:
             return types_.emplace_back(TypeId::make_macro());

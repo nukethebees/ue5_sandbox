@@ -57,28 +57,6 @@
 namespace lispb {
 using P = LanguageKeyword;
 
-static auto type_kind(LanguageKeyword keyword) -> TypeKind {
-    switch (keyword) {
-        case LanguageKeyword::FloatingPoint:
-            return TypeKind::FloatingPointScalar;
-        case LanguageKeyword::Enum:
-            return TypeKind::Enumeration;
-        case LanguageKeyword::IntegerScalar:
-            return TypeKind::IntegerScalar;
-        case LanguageKeyword::Record:
-        case LanguageKeyword::PackedRecord:
-            return TypeKind::Record;
-        case LanguageKeyword::Table:
-            return TypeKind::Table;
-        case LanguageKeyword::TaggedUnion:
-            return TypeKind::TaggedUnion;
-        case LanguageKeyword::EnumArray:
-            return TypeKind::EnumArray;
-        default:
-            std::unreachable();
-    }
-}
-
 /* **************************************** */
 // Entry points
 /* **************************************** */
@@ -99,84 +77,23 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
 
     auto const module_count{root_form_spans.size()};
 
-    // Resolve top-level definitions.
-    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
-        ModuleId const module{module_index};
-        auto const& declarations{module_lookups_.declarations(module)};
-        auto const count{declarations.size()};
-        for (std::uint32_t row{}; row < count; ++row) {
-            if (declarations.keywords()[row] == LanguageKeyword::Definition) {
-                EvalContext context;
-                RETURN_IF_ERROR(resolve_symbol(context, ModuleSymbolId{module, row}));
-            }
-        }
-    }
-
     graph.register_type(TypeKind::Boolean, "bool");
     graph.register_type(TypeKind::Macro, "macro");
     graph.register_type(TypeKind::ExportCpp, "export-cpp");
     graph.register_type(TypeKind::ExportS7, "export-s7");
 
-    // Register declared types and implicit union tags.
-    preregistered_types_.resize(module_count);
+    // Visit even unreferenced declarations before binding exports.
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
-        auto const& declarations{module_lookups_.declarations(ModuleId{module_index})};
+        ModuleId const module{module_index};
+        auto const& declarations{module_lookups_.declarations(module)};
         auto const count{declarations.size()};
-        auto& types{preregistered_types_[module_index]};
-        types.resize(count);
-
         for (std::uint32_t row{}; row < count; ++row) {
-            auto const word{declarations.keywords()[row]};
-            if (!is_type_declaration(word)) {
-                continue;
-            }
-
-            if (word == LanguageKeyword::TaggedUnion) {
-                auto const name{tag_name(declarations.forms()[row])};
-                RETURN_IF_ERROR(name);
-                graph.register_tag(*name);
-            }
-
-            types[row] = graph.register_type(type_kind(word), declarations.names()[row]);
-        }
-    }
-
-    // Evaluate type declarations in their owning modules.
-    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
-        ModuleId const module{module_index};
-        auto const& types{preregistered_types_[module_index]};
-        auto const count{types.size()};
-        for (std::uint32_t row{}; row < count; ++row) {
-            if (auto const type{types[row]}) {
+            if (declarations.keywords()[row] != P::Macro) {
                 EvalContext context;
-                RETURN_IF_ERROR(analyze_type(context, ModuleSymbolId{module, row}, *type));
+                RETURN_IF_ERROR(resolve_symbol(context, ModuleSymbolId{module, row}));
             }
         }
     }
-
-    RETURN_IF_ERROR(check_cycles(Edges::tables));
-
-    // Resolve types in registration order.
-    for (auto type : graph.types()) {
-        RETURN_IF_ERROR(resolve_definition(type));
-    }
-
-    RETURN_IF_ERROR(check_cycles(Edges::aggregate));
-
-    // Publish all providers before binding any exports.
-    for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
-        ModuleId const module{module_index};
-        auto const& types{preregistered_types_[module_index]};
-        auto const count{types.size()};
-        for (std::uint32_t row{}; row < count; ++row) {
-            if (auto const type{types[row]}) {
-                module_lookups_.resolve(ModuleSymbolId{module, row},
-                                        ResolvedSymbol::make_type(*type));
-            }
-        }
-    }
-
-    decltype(preregistered_types_){}.swap(preregistered_types_);
 
     // Bind exports in module order.
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
@@ -474,24 +391,59 @@ auto Interpreter::resolve_symbol(EvalContext& context, ModuleSymbolId id)
         return ok<Result>(*symbol);
     }
 
-    assert(module_lookups_.keyword(id) == LanguageKeyword::Definition);
-    auto const expression{forms_.children(module_lookups_.form(id))[2]};
-    if (std::ranges::any_of(context.active, [id](ModuleSymbolId active) {
-            return active.owner == id.owner && active.index == id.index;
-        })) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDefinition>(
-            forms_.span(expression), strings_.view(module_lookups_.name(id))));
+    auto const matches = [id](ModuleSymbolId active) {
+        return active.owner == id.owner && active.index == id.index;
+    };
+    if (auto const first{std::ranges::find_if(context.active, matches)};
+        first != context.active.end()) {
+        return err<Result>(report_cycle({first, context.active.end()}));
     }
 
     context.active.push_back(id);
-    auto const value{eval(context, expression)};
+    auto const symbol{build_symbol(context, id)};
     context.active.pop_back();
-    RETURN_IF_ERROR(value);
+    RETURN_IF_ERROR(symbol);
 
-    auto const symbol{ResolvedSymbol::make_constant(constants_.add(context.exprs, *value))};
-    module_lookups_.resolve(id, symbol);
+    module_lookups_.resolve(id, *symbol);
+    return symbol;
+}
 
-    return ok<Result>(symbol);
+auto Interpreter::report_cycle(std::span<ModuleSymbolId const> cycle) -> FailureId {
+    auto const first{cycle.front()};
+    auto const name{module_lookups_.name(first)};
+    if (module_lookups_.keyword(first) == P::Definition) {
+        auto const expression{forms_.children(module_lookups_.form(first))[2]};
+        return diagnostics_.add<DiagnosticKind::CyclicDefinition>(forms_.span(expression), name);
+    }
+
+    if (std::ranges::all_of(
+            cycle, [this](ModuleSymbolId id) { return module_lookups_.keyword(id) == P::Table; })) {
+        return diagnostics_.add<DiagnosticKind::CyclicNestedSoa>({}, name);
+    }
+
+    std::string path;
+    for (auto id : cycle) {
+        path += strings_.view(module_lookups_.name(id));
+        path += " -> ";
+    }
+    path += strings_.view(name);
+    return diagnostics_.add<DiagnosticKind::IllegalByValueAggregateCycle>({}, path);
+}
+
+auto Interpreter::build_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol> {
+    using Result = ErrorOr<ResolvedSymbol>;
+
+    if (module_lookups_.keyword(id) == P::Definition) {
+        auto const expression{forms_.children(module_lookups_.form(id))[2]};
+        auto const value{eval(context, expression)};
+        RETURN_IF_ERROR(value);
+
+        return ok<Result>(ResolvedSymbol::make_constant(constants_.add(context.exprs, *value)));
+    }
+
+    auto const type{analyze_type(context, id)};
+    RETURN_IF_ERROR(type);
+    return ok<Result>(ResolvedSymbol::make_type(*type));
 }
 
 auto Interpreter::eval_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ExprId> {
@@ -712,56 +664,30 @@ auto Interpreter::named_type(EvalContext& context, ModuleId module, FormId form,
             forms_.token_span(form), *name));
     }
 
-    if (use == TypeUse::export_target) {
-        auto const expression{eval_symbol(context, *id)};
-        RETURN_IF_ERROR(expression);
-        return ok<Result>(context.exprs.type_value(*expression));
-    }
-
-    auto const type{preregistered_types_[id->owner.value][id->index]};
-    assert(type);
-    return ok<Result>(*type);
+    auto const expression{eval_symbol(context, *id)};
+    RETURN_IF_ERROR(expression);
+    return ok<Result>(context.exprs.type_value(*expression));
 }
 
 /* **************************************** */
 // Type analysis
 /* **************************************** */
-auto Interpreter::analyze_type(EvalContext& context, ModuleSymbolId symbol, TypeId type)
-    -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    auto const form{module_lookups_.form(symbol)};
-    auto const word{module_lookups_.keyword(symbol)};
-    switch (word) {
+auto Interpreter::analyze_type(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId> {
+    switch (module_lookups_.keyword(symbol)) {
         case P::Enum:
         case P::TaggedUnion:
-            return analyze_enum(context, symbol.owner, type, form);
-        case P::EnumArray: {
-            auto const array{analyze_enum_array(context, symbol.owner, form)};
-            RETURN_IF_ERROR(array);
-
-            auto& arrays{graph.enum_arrays_};
-            assert(arrays.index_type.size() == type.enum_array().value());
-            assert(arrays.value_type.size() == type.enum_array().value());
-            arrays.index_type.push_back(array->index);
-            arrays.value_type.push_back(array->value);
-            return {};
-        }
-        case P::FloatingPoint: {
-            auto const format{analyze_floating_point(form)};
-            RETURN_IF_ERROR(format);
-
-            assert(type.floating_point_scalar().value() == graph.floating_point_base_types_.size());
-            graph.floating_point_base_types_.push_back(TypeId::make_floating_point(*format));
-            return {};
-        }
+            return analyze_enum(context, symbol);
+        case P::EnumArray:
+            return analyze_enum_array(context, symbol);
+        case P::FloatingPoint:
+            return analyze_floating_point(symbol);
         case P::IntegerScalar:
-            return analyze_integer_scalar(context, type, form);
+            return analyze_integer_scalar(context, symbol);
         case P::Record:
         case P::PackedRecord:
-            return analyze_record(context, symbol.owner, type, form, word == P::PackedRecord);
+            return analyze_record(context, symbol);
         case P::Table:
-            return analyze_soa(context, symbol.owner, type, form);
+            return analyze_soa(context, symbol);
         default:
             std::unreachable();
     }
@@ -826,34 +752,35 @@ auto Interpreter::analyze_initializer(EvalContext& context, FormId form) -> Erro
         forms_.token_span(form)));
 }
 
-auto Interpreter::analyze_soa(EvalContext& context, ModuleId module, TypeId id, FormId form)
-    -> DiagnosticId {
-    using Result = DiagnosticId;
+auto Interpreter::analyze_soa(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
     struct Column {
         StringId name;
         TypeId type;
     };
 
+    auto const form{module_lookups_.form(symbol)};
     std::vector<Column> columns;
     for (auto child : forms_.children(form).subspan(2)) {
         if (forms_.head_keyword(child) != P::Column) {
-            return unexpected_child(diagnostics_, tokens_, forms_, child);
+            return err<Result>(unexpected_child(diagnostics_, tokens_, forms_, child));
         }
 
         auto args{operands(child, P::Column, 2)};
         RETURN_IF_ERROR(args);
         if (args->size() > 2) {
-            return unexpected_child(diagnostics_, tokens_, forms_, (*args)[2]);
+            return err<Result>(unexpected_child(diagnostics_, tokens_, forms_, (*args)[2]));
         }
 
         auto name{forms_.identifier(diagnostics_, (*args)[0], "column name")};
         RETURN_IF_ERROR(name);
-        auto type{named_type(context, module, (*args)[1])};
+        auto type{named_type(context, symbol.owner, (*args)[1])};
         RETURN_IF_ERROR(type);
         columns.push_back({*name, *type});
     }
 
+    auto const id{graph.register_type(TypeKind::Table, module_lookups_.name(symbol))};
     auto& soas{graph.soas_};
     auto const start{soas.column_name.size()};
     for (auto const& column : columns) {
@@ -861,7 +788,8 @@ auto Interpreter::analyze_soa(EvalContext& context, ModuleId module, TypeId id, 
     }
 
     soas.member_ranges[id.table().value()] = declaration_range(start, soas.column_name.size());
-    return {};
+    RETURN_IF_ERROR(resolve_table(id));
+    return ok<Result>(id);
 }
 
 struct Interpreter::Enumerators {
@@ -878,13 +806,12 @@ struct Interpreter::Enumerators {
 };
 
 auto Interpreter::analyze_enumerator(EvalContext& context,
-                                     ModuleId module,
-                                     TypeId owner,
+                                     ModuleSymbolId symbol,
                                      FormId form,
                                      Enumerators& enumerators) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto const is_case{owner.kind() == TypeKind::TaggedUnion};
+    auto const is_case{module_lookups_.keyword(symbol) == P::TaggedUnion};
     auto args{operands(form, is_case ? P::Case : P::Value, 1)};
     RETURN_IF_ERROR(args);
 
@@ -897,7 +824,7 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
     if (is_case && !properties.empty()) {
         auto const first{properties.front()};
         if (is_leaf(first.kind()) || !property_key(tokens_, forms_, forms_.children(first))) {
-            ASSIGN_OR_RETURN(payload, named_type(context, module, first));
+            ASSIGN_OR_RETURN(payload, named_type(context, symbol.owner, first));
             properties = properties.subspan(1);
         }
     }
@@ -920,7 +847,7 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
                     return diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(
                         forms_.token_span(value),
                         std::format("Enum '{}' value '{}' {} name",
-                                    strings_.view(graph.name(owner)),
+                                    strings_.view(module_lookups_.name(symbol)),
                                     strings_.view(enumerator.name),
                                     display ? "display" : "serialized"));
                 }
@@ -945,7 +872,7 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
             auto const kind{is_case ? "Tagged union" : "Enum"};
             return diagnostics_.add<DiagnosticKind::ImplicitEnumeratorOverflow>(
                 forms_.token_span(args->front()),
-                std::format("{} '{}'", kind, strings_.view(graph.name(owner))),
+                std::format("{} '{}'", kind, strings_.view(module_lookups_.name(symbol))),
                 enumerator.name);
         } else {
             enumerator.code = SignedMagnitude{previous.magnitude + 1};
@@ -960,10 +887,11 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
     return {};
 }
 
-auto Interpreter::analyze_enum_array(EvalContext& context, ModuleId module, FormId form)
-    -> ErrorOr<EnumArrayOperands> {
-    using Result = ErrorOr<EnumArrayOperands>;
+auto Interpreter::analyze_enum_array(EvalContext& context, ModuleSymbolId symbol)
+    -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
+    auto const form{module_lookups_.form(symbol)};
     std::optional<TypeId> index_type;
     std::optional<TypeId> value_type;
     for (auto child : forms_.children(form).subspan(2)) {
@@ -977,7 +905,7 @@ auto Interpreter::analyze_enum_array(EvalContext& context, ModuleId module, Form
             return err<Result>(duplicate_property(diagnostics_, tokens_, forms_, child));
         }
 
-        ASSIGN_OR_RETURN(type, named_type(context, module, forms_.children(child)[1]));
+        ASSIGN_OR_RETURN(type, named_type(context, symbol.owner, forms_.children(child)[1]));
     }
 
     if (!index_type || !value_type) {
@@ -985,33 +913,19 @@ auto Interpreter::analyze_enum_array(EvalContext& context, ModuleId module, Form
             forms_.token_span(form), index_type ? P::Value : P::Index));
     }
 
-    return ok<Result>(EnumArrayOperands{*index_type, *value_type});
-}
-
-auto Interpreter::tag_name(FormId form) -> ErrorOr<StringId> {
-    using Result = ErrorOr<StringId>;
-
-    for (auto child : forms_.children(form).subspan(2)) {
-        if (forms_.head_keyword(child) != P::Tag) {
-            continue;
-        }
-
-        auto const args{operands(child, P::Tag, 1)};
-        RETURN_IF_ERROR(args);
-        return forms_.identifier(diagnostics_, args->front(), "enum name");
-    }
-
-    return err<Result>(
-        diagnostics_.add<DiagnosticKind::ExpectedForm>(forms_.token_span(form), P::Tag));
+    auto const array{graph.register_type(TypeKind::EnumArray, module_lookups_.name(symbol))};
+    graph.enum_arrays_.index_type.push_back(*index_type);
+    graph.enum_arrays_.value_type.push_back(*value_type);
+    RETURN_IF_ERROR(validate_enum_array(array));
+    return ok<Result>(array);
 }
 
 auto Interpreter::collect_cases(EvalContext& context,
-                                ModuleId module,
-                                TypeId owner,
-                                FormId form,
+                                ModuleSymbolId symbol,
                                 Enumerators& enumerators) -> ErrorOr<FormId> {
     using Result = ErrorOr<FormId>;
 
+    auto const form{module_lookups_.form(symbol)};
     FormId tag_form{};
     for (auto child : forms_.children(form).subspan(2)) {
         auto const head{forms_.head_keyword(child)};
@@ -1023,7 +937,7 @@ auto Interpreter::collect_cases(EvalContext& context,
 
             tag_form = child;
         } else if (head == P::Case) {
-            RETURN_IF_ERROR(analyze_enumerator(context, module, owner, child, enumerators));
+            RETURN_IF_ERROR(analyze_enumerator(context, symbol, child, enumerators));
         } else {
             return err<Result>(unexpected_child(diagnostics_, tokens_, forms_, child));
         }
@@ -1042,14 +956,18 @@ auto Interpreter::collect_cases(EvalContext& context,
     return ok<Result>(tag_form);
 }
 
-auto Interpreter::analyze_enum(EvalContext& context, ModuleId module, TypeId owner, FormId form)
-    -> DiagnosticId {
-    using Result = DiagnosticId;
+auto Interpreter::analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
     Enumerators enumerators;
-    auto const tag{owner.kind() == TypeKind::TaggedUnion};
+    auto form{module_lookups_.form(symbol)};
+    auto const tag{module_lookups_.keyword(symbol) == P::TaggedUnion};
+    StringId tag_name{};
     if (tag) {
-        ASSIGN_OR_RETURN(form, collect_cases(context, module, owner, form, enumerators));
+        ASSIGN_OR_RETURN(form, collect_cases(context, symbol, enumerators));
+        auto const args{operands(form, P::Tag, 1)};
+        RETURN_IF_ERROR(args);
+        ASSIGN_OR_RETURN(tag_name, forms_.identifier(diagnostics_, args->front(), "enum name"));
     }
 
     std::optional<StringId> description;
@@ -1061,7 +979,7 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleId module, TypeId own
     auto const parts{forms_.children(form)};
     for (auto child : parts.subspan(2)) {
         if (!tag && forms_.head_keyword(child) == P::Value) {
-            RETURN_IF_ERROR(analyze_enumerator(context, module, owner, child, enumerators));
+            RETURN_IF_ERROR(analyze_enumerator(context, symbol, child, enumerators));
             continue;
         }
 
@@ -1073,8 +991,9 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleId module, TypeId own
                 ASSIGN_OR_RETURN(description, forms_.text_id(diagnostics_, value, "description"));
                 auto const text{strings_.view(*description)};
                 if (text.find_first_of("\r\n") != std::string_view::npos || text.ends_with('\\')) {
-                    return diagnostics_.add<DiagnosticKind::EnumDescriptionMustFitOnOneCommentLine>(
-                        forms_.token_span(parts[1]));
+                    return err<Result>(
+                        diagnostics_.add<DiagnosticKind::EnumDescriptionMustFitOnOneCommentLine>(
+                            forms_.token_span(parts[1])));
                 }
                 break;
             }
@@ -1094,10 +1013,16 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleId module, TypeId own
                 ASSIGN_OR_RETURN(helpers, enum_helpers(value));
                 break;
             default:
-                return unexpected_child(diagnostics_, tokens_, forms_, child);
+                return err<Result>(unexpected_child(diagnostics_, tokens_, forms_, child));
         }
     }
 
+    if (tag) {
+        graph.register_tag(tag_name);
+    }
+
+    auto const owner{graph.register_type(tag ? TypeKind::TaggedUnion : TypeKind::Enumeration,
+                                         module_lookups_.name(symbol))};
     auto& enums{graph.enums_};
     auto& unions{graph.tagged_unions_};
     auto const id{tag ? unions.tags[owner.tagged_union().value()] : owner};
@@ -1126,9 +1051,10 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleId module, TypeId own
         unions.case_types.append_range(enumerators.payloads);
         unions.case_ranges[owner.tagged_union().value()] =
             declaration_range(case_start, unions.case_types.size());
+        RETURN_IF_ERROR(resolve_width(owner));
     }
 
-    return {};
+    return ok<Result>(owner);
 }
 
 struct Interpreter::RecordMember {
@@ -1204,13 +1130,11 @@ auto Interpreter::analyze_record_member(EvalContext& context,
     return {};
 }
 
-auto Interpreter::analyze_record(EvalContext& context,
-                                 ModuleId module,
-                                 TypeId record_id,
-                                 FormId form,
-                                 bool packed) -> DiagnosticId {
-    using Result = DiagnosticId;
+auto Interpreter::analyze_record(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
+    auto const form{module_lookups_.form(symbol)};
+    auto const packed{module_lookups_.keyword(symbol) == P::PackedRecord};
     std::vector<RecordMember> members;
     std::optional<TypeId> accessor_enum;
     std::optional<std::uint64_t> invalid_value;
@@ -1221,14 +1145,14 @@ auto Interpreter::analyze_record(EvalContext& context,
     for (auto child : forms_.children(form).subspan(2)) {
         auto const head{forms_.head_keyword(child)};
         if (head == P::Member) {
-            RETURN_IF_ERROR(
-                analyze_record_member(context, module, child, packed, accessor_enum, members));
+            RETURN_IF_ERROR(analyze_record_member(
+                context, symbol.owner, child, packed, accessor_enum, members));
             continue;
         }
         if (!packed && head == P::Constructor) {
             if (constructor.is_valid()) {
-                return diagnostics_.add<DiagnosticKind::DuplicateRecordConstructor>(
-                    forms_.token_span(child));
+                return err<Result>(diagnostics_.add<DiagnosticKind::DuplicateRecordConstructor>(
+                    forms_.token_span(child)));
             }
 
             constructor = child;
@@ -1243,8 +1167,8 @@ auto Interpreter::analyze_record(EvalContext& context,
                 ASSIGN_OR_RETURN(comparison,
                                  keyword(value, "record comparison", is_schema_comparison));
                 if (comparison == P::None) {
-                    return diagnostics_.add<DiagnosticKind::ExpectedEqualityOrThreeWay>(
-                        forms_.token_span(value));
+                    return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedEqualityOrThreeWay>(
+                        forms_.token_span(value)));
                 }
                 break;
             case P::InvalidValue: {
@@ -1252,8 +1176,9 @@ auto Interpreter::analyze_record(EvalContext& context,
                 auto number{integer(context, value, purpose)};
                 RETURN_IF_ERROR(number);
                 if (number->negative) {
-                    return diagnostics_.add<DiagnosticKind::RequiresANonnegativeIntegerGot>(
-                        forms_.span(value), purpose, number->magnitude);
+                    return err<Result>(
+                        diagnostics_.add<DiagnosticKind::RequiresANonnegativeIntegerGot>(
+                            forms_.span(value), purpose, number->magnitude));
                 }
 
                 invalid_value = number->magnitude;
@@ -1264,10 +1189,11 @@ auto Interpreter::analyze_record(EvalContext& context,
                                  boolean(context, value, "generate-member-names"));
                 break;
             default:
-                return unexpected_child(diagnostics_, tokens_, forms_, child);
+                return err<Result>(unexpected_child(diagnostics_, tokens_, forms_, child));
         }
     }
 
+    auto const record_id{graph.register_type(TypeKind::Record, module_lookups_.name(symbol))};
     auto& records{graph.records_};
     auto const row{record_id.record().value()};
     records.packed[row] = packed;
@@ -1289,7 +1215,9 @@ auto Interpreter::analyze_record(EvalContext& context,
         RETURN_IF_ERROR(analyze_constructor(record_id, constructor));
     }
 
-    return {};
+    RETURN_IF_ERROR(resolve_record(record_id));
+    RETURN_IF_ERROR(resolve_width(record_id));
+    return ok<Result>(record_id);
 }
 
 auto Interpreter::analyze_integer_code(EvalContext& context, FormId form) -> ErrorOr<NamedCode> {
@@ -1320,10 +1248,11 @@ auto Interpreter::analyze_integer_code(EvalContext& context, FormId form) -> Err
     return ok<Result>(NamedCode{*name, *value});
 }
 
-auto Interpreter::analyze_integer_scalar(EvalContext& context, TypeId type, FormId form)
-    -> DiagnosticId {
-    using Result = DiagnosticId;
+auto Interpreter::analyze_integer_scalar(EvalContext& context, ModuleSymbolId symbol)
+    -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
+    auto const form{module_lookups_.form(symbol)};
     std::optional<BitWidth> bit_width;
     bool signedness{};
     std::optional<PackedIntegerValue> lower;
@@ -1353,26 +1282,28 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, TypeId type, Form
                 ASSIGN_OR_RETURN(upper, integer(context, value, "integer maximum"));
                 break;
             default:
-                return unexpected_child(diagnostics_, tokens_, forms_, child);
+                return err<Result>(unexpected_child(diagnostics_, tokens_, forms_, child));
         }
     }
 
     auto const span{forms_.token_span(form)};
     auto const ctx{"Integer scalar"};
     if (!bit_width && (!lower || !upper)) {
-        return diagnostics_
-            .add<DiagnosticKind::IntegerScalarRequiresBitWidthOrBothMinimumAndMaximum>(span);
+        return err<Result>(
+            diagnostics_.add<DiagnosticKind::IntegerScalarRequiresBitWidthOrBothMinimumAndMaximum>(
+                span));
     }
 
     auto const defaults{integer_range(bit_width ? bit_width->value() : 64U, signedness)};
     auto const minimum_value{lower.value_or(defaults.min)};
     auto const maximum_value{upper.value_or(defaults.max)};
     if (maximum_value < minimum_value) {
-        return diagnostics_.add<DiagnosticKind::MinimumExceedsMaximum>(span, ctx);
+        return err<Result>(diagnostics_.add<DiagnosticKind::MinimumExceedsMaximum>(span, ctx));
     }
 
     if (!signedness && minimum_value.negative) {
-        return diagnostics_.add<DiagnosticKind::UnsignedDomainContainsANegativeValue>(span, ctx);
+        return err<Result>(
+            diagnostics_.add<DiagnosticKind::UnsignedDomainContainsANegativeValue>(span, ctx));
     }
 
     auto required_minimum{minimum_value};
@@ -1384,16 +1315,17 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, TypeId type, Form
         auto const code_context{std::format("{} code '{}'", ctx, strings_.view(name))};
 
         if (!code_names.insert(name).second) {
-            return diagnostics_.add<DiagnosticKind::HasDuplicateCode>(span, ctx, name);
+            return err<Result>(diagnostics_.add<DiagnosticKind::HasDuplicateCode>(span, ctx, name));
         }
 
         if (!code_values.insert(value).second) {
-            return diagnostics_.add<DiagnosticKind::HasDuplicateCodeValue>(span, ctx, value);
+            return err<Result>(
+                diagnostics_.add<DiagnosticKind::HasDuplicateCodeValue>(span, ctx, value));
         }
 
         if (!signedness && value.negative) {
-            return diagnostics_.add<DiagnosticKind::IsNegativeInAnUnsignedDomain>(span,
-                                                                                  code_context);
+            return err<Result>(
+                diagnostics_.add<DiagnosticKind::IsNegativeInAnUnsignedDomain>(span, code_context));
         }
 
         required_minimum = std::min(required_minimum, value);
@@ -1403,12 +1335,13 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, TypeId type, Form
     auto const minimum_bits{
         minimum_packed_integer_bits(required_minimum, required_maximum, signedness)};
     if (!minimum_bits.has_value()) {
-        return diagnostics_.add<DiagnosticKind::DomainDoesNotFitTheSupported164BitRange>(span, ctx);
+        return err<Result>(
+            diagnostics_.add<DiagnosticKind::DomainDoesNotFitTheSupported164BitRange>(span, ctx));
     }
 
     if (bit_width.has_value() && bit_width->value() < *minimum_bits) {
-        return diagnostics_.add<DiagnosticKind::BitWidthIsSmallerThanTheRequiredBits>(
-            span, ctx, bit_width->value(), *minimum_bits);
+        return err<Result>(diagnostics_.add<DiagnosticKind::BitWidthIsSmallerThanTheRequiredBits>(
+            span, ctx, bit_width->value(), *minimum_bits));
     }
 
     auto const effective{bit_width.value_or(BitWidth{*minimum_bits})};
@@ -1432,6 +1365,7 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, TypeId type, Form
                                : TypeId::make_unsigned_integer(effective)};
     auto const covers_encoding{range.min == start && range.max == end};
 
+    auto const type{graph.register_type(TypeKind::IntegerScalar, module_lookups_.name(symbol))};
     auto const row{type.integer_scalar().value()};
     auto& domains{graph.integer_scalars_};
     assert(row == domains.base_types.size());
@@ -1446,12 +1380,13 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, TypeId type, Form
     domains.named_codes.set(row, named_codes);
     domains.covers_encoding.push_back(covers_encoding);
 
-    return {};
+    return ok<Result>(type);
 }
 
-auto Interpreter::analyze_floating_point(FormId form) -> ErrorOr<FloatingPointFormat> {
-    using Result = ErrorOr<FloatingPointFormat>;
+auto Interpreter::analyze_floating_point(ModuleSymbolId symbol) -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
+    auto const form{module_lookups_.form(symbol)};
     std::optional<P> value;
     for (auto child : forms_.children(form).subspan(2)) {
         if (property_keyword(tokens_, forms_, child) != P::Format) {
@@ -1472,8 +1407,12 @@ auto Interpreter::analyze_floating_point(FormId form) -> ErrorOr<FloatingPointFo
             forms_.token_span(form), P::Format));
     }
 
-    return ok<Result>(*value == P::Ieee754Binary32 ? FloatingPointFormat::Ieee754Binary32
-                                                   : FloatingPointFormat::Ieee754Binary64);
+    auto const format{*value == P::Ieee754Binary32 ? FloatingPointFormat::Ieee754Binary32
+                                                   : FloatingPointFormat::Ieee754Binary64};
+    auto const type{
+        graph.register_type(TypeKind::FloatingPointScalar, module_lookups_.name(symbol))};
+    graph.floating_point_base_types_.push_back(TypeId::make_floating_point(format));
+    return ok<Result>(type);
 }
 
 /* **************************************** */
@@ -1927,10 +1866,6 @@ auto Interpreter::check_cycles(Edges edges) -> DiagnosticId {
         }
 
         path.pop_back();
-        if (edges == Edges::aggregate) {
-            RETURN_IF_ERROR(resolve_width(type));
-        }
-
         state = 2;
         return {};
     };
@@ -1965,19 +1900,12 @@ auto Interpreter::resolve_table(TypeId type) -> DiagnosticId {
 }
 
 auto Interpreter::resolve_width(TypeId type) -> DiagnosticId {
-    if (is_integer(type.kind()) || is_floating_point(type.kind())) {
-        return {};
-    }
-
     auto& widths{graph.bit_widths_[type.kind()]};
     auto const row{metadata_row(type)};
     assert(row < widths.size());
     auto& width{widths[row]};
 
     switch (type.kind()) {
-        case TypeKind::Boolean:
-            width = 1;
-            break;
         case TypeKind::Record: {
             for (auto member : graph.records_.members(type)) {
                 auto const bits{graph.bit_width(graph.records_.member_type[member])};
@@ -2025,7 +1953,7 @@ auto Interpreter::resolve_width(TypeId type) -> DiagnosticId {
             break;
         }
         default:
-            break;
+            std::unreachable();
     }
     return {};
 }

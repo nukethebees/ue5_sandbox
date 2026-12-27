@@ -54,14 +54,12 @@ class Interpreter {
   private:
     enum class Edges { tables, aggregate };
     enum class TypeUse { operand, export_target };
-    struct EnumArrayOperands {
-        TypeId index;
-        TypeId value;
-    };
     struct Enumerators;
     struct RecordMember;
 
     auto resolve_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;
+    auto report_cycle(std::span<ModuleSymbolId const> cycle) -> FailureId;
+    auto build_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;
     auto eval_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ExprId>;
     auto integer(EvalContext& context, FormId form, std::string_view purpose)
         -> ErrorOr<SignedMagnitude>;
@@ -82,35 +80,27 @@ class Interpreter {
                     FormId form,
                     TypeUse use = TypeUse::operand) -> ErrorOr<TypeId>;
 
-    auto analyze_type(EvalContext& context, ModuleSymbolId symbol, TypeId type) -> DiagnosticId;
+    auto analyze_type(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
     auto analyze_initializer(EvalContext& context, FormId form) -> ErrorOr<Initializer>;
-    auto analyze_soa(EvalContext& context, ModuleId module, TypeId id, FormId form) -> DiagnosticId;
+    auto analyze_soa(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
     auto analyze_enumerator(EvalContext& context,
-                            ModuleId module,
-                            TypeId owner,
+                            ModuleSymbolId symbol,
                             FormId form,
                             Enumerators& enumerators) -> DiagnosticId;
-    auto analyze_enum_array(EvalContext& context, ModuleId module, FormId form)
-        -> ErrorOr<EnumArrayOperands>;
-    auto tag_name(FormId form) -> ErrorOr<StringId>;
-    auto collect_cases(EvalContext& context,
-                       ModuleId module,
-                       TypeId owner,
-                       FormId form,
-                       Enumerators& enumerators) -> ErrorOr<FormId>;
-    auto analyze_enum(EvalContext& context, ModuleId module, TypeId owner, FormId form)
-        -> DiagnosticId;
+    auto analyze_enum_array(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
+    auto collect_cases(EvalContext& context, ModuleSymbolId symbol, Enumerators& enumerators)
+        -> ErrorOr<FormId>;
+    auto analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
     auto analyze_record_member(EvalContext& context,
                                ModuleId module,
                                FormId form,
                                bool packed,
                                std::optional<TypeId>& accessor_enum,
                                std::vector<RecordMember>& members) -> DiagnosticId;
-    auto analyze_record(EvalContext& context, ModuleId module, TypeId id, FormId form, bool packed)
-        -> DiagnosticId;
+    auto analyze_record(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
     auto analyze_integer_code(EvalContext& context, FormId form) -> ErrorOr<NamedCode>;
-    auto analyze_integer_scalar(EvalContext& context, TypeId type, FormId form) -> DiagnosticId;
-    auto analyze_floating_point(FormId form) -> ErrorOr<FloatingPointFormat>;
+    auto analyze_integer_scalar(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
+    auto analyze_floating_point(ModuleSymbolId symbol) -> ErrorOr<TypeId>;
 
     auto resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8_t> requested_width)
         -> DiagnosticId;
