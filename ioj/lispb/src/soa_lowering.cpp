@@ -220,6 +220,7 @@ class SoaLowering : public CppIRBuilder {
         members.add(instance_member(byte_pointer(), "base_", named("nullptr")));
         members.add(instance_member(standard.u32, "size_", literal(0u)));
         members.add(instance_member(standard.u32, "capacity_", literal(0u)));
+        members.add(blank_line());
         for (auto const& column : columns) {
             members.add(instance_member(
                 decorate_type(column.type, "", "*"), column.field, named("nullptr")));
