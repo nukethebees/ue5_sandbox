@@ -18,9 +18,31 @@ flowchart TD
     Scheme --> Files
 ```
 
-Each source file defines a module. Name lookup checks local declarations
-first, then explicit imports. Macro expansion preserves each token’s
-origin so names resolve in the correct module.
+Each source file defines a module. Macro expansion preserves each token’s
+origin.
+
+Macro expansion is structural and deliberately unaware of lexical scopes
+and binding syntax. A binding whose name matches a macro can be expanded
+as a macro invocation. Authors are responsible for avoiding unintended
+expansion.
+
+## Expression lookup
+
+```mermaid
+flowchart TD
+    Symbol["Expression symbol"] --> Current["Start at the last lexical frame"]
+    Current --> Frame{"Frame exists?"}
+    Frame -->|Yes| Search{"Name in visible range, searched backwards?"}
+    Search -->|Yes| Value["Return the stored expression ID"]
+    Search -->|No| Parent["Follow the lexical parent"]
+    Parent --> Frame
+    Frame -->|No| Module["Look for a definition in the token’s module, then its imports"]
+```
+
+A `let` pushes a child frame with an empty visible range. It evaluates
+initializers in source order, then exposes all bindings to the single body.
+Popping the frame truncates both binding columns. The result expression
+remains in the evaluation context.
 
 ## Declaration evaluation
 
@@ -36,9 +58,9 @@ flowchart TD
     Active -->|Yes| Cycle["Report the dependency cycle (a → b → a)"]
     Active -->|No| Full{"Depth at 128?"}
     Full -->|Yes| Limit["Report depth limit at declaration"]
-    Full -->|No| Build["Increment depth, push declaration and evaluate"]
+    Full -->|No| Build["Increment depth, push declaration and evaluate in a parentless frame"]
     Build -->|Each dependency| Resolve
-    Build -->|On exit| Restore["Pop declaration and restore depth"]
+    Build -->|On exit| Restore["Pop frame and declaration, restore depth"]
     Restore -->|Failure| Error["Propagate diagnostic"]
     Restore -->|Success| Publish["Publish result"]
     Publish --> Return
@@ -54,7 +76,7 @@ An implicit tag enum immediately precedes its union in the type graph.
 | --- | --- |
 | `Compiler` | Source locations, macro expansion traces and diagnostics until the next compilation |
 | `ModuleLookups` | Module bindings and the result ID for each completed declaration |
-| `EvalContext` | Temporary expressions, active declaration stack and evaluation depth |
+| `EvalContext` | Temporary expressions, lexical frames, parallel name and expression ID columns, active declaration stack and evaluation depth |
 | `Interpreter` | Evaluated values in `Constants`, types in `TypeGraph` and export requests |
 
 Each top-level declaration or export owns a unique `EvalContext`.
