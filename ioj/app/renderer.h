@@ -5,6 +5,8 @@
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_video.h>
 
+#include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <memory>
 
@@ -16,6 +18,9 @@ struct RigidTransform3f;
 namespace sim {
 struct LevelSim;
 }
+
+enum class FrameStatus : std::uint8_t { Skipped, Submitted };
+using FrameResult = std::expected<FrameStatus, ErrorHandle>;
 
 class Renderer {
   public:
@@ -31,7 +36,7 @@ class Renderer {
                 sim::LevelSim const* simulation,
                 RigidTransform3f const& camera,
                 ImDrawData* draw_data,
-                ApplicationErrors& errors) -> ApplicationResult;
+                ApplicationErrors& errors) -> FrameResult;
     void shutdown(SDL_Window& window);
 
   private:

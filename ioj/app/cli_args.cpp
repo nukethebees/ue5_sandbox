@@ -61,7 +61,7 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
     app.add_flag_callback(
         "--exit-when-ready",
         [&] { args.run_mode = RunMode::ExitWhenReady; },
-        "Exit when the level is ready");
+        "Exit after submitting the first level frame");
 
     app.require_subcommand(0, 1);
     auto* const reset{app.add_subcommand("reset", "Delete selected player data and exit")

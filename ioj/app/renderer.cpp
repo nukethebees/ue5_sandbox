@@ -38,19 +38,20 @@
 
 namespace ioj {
 namespace {
-auto gpu_error(ApplicationErrors& errors, std::string_view operation) -> ApplicationResult {
+auto gpu_error(ApplicationErrors& errors, std::string_view operation)
+    -> std::unexpected<ErrorHandle> {
     return std::unexpected{
         errors.add(ApplicationError::Render, std::format("{}: {}", operation, SDL_GetError()))};
 }
 
 auto pass_error(SDL_GPUCommandBuffer* commands,
                 ApplicationErrors& errors,
-                ApplicationResult failure) -> ApplicationResult {
+                ApplicationResult failure) -> std::unexpected<ErrorHandle> {
     // Once the swapchain texture is acquired, even a failed frame must be submitted.
     if (!SDL_SubmitGPUCommandBuffer(commands)) {
         errors.include_failure(failure, gpu_error(errors, "Submitting the incomplete frame"));
     }
-    return failure;
+    return std::unexpected{failure.error()};
 }
 
 struct UploadBuffer {
@@ -402,10 +403,10 @@ auto Renderer::render(SDL_Window& window,
                       sim::LevelSim const* simulation,
                       RigidTransform3f const& camera,
                       ImDrawData* draw_data,
-                      ApplicationErrors& errors) -> ApplicationResult {
+                      ApplicationErrors& errors) -> FrameResult {
     if (SDL_GetWindowFlags(&window) & SDL_WINDOW_MINIMIZED) {
         SDL_Delay(16);
-        return {};
+        return FrameStatus::Skipped;
     }
 
     auto* commands{SDL_AcquireGPUCommandBuffer(device_)};
@@ -417,11 +418,11 @@ auto Renderer::render(SDL_Window& window,
     auto& target{blit.destination};
     if (!SDL_WaitAndAcquireGPUSwapchainTexture(
             commands, &window, &target.texture, &target.w, &target.h)) {
-        auto failure{gpu_error(errors, "Acquiring the swapchain texture")};
+        ApplicationResult failure{gpu_error(errors, "Acquiring the swapchain texture")};
         if (!SDL_CancelGPUCommandBuffer(commands)) {
             errors.include_failure(failure, gpu_error(errors, "Cancelling the command buffer"));
         }
-        return failure;
+        return std::unexpected{failure.error()};
     }
 
     if (!target.texture) {
@@ -429,7 +430,7 @@ auto Renderer::render(SDL_Window& window,
             return gpu_error(errors, "Cancelling an empty frame");
         }
         SDL_Delay(16);
-        return {};
+        return FrameStatus::Skipped;
     }
 
     geometry_->populate(simulation);
@@ -497,7 +498,7 @@ auto Renderer::render(SDL_Window& window,
         return gpu_error(errors, "Submitting the frame");
     }
 
-    return {};
+    return FrameStatus::Submitted;
 }
 
 void Renderer::shutdown(SDL_Window& window) {

@@ -131,7 +131,7 @@ auto Application::run(CliArgs const& args, std::filesystem::path const& executab
             process_input(previous_input, nullptr);
             if (work_.order.empty()) {
                 if (auto result{draw_frame(nullptr)}; !result) {
-                    return result;
+                    return std::unexpected{result.error()};
                 }
             }
             continue;
@@ -169,7 +169,7 @@ auto Application::run(CliArgs const& args, std::filesystem::path const& executab
     return {};
 }
 
-auto Application::draw_frame(ActiveLevel const* level) -> ApplicationResult {
+auto Application::draw_frame(ActiveLevel const* level) -> FrameResult {
     ImGui_ImplSDLGPU3_NewFrame();
     auto const frame{
         menu_ui_.draw(menu_.screen(), window_size, input_.events(), 1.f, work_, level)};
@@ -261,8 +261,15 @@ auto Application::run_level_turns(ActiveLevel& level,
                                   RunMode mode,
                                   std::size_t& next_work) -> ApplicationResult {
     menu_.open(MenuScreen::Closed);
-    if (result) {
+    auto const ended_before_ready = [&]() -> ApplicationResult {
+        if (mode == RunMode::ExitWhenReady) {
+            return std::unexpected{errors_.add(ApplicationError::InitializeLevel,
+                                               "Level ended before submitting a live frame")};
+        }
         return {};
+    };
+    if (result) {
+        return ended_before_ready();
     }
 
     if (settings_.application().start_levels_paused) {
@@ -286,15 +293,10 @@ auto Application::run_level_turns(ActiveLevel& level,
                     break;
                 case LoopControl::ReturnToMainMenu:
                     menu_.remember_level(level.simulation.level_metadata().id.value);
-                    return {};
+                    return ended_before_ready();
                 case LoopControl::Quit:
-                    if (mode == RunMode::ExitWhenReady) {
-                        return std::unexpected{errors_.add(ApplicationError::InitializeLevel,
-                                                           "Level startup was cancelled")};
-                    }
-                    return {};
                 case LoopControl::Launch:
-                    return {};
+                    return ended_before_ready();
             }
             ++next_work;
         }
@@ -319,12 +321,17 @@ auto Application::run_level_turns(ActiveLevel& level,
         result = level.simulation.advance(seconds);
         level.follow_player();
 
-        if (auto rendered{draw_frame(&level)}; !rendered) {
-            return rendered;
+        auto const rendered{draw_frame(&level)};
+        if (!rendered) {
+            return std::unexpected{rendered.error()};
         }
 
-        if (result || mode == RunMode::ExitWhenReady) {
+        if (mode == RunMode::ExitWhenReady && *rendered == FrameStatus::Submitted) {
             return {};
+        }
+
+        if (result) {
+            return ended_before_ready();
         }
     }
 }
