@@ -56,7 +56,8 @@ class Interpreter {
     enum class Edges { tables, aggregate };
     enum class TypeUse { operand, export_target };
 
-    auto resolve_constant(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ConstantId>;
+    auto resolve_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;
+    auto eval_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ExprId>;
     auto integer(EvalContext& context, FormId form, std::string_view purpose)
         -> ErrorOr<SignedMagnitude>;
     auto spelling(EvalContext const& context, ExprId id) const -> std::string;

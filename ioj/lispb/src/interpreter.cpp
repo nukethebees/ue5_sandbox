@@ -107,7 +107,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         for (std::uint32_t row{}; row < count; ++row) {
             if (declarations.keywords()[row] == LanguageKeyword::Definition) {
                 EvalContext context;
-                RETURN_IF_ERROR(resolve_constant(context, ModuleSymbolId{module, row}));
+                RETURN_IF_ERROR(resolve_symbol(context, ModuleSymbolId{module, row}));
             }
         }
     }
@@ -257,10 +257,7 @@ auto Interpreter::eval(EvalContext& context, FormId form, std::optional<TypeId> 
                     forms_.span(form), tokens_.text(strings_, token)));
             }
 
-            auto const constant{resolve_constant(context, *id)};
-            RETURN_IF_ERROR(constant);
-
-            return ok<Result>(constants_.materialize(*constant, exprs));
+            return eval_symbol(context, *id);
         }
         case FormKind::RawLiteral:
             return err<Result>(
@@ -515,14 +512,15 @@ auto Interpreter::eval(EvalContext& context, FormId form, std::optional<TypeId> 
 /* **************************************** */
 // Expression evaluation
 /* **************************************** */
-auto Interpreter::resolve_constant(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ConstantId> {
-    using Result = ErrorOr<ConstantId>;
+auto Interpreter::resolve_symbol(EvalContext& context, ModuleSymbolId id)
+    -> ErrorOr<ResolvedSymbol> {
+    using Result = ErrorOr<ResolvedSymbol>;
 
-    assert(module_lookups_.keyword(id) == LanguageKeyword::Definition);
     if (auto const symbol{module_lookups_.try_resolved(id)}) {
-        return ok<Result>(symbol->constant());
+        return ok<Result>(*symbol);
     }
 
+    assert(module_lookups_.keyword(id) == LanguageKeyword::Definition);
     auto const expression{forms_.children(module_lookups_.form(id))[2]};
     if (std::ranges::any_of(context.active, [id](ModuleSymbolId active) {
             return active.owner == id.owner && active.index == id.index;
@@ -536,10 +534,26 @@ auto Interpreter::resolve_constant(EvalContext& context, ModuleSymbolId id) -> E
     context.active.pop_back();
     RETURN_IF_ERROR(value);
 
-    auto const constant{constants_.add(context.exprs, *value)};
-    module_lookups_.resolve(id, ResolvedSymbol::make_constant(constant));
+    auto const symbol{ResolvedSymbol::make_constant(constants_.add(context.exprs, *value))};
+    module_lookups_.resolve(id, symbol);
 
-    return ok<Result>(constant);
+    return ok<Result>(symbol);
+}
+
+auto Interpreter::eval_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+
+    auto const symbol{resolve_symbol(context, id)};
+    RETURN_IF_ERROR(symbol);
+
+    switch (symbol->kind()) {
+        case ResolvedSymbolKind::Constant:
+            return ok<Result>(constants_.materialize(symbol->constant(), context.exprs));
+        case ResolvedSymbolKind::Type:
+            return ok<Result>(context.exprs.add_type(module_lookups_.form(id), symbol->type()));
+    }
+
+    std::unreachable();
 }
 
 auto Interpreter::integer(EvalContext& context, FormId form, std::string_view purpose)
