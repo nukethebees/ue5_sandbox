@@ -58,12 +58,7 @@ target_sources(ioj-game
     windows/benchmark.cpp
     cli_args.cpp
     application.cpp
-    application_level.cpp
-    application_benchmark.cpp
-    application_menu.cpp
     menu_ui.cpp
-    application_profiles.cpp
-    application_settings.cpp
     engine.cpp
     windows/engine.cpp
     window.cpp
