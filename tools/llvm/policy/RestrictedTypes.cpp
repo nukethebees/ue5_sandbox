@@ -10,72 +10,16 @@
 #include <clang/Basic/IdentifierTable.h>
 #include <clang/Basic/SourceManager.h>
 #include <clang/Lex/Lexer.h>
+#include <llvm/ADT/bit.h>
 #include <llvm/ADT/STLExtras.h>
 #include <llvm/ADT/StringSwitch.h>
 #include <llvm/Support/SaveAndRestore.h>
 #include <llvm/Support/TimeProfiler.h>
 
+#include <cstdint>
+
 namespace clang::ioj {
 namespace restricted_types {
-
-enum Kind : std::uint32_t {
-    pair = 1U << 0,
-    tuple = 1U << 1,
-    variant = 1U << 2,
-    deque = 1U << 3,
-    list = 1U << 4,
-    forward_list = 1U << 5,
-    shared_ptr = 1U << 6,
-    weak_ptr = 1U << 7,
-    function = 1U << 8,
-    move_only_function = 1U << 9,
-    any = 1U << 10,
-    multimap = 1U << 11,
-    multiset = 1U << 12,
-    future = 1U << 13,
-    promise = 1U << 14,
-    packaged_task = 1U << 15,
-    regex = 1U << 16,
-    union_type = 1U << 17,
-    vector2d = 1U << 18,
-    vector3d = 1U << 19,
-    vector4d = 1U << 20,
-    quaternion4d = 1U << 21,
-    transform3d = 1U << 22,
-};
-
-inline constexpr auto double_math{vector2d | vector3d | vector4d | quaternion4d | transform3d};
-
-struct Restriction {
-    Kind kind;
-    diag::kind rule;
-};
-
-inline constexpr Restriction restrictions[]{
-    {pair, diag::warn_ioj_pair},
-    {tuple, diag::warn_ioj_tuple},
-    {variant, diag::warn_ioj_variant},
-    {deque, diag::warn_ioj_deque},
-    {list, diag::warn_ioj_list},
-    {forward_list, diag::warn_ioj_forward_list},
-    {shared_ptr, diag::warn_ioj_shared_ptr},
-    {weak_ptr, diag::warn_ioj_weak_ptr},
-    {function, diag::warn_ioj_function},
-    {move_only_function, diag::warn_ioj_move_only_function},
-    {any, diag::warn_ioj_any},
-    {multimap, diag::warn_ioj_multimap},
-    {multiset, diag::warn_ioj_multiset},
-    {future, diag::warn_ioj_future},
-    {promise, diag::warn_ioj_promise},
-    {packaged_task, diag::warn_ioj_packaged_task},
-    {regex, diag::warn_ioj_regex},
-    {union_type, diag::warn_ioj_union},
-    {vector2d, diag::warn_ioj_vector2d},
-    {vector3d, diag::warn_ioj_vector3d},
-    {vector4d, diag::warn_ioj_vector4d},
-    {quaternion4d, diag::warn_ioj_quaternion4d},
-    {transform3d, diag::warn_ioj_transform3d},
-};
 
 static llvm::StringRef standard_name(NamedDecl const* declaration) {
     if (!declaration || !declaration->getIdentifier() ||
@@ -83,27 +27,6 @@ static llvm::StringRef standard_name(NamedDecl const* declaration) {
         return {};
     }
     return declaration->getName();
-}
-
-static std::uint32_t named_restriction(NamedDecl const* declaration) {
-    return llvm::StringSwitch<std::uint32_t>(standard_name(declaration))
-        .Case("pair", pair)
-        .Case("tuple", tuple)
-        .Case("variant", variant)
-        .Case("deque", deque)
-        .Case("list", list)
-        .Case("forward_list", forward_list)
-        .Case("shared_ptr", shared_ptr)
-        .Case("weak_ptr", weak_ptr)
-        .Case("function", function)
-        .Case("move_only_function", move_only_function)
-        .Case("any", any)
-        .Case("multimap", multimap)
-        .Case("multiset", multiset)
-        .Case("future", future)
-        .Case("promise", promise)
-        .Case("packaged_task", packaged_task)
-        .Default(0);
 }
 
 static llvm::StringRef ioj_name(NamedDecl const* declaration) {
@@ -117,8 +40,9 @@ static llvm::StringRef ioj_name(NamedDecl const* declaration) {
     return declaration->getName();
 }
 
-static std::uint32_t double_math_restriction(TemplateDecl const* declaration,
-                                             llvm::ArrayRef<TemplateArgument> arguments) {
+static RestrictionMask double_math_restriction(TemplateDecl const* declaration,
+                                               llvm::ArrayRef<TemplateArgument> arguments,
+                                               SpecialisedTypes const& types) {
     auto const name{ioj_name(declaration)};
     if ((name != "Vector" && name != "Quaternion") || arguments.empty() ||
         arguments.front().getKind() != TemplateArgument::Type ||
@@ -127,7 +51,7 @@ static std::uint32_t double_math_restriction(TemplateDecl const* declaration,
         return 0;
     }
     if (name == "Quaternion") {
-        return quaternion4d;
+        return types.quaternion4d;
     }
     if (arguments.size() != 2 || arguments[1].getKind() != TemplateArgument::Integral) {
         return 0;
@@ -135,33 +59,14 @@ static std::uint32_t double_math_restriction(TemplateDecl const* declaration,
 
     switch (arguments[1].getAsIntegral().getLimitedValue()) {
         case 2:
-            return vector2d;
+            return types.vector2d;
         case 3:
-            return vector3d;
+            return types.vector3d;
         case 4:
-            return vector4d;
+            return types.vector4d;
         default:
             return 0;
     }
-}
-
-static std::uint32_t factory_mask(NamedDecl const* callee) {
-    return llvm::StringSwitch<std::uint32_t>(standard_name(callee))
-        .Case("make_pair", pair)
-        .Cases({"make_tuple", "tie", "forward_as_tuple", "tuple_cat"}, tuple)
-        .Cases({"make_shared",
-                "allocate_shared",
-                "make_shared_for_overwrite",
-                "allocate_shared_for_overwrite"},
-               shared_ptr)
-        .Cases({"static_pointer_cast",
-                "dynamic_pointer_cast",
-                "const_pointer_cast",
-                "reinterpret_pointer_cast"},
-               shared_ptr)
-        .Case("make_any", any)
-        .Case("async", future)
-        .Default(0);
 }
 
 static bool forwards_argument(llvm::StringRef name) {
@@ -231,7 +136,7 @@ RestrictedTypes::RestrictedTypes(PolicyContext& policy)
     frames_.emplace_back();
 }
 
-RestrictedTypes::Mask RestrictedTypes::classify(QualType type) {
+RestrictionMask RestrictedTypes::classify(QualType type) {
     if (type.isNull() || isa<BuiltinType>(type.getTypePtr())) {
         return 0;
     }
@@ -249,17 +154,17 @@ RestrictedTypes::Mask RestrictedTypes::classify(QualType type) {
     return mask;
 }
 
-RestrictedTypes::Mask RestrictedTypes::inspect_argument(TemplateArgument const& argument,
-                                                        VisitedTypes& visited) {
+RestrictionMask RestrictedTypes::inspect_argument(TemplateArgument const& argument,
+                                                  VisitedTypes& visited) {
     switch (argument.getKind()) {
         case TemplateArgument::Type:
             return inspect(argument.getAsType(), visited);
         case TemplateArgument::Template:
         case TemplateArgument::TemplateExpansion:
-            return restricted_types::named_restriction(
+            return policy_.restrictions().type_mask(
                 argument.getAsTemplateOrTemplatePattern().getAsTemplateDecl());
         case TemplateArgument::Pack: {
-            Mask mask{};
+            RestrictionMask mask{};
             for (auto const& element : argument.pack_elements()) {
                 mask |= inspect_argument(element, visited);
             }
@@ -270,7 +175,7 @@ RestrictedTypes::Mask RestrictedTypes::inspect_argument(TemplateArgument const& 
     }
 }
 
-RestrictedTypes::Mask RestrictedTypes::inspect(QualType type, VisitedTypes& visited) {
+RestrictionMask RestrictedTypes::inspect(QualType type, VisitedTypes& visited) {
     if (type.isNull() || isa<BuiltinType>(type.getTypePtr())) {
         return 0;
     }
@@ -307,9 +212,11 @@ RestrictedTypes::Mask RestrictedTypes::inspect(QualType type, VisitedTypes& visi
         return inspect(expansion->getPattern(), visited);
     }
 
+    auto const& restrictions{policy_.restrictions()};
+    auto const& specialised{restrictions.specialised()};
     TemplateDecl const* declaration{};
     llvm::ArrayRef<TemplateArgument> arguments;
-    Mask mask{};
+    RestrictionMask mask{};
     if (auto const* spec{dyn_cast<TemplateSpecializationType>(spelling)}) {
         declaration = spec->getTemplateName().getAsTemplateDecl();
         arguments = spec->template_arguments();
@@ -326,23 +233,20 @@ RestrictedTypes::Mask RestrictedTypes::inspect(QualType type, VisitedTypes& visi
             return inspect(desugared, visited);
         }
         auto const* record{spelling->getAsCXXRecordDecl()};
-        mask = spelling->isUnionType() ? restricted_types::union_type : 0U;
+        mask = spelling->isUnionType() ? PolicyRestrictions::union_type : 0;
         if (auto const* spec{dyn_cast_or_null<ClassTemplateSpecializationDecl>(record)}) {
             declaration = spec->getSpecializedTemplate();
             arguments = spec->getTemplateArgs().asArray();
-            if (restricted_types::narrow_regex(*spec)) {
-                mask |= restricted_types::regex;
+            if (specialised.regex && restricted_types::narrow_regex(*spec)) {
+                mask |= specialised.regex;
             }
         } else {
-            if (restricted_types::ioj_name(record) == "Transform3d") {
-                mask |= restricted_types::transform3d;
-            }
-            return mask | restricted_types::named_restriction(record);
+            return mask | restrictions.type_mask(record);
         }
     }
 
-    mask |= restricted_types::named_restriction(declaration);
-    mask |= restricted_types::double_math_restriction(declaration, arguments);
+    mask |= restrictions.type_mask(declaration);
+    mask |= restricted_types::double_math_restriction(declaration, arguments, specialised);
     if (declaration && restricted_types::standard_implementation(*declaration)) {
         return mask;
     }
@@ -446,7 +350,7 @@ RestrictedTypes::Provenance RestrictedTypes::value_provenance(Expr const* expres
         return Provenance::unproven;
     }
     auto const* callee{call->getDirectCallee()};
-    if (!callee || restricted_types::factory_mask(callee)) {
+    if (!callee || policy_.restrictions().factory_mask(callee)) {
         return Provenance::unproven;
     }
     if (auto const* operation{dyn_cast<CXXOperatorCallExpr>(call)};
@@ -613,9 +517,11 @@ RestrictedTypes::ValueUse
     return isa_and_nonnull<ReturnStmt>(parent) ? ValueUse::consumed : ValueUse::discarded;
 }
 
-RestrictedTypes::Mask RestrictedTypes::expression_mask(Expr const& expression, ValueUse use) {
+RestrictionMask RestrictedTypes::expression_mask(Expr const& expression, ValueUse use) {
+    auto const& restrictions{policy_.restrictions()};
     if (auto const* id{dyn_cast<CXXTypeidExpr>(&expression)}; id && id->isTypeOperand()) {
-        return classify(id->getTypeOperand(policy_.ast())) & restricted_types::double_math;
+        return classify(id->getTypeOperand(policy_.ast())) &
+               restrictions.specialised().double_math();
     }
 
     if (auto const* lambda{dyn_cast<LambdaExpr>(&expression)}) {
@@ -625,11 +531,11 @@ RestrictedTypes::Mask RestrictedTypes::expression_mask(Expr const& expression, V
         return trait->isArgumentType() ? classify(trait->getArgumentType()) : 0;
     }
     if (auto const* lookup{dyn_cast<UnresolvedLookupExpr>(&expression)}) {
-        Mask mask{};
+        RestrictionMask mask{};
         if (lookup->getQualifierLoc() && lookup->getNumDecls()) {
-            mask = ~Mask{};
+            mask = ~RestrictionMask{};
             for (auto const* candidate : lookup->decls()) {
-                mask &= restricted_types::factory_mask(candidate->getUnderlyingDecl());
+                mask &= restrictions.factory_mask(candidate->getUnderlyingDecl());
             }
         }
         if (lookup->hasExplicitTemplateArgs()) {
@@ -641,9 +547,9 @@ RestrictedTypes::Mask RestrictedTypes::expression_mask(Expr const& expression, V
         return mask;
     }
 
-    Mask explicit_mask{};
+    RestrictionMask explicit_mask{};
     if (auto const* reference{dyn_cast<DeclRefExpr>(&expression)}) {
-        explicit_mask = restricted_types::factory_mask(reference->getDecl());
+        explicit_mask = restrictions.factory_mask(reference->getDecl());
         if (reference->hasExplicitTemplateArgs()) {
             llvm::SmallPtrSet<Type const*, 8> visited;
             for (auto const& arg : reference->template_arguments()) {
@@ -685,10 +591,10 @@ RestrictedTypes::Mask RestrictedTypes::expression_mask(Expr const& expression, V
             return explicit_mask;
         }
     }
-    if (mask & ~restricted_types::union_type) {
+    if (mask & ~PolicyRestrictions::union_type) {
         llvm::TimeTraceScope trace{"IOJ restricted value provenance"};
         llvm::SmallVector<VarDecl const*, 4> dependencies;
-        auto const deferred_mask{mask & ~(restricted_types::union_type | frames_.back().owned |
+        auto const deferred_mask{mask & ~(PolicyRestrictions::union_type | frames_.back().owned |
                                           frames_.back().deferred)};
         auto const record_read{!loops_.empty() && deferred_mask &&
                                isa<DeclRefExpr, MemberExpr>(expression)};
@@ -698,14 +604,14 @@ RestrictedTypes::Mask RestrictedTypes::expression_mask(Expr const& expression, V
             if (!dependencies.empty()) {
                 defer_loop_reads(expression, deferred_mask, dependencies);
             }
-            mask &= restricted_types::union_type;
+            mask &= PolicyRestrictions::union_type;
         }
     }
     return mask | explicit_mask;
 }
 
 void RestrictedTypes::defer_loop_reads(Expr const& expression,
-                                       Mask mask,
+                                       RestrictionMask mask,
                                        llvm::ArrayRef<VarDecl const*> dependencies) {
     // A write later in the body can reach this read on the next iteration. Record only
     // proven restricted reads of storage that survives this loop's backedge.
@@ -722,11 +628,19 @@ void RestrictedTypes::defer_loop_reads(Expr const& expression,
     frames_.back().deferred |= mask;
 }
 
-void RestrictedTypes::diagnose(SourceLocation location, Mask mask) {
-    for (auto const& entry : restricted_types::restrictions) {
-        if (mask & entry.kind) {
-            policy_.report(location, entry.rule);
-        }
+void RestrictedTypes::diagnose(SourceLocation location, RestrictionMask mask) {
+    if (mask & PolicyRestrictions::union_type) {
+        policy_.report(location, diag::warn_ioj_union);
+        mask &= ~PolicyRestrictions::union_type;
+    }
+
+    while (mask) {
+        auto const index{static_cast<unsigned>(llvm::countr_zero(mask))};
+        policy_.report(location,
+                       diag::warn_ioj_restricted_types,
+                       index,
+                       policy_.restrictions().type_name(index));
+        mask &= mask - 1;
     }
 }
 
@@ -744,7 +658,7 @@ void RestrictedTypes::enter(Decl const& declaration) {
         return;
     }
 
-    Mask mask{};
+    RestrictionMask mask{};
     if (auto const* function{dyn_cast<FunctionDecl>(&declaration)}) {
         if (auto const* method{dyn_cast<CXXMethodDecl>(function)};
             method && method->getParent()->isLambda()) {
@@ -782,7 +696,7 @@ void RestrictedTypes::enter(Decl const& declaration) {
         if (mask && deduced_local(*variable)) {
             llvm::TimeTraceScope trace{"IOJ restricted value provenance"};
             if (local_provenance(*variable) == Provenance::external) {
-                mask &= restricted_types::union_type;
+                mask &= PolicyRestrictions::union_type;
             }
         }
     } else if (auto const* field{dyn_cast<FieldDecl>(&declaration)}) {
@@ -791,8 +705,9 @@ void RestrictedTypes::enter(Decl const& declaration) {
         mask = classify(alias->getUnderlyingType());
     } else if (auto const* record{dyn_cast<CXXRecordDecl>(&declaration)};
                record && record->isThisDeclarationADefinition()) {
+        auto const double_math{policy_.restrictions().specialised().double_math()};
         for (auto const& base : record->bases()) {
-            diagnose(base.getBeginLoc(), classify(base.getType()) & restricted_types::double_math);
+            diagnose(base.getBeginLoc(), classify(base.getType()) & double_math);
         }
     }
 
