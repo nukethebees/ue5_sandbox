@@ -6,6 +6,7 @@
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
+#include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/testing/entity_observations.h>
 
 #include <algorithm>
@@ -115,7 +116,7 @@ TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeome
     simulation.start();
     simulation.advance(0.5);
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 15);
-    EXPECT_GT(observe_entity(simulation, player->unique_entity_id)->location.x(), 1200.0);
+    EXPECT_GT(observe_entity(simulation, player->entity_id())->location.x(), 1200.0);
     EXPECT_EQ(simulation.entity_ledger().count_alive(), 1);
 }
 
@@ -287,8 +288,15 @@ TEST(IojSimulation, RunsWithoutACompletionOrDurationEvent) {
     LevelSim simulation{
         std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
+    EXPECT_EQ(simulation.player_ship_simulation(), nullptr);
     simulation.start();
+    simulation.add_player_health(Health{10});
+    constexpr std::array input{player::PlayerInputKind::FirePressed};
+    simulation.append_player_input({.events = input});
     simulation.advance(1.0);
+
+    EXPECT_EQ(simulation.player_ship_simulation(), nullptr);
+    EXPECT_TRUE(simulation.entity_tables().ids(EntityType::PlayerShip).empty());
     EXPECT_EQ(simulation.state(), LevelState::Running);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{10});
 }

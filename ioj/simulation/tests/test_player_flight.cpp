@@ -1,6 +1,8 @@
 #include "support/simulation_test_support.h"
+#include <ioj/bridge/level_frame.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/entities/health.h>
 #include <ioj/sim/entities/health_type.h>
 #include <ioj/sim/lasers/laser_source.h>
 #include <ioj/sim/levels/blast_kind.h>
@@ -121,7 +123,7 @@ TEST(Mines, LaserShotTriggersNeutralMine) {
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-    auto const player_id{player_sim(simulation).unique_entity_id};
+    auto const player_id{player_sim(simulation).entity_id()};
     simulation.start();
     constexpr std::array press{player::PlayerInputKind::FirePressed};
     simulation.append_player_input({.events = press});
@@ -316,7 +318,7 @@ TEST(PlayerFlight, LethalCommandPublishesAtResolutionAndStoppedAdvanceClearsDeat
     LevelSim simulation{
         make_data().compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     auto const& ship{player_sim(simulation)};
-    auto const id{ship.unique_entity_id};
+    auto const id{ship.entity_id()};
     simulation.add_player_health(Health{-ship.health(simulation.entity_tables()).health.value()});
 
     auto const& events{simulation.frame_events()};
@@ -334,10 +336,24 @@ TEST(PlayerFlight, LethalCommandPublishesAtResolutionAndStoppedAdvanceClearsDeat
     auto const& ledger{simulation.entity_ledger()};
     EXPECT_EQ(ledger.history(id.entity_type()).death_ticks()[id.index()], events.base_tick);
 
+    auto const* retired{simulation.player_ship_simulation()};
+    ASSERT_NE(retired, nullptr);
+    EXPECT_EQ(retired->entity_id(), id);
+    auto const death_location{events.deaths.locations()[0]};
+    bridge::LevelFrameStorage storage;
+    auto const player_at_death{bridge::level_frame(simulation, storage).player};
+    ASSERT_TRUE(player_at_death);
+    EXPECT_TRUE(is_dead(player_at_death->health.health));
+    EXPECT_EQ(player_at_death->transform.location, death_location);
+
     simulation.stop_run(RunEndReason::WorldEnd);
     EXPECT_EQ(events.deaths.size(), 1u);
     simulation.advance(0.0);
     EXPECT_EQ(events.deaths.size(), 0u);
+
+    auto const stopped_player{bridge::level_frame(simulation, storage).player};
+    ASSERT_TRUE(stopped_player);
+    EXPECT_EQ(stopped_player->transform.location, death_location);
 }
 
 TEST(PlayerFlight, HeldBoostStartsOnlyWhenBrakeReleases) {

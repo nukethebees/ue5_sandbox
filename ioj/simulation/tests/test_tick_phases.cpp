@@ -141,8 +141,8 @@ TEST(TickPhases, DeathCannotBeHealed) {
     simulation.add_player_health(Health{100});
     EXPECT_TRUE(is_dead(player->health(simulation.entity_tables()).health));
     simulation.advance(clk_period);
-    EXPECT_FALSE(entity_is_alive(simulation, player->unique_entity_id));
-    EXPECT_FALSE(observe_entity(simulation, player->unique_entity_id));
+    EXPECT_FALSE(entity_is_alive(simulation, player->entity_id()));
+    EXPECT_FALSE(observe_entity(simulation, player->entity_id()));
 }
 
 }
