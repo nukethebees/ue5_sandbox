@@ -1,39 +1,13 @@
 #include <ioj/presentation/observer_camera.h>
 
-#include <ioj/levels/launch_options.h>
-#include <ioj/levels/level_definition.h>
-#include <ioj/presentation/level_presentation_systems.h>
+#include <ioj/rotator3d.h>
+#include <ioj/vector_value_math.h>
 
 #include <algorithm>
-#include <cassert>
 #include <cmath>
 #include <numbers>
-#include <vector>
 
 namespace ioj::presentation {
-void LevelPresentationSystems::initialize_camera(levels::LevelDefinition const& definition,
-                                                 levels::LaunchOptions const& options,
-                                                 float const speed) {
-    if (auto const& view{options.observer_camera}) {
-        observer_camera_ = {
-            {.rotation = to_quaternion(Rotator3d{view->orientation}), .location = view->position},
-            speed};
-        return;
-    }
-
-    auto const& camera{definition.camera()};
-    assert(camera);
-    std::vector<Vector3f> positions;
-    positions.reserve(camera->target_entity_ids.size());
-    for (auto const& id : camera->target_entity_ids) {
-        positions.push_back(definition.entity(id).position);
-    }
-    auto const pose{
-        make_observer_camera_transform(positions, camera->offset_direction, camera->distance)};
-    assert(pose);
-    observer_camera_ = {pose->transform, speed};
-}
-
 void ObserverCamera::advance(ObserverInput const& input, double const seconds) {
     speed = input.speed;
     if (input.yaw != 0.f || input.pitch != 0.f) {

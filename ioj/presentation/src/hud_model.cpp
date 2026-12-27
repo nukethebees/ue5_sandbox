@@ -1,7 +1,5 @@
 #include <ioj/presentation/hud_model.h>
 
-#include <ioj/presentation/level_presentation_systems.h>
-
 #include <array>
 #include <cassert>
 #include <cmath>
@@ -86,14 +84,4 @@ auto HudModel::force_sample(sim::EntityCounts const& counts,
     }
     return changes;
 }
-
-void LevelPresentationSystems::initialize_hud(sim::HudSettings const settings, LevelFrame& frame) {
-    hud_.configure(settings);
-    hud_.initialise(frame.entity_counts, frame.player);
-}
-
-void LevelPresentationSystems::update_hud(double const seconds, LevelFrame& frame) {
-    hud_.advance(seconds, frame.entity_counts, frame.player);
-}
-
 }
