@@ -13,7 +13,7 @@
 namespace ioj::sim {
 struct EntityTables;
 class EntityLedger;
-class DamageQueue;
+class HealthManager;
 struct SimClock;
 
 // Advances unguided projectiles independently of their launchers.
@@ -28,7 +28,7 @@ class Missiles {
         directions(launches_).set(row, direction);
         launches_.instigator_ids()[row] = instigator;
     }
-    void expire(DamageQueue& damage);
+    void expire(HealthManager& health_manager);
     auto launcher_id(EntityId missile) const -> EntityId;
     void commit_removals(EntityTables& tables, std::span<EntityId const> removals);
     auto entities() const -> MissileEntities const& { return entities_; }

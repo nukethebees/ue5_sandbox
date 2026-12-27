@@ -21,7 +21,6 @@
 #include <cstdint>
 #include <memory_resource>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 struct LevelSim;
@@ -81,7 +80,6 @@ class Sim {
     /* **************************************** */
     // Health and status
     /* **************************************** */
-    void add_health(Health delta);
     [[nodiscard]] auto health(EntityTables const& tables) const -> ShipHealth;
     [[nodiscard]] auto is_alive(EntityTables const& tables) const -> bool;
 
@@ -99,7 +97,6 @@ class Sim {
     void prepare_tick(float dt);
     void think(float dt, EntityTables const& tables, PlayerEvents& events);
     void apply_movement(ActionInputs inputs);
-    void apply_health_changes(EntityTables& tables);
 
     /* **************************************** */
     // Movement
@@ -149,7 +146,6 @@ class Sim {
     SecondaryFire secondary_fire_{};
 
     PlayerInputEvents input_queue_;
-    std::pmr::vector<Health> health_changes_;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

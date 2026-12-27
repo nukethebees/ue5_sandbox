@@ -10,7 +10,7 @@
 #include <vector>
 
 namespace ioj::sim {
-class DamageQueue;
+class HealthManager;
 struct SpatialQueryManager;
 
 // Resolves queued blasts against the published collision grid.
@@ -25,7 +25,7 @@ class ExplosionSystem {
     }
     void enqueue(ExplosionRequest request) { requests_.push_back(request); }
     void resolve(SpatialQueryManager const& spatial,
-                 DamageQueue& damage,
+                 HealthManager& health_manager,
                  std::pmr::vector<ExplosionEvent>& events);
 
   private:

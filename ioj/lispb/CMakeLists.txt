@@ -182,7 +182,7 @@ set(sandbox_code
   ${schema}/ioj-vectors.lispb
   ${schema}/ioj-collision.lispb
   ${schema}/ioj-entity-life-state.lispb
-  ${schema}/ioj-direct-damage-events.lispb
+  ${schema}/ioj-health-changes.lispb
   ${schema}/ioj-entity-death-info.lispb
   ${schema}/sim-tick.lispb
   ${schema}/ioj-entity-history.lispb

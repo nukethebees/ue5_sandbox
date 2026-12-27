@@ -8,7 +8,7 @@
 #include <vector>
 
 namespace ioj::sim {
-class DamageQueue;
+class HealthManager;
 struct EntityTables;
 struct LaserHitDetails;
 struct SimClock;
@@ -26,7 +26,7 @@ struct PreparationInputs {
 struct ActionInputs {
     LaserHitDetails& impacts;
     float dt;
-    DamageQueue& damage_queue;
+    HealthManager& health_manager;
     SpatialQueryManager const& spatial_query_manager;
     EntityTables const& tables;
     std::pmr::memory_resource& scratch_resource;

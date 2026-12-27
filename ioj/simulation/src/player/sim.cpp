@@ -78,8 +78,7 @@ Sim::Sim(std::pmr::memory_resource& memory,
     , missile_cooldown_period_{clock.duration_to_tick_period(Duration::make(missile_cooldown))
                                    .get()}
     , presentation_{.body_transform = spawn.body_transform}
-    , input_queue_{memory}
-    , health_changes_{&memory} {}
+    , input_queue_{memory} {}
 
 void Sim::initialise(PlayerSpawnData const& spawn, EntityLedger& ledger, EntityTables& tables) {
     constexpr auto type{EntityType::PlayerShip};
@@ -173,19 +172,6 @@ void Sim::apply_inputs(float speed, PlayerEvents& events) {
     }
 
     input_queue_.clear_events();
-}
-
-// Resolution
-void Sim::apply_health_changes(EntityTables& tables) {
-    auto& health{tables.healths()[entity_id_]};
-    for (auto const delta : health_changes_) {
-        health = std::min(Health{health.value() + delta.value()}, max_health_);
-        if (is_dead(health)) {
-            break;
-        }
-    }
-
-    health_changes_.clear();
 }
 
 /* **************************************** */
@@ -414,10 +400,6 @@ void Sim::fire_lasers_from(ActionInputs const inputs,
 /* **************************************** */
 // Health and status
 /* **************************************** */
-void Sim::add_health(Health const delta) {
-    health_changes_.push_back(delta);
-}
-
 auto Sim::health(EntityTables const& tables) const -> ShipHealth {
     return {tables.healths()[entity_id_], max_health_};
 }

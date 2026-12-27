@@ -1,17 +1,14 @@
 #include <ioj/sim/levels/level_sim.h>
 
+#include <ioj/enum_array.h>
 #include <ioj/frame_array.h>
 #include <ioj/parallel_for.h>
 #include <ioj/require.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
-#include <ioj/sim/entities/entity_life_state.h>
-#include <ioj/sim/entities/health.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/fighters/phase_interface.h>
 #include <ioj/sim/lasers/phase_interface.h>
-#include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/player/phase_interface.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
@@ -324,14 +321,15 @@ void LevelSim::advance_tick(float const tick_period) {
                     lasers::ActionInputs const inputs{
                         frame_events_.laser_impacts,
                         tick_period,
-                        damage_queue_,
+                        health_manager_,
                         spatial_queries_,
                         entity_tables_,
                         phase_coordinator,
                         laser_removals,
                     };
                     lasers_phase.simulate(inputs);
-                    explosions_.resolve(spatial_queries_, damage_queue_, frame_events_.explosions);
+                    explosions_.resolve(
+                        spatial_queries_, health_manager_, frame_events_.explosions);
                 }
 
                 if (ship) {
@@ -351,7 +349,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 }
 
                 detect_and_handle_overlaps(phase_coordinator);
-                missiles_.expire(damage_queue_);
+                missiles_.expire(health_manager_);
             }
             phase_scratch_.reset();
         }
@@ -364,7 +362,13 @@ void LevelSim::advance_tick(float const tick_period) {
             clock_.transition_to(SimulationPhase::Resolution);
 
             {
-                resolve_damage(ship, removals);
+                health_manager_.resolve_changes(entity_tables_,
+                                                entity_ledger_,
+                                                missiles_,
+                                                explosions_,
+                                                clock_.get_completed_ticks(),
+                                                frame_events_.deaths,
+                                                removals);
                 if (!removals[EntityType::Fighter].empty()) {
                     task_manager_.unregister_dead_fighters(entity_ledger_);
                 }
@@ -418,78 +422,9 @@ void LevelSim::advance_tick(float const tick_period) {
             turrets_commit.finish_action();
             lasers_commit.finish_action();
             clock_.complete_tick();
-            damage_queue_.reset();
         }
     }
     tick_scratch_.reset();
-}
-
-void LevelSim::resolve_damage(player::Sim* const ship, Removals& removals) {
-    SANDBOX_PROFILE_SCOPE("LevelSim::resolve_damage");
-    auto const& teams{entity_tables_.teams()};
-    auto const tick{clock_.get_completed_ticks()};
-
-    auto const record_death{[&](EntityId victim, EntityId instigator, std::uint32_t row) {
-        auto const type{victim.entity_type()};
-        auto const location{entity_tables_.locations(type)[row]};
-        auto const killer{type == EntityType::Mine ? EntityId{} : instigator};
-        entity_ledger_.record_death(teams, victim, killer, location, tick, frame_events_.deaths);
-        removals[type].push_back(victim);
-
-        switch (type) {
-            case EntityType::Mine:
-                explosions_.enqueue({location, BlastKind::Mine});
-                break;
-            case EntityType::Missile:
-                explosions_.enqueue({location, BlastKind::Missile, missiles_.launcher_id(victim)});
-                break;
-            default:
-                break;
-        }
-    }};
-
-    if (ship) {
-        ship->apply_health_changes(entity_tables_);
-        if (!ship->is_alive(entity_tables_)) {
-            record_death(ship->entity_id(), {}, 0);
-        }
-    }
-
-    auto const& events{damage_queue_.all_events()};
-    auto const ids{events.damaged_entities()};
-    auto const amounts{events.damage_amounts()};
-    auto const instigators{events.instigators()};
-    auto const rows{entity_tables_.rows()};
-    auto& healths{entity_tables_.healths()};
-    auto const count{events.size()};
-    for (std::uint32_t i{}; i < count; ++i) {
-        auto const amount{amounts[i]};
-        assert(amount >= 0);
-        if (amount == 0) {
-            continue;
-        }
-
-        auto const id{ids[i]};
-        assert(is_entity_identity_offset(id));
-        if (!entity_ledger_.is_valid_unique_id(id)) {
-            continue;
-        }
-
-        auto const row{rows[entity_identity_offsets[id.entity_type()] + id.index()]};
-        if (row == EntityTables::missing_row || entity_ledger_.life_state(id) != LifeState::Alive) {
-            continue;
-        }
-
-        if (is_health_bearing(id.entity_type())) {
-            auto& health{healths[id]};
-            health.set_value(health.value() - amount);
-            if (is_alive(health)) {
-                continue;
-            }
-        }
-
-        record_death(id, instigators[i], row);
-    }
 }
 
 /* **************************************** */

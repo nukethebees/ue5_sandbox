@@ -1,9 +1,7 @@
 #pragma once
-#include <ioj/enum_array.h>
 #include <ioj/memory/scratch_memory.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
-#include <ioj/sim/damage_queue.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -11,6 +9,7 @@
 #include <ioj/sim/explosions/explosions.h>
 #include <ioj/sim/expressions/timer_ticks.h>
 #include <ioj/sim/fighters/sim.h>
+#include <ioj/sim/health_manager.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/levels/level_result.h>
@@ -31,7 +30,6 @@
 #include <memory_resource>
 #include <optional>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 
@@ -66,12 +64,6 @@ struct LevelSim {
     /* **************************************** */
     // Configuration and commands
     /* **************************************** */
-    void add_player_health(Health delta) {
-        if (player_ship_simulation_.is_alive(entity_tables_)) {
-            player_ship_simulation_.add_health(delta);
-        }
-    }
-
     void append_player_input(player::PlayerInputFrame input) {
         if (player_ship_simulation_.entity_id().is_valid()) {
             player_ship_simulation_.input_queue_.append_frame(input);
@@ -116,8 +108,6 @@ struct LevelSim {
     auto level_metadata() const -> levels::LevelMetadata const& { return level_metadata_; }
     auto spatial_query_manager() const -> SpatialQueryManager const& { return spatial_queries_; }
   private:
-    using Removals = EnumArray<std::pmr::vector<EntityId>, EntityType>;
-
     /* **************************************** */
     // Subsystem setup
     /* **************************************** */
@@ -133,8 +123,6 @@ struct LevelSim {
     // Tick phases
     /* **************************************** */
     void advance_tick(float tick_period);
-    void resolve_damage(player::Sim* ship, Removals& removals);
-
     void detect_and_handle_overlaps(std::pmr::memory_resource& scratch);
 
     LevelState state_{LevelState::Uninitialised};
@@ -145,7 +133,7 @@ struct LevelSim {
     memory::ScratchMemory phase_scratch_;
     SimulationFrameEvents frame_events_;
     EntityLedger entity_ledger_;
-    DamageQueue damage_queue_;
+    HealthManager health_manager_;
     ExplosionSystem explosions_;
     Missiles missiles_;
     Mines mines_;

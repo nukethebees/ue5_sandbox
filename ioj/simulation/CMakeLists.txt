@@ -12,7 +12,7 @@ set(simulation_sources
 set(simulation_exception_sources
   src/entities/entity_ledger.cpp
   src/entities/entity_tables.cpp
-  src/damage_queue.cpp
+  src/health_manager.cpp
   src/batch_operations.cpp
   src/combat_statistics.cpp
   src/levels/level_sim.cpp
