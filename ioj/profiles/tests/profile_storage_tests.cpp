@@ -66,10 +66,7 @@ TEST(ProfileStorage, FailedReplacementPreservesPublishedRecordsAndRollsBackManag
     auto const root{directory.path / "profiles"};
     auto manager{ProfileManager::open(root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager);
-    ScoreRecord const original{.date = 1,
-                               .level_name = NonEmptyString::make("level"),
-                               .end_reason = sim::RunEndReason::DurationReached,
-                               .kills = 3};
+    ScoreRecord const original{.date = 1, .level_name = NonEmptyString::make("level"), .kills = 3};
     ASSERT_TRUE(manager->append_score_record(original));
     auto const backup{root / "Default Profile.bsave.bak"};
     std::filesystem::remove(backup);
@@ -163,7 +160,6 @@ TEST(ProfileStorage, RoundTripsNestedRecordsAndTimestampBoundaries) {
                            .level_name = NonEmptyString::make("synthetic"),
                            .team = Team::White,
                            .outcome = LevelOutcome::Defeat,
-                           .end_reason = sim::RunEndReason::DurationReached,
                            .kills = 7,
                            .time_seconds = NonNegativeFinite<float>{0.125f}}}};
     ASSERT_TRUE(storage->save(original));

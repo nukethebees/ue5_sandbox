@@ -1,7 +1,9 @@
 #include "../../level_authoring/tests/module_fixture.h"
 #include "support/simulation_test_support.h"
+#include <ioj/bridge/level_score.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/collision_grid_geometry.h>
+#include <ioj/levels/level_outcome.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
@@ -189,6 +191,39 @@ TEST(IojSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
     }));
 }
 
+TEST(LevelScore, ScoresOnlyCompletedRunsRelativeToThePlayerTeam) {
+    auto const score_for = [](RunOutcome outcome) {
+        auto data{make_battle_config()};
+        data.runtime.clock_settings.tick_rate = Frequency::make(10);
+        add_player_spawn(data, {.team = Team::Blue});
+        WorldlessSimulationTest harness{std::move(data).compile()};
+        auto& simulation{harness.simulation()};
+        simulation.start();
+        EXPECT_FALSE(simulation.advance(0.5));
+
+        auto const result{simulation.stop_run(outcome)};
+        return bridge::make_level_score(simulation, result.value());
+    };
+
+    EXPECT_FALSE(score_for(RunOutcome::make_quit()));
+
+    auto const finished{score_for(RunOutcome::make_finished())};
+    ASSERT_TRUE(finished);
+    EXPECT_EQ(finished->outcome, LevelOutcome::Stopped);
+    EXPECT_EQ(finished->team, Team::Blue);
+    EXPECT_EQ(finished->level_name.ref(), "test-scenario");
+    EXPECT_EQ(finished->time_seconds.get(), 0.5f);
+
+    auto const victory{score_for(RunOutcome::make_won(Team::Blue))};
+    ASSERT_TRUE(victory);
+    EXPECT_EQ(victory->outcome, LevelOutcome::Victory);
+
+    auto const defeat{score_for(RunOutcome::make_won(Team::Red))};
+    ASSERT_TRUE(defeat);
+    EXPECT_EQ(defeat->outcome, LevelOutcome::Defeat);
+    EXPECT_EQ(defeat->team, Team::Blue);
+}
+
 TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
     auto data{make_scheduled_battle()};
     data.logic.timer_count = 1;
@@ -208,6 +243,7 @@ TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
     ASSERT_TRUE(record);
     EXPECT_EQ(record->outcome, RunOutcome::make_won(Team::Blue));
     EXPECT_EQ(record->tick, SimTick{2});
+    EXPECT_FALSE(bridge::make_level_score(simulation, *record));
 }
 
 TEST(IojSimulation, ZeroDurationStopsOnFirstTick) {

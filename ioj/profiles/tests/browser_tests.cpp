@@ -62,7 +62,6 @@ TEST(ProfileAdapter, AdaptsTypedLevelResultsIntoReportOutcomes) {
     std::vector<ScoreRecord> const records{{.date = 1,
                                             .level_name = NonEmptyString::make("test_level_42"),
                                             .outcome = LevelOutcome::Defeat,
-                                            .end_reason = sim::RunEndReason::DurationReached,
                                             .kills = 8,
                                             .time_seconds = NonNegativeFinite<float>{91.f}}};
 
@@ -79,7 +78,6 @@ TEST(ProfileAdapter, AdaptsTypedLevelResultsIntoReportOutcomes) {
         << "Level name is formatted for display";
     EXPECT_EQ(outcome.kills, 8) << "Kills remain typed";
     EXPECT_EQ(outcome.outcome, LevelOutcome::Defeat);
-    EXPECT_EQ(outcome.end_reason, sim::RunEndReason::DurationReached);
 }
 
 TEST(ProfileAdapter, DerivesTotalsAndLatestDateFromEveryRecord) {

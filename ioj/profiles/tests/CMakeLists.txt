@@ -5,7 +5,6 @@ target_sources(ioj-profiles-tests
     profile_storage_tests.cpp
     browser_tests.cpp
     progression_tests.cpp
-    level_score_tests.cpp
 )
 target_compile_definitions(ioj-profiles-tests
   PRIVATE
