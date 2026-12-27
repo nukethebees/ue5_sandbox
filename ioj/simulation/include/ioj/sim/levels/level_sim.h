@@ -13,11 +13,11 @@
 #include <ioj/sim/fighters/sim.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/levels/level_event_manager.h>
-#include <ioj/sim/levels/level_read_access.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/sim/levels/level_spawn_manager.h>
 #include <ioj/sim/levels/level_state.h>
+#include <ioj/sim/levels/simulation_frame_events.h>
 #include <ioj/sim/mines/mines.h>
 #include <ioj/sim/missiles/missiles.h>
 #include <ioj/sim/player/player_events.h>
@@ -66,7 +66,6 @@ struct LevelSim {
     /* **************************************** */
     // Only the transition to Stopped produces a result.
     auto advance(time_type dt) -> std::optional<LevelResult>;
-    auto read_access() const -> LevelReadAccess { return LevelReadAccess{*this}; }
 
     /* **************************************** */
     // Configuration and commands
@@ -96,6 +95,9 @@ struct LevelSim {
     auto requested_state() const -> LevelState;
     auto points(Team team) const noexcept -> TeamPoints { return points_[team]; }
     auto clock() const noexcept -> SimClock const& { return clock_; }
+
+    // Borrowed column pointers and projections expire on advance or state mutation.
+    auto frame_events() const -> SimulationFrameEvents const& { return frame_events_; }
     auto player_ship_simulation() const -> player::Sim const* {
         return player_ship_simulation_.has_value() ? &player_ship_simulation_.value() : nullptr;
     }
@@ -120,8 +122,6 @@ struct LevelSim {
     auto spatial_query_manager() const -> SpatialQueryManager const& { return spatial_queries_; }
   private:
     using Removals = EnumArray<std::pmr::vector<EntityId>, EntityType>;
-
-    friend LevelReadAccess;
 
     /* **************************************** */
     // Subsystem setup

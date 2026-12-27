@@ -252,7 +252,7 @@ void LevelSim::advance_tick(float const tick_period) {
 
                 auto& phase_coordinator{phase_scratch_.coordinator()};
                 task_manager_.allocate({
-                    .level = read_access(),
+                    .ledger = entity_ledger_,
                     .events = event_manager_,
                     .conditions = conditions_,
                     .entities = spawn_manager_.entity_ids(),

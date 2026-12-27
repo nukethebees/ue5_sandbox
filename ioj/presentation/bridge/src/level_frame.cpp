@@ -92,9 +92,8 @@ auto level_init(presentation::LevelPresentationSetup const& setup, sim::LevelSim
 auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     -> presentation::LevelFrame {
     SANDBOX_PROFILE_SCOPE("bridge::level_frame");
-    auto const view{level.read_access()};
-    auto const& lasers{view.lasers().instances()};
-    auto const& tables{view.entity_tables()};
+    auto const& lasers{level.lasers().instances()};
+    auto const& tables{level.entity_tables()};
     using enum sim::EntityType;
     auto const gather_team_agent{
         [&](sim::EntityType type,
@@ -163,10 +162,10 @@ auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
         .missile_directions = vectors(display.missile_directions),
         .entity_min_points = sim::min_points(bounds),
         .entity_max_points = sim::max_points(bounds),
-        .entity_counts = view.entity_ledger().count_alive_per_team_and_type(),
-        .events = frame_events(view.frame_events()),
+        .entity_counts = level.entity_ledger().count_alive_per_team_and_type(),
+        .events = frame_events(level.frame_events()),
     };
-    if (auto const* player{view.player()}) {
+    if (auto const* player{level.player_ship_simulation()}) {
         frame.player = player_frame(*player, tables, tables.teams()[player->unique_entity_id]);
     }
     return frame;

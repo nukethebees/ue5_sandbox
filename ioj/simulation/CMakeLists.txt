@@ -15,7 +15,6 @@ set(simulation_exception_sources
   src/damage_queue.cpp
   src/batch_operations.cpp
   src/combat_statistics.cpp
-  src/levels/level_read_access.cpp
   src/levels/level_sim.cpp
   src/expressions/condition_manager.cpp
   src/expressions/timers.cpp

@@ -94,7 +94,6 @@ void collect_live_targets(ExprHandle const condition,
                           std::pmr::vector<ExprHandle>& pending_exprs,
                           std::pmr::vector<ExprHandle>& visited_exprs,
                           std::pmr::vector<EntityId>& targets) {
-    auto const& ledger{ctx.level.entity_ledger()};
     pending_exprs.clear();
     visited_exprs.clear();
     targets.clear();
@@ -144,7 +143,7 @@ void collect_live_targets(ExprHandle const condition,
                     break;
                 }
 
-                if (ledger.life_state(target) != LifeState::Alive) {
+                if (ctx.ledger.life_state(target) != LifeState::Alive) {
                     break;
                 }
 
@@ -273,14 +272,13 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     }
 
     // Assign free entities by team.
-    auto const& ledger{ctx.level.entity_ledger()};
     for (auto const team : EnumTraits<Team>::values) {
         auto& team_tasks{active_tasks_[team]};
 
         // Retire tasks whose targets died since discovery.
         std::erase_if(team_tasks, [&](TaskId const task) {
             auto const target{instruction(first_instruction(task)).kill()};
-            return ledger.life_state(target) != LifeState::Alive;
+            return ctx.ledger.life_state(target) != LifeState::Alive;
         });
 
         if (team_tasks.empty()) {
