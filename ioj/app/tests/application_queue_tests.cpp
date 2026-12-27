@@ -31,15 +31,13 @@ TEST(ApplicationQueue, ResolvesLeavePromptOnceAndQueuesNavigationAfterDiscard) {
     }
 }
 
-TEST(ApplicationQueue, SaveCarriesPauseDestinationThroughDisplayConfirmation) {
+TEST(ApplicationQueue, SaveCarriesPauseDestinationThroughClosing) {
     MainMenu menu;
     menu.open(MenuScreen::Pause);
     ASSERT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
     auto const destination{MenuDestination::make_pause_item(host::PauseMenuItem::Resume)};
     ASSERT_TRUE(menu.confirm_navigation(destination));
     ApplicationQueue queue;
-    menu.set_transaction(SettingsTransaction::Saving);
-    menu.set_transaction(SettingsTransaction::ConfirmDisplay);
     menu.set_transaction(SettingsTransaction::Saving);
     EXPECT_TRUE(queue.order.empty());
     queue.close_settings_prompt(menu, SettingsPromptResult::Saved);
@@ -48,25 +46,22 @@ TEST(ApplicationQueue, SaveCarriesPauseDestinationThroughDisplayConfirmation) {
     EXPECT_EQ(queue.order.back().navigate(), destination);
 }
 
-TEST(ApplicationQueue, SaveAfterFailureOrDisplayRevertHasNoLeaveDestination) {
-    for (auto interrupted : {SettingsTransaction::Saving, SettingsTransaction::ConfirmDisplay}) {
-        MainMenu menu;
-        menu.select_page(MainMenuItem::Video);
-        ASSERT_TRUE(menu.settings_draft().set_setting(
-            GameSetting::VSync, !menu.settings_draft().value<bool>(GameSetting::VSync)));
-        ASSERT_TRUE(menu.confirm_navigation(MenuDestination::make_page(MainMenuItem::Audio)));
-        menu.set_transaction(interrupted);
-        menu.set_transaction(SettingsTransaction::Editing);
+TEST(ApplicationQueue, RetryAfterFailedSaveHasNoLeaveDestination) {
+    MainMenu menu;
+    menu.select_page(MainMenuItem::Audio);
+    ASSERT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
+    ASSERT_TRUE(menu.confirm_navigation(MenuDestination::make_page(MainMenuItem::Controls)));
+    menu.set_transaction(SettingsTransaction::Saving);
+    menu.set_transaction(SettingsTransaction::Editing);
 
-        ApplicationQueue queue;
-        menu.set_transaction(SettingsTransaction::Saving);
-        queue.close_settings_prompt(menu, SettingsPromptResult::Saved);
-        ASSERT_EQ(queue.order.size(), 1u);
-        ASSERT_EQ(queue.order.front().kind(), LoopControl::CloseSettingsPrompt);
-        auto const update{menu.close_settings_prompt(queue.order.front().close_settings_prompt())};
-        EXPECT_EQ(update.operation, MenuOperation::RefreshSettings);
-        EXPECT_EQ(menu.page(), MainMenuItem::Video);
-    }
+    ApplicationQueue queue;
+    menu.set_transaction(SettingsTransaction::Saving);
+    queue.close_settings_prompt(menu, SettingsPromptResult::Saved);
+    ASSERT_EQ(queue.order.size(), 1u);
+    ASSERT_EQ(queue.order.front().kind(), LoopControl::CloseSettingsPrompt);
+    auto const update{menu.close_settings_prompt(queue.order.front().close_settings_prompt())};
+    EXPECT_EQ(update.operation, MenuOperation::RefreshSettings);
+    EXPECT_EQ(menu.page(), MainMenuItem::Audio);
 }
 
 }
