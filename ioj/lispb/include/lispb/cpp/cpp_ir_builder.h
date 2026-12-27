@@ -9,7 +9,10 @@
 #include <lispb/cpp/switches.h>
 #include <lispb/language_keyword.h>
 
+#include <initializer_list>
 #include <optional>
+#include <span>
+#include <string_view>
 #include <utility>
 
 namespace lispb::cpp {
@@ -181,13 +184,27 @@ class CppIRBuilder {
         return ir_.using_declaration(name, type, declaration);
     }
 
+    NodeId using_declaration(std::string_view name, CppTypeId type, TemplateId declaration = {}) {
+        return ir_.using_declaration(name, type, declaration);
+    }
+
     NodeId using_import(CppTypeId qualified_name) { return ir_.using_import(qualified_name); }
 
     NodeId instance_member(CppTypeId type, StringId name, std::optional<Syntax> initializer = {}) {
         return ir_.instance_member(type, name, initializer);
     }
 
+    NodeId instance_member(CppTypeId type,
+                           std::string_view name,
+                           std::optional<Syntax> initializer = {}) {
+        return ir_.instance_member(type, name, initializer);
+    }
+
     NodeId constexpr_member(CppTypeId type, StringId name, Syntax initializer) {
+        return ir_.constexpr_member(type, name, initializer);
+    }
+
+    NodeId constexpr_member(CppTypeId type, std::string_view name, Syntax initializer) {
         return ir_.constexpr_member(type, name, initializer);
     }
 
@@ -208,6 +225,14 @@ class CppIRBuilder {
     }
 
     NodeId namespace_node(StringId name, std::initializer_list<NodeId> children) {
+        return ir_.namespace_node(name, children);
+    }
+
+    NodeId namespace_node(std::string_view name, std::span<NodeId const> children) {
+        return ir_.namespace_node(name, children);
+    }
+
+    NodeId namespace_node(std::string_view name, std::initializer_list<NodeId> children) {
         return ir_.namespace_node(name, children);
     }
 

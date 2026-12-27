@@ -233,8 +233,13 @@ auto CppIR::using_declaration(StringId name, CppTypeId type, TemplateId declarat
     return ir_detail::node(NodeKind::UsingDeclaration, index);
 }
 
+auto CppIR::using_declaration(std::string_view name, CppTypeId type, TemplateId declaration)
+    -> NodeId {
+    return using_declaration(strings.intern(name), type, declaration);
+}
+
 auto CppIR::using_import(CppTypeId qualified_name) -> NodeId {
-    return using_declaration({}, types.reference(qualified_name));
+    return using_declaration(StringId{}, types.reference(qualified_name));
 }
 
 auto CppIR::instance_member(CppTypeId type, StringId name, std::optional<Syntax> initializer)
@@ -247,6 +252,12 @@ auto CppIR::instance_member(CppTypeId type, StringId name, std::optional<Syntax>
     return ir_detail::node(NodeKind::InstanceMember, index);
 }
 
+auto CppIR::instance_member(CppTypeId type,
+                            std::string_view name,
+                            std::optional<Syntax> initializer) -> NodeId {
+    return instance_member(type, strings.intern(name), initializer);
+}
+
 auto CppIR::constexpr_member(CppTypeId type, StringId name, Syntax initializer) -> NodeId {
     assert(initializer);
 
@@ -256,6 +267,10 @@ auto CppIR::constexpr_member(CppTypeId type, StringId name, Syntax initializer) 
     constexpr_members_.initializer.push_back(initializer);
 
     return ir_detail::node(NodeKind::ConstexprMember, index);
+}
+
+auto CppIR::constexpr_member(CppTypeId type, std::string_view name, Syntax initializer) -> NodeId {
+    return constexpr_member(type, strings.intern(name), initializer);
 }
 
 auto CppIR::enumeration(StringId name,
@@ -293,6 +308,10 @@ auto CppIR::namespace_node(StringId name, std::span<NodeId const> children) -> N
     namespace_nodes_.children.push_back(save_nodes(children));
 
     return ir_detail::node(NodeKind::Namespace, index);
+}
+
+auto CppIR::namespace_node(std::string_view name, std::span<NodeId const> children) -> NodeId {
+    return namespace_node(strings.intern(name), children);
 }
 
 auto CppIR::add_function(FunctionDefinition const& definition) -> NodeId {

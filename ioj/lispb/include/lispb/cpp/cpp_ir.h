@@ -142,12 +142,18 @@ class CppIR {
     auto include_dependencies() -> NodeId;
     auto forward_declaration(Syntax name, TemplateId declaration = {}) -> NodeId;
     auto using_declaration(StringId name, CppTypeId type, TemplateId declaration = {}) -> NodeId;
+    auto using_declaration(std::string_view name, CppTypeId type, TemplateId declaration = {})
+        -> NodeId;
     auto using_import(CppTypeId qualified_name) -> NodeId;
 
     auto instance_member(CppTypeId type, StringId name, std::optional<Syntax> initializer = {})
         -> NodeId;
+    auto instance_member(CppTypeId type,
+                         std::string_view name,
+                         std::optional<Syntax> initializer = {}) -> NodeId;
     // Require a nonempty initializer expression.
     auto constexpr_member(CppTypeId type, StringId name, Syntax initializer) -> NodeId;
+    auto constexpr_member(CppTypeId type, std::string_view name, Syntax initializer) -> NodeId;
 
     auto enumeration(StringId name,
                      CppTypeId underlying_type,
@@ -161,6 +167,10 @@ class CppIR {
     auto add_record(RecordDefinition const& definition) -> NodeId;
     auto namespace_node(StringId name, std::span<NodeId const> children) -> NodeId;
     auto namespace_node(StringId name, std::initializer_list<NodeId> children) -> NodeId {
+        return namespace_node(name, std::span<NodeId const>{children});
+    }
+    auto namespace_node(std::string_view name, std::span<NodeId const> children) -> NodeId;
+    auto namespace_node(std::string_view name, std::initializer_list<NodeId> children) -> NodeId {
         return namespace_node(name, std::span<NodeId const>{children});
     }
 
