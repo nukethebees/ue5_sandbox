@@ -4,7 +4,7 @@ target_include_directories(ioj-common
 )
 target_sources(ioj-exceptions
   PRIVATE
-    src/completed_level.cpp
     src/level_catalog.cpp
     src/level_frame.cpp
+    src/level_score.cpp
 )
