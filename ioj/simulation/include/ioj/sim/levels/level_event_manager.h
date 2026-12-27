@@ -65,10 +65,6 @@ class LevelEventManager {
         return fighter_spawns_.size() + capital_spawns_.size() + turret_spawns_.size();
     }
 
-    auto memory_resource() const -> std::pmr::memory_resource* {
-        return spawn_events_.get_allocator().resource();
-    }
-
     auto spawn_groups() -> LevelSpawnGroups& { return spawn_groups_; }
     auto spawn_groups() const -> LevelSpawnGroups const& { return spawn_groups_; }
     auto fighter_spawns() -> FighterSpawnQueue& { return fighter_spawns_; }

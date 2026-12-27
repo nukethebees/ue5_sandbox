@@ -38,8 +38,9 @@ auto compile_timer_duration(Duration const duration, Frequency const tick_rate)
     return ticks->get();
 }
 
-auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
-    -> LevelCompilationResult<void> {
+auto compile_level(LevelDefinition const& level,
+                   sim::LevelSimInitData& output,
+                   std::pmr::memory_resource& memory) -> LevelCompilationResult<void> {
     using Result = LevelCompilationResult<void>;
 
     auto const& definition{level};
@@ -54,7 +55,7 @@ auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
         output.player_entity_ref = entity_index(definition, definition.player_entity_id());
     }
 
-    std::pmr::monotonic_buffer_resource scratch{definitions.memory_resource()};
+    std::pmr::monotonic_buffer_resource scratch{&memory};
     auto const& logic{definition.logic()};
     std::pmr::unordered_set<EntityId> grouped{&scratch};
     for (auto const& group : logic.spawn_groups) {

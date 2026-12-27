@@ -413,8 +413,8 @@ auto Application::run_level_session(LaunchRequest request,
         .time_scale = PositiveFinite<double>::make(options.requested_time_scale.get()),
         .duration = options.simulated_duration,
     };
-    auto built{
-        sim::make_level_simulation_init_data(definition, sim::LevelSimInitData{memory_}, timing)};
+    auto built{sim::make_level_simulation_init_data(
+        definition, sim::LevelSimInitData{memory_}, timing, memory_)};
     if (!built) {
         std::string errors;
         for (auto const& message : built.error()) {

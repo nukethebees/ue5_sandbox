@@ -99,7 +99,8 @@ auto run_benchmark(BenchmarkOptions const& options) -> std::expected<BenchmarkRe
     auto compiled{sim::make_level_simulation_init_data(
         level,
         sim::LevelSimInitData{memory},
-        {.time_scale = PositiveFinite<double>{1.}, .duration = {}})};
+        {.time_scale = PositiveFinite<double>{1.}, .duration = {}},
+        memory)};
     if (!compiled) {
         std::string output;
         auto write{ioj::FormatWriter{std::back_inserter(output)}};
