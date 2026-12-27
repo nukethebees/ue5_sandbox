@@ -14,6 +14,9 @@ target_sources(ioj-exceptions
     src/level_presentation_systems.cpp
     src/observer_camera.cpp
     src/hud_model.cpp
+    src/spark_gpu_batch.cpp
+    src/spark_queue.cpp
+    src/spark_storage.cpp
     src/sparks.cpp
 )
 
