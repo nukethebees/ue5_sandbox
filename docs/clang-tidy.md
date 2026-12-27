@@ -12,5 +12,5 @@ Use `--scope app` for the host and input tests, or `--scope ioj` for the full au
 To apply an upstream check's fixes to one translation unit, use the same compilation database and review the resulting diff.
 
 ```powershell
-clang-tidy -p out/build/win-x64-clangcl-debug/clang-tidy '-checks=-*,modernize-use-nullptr' -fix ioj/ismc/src/packing.cpp
+clang-tidy -p out/build/win-x64-clangcl-debug/clang-tidy '-checks=-*,modernize-use-nullptr' -fix ioj/ismc/src/transform_packer.cpp
 ```

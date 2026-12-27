@@ -6,7 +6,7 @@ set(simulation_sources
   src/deterministic_bias.cpp
   src/fighters/fighter_navigation.cpp
   src/fighters/runtime_config.cpp
-  src/step_response.cpp
+  src/damped_step_response.cpp
   src/time/sim_time.cpp
 )
 set(simulation_exception_sources
@@ -18,7 +18,7 @@ set(simulation_exception_sources
   src/levels/level_sim.cpp
   src/expressions/condition_manager.cpp
   src/expressions/timers.cpp
-  src/explosions/explosions.cpp
+  src/explosions/explosion_system.cpp
   src/missiles/missiles.cpp
   src/mines/mines.cpp
   src/collision/spatial_query_manager.cpp

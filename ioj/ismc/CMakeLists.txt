@@ -9,10 +9,10 @@ target_sources(ioj
 )
 target_sources(ioj-exceptions
   PRIVATE
-    src/packing.cpp
+    src/transform_packer.cpp
 )
 
-set_source_files_properties(src/packing.cpp src/packing_scalar.cpp
+set_source_files_properties(src/transform_packer.cpp src/packing_scalar.cpp
   TARGET_DIRECTORY ioj
   PROPERTIES
     SKIP_UNITY_BUILD_INCLUSION ON

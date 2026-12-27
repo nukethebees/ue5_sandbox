@@ -9,7 +9,7 @@ target_sources(ioj-exceptions
     src/profile_manager.cpp
     src/profile_storage.cpp
     src/progression.cpp
-    src/save_browser.cpp
+    src/save_game_browser.cpp
 )
 
 add_subdirectory(tests)

@@ -1,7 +1,6 @@
-#include <ioj/sim/explosions/explosions.h>
-
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/damage_queue.h>
+#include <ioj/sim/explosions/explosions.h>
 
 namespace ioj::sim {
 void ExplosionSystem::resolve(SpatialQueryManager const& spatial,
