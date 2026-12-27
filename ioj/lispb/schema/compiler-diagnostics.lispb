@@ -141,8 +141,6 @@
     "Tagged union discriminator and payload exceed the encoding: {}")
   (diagnostic diagnostic-string unknown-top-level-lispb-declaration
     "unknown top-level LispB declaration '{}'")
-  (diagnostic diagnostic-string cpp-complete-definition-dependency-cycle
-    "C++ complete-definition dependency cycle: {}")
   (diagnostic diagnostic-string invalid-s7-field-name "Invalid S7 field name '{}'")
   (diagnostic diagnostic-string duplicate-s7-field-name "Duplicate S7 field name: {}")
   (diagnostic diagnostic-string no-clang-format-found-for-generated-file
