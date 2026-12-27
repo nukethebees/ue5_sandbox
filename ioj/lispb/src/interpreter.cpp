@@ -732,8 +732,8 @@ auto Interpreter::analyze_type(EvalContext& context, ModuleSymbolId symbol, Type
     auto const word{module_lookups_.keyword(symbol)};
     switch (word) {
         case P::Enum:
-            return analyze_enum(
-                context, symbol.owner, type, form, type, graph.enums().enumerator_name.size());
+        case P::TaggedUnion:
+            return analyze_enum(context, symbol.owner, type, form);
         case P::EnumArray:
             assert(graph.enum_arrays().index_type.size() == type.enum_array().value());
             assert(graph.enum_arrays().value_type.size() == type.enum_array().value());
@@ -746,8 +746,6 @@ auto Interpreter::analyze_type(EvalContext& context, ModuleSymbolId symbol, Type
         case P::Record:
         case P::PackedRecord:
             return analyze_record(context, symbol.owner, type, form, word == P::PackedRecord);
-        case P::TaggedUnion:
-            return analyze_tagged_union(context, symbol.owner, type, form);
         case P::Table:
             return analyze_soa(context, symbol.owner, type, form);
         default:
@@ -852,34 +850,42 @@ auto Interpreter::analyze_soa(EvalContext& context, ModuleId module, TypeId id, 
     return {};
 }
 
+struct Interpreter::Enumerators {
+    struct Value {
+        StringId name;
+        SignedMagnitude code;
+        StringId display_name;
+        StringId serialized_name;
+        std::vector<StringId> groups;
+    };
+
+    std::vector<Value> values;
+    std::vector<std::optional<TypeId>> payloads;
+};
+
 auto Interpreter::analyze_enumerator(EvalContext& context,
                                      ModuleId module,
                                      TypeId owner,
                                      FormId form,
-                                     std::size_t start) -> DiagnosticId {
+                                     Enumerators& enumerators) -> DiagnosticId {
     using Result = DiagnosticId;
 
     auto const is_case{owner.kind() == TypeKind::TaggedUnion};
     auto args{operands(form, is_case ? P::Case : P::Value, 1)};
     RETURN_IF_ERROR(args);
 
-    auto& enums{graph.enums_};
-    auto const id{enums.append_enumerator()};
-    ASSIGN_OR_RETURN(enums.enumerator_name[id],
+    Enumerators::Value enumerator{};
+    ASSIGN_OR_RETURN(enumerator.name,
                      forms_.identifier(diagnostics_, args->front(), "enumerator name"));
 
     auto properties{args->subspan(1)};
-    if (is_case) {
-        std::optional<TypeId> payload;
-        if (!properties.empty()) {
-            auto const first{properties.front()};
-            if (is_leaf(first.kind()) || !property_key(tokens_, forms_, forms_.children(first))) {
-                ASSIGN_OR_RETURN(payload, named_type(context, module, first));
-                properties = properties.subspan(1);
-            }
+    std::optional<TypeId> payload;
+    if (is_case && !properties.empty()) {
+        auto const first{properties.front()};
+        if (is_leaf(first.kind()) || !property_key(tokens_, forms_, forms_.children(first))) {
+            ASSIGN_OR_RETURN(payload, named_type(context, module, first));
+            properties = properties.subspan(1);
         }
-
-        graph.tagged_unions_.case_types.push_back(payload);
     }
 
     KeywordMask seen;
@@ -889,7 +895,7 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
         auto const value{forms_.children(child)[1]};
         switch (*key) {
             case P::Value:
-                ASSIGN_OR_RETURN(enums.enumerator_code[id], integer(context, value, "enum value"));
+                ASSIGN_OR_RETURN(enumerator.code, integer(context, value, "enum value"));
                 break;
             case P::DisplayName:
             case P::SerializedName: {
@@ -901,39 +907,40 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
                         forms_.token_span(value),
                         std::format("Enum '{}' value '{}' {} name",
                                     strings_.view(graph.name(owner)),
-                                    strings_.view(enums.enumerator_name[id]),
+                                    strings_.view(enumerator.name),
                                     display ? "display" : "serialized"));
                 }
 
-                auto& names{display ? enums.enumerator_display_name
-                                    : enums.enumerator_serialized_name};
-                names[id] = *name;
+                auto& label{display ? enumerator.display_name : enumerator.serialized_name};
+                label = *name;
                 break;
             }
-            case P::Groups: {
-                auto groups{string_list(value, *key)};
-                RETURN_IF_ERROR(groups);
-                enums.enumerator_groups.set(id, *groups);
+            case P::Groups:
+                ASSIGN_OR_RETURN(enumerator.groups, string_list(value, *key));
                 break;
-            }
             default:
                 return unexpected_child(diagnostics_, tokens_, forms_, child);
         }
     }
 
-    if (!seen.test(std::to_underlying(P::Value)) && id > start) {
-        auto const previous{enums.enumerator_code[id - 1]};
+    if (!seen.test(std::to_underlying(P::Value)) && !enumerators.values.empty()) {
+        auto const previous{enumerators.values.back().code};
         if (previous.negative) {
-            enums.enumerator_code[id] = SignedMagnitude::from_parts(true, previous.magnitude - 1);
+            enumerator.code = SignedMagnitude::from_parts(true, previous.magnitude - 1);
         } else if (previous.magnitude == (std::numeric_limits<std::uint64_t>::max)()) {
             auto const kind{is_case ? "Tagged union" : "Enum"};
             return diagnostics_.add<DiagnosticKind::ImplicitEnumeratorOverflow>(
                 forms_.token_span(args->front()),
                 std::format("{} '{}'", kind, strings_.view(graph.name(owner))),
-                enums.enumerator_name[id]);
+                enumerator.name);
         } else {
-            enums.enumerator_code[id] = SignedMagnitude{previous.magnitude + 1};
+            enumerator.code = SignedMagnitude{previous.magnitude + 1};
         }
+    }
+
+    enumerators.values.push_back(std::move(enumerator));
+    if (is_case) {
+        enumerators.payloads.push_back(payload);
     }
 
     return {};
@@ -970,25 +977,80 @@ auto Interpreter::analyze_enum_array(EvalContext& context, ModuleId module, Form
     return {};
 }
 
-auto Interpreter::analyze_enum(EvalContext& context,
-                               ModuleId module,
-                               TypeId record_id,
-                               FormId form,
-                               TypeId owner,
-                               std::size_t start) -> DiagnosticId {
+auto Interpreter::tag_name(FormId form) -> ErrorOr<StringId> {
+    using Result = ErrorOr<StringId>;
+
+    for (auto child : forms_.children(form).subspan(2)) {
+        if (forms_.head_keyword(child) != P::Tag) {
+            continue;
+        }
+
+        auto const args{operands(child, P::Tag, 1)};
+        RETURN_IF_ERROR(args);
+        return forms_.identifier(diagnostics_, args->front(), "enum name");
+    }
+
+    return err<Result>(
+        diagnostics_.add<DiagnosticKind::ExpectedForm>(forms_.token_span(form), P::Tag));
+}
+
+auto Interpreter::collect_cases(EvalContext& context,
+                                ModuleId module,
+                                TypeId owner,
+                                FormId form,
+                                Enumerators& enumerators) -> ErrorOr<FormId> {
+    using Result = ErrorOr<FormId>;
+
+    FormId tag_form{};
+    for (auto child : forms_.children(form).subspan(2)) {
+        auto const head{forms_.head_keyword(child)};
+        if (head == P::Tag) {
+            if (tag_form.is_valid()) {
+                return err<Result>(diagnostics_.add<DiagnosticKind::TaggedUnionHasMoreThanOneTag>(
+                    forms_.token_span(child)));
+            }
+
+            tag_form = child;
+        } else if (head == P::Case) {
+            RETURN_IF_ERROR(analyze_enumerator(context, module, owner, child, enumerators));
+        } else {
+            return err<Result>(unexpected_child(diagnostics_, tokens_, forms_, child));
+        }
+    }
+
+    if (!tag_form.is_valid()) {
+        return err<Result>(
+            diagnostics_.add<DiagnosticKind::ExpectedForm>(forms_.token_span(form), P::Tag));
+    }
+
+    if (enumerators.values.empty()) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::TaggedUnionRequiresAtLeastOneCase>(
+            forms_.token_span(form)));
+    }
+
+    return ok<Result>(tag_form);
+}
+
+auto Interpreter::analyze_enum(EvalContext& context, ModuleId module, TypeId owner, FormId form)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
-    assert(record_id.kind() == TypeKind::Enumeration);
-    auto& enums{graph.enums_};
-    auto const row{record_id.enumeration().value()};
+    Enumerators enumerators;
     auto const tag{owner.kind() == TypeKind::TaggedUnion};
+    if (tag) {
+        ASSIGN_OR_RETURN(form, collect_cases(context, module, owner, form, enumerators));
+    }
 
+    std::optional<StringId> description;
+    std::vector<StringId> contiguous_groups;
+    std::vector<P> helpers;
+    bool enum_array{};
     std::optional<std::uint8_t> requested_width;
     KeywordMask seen;
     auto const parts{forms_.children(form)};
     for (auto child : parts.subspan(2)) {
         if (!tag && forms_.head_keyword(child) == P::Value) {
-            RETURN_IF_ERROR(analyze_enumerator(context, module, record_id, child, start));
+            RETURN_IF_ERROR(analyze_enumerator(context, module, owner, child, enumerators));
             continue;
         }
 
@@ -997,7 +1059,6 @@ auto Interpreter::analyze_enum(EvalContext& context,
         auto const value{forms_.children(child)[1]};
         switch (*key) {
             case P::Description: {
-                auto& description{enums.description[row]};
                 ASSIGN_OR_RETURN(description, forms_.text_id(diagnostics_, value, "description"));
                 auto const text{strings_.view(*description)};
                 if (text.find_first_of("\r\n") != std::string_view::npos || text.ends_with('\\')) {
@@ -1006,12 +1067,9 @@ auto Interpreter::analyze_enum(EvalContext& context,
                 }
                 break;
             }
-            case P::ContiguousGroups: {
-                auto groups{string_list(value, *key)};
-                RETURN_IF_ERROR(groups);
-                enums.contiguous_groups.set(row, *groups);
+            case P::ContiguousGroups:
+                ASSIGN_OR_RETURN(contiguous_groups, string_list(value, *key));
                 break;
-            }
             case P::BitWidth: {
                 auto bits{width(context, value, "enum bit width")};
                 RETURN_IF_ERROR(bits);
@@ -1019,21 +1077,47 @@ auto Interpreter::analyze_enum(EvalContext& context,
                 break;
             }
             case P::EnumArray:
-                ASSIGN_OR_RETURN(enums.enum_array[row], boolean(context, value, "enum-array"));
+                ASSIGN_OR_RETURN(enum_array, boolean(context, value, "enum-array"));
                 break;
-            case P::Helpers: {
-                auto helpers{enum_helpers(value)};
-                RETURN_IF_ERROR(helpers);
-                enums.helpers.set(row, *helpers);
+            case P::Helpers:
+                ASSIGN_OR_RETURN(helpers, enum_helpers(value));
                 break;
-            }
             default:
                 return unexpected_child(diagnostics_, tokens_, forms_, child);
         }
     }
 
+    auto& enums{graph.enums_};
+    auto& unions{graph.tagged_unions_};
+    auto const id{tag ? unions.tags[owner.tagged_union().value()] : owner};
+    auto const row{id.enumeration().value()};
+    enums.description[row] = description;
+    enums.contiguous_groups.set(row, contiguous_groups);
+    enums.helpers.set(row, helpers);
+    enums.enum_array[row] = enum_array;
+
+    auto const start{enums.enumerator_name.size()};
+    for (auto const& value : enumerators.values) {
+        auto const index{enums.append_enumerator()};
+        enums.enumerator_name[index] = value.name;
+        enums.enumerator_code[index] = value.code;
+        enums.enumerator_display_name[index] = value.display_name;
+        enums.enumerator_serialized_name[index] = value.serialized_name;
+        enums.enumerator_groups.set(index, value.groups);
+    }
+
     enums.value_ranges[row] = declaration_range(start, enums.enumerator_name.size());
-    return resolve_enum(record_id, owner, requested_width);
+    RETURN_IF_ERROR(resolve_enum(id, owner, requested_width));
+
+    if (tag) {
+        assert(enumerators.payloads.size() == enumerators.values.size());
+        auto const case_start{unions.case_types.size()};
+        unions.case_types.append_range(enumerators.payloads);
+        unions.case_ranges[owner.tagged_union().value()] =
+            declaration_range(case_start, unions.case_types.size());
+    }
+
+    return {};
 }
 
 struct Interpreter::RecordMember {
@@ -1194,61 +1278,6 @@ auto Interpreter::analyze_record(EvalContext& context,
         RETURN_IF_ERROR(analyze_constructor(record_id, constructor));
     }
 
-    return {};
-}
-
-auto Interpreter::tag_name(FormId form) -> ErrorOr<StringId> {
-    using Result = ErrorOr<StringId>;
-
-    for (auto child : forms_.children(form).subspan(2)) {
-        if (forms_.head_keyword(child) != P::Tag) {
-            continue;
-        }
-
-        auto const args{operands(child, P::Tag, 1)};
-        RETURN_IF_ERROR(args);
-        return forms_.identifier(diagnostics_, args->front(), "enum name");
-    }
-
-    return err<Result>(
-        diagnostics_.add<DiagnosticKind::ExpectedForm>(forms_.token_span(form), P::Tag));
-}
-
-auto
-    Interpreter::analyze_tagged_union(EvalContext& context, ModuleId module, TypeId id, FormId form)
-        -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    auto& unions{graph.tagged_unions_};
-    auto const case_start{unions.case_types.size()};
-    auto const start{graph.enums_.enumerator_name.size()};
-    FormId tag_form{};
-    for (auto child : forms_.children(form).subspan(2)) {
-        auto const head{forms_.head_keyword(child)};
-        if (head == P::Tag) {
-            if (tag_form.is_valid()) {
-                return diagnostics_.add<DiagnosticKind::TaggedUnionHasMoreThanOneTag>(
-                    forms_.token_span(child));
-            }
-
-            tag_form = child;
-        } else if (head == P::Case) {
-            RETURN_IF_ERROR(analyze_enumerator(context, module, id, child, start));
-        } else {
-            return unexpected_child(diagnostics_, tokens_, forms_, child);
-        }
-    }
-
-    assert(tag_form.is_valid());
-
-    if (case_start == unions.case_types.size()) {
-        return diagnostics_.add<DiagnosticKind::TaggedUnionRequiresAtLeastOneCase>(
-            forms_.token_span(form));
-    }
-
-    auto const row{id.tagged_union().value()};
-    RETURN_IF_ERROR(analyze_enum(context, module, unions.tags[row], tag_form, id, start));
-    unions.case_ranges[row] = declaration_range(case_start, unions.case_types.size());
     return {};
 }
 

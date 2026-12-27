@@ -54,6 +54,7 @@ class Interpreter {
   private:
     enum class Edges { tables, aggregate };
     enum class TypeUse { operand, export_target };
+    struct Enumerators;
     struct RecordMember;
 
     auto resolve_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;
@@ -84,14 +85,16 @@ class Interpreter {
                             ModuleId module,
                             TypeId owner,
                             FormId form,
-                            std::size_t start) -> DiagnosticId;
+                            Enumerators& enumerators) -> DiagnosticId;
     auto analyze_enum_array(EvalContext& context, ModuleId module, FormId form) -> DiagnosticId;
-    auto analyze_enum(EvalContext& context,
-                      ModuleId module,
-                      TypeId id,
-                      FormId form,
-                      TypeId owner,
-                      std::size_t start) -> DiagnosticId;
+    auto tag_name(FormId form) -> ErrorOr<StringId>;
+    auto collect_cases(EvalContext& context,
+                       ModuleId module,
+                       TypeId owner,
+                       FormId form,
+                       Enumerators& enumerators) -> ErrorOr<FormId>;
+    auto analyze_enum(EvalContext& context, ModuleId module, TypeId owner, FormId form)
+        -> DiagnosticId;
     auto analyze_record_member(EvalContext& context,
                                ModuleId module,
                                FormId form,
@@ -99,9 +102,6 @@ class Interpreter {
                                std::optional<TypeId>& accessor_enum,
                                std::vector<RecordMember>& members) -> DiagnosticId;
     auto analyze_record(EvalContext& context, ModuleId module, TypeId id, FormId form, bool packed)
-        -> DiagnosticId;
-    auto tag_name(FormId form) -> ErrorOr<StringId>;
-    auto analyze_tagged_union(EvalContext& context, ModuleId module, TypeId id, FormId form)
         -> DiagnosticId;
     auto analyze_integer_code(EvalContext& context, FormId form) -> ErrorOr<NamedCode>;
     auto analyze_integer_scalar(EvalContext& context, TypeId type, FormId form) -> DiagnosticId;
