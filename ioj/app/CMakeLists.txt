@@ -16,6 +16,7 @@ if(WIN32)
   target_sources(ioj-exceptions
     PRIVATE
       input/input_system.cpp
+      input/physical/physical_input_state.cpp
       input/physical/physical_input_system.cpp
   )
   target_include_directories(ioj-common
