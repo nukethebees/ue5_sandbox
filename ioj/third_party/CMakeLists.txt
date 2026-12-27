@@ -38,6 +38,7 @@ if(WIN32)
       imgui/imgui_draw.cpp
       imgui/imgui_tables.cpp
       imgui/imgui_widgets.cpp
+      imgui/backends/imgui_impl_sdlgpu3.cpp
   )
   target_include_directories(imgui SYSTEM
     PUBLIC
@@ -46,6 +47,7 @@ if(WIN32)
   target_link_libraries(imgui
     PRIVATE
       ioj::asan
+      SDL3::SDL3-static
   )
   ioj_apply_abi(imgui)
 

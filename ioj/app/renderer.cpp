@@ -4,6 +4,8 @@
 #include "app/window.h"
 #include <ioj/files.h>
 
+#include <backends/imgui_impl_sdlgpu3.h>
+#include <imgui.h>
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_stdinc.h>
@@ -20,6 +22,17 @@ namespace {
 auto gpu_error(ApplicationErrors& errors, std::string_view operation) -> ApplicationResult {
     return std::unexpected{
         errors.add(ApplicationError::Render, std::format("{}: {}", operation, SDL_GetError()))};
+}
+
+auto pass_error(SDL_GPUCommandBuffer* commands,
+                ApplicationErrors& errors,
+                std::string_view operation) -> ApplicationResult {
+    // Once the swapchain texture is acquired, even a failed frame must be submitted.
+    auto failure{gpu_error(errors, operation)};
+    if (!SDL_SubmitGPUCommandBuffer(commands)) {
+        errors.include_failure(failure, gpu_error(errors, "Submitting the incomplete frame"));
+    }
+    return failure;
 }
 }
 
@@ -75,10 +88,22 @@ auto Renderer::initialize(SDL_Window& window,
         return gpu_error(errors, "Creating the compute output texture");
     }
 
+    ImGui_ImplSDLGPU3_InitInfo ui{};
+    ui.Device = device_;
+    ui.ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(device_, &window);
+    if (ui.ColorTargetFormat == SDL_GPU_TEXTUREFORMAT_INVALID) {
+        return gpu_error(errors, "Querying the swapchain format");
+    }
+
+    if (!ImGui_ImplSDLGPU3_Init(&ui)) {
+        return gpu_error(errors, "Initializing the ImGui renderer");
+    }
+
     return {};
 }
 
-auto Renderer::render(SDL_Window& window, ApplicationErrors& errors) -> ApplicationResult {
+auto Renderer::render(SDL_Window& window, ImDrawData* draw_data, ApplicationErrors& errors)
+    -> ApplicationResult {
     if (SDL_GetWindowFlags(&window) & SDL_WINDOW_MINIMIZED) {
         SDL_Delay(16);
         return {};
@@ -94,7 +119,9 @@ auto Renderer::render(SDL_Window& window, ApplicationErrors& errors) -> Applicat
     if (!SDL_WaitAndAcquireGPUSwapchainTexture(
             commands, &window, &target.texture, &target.w, &target.h)) {
         auto failure{gpu_error(errors, "Acquiring the swapchain texture")};
-        SDL_CancelGPUCommandBuffer(commands);
+        if (!SDL_CancelGPUCommandBuffer(commands)) {
+            errors.include_failure(failure, gpu_error(errors, "Cancelling the command buffer"));
+        }
         return failure;
     }
 
@@ -110,10 +137,7 @@ auto Renderer::render(SDL_Window& window, ApplicationErrors& errors) -> Applicat
     binding.texture = output_;
     auto* compute{SDL_BeginGPUComputePass(commands, &binding, 1, nullptr, 0)};
     if (!compute) {
-        // A command buffer with an acquired swapchain texture cannot be cancelled.
-        auto failure{gpu_error(errors, "Beginning the compute pass")};
-        SDL_SubmitGPUCommandBuffer(commands);
-        return failure;
+        return pass_error(commands, errors, "Beginning the compute pass");
     }
 
     SDL_BindGPUComputePipeline(compute, pipeline_);
@@ -130,6 +154,22 @@ auto Renderer::render(SDL_Window& window, ApplicationErrors& errors) -> Applicat
     blit.filter = SDL_GPU_FILTER_NEAREST;
     SDL_BlitGPUTexture(commands, &blit);
 
+    if (draw_data && draw_data->TotalVtxCount > 0) {
+        ImGui_ImplSDLGPU3_PrepareDrawData(draw_data, commands);
+
+        SDL_GPUColorTargetInfo color{};
+        color.texture = target.texture;
+        color.load_op = SDL_GPU_LOADOP_LOAD;
+        color.store_op = SDL_GPU_STOREOP_STORE;
+        auto* overlay{SDL_BeginGPURenderPass(commands, &color, 1, nullptr)};
+        if (!overlay) {
+            return pass_error(commands, errors, "Beginning the ImGui pass");
+        }
+
+        ImGui_ImplSDLGPU3_RenderDrawData(draw_data, commands, overlay);
+        SDL_EndGPURenderPass(overlay);
+    }
+
     if (!SDL_SubmitGPUCommandBuffer(commands)) {
         return gpu_error(errors, "Submitting the frame");
     }
@@ -143,6 +183,10 @@ void Renderer::shutdown(SDL_Window& window) {
     }
 
     SDL_WaitForGPUIdle(device_);
+    if (ImGui::GetIO().BackendRendererUserData) {
+        ImGui_ImplSDLGPU3_Shutdown();
+    }
+
     SDL_ReleaseGPUTexture(device_, output_);
     SDL_ReleaseGPUComputePipeline(device_, pipeline_);
     SDL_ReleaseWindowFromGPUDevice(device_, &window);

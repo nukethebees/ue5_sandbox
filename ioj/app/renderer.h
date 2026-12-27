@@ -7,6 +7,8 @@
 
 #include <filesystem>
 
+struct ImDrawData;
+
 namespace ioj {
 class Renderer {
   public:
@@ -17,7 +19,8 @@ class Renderer {
     auto initialize(SDL_Window& window,
                     std::filesystem::path const& executable_directory,
                     ApplicationErrors& errors) -> ApplicationResult;
-    auto render(SDL_Window& window, ApplicationErrors& errors) -> ApplicationResult;
+    auto render(SDL_Window& window, ImDrawData* draw_data, ApplicationErrors& errors)
+        -> ApplicationResult;
     void shutdown(SDL_Window& window);
 
   private:

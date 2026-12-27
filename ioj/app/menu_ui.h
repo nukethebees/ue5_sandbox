@@ -23,6 +23,8 @@ struct MenuFrame {
 
 class MenuUi {
   public:
+    MenuUi();
+
     auto draw(MenuScreen screen,
               WindowSize size,
               PhysicalInputBatch const& events,
