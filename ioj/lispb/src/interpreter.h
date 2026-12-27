@@ -2,12 +2,14 @@
 
 #include "cpp_requests.h"
 #include "s7_exports.h"
+#include <ioj/index_span.h>
 
 #include <lispb/constants.h>
 #include <lispb/error_or.h>
 #include <lispb/expr_id.h>
 #include <lispb/exprs.h>
 #include <lispb/form_id.h>
+#include <lispb/index.h>
 #include <lispb/indices.h>
 #include <lispb/initializer.h>
 #include <lispb/integer_scalars.h>
@@ -35,6 +37,11 @@ struct RecordMember;
 
 enum class TypeUse { operand, export_target };
 
+struct LexicalFrame {
+    Index<LexicalFrame> parent;
+    ioj::IndexSpan bindings;
+};
+
 struct EvalContext {
     static constexpr unsigned max_depth{128};
 
@@ -45,6 +52,9 @@ struct EvalContext {
     auto operator=(EvalContext&&) -> EvalContext& = delete;
 
     Exprs exprs;
+    std::vector<LexicalFrame> frames;
+    std::vector<StringId> binding_names;
+    std::vector<ExprId> binding_values;
     std::vector<ModuleSymbolId> active;
     unsigned depth{};
 };
@@ -65,6 +75,8 @@ class Interpreter {
     S7Exports exports;
 
   private:
+    static auto lookup_lexical(EvalContext const& context, StringId name) -> std::optional<ExprId>;
+    auto eval_let(EvalContext& context, FormId form) -> ErrorOr<ExprId>;
     auto resolve_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;
     auto build_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;
     auto eval_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ExprId>;

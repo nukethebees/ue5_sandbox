@@ -14,6 +14,7 @@
 #include <lispb/exprs.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
+#include <lispb/index.h>
 #include <lispb/indices.h>
 #include <lispb/initializer.h>
 #include <lispb/integer_scalars.h>
@@ -87,6 +88,36 @@ class ActiveSymbolGuard {
 
   private:
     std::vector<ModuleSymbolId>& active_;
+};
+
+auto current_frame(EvalContext const& context) -> Index<LexicalFrame> {
+    if (context.frames.empty()) {
+        return {};
+    }
+
+    return Index<LexicalFrame>{static_cast<std::uint32_t>(context.frames.size() - 1)};
+}
+
+class LexicalFrameGuard {
+  public:
+    LexicalFrameGuard(EvalContext& context, Index<LexicalFrame> parent)
+        : context_{context} {
+        auto const offset{static_cast<std::uint32_t>(context.binding_names.size())};
+        context.frames.push_back({parent, {offset, 0}});
+    }
+
+    ~LexicalFrameGuard() {
+        auto const offset{context_.frames.back().bindings.offset};
+        context_.binding_names.resize(offset);
+        context_.binding_values.resize(offset);
+        context_.frames.pop_back();
+    }
+
+    LexicalFrameGuard(LexicalFrameGuard const&) = delete;
+    auto operator=(LexicalFrameGuard const&) -> LexicalFrameGuard& = delete;
+
+  private:
+    EvalContext& context_;
 };
 }
 
@@ -204,6 +235,10 @@ auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
         case FormKind::Symbol: {
             auto const token{forms_.token(form)};
             auto const name{tokens_.text_id(token)};
+            if (auto const value{lookup_lexical(context, name)}) {
+                return ok<Result>(*value);
+            }
+
             ModuleId const module{tokens_.span(token).file};
             auto const id{module_lookups_.try_lookup(tokens_, module, name)};
             if (!id || module_lookups_.keyword(*id) != LanguageKeyword::Definition) {
@@ -232,6 +267,8 @@ auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
     auto const op{*operation};
     auto const children{forms_.children(form)};
     switch (op) {
+        case LanguageKeyword::Let:
+            return eval_let(context, form);
         case LanguageKeyword::Splice:
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::SpliceRequiresASiblingExpansionContext>(
@@ -422,6 +459,70 @@ auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
 /* **************************************** */
 // Expression evaluation
 /* **************************************** */
+auto Interpreter::lookup_lexical(EvalContext const& context, StringId name)
+    -> std::optional<ExprId> {
+    auto id{current_frame(context)};
+    while (id != Index<LexicalFrame>{}) {
+        auto const& frame{context.frames[id.value]};
+        for (auto i{frame.bindings.end()}; i > frame.bindings.offset; --i) {
+            if (context.binding_names[i - 1] == name) {
+                return context.binding_values[i - 1];
+            }
+        }
+
+        id = frame.parent;
+    }
+
+    return {};
+}
+
+auto Interpreter::eval_let(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+
+    auto const args{forms_.children(form).subspan(1)};
+    if (args.size() != 2) {
+        return err<Result>(
+            diagnostics_.add<DiagnosticKind::PositionalCount>(forms_.token_span(form), P::Let, 2u));
+    }
+
+    if (args.front().kind() != FormKind::List) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::MustBeAList>(
+            forms_.token_span(args.front()), "let bindings"));
+    }
+
+    LexicalFrameGuard const guard{context, current_frame(context)};
+    auto const offset{context.frames.back().bindings.offset};
+    auto const bindings{forms_.children(args.front())};
+    for (auto binding : bindings) {
+        if (binding.kind() != FormKind::List || forms_.children(binding).size() != 2) {
+            return err<Result>(diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(
+                forms_.token_span(binding)));
+        }
+
+        auto const pair{forms_.children(binding)};
+        if (pair.front().kind() != FormKind::Symbol) {
+            return err<Result>(diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(
+                forms_.token_span(pair.front())));
+        }
+
+        auto const name{forms_.identifier(diagnostics_, pair.front(), "let binding")};
+        RETURN_IF_ERROR(name);
+        if (std::ranges::contains(std::span{context.binding_names}.subspan(offset), *name)) {
+            return err<Result>(diagnostics_.add<DiagnosticKind::DuplicateBinding>(
+                forms_.token_span(pair.front()), *name));
+        }
+
+        auto const value{eval(context, pair[1])};
+        RETURN_IF_ERROR(value);
+        context.binding_names.push_back(*name);
+        context.binding_values.push_back(*value);
+    }
+
+    // All initializers see only the enclosing environment.
+    context.frames.back().bindings.count = static_cast<std::uint32_t>(bindings.size());
+    return eval(context, args[1]);
+}
+
 auto Interpreter::resolve_symbol(EvalContext& context, ModuleSymbolId id)
     -> ErrorOr<ResolvedSymbol> {
     using Result = ErrorOr<ResolvedSymbol>;
@@ -463,6 +564,7 @@ auto Interpreter::build_symbol(EvalContext& context, ModuleSymbolId id) -> Error
 
     EvaluationDepthGuard const depth_guard{context.depth};
     ActiveSymbolGuard const active_guard{context.active, id};
+    LexicalFrameGuard const frame_guard{context, {}};
 
     if (module_lookups_.keyword(id) == P::Definition) {
         auto const expression{forms_.children(module_lookups_.form(id))[2]};
