@@ -36,13 +36,39 @@ flowchart TD
     Search -->|Yes| Value["Return the stored expression ID"]
     Search -->|No| Parent["Follow the lexical parent"]
     Parent --> Frame
-    Frame -->|No| Module["Look for a definition in the token’s module, then its imports"]
+    Frame -->|No| Module{"Declared in the token’s module?"}
+    Module -->|Yes| Definition{"Value definition?"}
+    Module -->|No| Imported{"Explicitly imported?"}
+    Imported -->|Yes| Definition
+    Definition -->|Yes| Resolve["Resolve the definition"]
+    Definition -->|No| Error["Unbound symbol"]
+    Imported -->|No| Builtin{"Built-in name?"}
+    Builtin -->|Yes| Function["Return the built-in function"]
+    Builtin -->|No| Error
 ```
 
+The first binding shadows all outer bindings, even when its value cannot be called.
 A `let` pushes a child frame with an empty visible range. It evaluates
 initializers in source order, then exposes all bindings to the single body.
 Popping the frame truncates both binding columns. The result expression
 remains in the evaluation context.
+
+## Expression lists
+
+```mermaid
+flowchart LR
+    List["Nonempty list"] --> Special{"Direct special form?"}
+    Special -->|Yes| Syntax["Handle syntax"]
+    Special -->|No| Head["Evaluate head"]
+    Head --> Args["Evaluate arguments left to right"]
+    Args --> Apply["Apply head to argument IDs"]
+```
+
+`let`, `quote`, `splice`, `unquote` and `unquote-splicing` use direct syntax.
+Arithmetic functions are compile-time values. `Exprs` holds them during
+evaluation and `Constants` preserves definitions and their origins across
+contexts. A function has no C++ representation and cannot serve as a
+member initializer or an exported type.
 
 ## Declaration evaluation
 

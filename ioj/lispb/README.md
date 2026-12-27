@@ -30,6 +30,19 @@ scope, so the inner `height` uses the outer `width`. This defines `area` as 24.
       (* width height))))
 ```
 
+## Call built-in functions
+
+`define` and `let` accept any symbol as a binding name. Schema names still
+require valid identifiers. You can bind `+`, `-`, `*` and `/` or compute the
+function at the head of a call.
+
+```lisp
+(define add +)
+(define sum (add 4 8))                       ; 12
+(define product (let ((op *)) (op 4 8)))     ; 32
+(define total ((let ((op +)) op) 4 8))       ; 12
+```
+
 ## Format, generate and check
 
 From the root of a prepared worktree, replace `<path-to-lispb>` with the LispB executable selected by CMake.
