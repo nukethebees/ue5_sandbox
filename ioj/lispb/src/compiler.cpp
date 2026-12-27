@@ -92,7 +92,7 @@ auto Compiler::process_imports(Forms const& forms,
 
             ModuleId const provider{static_cast<std::uint32_t>(provider_it - module_names.begin())};
             for (auto requested : children.subspan(2)) {
-                RETURN_IF_ERROR(forms.identifier(diagnostics_, requested, "import name"));
+                RETURN_IF_ERROR(forms.text_id(diagnostics_, requested, "import name"));
                 module_lookups.add_import(provider, forms.token(requested));
             }
 

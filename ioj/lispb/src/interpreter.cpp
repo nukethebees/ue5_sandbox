@@ -4,8 +4,10 @@
 #include "property.h"
 #include "s7_exports.h"
 #include "semantic_columns.h"
+#include <ioj/enum_traits.h>
 #include <ioj/min_max.h>
 
+#include <lispb/builtin_function.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enum_arrays.h>
 #include <lispb/enums.h>
@@ -134,7 +136,11 @@ Interpreter::Interpreter(Diagnostics& diagnostics,
     , strings_{strings}
     , tokens_{tokens}
     , forms_{forms}
-    , module_lookups_{module_lookups} {}
+    , module_lookups_{module_lookups} {
+    for (auto const function : ioj::EnumTraits<BuiltinFunction>::values) {
+        builtin_names_[function] = strings_.intern(to_serialized_string(function));
+    }
+}
 
 auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId {
     using Result = DiagnosticId;
@@ -232,22 +238,8 @@ auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
             return ok<Result>(exprs.add_float32(form, tokens_.literal_float32(forms_.token(form))));
         case FormKind::Float64:
             return ok<Result>(exprs.add_float64(form, tokens_.literal_float64(forms_.token(form))));
-        case FormKind::Symbol: {
-            auto const token{forms_.token(form)};
-            auto const name{tokens_.text_id(token)};
-            if (auto const value{lookup_lexical(context, name)}) {
-                return ok<Result>(*value);
-            }
-
-            ModuleId const module{tokens_.span(token).file};
-            auto const id{module_lookups_.try_lookup(tokens_, module, name)};
-            if (!id || module_lookups_.keyword(*id) != LanguageKeyword::Definition) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::UnboundSymbol>(
-                    forms_.span(form), tokens_.text(strings_, token)));
-            }
-
-            return eval_symbol(context, *id);
-        }
+        case FormKind::Symbol:
+            return lookup_value(context, form);
         case FormKind::RawLiteral:
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(forms_.span(form)));
@@ -476,6 +468,32 @@ auto Interpreter::lookup_lexical(EvalContext const& context, StringId name)
     return {};
 }
 
+auto Interpreter::lookup_value(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+
+    auto const token{forms_.token(form)};
+    auto const name{tokens_.text_id(token)};
+    if (auto const value{lookup_lexical(context, name)}) {
+        return ok<Result>(*value);
+    }
+
+    ModuleId const module{tokens_.span(token).file};
+    if (auto const id{module_lookups_.try_lookup(tokens_, module, name)}) {
+        if (module_lookups_.keyword(*id) == LanguageKeyword::Definition) {
+            return eval_symbol(context, *id);
+        }
+    } else {
+        for (auto const function : ioj::EnumTraits<BuiltinFunction>::values) {
+            if (builtin_names_[function] == name) {
+                return ok<Result>(context.exprs.add_builtin_function(form, function));
+            }
+        }
+    }
+
+    return err<Result>(diagnostics_.add<DiagnosticKind::UnboundSymbol>(
+        forms_.span(form), tokens_.text(strings_, token)));
+}
+
 auto Interpreter::eval_let(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
     using Result = ErrorOr<ExprId>;
 
@@ -505,16 +523,15 @@ auto Interpreter::eval_let(EvalContext& context, FormId form) -> ErrorOr<ExprId>
                 forms_.token_span(pair.front())));
         }
 
-        auto const name{forms_.identifier(diagnostics_, pair.front(), "let binding")};
-        RETURN_IF_ERROR(name);
-        if (std::ranges::contains(std::span{context.binding_names}.subspan(offset), *name)) {
+        auto const name{tokens_.text_id(forms_.token(pair.front()))};
+        if (std::ranges::contains(std::span{context.binding_names}.subspan(offset), name)) {
             return err<Result>(diagnostics_.add<DiagnosticKind::DuplicateBinding>(
-                forms_.token_span(pair.front()), *name));
+                forms_.token_span(pair.front()), name));
         }
 
         auto const value{eval(context, pair[1])};
         RETURN_IF_ERROR(value);
-        context.binding_names.push_back(*name);
+        context.binding_names.push_back(name);
         context.binding_values.push_back(*value);
     }
 

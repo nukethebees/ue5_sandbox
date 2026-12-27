@@ -4,6 +4,7 @@
 #include <lispb/error_or.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
+#include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/module_symbol_id.h>
 #include <lispb/resolved_symbol.h>
@@ -188,21 +189,27 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
                 }
             }
 
-            auto name{forms.identifier(
-                diagnostics, children[1], binding ? "binding" : "declaration name")};
-            RETURN_IF_ERROR(name);
+            StringId name;
+            if (word == LanguageKeyword::Definition) {
+                name = tokens.text_id(forms.token(children[1]));
+            } else {
+                ASSIGN_OR_RETURN(name,
+                                 forms.identifier(diagnostics,
+                                                  children[1],
+                                                  macros_only ? "binding" : "declaration name"));
+            }
 
             if (macros_only) {
                 RETURN_IF_ERROR(check_macro_signature(diagnostics, tokens, forms, form, children));
             }
 
-            if (try_lookup_local(owner, *name)) {
-                return diagnostics.add<DiagnosticKind::DuplicateBinding>(forms.span(form), *name);
+            if (try_lookup_local(owner, name)) {
+                return diagnostics.add<DiagnosticKind::DuplicateBinding>(forms.span(form), name);
             }
 
             table.reserve(table.size() + 1);
             auto const row{table.unchecked_add_uninitialised(1)};
-            table.names()[row] = *name;
+            table.names()[row] = name;
             table.forms()[row] = form;
             table.keywords()[row] = *word;
         }

@@ -2,8 +2,10 @@
 
 #include "cpp_requests.h"
 #include "s7_exports.h"
+#include <ioj/enum_array.h>
 #include <ioj/index_span.h>
 
+#include <lispb/builtin_function.h>
 #include <lispb/constants.h>
 #include <lispb/error_or.h>
 #include <lispb/expr_id.h>
@@ -76,6 +78,7 @@ class Interpreter {
 
   private:
     static auto lookup_lexical(EvalContext const& context, StringId name) -> std::optional<ExprId>;
+    auto lookup_value(EvalContext& context, FormId form) -> ErrorOr<ExprId>;
     auto eval_let(EvalContext& context, FormId form) -> ErrorOr<ExprId>;
     auto resolve_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;
     auto build_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;
@@ -147,6 +150,7 @@ class Interpreter {
     Forms const& forms_;
     ModuleLookups& module_lookups_;
 
+    ioj::EnumArray<StringId, BuiltinFunction> builtin_names_;
     Constants constants_;
     std::set<TypeId> assigned_;
 };
