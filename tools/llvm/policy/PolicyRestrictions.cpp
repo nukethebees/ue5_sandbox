@@ -10,11 +10,13 @@
 #include <clang/Lex/Token.h>
 #include <llvm/ADT/STLExtras.h>
 #include <llvm/ADT/STLFunctionalExtras.h>
+#include <llvm/ADT/StringExtras.h>
 #include <llvm/ADT/StringSet.h>
 #include <llvm/ADT/Twine.h>
 #include <llvm/Support/Casting.h>
 #include <llvm/Support/JSON.h>
 #include <llvm/Support/MemoryBuffer.h>
+#include <llvm/Support/SHA256.h>
 
 #include <cstddef>
 #include <utility>
@@ -245,12 +247,20 @@ llvm::Error PolicyRestrictions::read_types(llvm::json::Array const& types, Prepr
 }
 
 llvm::Expected<PolicyRestrictions> PolicyRestrictions::load(llvm::StringRef path,
+                                                            llvm::StringRef expected_sha256,
                                                             Preprocessor const& pp) {
     auto buffer{llvm::MemoryBuffer::getFile(path)};
     if (!buffer) {
         return llvm::errorCodeToError(buffer.getError());
     }
     auto const text{(*buffer)->getBuffer()};
+    if (!expected_sha256.empty()) {
+        auto const digest{llvm::SHA256::hash(llvm::arrayRefFromStringRef(text))};
+        if (!expected_sha256.equals_insensitive(llvm::toHex(digest))) {
+            return llvm::createStringError("config-sha256 mismatch: reconfigure the build");
+        }
+    }
+
     auto parsed{llvm::json::parse(text)};
     if (!parsed) {
         return parsed.takeError();

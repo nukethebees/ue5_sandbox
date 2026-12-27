@@ -13,6 +13,9 @@ import subprocess
 import sys
 
 
+POLICY_CONFIG = Path(__file__).resolve().with_name("restrictions.json")
+
+
 def split_command(command):
     if os.name != "nt":
         return shlex.split(command)
@@ -77,7 +80,7 @@ def syntax_arguments(entry, build, source_root, self_check_compiler=None):
                 if option == "-plugin-arg-ioj-policy" and not self_check_compiler:
                     if value.startswith("generated-root="):
                         generated.add(directory / value.removeprefix("generated-root="))
-                    elif not value.startswith("native-root="):
+                    elif not value.startswith(("native-root=", "config=", "config-sha256=")):
                         result.extend((arg, option, "-Xclang", value))
                 continue
             result.extend((arg, option))
@@ -103,7 +106,7 @@ def syntax_arguments(entry, build, source_root, self_check_compiler=None):
             result.append(arg)
 
     result.extend(("-fsyntax-only", "-ferror-limit=0", "-Xclang", "-add-plugin", "-Xclang", "ioj-policy"))
-    options = [f"native-root={source_root}"]
+    options = [f"config={POLICY_CONFIG}", f"native-root={source_root}"]
     if not self_check_compiler:
         options.extend(f"generated-root={path}" for path in sorted(generated))
     for option in options:

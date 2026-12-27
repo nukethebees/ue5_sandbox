@@ -52,7 +52,8 @@ class PolicyRestrictions {
     static constexpr unsigned max_types{63};
     static constexpr RestrictionMask union_type{RestrictionMask{1} << max_types};
 
-    static llvm::Expected<PolicyRestrictions> load(llvm::StringRef path, Preprocessor const& pp);
+    static llvm::Expected<PolicyRestrictions>
+        load(llvm::StringRef path, llvm::StringRef expected_sha256, Preprocessor const& pp);
 
     RestrictionMask type_mask(NamedDecl const* declaration) const;
     RestrictionMask factory_mask(NamedDecl const* declaration) const;

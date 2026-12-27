@@ -542,6 +542,7 @@ bool PolicyAction::ParseArgs(CompilerInstance const& compiler,
     }};
 
     llvm::StringRef config;
+    llvm::StringRef config_sha256;
     for (auto const& argument : arguments) {
         llvm::StringRef value{argument};
         if (value.consume_front("config=")) {
@@ -549,6 +550,9 @@ bool PolicyAction::ParseArgs(CompilerInstance const& compiler,
                 return invalid_config_argument();
             }
             config = value;
+        } else if (config_sha256.empty() && value.consume_front("config-sha256=") &&
+                   !value.empty()) {
+            config_sha256 = value;
         } else if (options_.native_root.empty() && value.consume_front("native-root=") &&
                    !value.empty()) {
             options_.native_root = value.str();
@@ -565,7 +569,7 @@ bool PolicyAction::ParseArgs(CompilerInstance const& compiler,
         return invalid_config_argument();
     }
 
-    auto restrictions{PolicyRestrictions::load(config, compiler.getPreprocessor())};
+    auto restrictions{PolicyRestrictions::load(config, config_sha256, compiler.getPreprocessor())};
     if (!restrictions) {
         auto const id{diagnostics.getCustomDiagID(DiagnosticsEngine::Error,
                                                   "invalid ioj-policy configuration '%0': %1")};

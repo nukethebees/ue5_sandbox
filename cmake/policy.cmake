@@ -15,8 +15,12 @@ if(IOJ_POLICY STREQUAL "OFF")
   return()
 endif()
 
-set(policy_activation "-Xclang -add-plugin -Xclang ioj-policy -Wioj-policy")
+get_filename_component(policy_config "${CMAKE_CURRENT_LIST_DIR}/../tools/llvm/policy/restrictions.json" ABSOLUTE)
 set(policy_argument "-Xclang -plugin-arg-ioj-policy -Xclang")
+string(CONCAT policy_activation "-Xclang -add-plugin -Xclang ioj-policy -Wioj-policy"
+  " ${policy_argument} \"config=${policy_config}\""
+)
+
 function(ioj_probe_policy)
   set(probes "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/tests/ioj_policy")
   string(APPEND CMAKE_CXX_FLAGS " ${policy_activation} -Werror=ioj-architecture ${policy_argument} \"native-root=${probes}\"")
@@ -62,7 +66,12 @@ if(IOJ_POLICY_WARNINGS_AS_ERRORS)
 else()
   set(architecture_severity -Wno-error=ioj-architecture)
 endif()
+
+# Put the configuration contents in the command key for objects, PCHs and compiler caches.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${policy_config}")
+file(SHA256 "${policy_config}" policy_config_sha256)
 string(CONCAT policy_flags "${policy_activation} ${architecture_severity} -Werror=ioj-naming"
+  " ${policy_argument} config-sha256=${policy_config_sha256}"
   " ${policy_argument} \"native-root=${PROJECT_SOURCE_DIR}/ioj\""
   " ${policy_argument} \"generated-root=${CMAKE_BINARY_DIR}/ioj\""
 )
