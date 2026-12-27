@@ -20,11 +20,9 @@
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
 
-#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <string>
 #include <utility>
 #include <vector>
 
@@ -96,38 +94,23 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
         declarations.clear();
     }
 
-    enum class State : std::uint8_t { unvisited, active, completed };
-    ioj::EnumArray<std::vector<State>, TypeKind> states;
-    auto const kind_count{states.size()};
+    ioj::EnumArray<std::vector<std::uint8_t>, TypeKind> completed;
+    auto const kind_count{completed.size()};
     for (std::size_t i{}; i < kind_count; ++i) {
         auto const kind{static_cast<TypeKind>(i)};
-        states[kind].resize(graph.count(kind));
+        completed[kind].resize(graph.count(kind));
     }
 
-    std::vector<TypeId> path;
     auto visit = [&](auto&& self, TypeId type) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        auto& rows{states[type.kind()]};
+        auto& rows{completed[type.kind()]};
         auto const row{metadata_row(type)};
         assert(row < rows.size());
-        auto& state{rows[row]};
-        if (state == State::completed) {
+        if (rows[row]) {
             return {};
         }
 
-        if (state == State::active) {
-            std::string message;
-            for (auto it{std::ranges::find(path, type)}; it != path.end(); ++it) {
-                message += ctx.spelling(*it) + " -> ";
-            }
-            message += ctx.spelling(type);
-            return diagnostics.add<DiagnosticKind::CppCompleteDefinitionDependencyCycle>({},
-                                                                                         message);
-        }
-
-        state = State::active;
-        path.push_back(type);
         auto const owner{ctx.output.owner(type)};
         ctx.header = owner;
         detail::DeclarationEmission emission;
@@ -143,7 +126,6 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
             RETURN_IF_ERROR(self(self, dependency));
         }
 
-        // Diagnose definition cycles before checking whether a column can be stored by value.
         if (type.kind() == TypeKind::Table) {
             ctx.header = owner;
             ASSIGN_OR_RETURN(emission, detail::lower_soa_declaration(ctx, type, columns));
@@ -151,8 +133,7 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
 
         emissions[owner.value].push_back(std::move(emission));
         headers[owner.value].declarations.push_back(type);
-        path.pop_back();
-        state = State::completed;
+        rows[row] = 1;
         return {};
     };
 
