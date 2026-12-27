@@ -118,7 +118,10 @@ TEST(Validation, RejectsInvalidMembersAndConstructors) {
 
 TEST(Validation, RejectsInvalidDefaults) {
     expect_rejected("(record outer (member x bool :default (record inner)))",
-                    K::UnknownEvaluationForm);
+                    K::UnboundSymbol,
+                    "unbound symbol 'record'");
+    expect_rejected("(define add +) (record values (member x bool :default add))",
+                    K::ExpectedAScalarInitializerOrCppExpression);
     expect_rejected(R"(
         (record outer (member inner inner :default 'default))
         (record inner (member x bool :default false) (constructor x)))",
@@ -144,6 +147,7 @@ TEST(Validation, RejectsUnknownTypesDuplicateBindingsAndByValueRecursion) {
     for (auto source : {"(record item (member value missing))",
                         "(define size 4) (record item (member value size))",
                         "(table rows (column items missing))",
+                        R"((define add +) (export-cpp (header "A.h" add)))",
                         R"((export-cpp (header "A.h" missing)))"}) {
         expect_rejected(source, K::UnknownLogicalTypeReference);
     }

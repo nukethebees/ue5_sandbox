@@ -161,7 +161,6 @@ class ModuleTests(unittest.TestCase):
         for source, error in [
             ("(define value)", "invalid binding declaration"),
             ("(define 42 1)", "invalid binding declaration"),
-            ("(define bad_name 1)", "Invalid logical identifier 'bad_name'"),
             ("(define value (splice))", "invalid binding declaration"),
             ("(define value (splice 1 2))", "invalid binding declaration"),
             ("(define value (splice) 1)", "invalid binding declaration"),
@@ -198,6 +197,28 @@ class ModuleTests(unittest.TestCase):
         self.invoke("--compile", "caller", "provider", COMMON_SCALARS)
         self.assertIn("std::uint8_t count{7};", (self.root / "Limits.h").read_text())
         self.invoke("--check", "provider", "caller", COMMON_SCALARS)
+
+    def test_imported_functions_and_local_shadowing(self):
+        self.write("provider", "(define bad_name +) (define * -)")
+        self.write("consumer", """
+            (import provider bad_name *)
+            (import common-scalars int32)
+            (record values
+              (member alias int32 :default (bad_name 8 4))
+              (member imported int32 :default (* 8 4))
+              (member local int32 :default (let ((* bad_name)) (* 8 4))))
+            (export-cpp (header "Values.h" values))
+        """)
+        sources = ["consumer", "provider", COMMON_SCALARS]
+        self.invoke("--compile", *sources)
+        values = (self.root / "Values.h").read_text()
+        self.assertIn("std::int32_t alias{12};", values)
+        self.assertIn("std::int32_t imported{4};", values)
+        self.assertIn("std::int32_t local{12};", values)
+        self.invoke("--check", *reversed(sources))
+
+        self.write("consumer", "(import provider +)")
+        self.invoke("--compile", "consumer", "provider", error="module 'provider' does not define '+'")
 
     def test_lazy_definition_ignores_caller_let_bindings(self):
         self.write("caller", """

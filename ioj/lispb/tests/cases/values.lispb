@@ -3,6 +3,7 @@
 (defmacro rounded () '(+ 16777216f32 1e0f32))
 (define rounded-value (rounded))
 (define x 2)
+(define add +)
 
 (defmacro fields
   (name type &rest items)
@@ -16,6 +17,10 @@
   (member mask uint16 :default 0xFF)
   (member quotient int32 :default (/ -11 2 2))
   (member difference int32 :default (- 8 3 2))
+  (member module-alias int32 :default (add 4 8))
+  (member local-alias int32 :default (let ((op *)) (op 4 8)))
+  (member computed-head int32 :default ((let ((op +)) op) 4 8))
+  (member shadowed int32 :default (let ((+ *) (old_op +)) (+ (old_op 1 2) 4)))
   (member empty-scope int32 :default (let () 7))
   (member parallel int32
     :default
