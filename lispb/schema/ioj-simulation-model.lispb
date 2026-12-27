@@ -102,8 +102,6 @@
   (value fire-released)
   (value fire-secondary-pressed))
 
-(enum player-event-kind (value boost-started) (value boost-stopped))
-
 (export-s7
   (constructors "LevelScripts/Libraries/ioj-simulation-model.scm"
     (attack-distance-band-value)
@@ -143,6 +141,4 @@
   (header "ioj/simulation/include/ioj/sim/fighters/navigation_counters.h"
     (namespace ioj::sim::fighters navigation-counters))
   (header "ioj/levels/include/ioj/sim/player/player_input_kind.h"
-    (namespace ioj::sim::player player-input-kind))
-  (header "ioj/levels/include/ioj/sim/player/player_event_kind.h"
-    (namespace ioj::sim::player player-event-kind)))
+    (namespace ioj::sim::player player-input-kind)))

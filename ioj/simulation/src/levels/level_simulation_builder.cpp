@@ -149,7 +149,7 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
     auto const half{mine.half_extents};
     if ((!definition.mines().empty() || !definition.minefields().empty()) &&
         (!is_finite(half) || half.x() <= 0 || half.y() <= 0 || half.z() <= 0)) {
-        return ioj::err<LevelSimulationBuildResult>(1, "Mines require exported mine mesh bounds");
+        return ioj::err<LevelSimulationBuildResult>(1, "Mines require mine collision bounds");
     }
 
     for (auto const& placement : definition.mines()) {

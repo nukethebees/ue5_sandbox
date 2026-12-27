@@ -1,27 +1,9 @@
-(import "Libraries/constructors.scm" game-settings-state video-settings audio-settings)
+(import "Libraries/constructors.scm" game-settings-state audio-settings)
 (export preferences)
 (import "Settings/default-controls.scm" default-controls)
 
-; Omit resolution to use the desktop size.
 (define preferences
   (game-settings-state
-    :video (video-settings
-      :window-mode 'borderless
-      :vsync #f
-      :frame-rate-limit 0
-      :resolution-scale 100
-      :view-distance-quality 'epic
-      :aa-method 'off
-      :aa-quality 'epic
-      :shadow-quality 'epic
-      :global-illumination-quality 'epic
-      :reflections-quality 'epic
-      :post-processing-quality 'epic
-      :texture-quality 'epic
-      :effects-quality 'epic
-      :shading-quality 'epic
-      :bloom #t
-      :motion-blur #f)
     :audio (audio-settings
       :master-volume 1
       :music-volume 1

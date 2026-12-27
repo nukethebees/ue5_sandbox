@@ -109,7 +109,7 @@ void MenuUi::DestroyContext::operator()(ImGuiContext* context) const {
 }
 
 auto MenuUi::draw(MenuScreen screen,
-                  ScreenResolution size,
+                  WindowSize size,
                   PhysicalInputBatch const& events,
                   float pixel_density,
                   ApplicationQueue& work) -> MenuFrame {

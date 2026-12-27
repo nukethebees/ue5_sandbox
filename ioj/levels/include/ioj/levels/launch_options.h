@@ -3,7 +3,6 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/duration.h>
 #include <ioj/levels/control_context.h>
-#include <ioj/levels/presentation_mode.h>
 #include <ioj/math_types.h>
 #include <ioj/rotator_types.h>
 
@@ -34,7 +33,6 @@ struct ObserverCameraPose {
 #endif
 struct LaunchOptions {
     launch::TimeScale requested_time_scale{launch::default_time_scale};
-    PresentationMode presentation_mode{PresentationMode::Visual};
     std::optional<Duration> simulated_duration{};
     ControlContext control_context{ControlContext::Player};
     std::optional<ObserverCameraPose> observer_camera{};

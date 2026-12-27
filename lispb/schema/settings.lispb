@@ -1,64 +1,6 @@
-(import common-scalars float32 int32)
+(import common-scalars float32)
 (import player-input flight-bindings)
 (import settings-records settings-record)
-(import serialized-values serialized-values)
-
-(enum launch-display-mode
-  :description "Selects the initial display mode."
-  :helpers (try-parse-serialized)
-  (serialized-values (headless "headless") (windowed "windowed") (borderless "borderless")))
-
-(enum game-window-mode
-  :helpers (traits to-display-string to-serialized-string)
-  (serialized-values (windowed "windowed") (borderless "borderless") (fullscreen "fullscreen")))
-
-(enum game-quality-level
-  :helpers (traits to-display-string to-serialized-string)
-  (serialized-values (low "low") (medium "medium") (high "high") (epic "epic")))
-
-(enum game-graphics-preset
-  :helpers (traits to-display-string)
-  (value custom)
-  (value low)
-  (value medium)
-  (value high)
-  (value epic))
-
-(enum game-anti-aliasing-method
-  :helpers (traits to-display-string to-serialized-string)
-  (value off :serialized-name "off")
-  (value fxaa :serialized-name "fxaa" :display-name "FXAA")
-  (value taa :serialized-name "taa" :display-name "TAA")
-  (value tsr :serialized-name "tsr" :display-name "TSR")
-  (value smaa :serialized-name "smaa" :display-name "SMAA"))
-
-(record screen-resolution
-  :comparison equality
-  (member width int32 :default 0)
-  (member height int32 :default 0)
-  (constructor 'all))
-
-(record video-settings
-  :comparison equality
-  :generate-member-names true
-  (member resolution screen-resolution :default #cpp{}cpp#)
-  (member window-mode game-window-mode :default #cpp{}cpp#)
-  (member vsync bool :default false)
-  (member bloom bool :default false)
-  (member motion-blur bool :default false)
-  (member frame-rate-limit float32 :default 0f32)
-  (member resolution-scale float32 :default 0f32)
-  (member view-distance-quality game-quality-level :default #cpp{}cpp#)
-  (member aa-method game-anti-aliasing-method :default #cpp{}cpp#)
-  (member aa-quality game-quality-level :default #cpp{}cpp#)
-  (member shadow-quality game-quality-level :default #cpp{}cpp#)
-  (member global-illumination-quality game-quality-level :default #cpp{}cpp#)
-  (member reflections-quality game-quality-level :default #cpp{}cpp#)
-  (member post-processing-quality game-quality-level :default #cpp{}cpp#)
-  (member texture-quality game-quality-level :default #cpp{}cpp#)
-  (member effects-quality game-quality-level :default #cpp{}cpp#)
-  (member shading-quality game-quality-level :default #cpp{}cpp#)
-  (constructor 'all))
 
 (settings-record audio-settings
   (member master-volume float32 :default 0f32)
@@ -77,17 +19,11 @@
   (member bindings flight-bindings :default #cpp{}cpp#))
 
 (settings-record game-settings-state
-  (member video video-settings :default #cpp{}cpp#)
   (member audio audio-settings :default #cpp{}cpp#)
   (member controls controls-settings :default #cpp{}cpp#))
 
 (export-s7
   (constructors "LevelScripts/Libraries/settings.scm"
-    (screen-resolution :form 'positional (field width :positive true) (field height :positive true))
-    (video-settings
-      (field resolution :allow-none true)
-      (field frame-rate-limit :finite true :minimum 0)
-      (field resolution-scale :finite true :minimum 50 :maximum 100))
     (audio-settings
       (field master-volume :finite true :minimum 0 :maximum 1)
       (field music-volume :finite true :minimum 0 :maximum 1)
@@ -101,28 +37,6 @@
     (game-settings-state)))
 
 (export-cpp
-  (header "ioj/levels/include/ioj/settings/launch_display_mode.h"
-    (namespace ioj launch-display-mode))
-  (header "ioj/levels/include/ioj/settings/game_window_mode.h" (namespace ioj game-window-mode))
-  (header "ioj/levels/include/ioj/settings/game_quality_level.h" (namespace ioj game-quality-level))
-  (header "ioj/levels/include/ioj/settings/game_graphics_preset.h"
-    (namespace ioj game-graphics-preset))
-  (header "ioj/levels/include/ioj/settings/game_anti_aliasing_method.h"
-    (namespace ioj game-anti-aliasing-method))
-  (header "ioj/levels/include/ioj/settings/screen_resolution.h" (namespace ioj screen-resolution))
-  (header "ioj/levels/include/ioj/settings/video_settings.h"
-    :prelude #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
-}cpp#
-    :epilogue #cpp{
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-}cpp#
-    (namespace ioj video-settings))
   (header "ioj/levels/include/ioj/settings/audio_settings.h" (namespace ioj audio-settings))
   (header "ioj/levels/include/ioj/settings/controls_settings.h"
     :prelude #cpp{
@@ -139,5 +53,5 @@
     (namespace ioj controls-settings))
   (header "ioj/levels/include/ioj/settings/game_settings_state.h"
     :prelude ("#include <ioj/settings/audio_settings.h>"
-      "#include <ioj/settings/controls_settings.h>" "#include <ioj/settings/video_settings.h>")
+      "#include <ioj/settings/controls_settings.h>")
     (namespace ioj game-settings-state)))

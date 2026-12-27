@@ -12,10 +12,7 @@
 #include <ioj/settings/application_settings.h>
 #include <ioj/settings/audio_settings_reader.h>
 #include <ioj/settings/controls_settings_reader.h>
-#include <ioj/settings/entity_definitions_reader.h>
 #include <ioj/settings/game_settings_state.h>
-#include <ioj/settings/screen_resolution.h>
-#include <ioj/settings/video_settings_reader.h>
 
 #include <lispb/sexpr_renderer.h>
 
@@ -52,27 +49,6 @@ auto read_config(s7::S7Sources& sources,
     return ok<ConfigResult>(std::move(*result));
 }
 
-auto read_preferences(s7::S7Sources& sources,
-                      DefinitionReader const& reader,
-                      std::filesystem::path const& path,
-                      ScreenResolution desktop) {
-    auto state{read_config<GameSettingsState>(sources, reader, path, "preferences")};
-    if (state && state->video.resolution == ScreenResolution{}) {
-        state->video.resolution = desktop;
-    }
-
-    return state;
-}
-
-}
-
-auto read_entity_definitions(std::filesystem::path const& script_root)
-    -> std::expected<settings::EntityDefinitions, std::string> {
-    s7::S7Sources sources;
-    return read_config<settings::EntityDefinitions>(sources,
-                                                    DefinitionReader{script_root},
-                                                    paths::entity_definitions(script_root),
-                                                    "shared-entity-definitions");
 }
 
 auto read_application_settings(s7::S7Sources& sources, std::filesystem::path const& script_root)
@@ -90,10 +66,10 @@ auto read_application_settings(s7::S7Sources& sources, std::filesystem::path con
 
 auto read_user_settings(s7::S7Sources& sources,
                         std::filesystem::path const& script_root,
-                        std::filesystem::path const& personal_file,
-                        ScreenResolution desktop) -> UserSettingsResult {
+                        std::filesystem::path const& personal_file) -> UserSettingsResult {
     DefinitionReader const reader{script_root};
-    auto defaults{read_preferences(sources, reader, paths::user_defaults(script_root), desktop)};
+    auto defaults{read_config<GameSettingsState>(
+        sources, reader, paths::user_defaults(script_root), "preferences")};
     if (!defaults) {
         return err<UserSettingsResult>(std::move(defaults.error()));
     }
@@ -111,7 +87,7 @@ auto read_user_settings(s7::S7Sources& sources,
         }
     }
 
-    auto applied{read_preferences(sources, reader, personal_file, desktop)};
+    auto applied{read_config<GameSettingsState>(sources, reader, personal_file, "preferences")};
     if (!applied) {
         return err<UserSettingsResult>(std::move(applied.error()));
     }
@@ -154,7 +130,6 @@ auto save_user_settings(std::filesystem::path const& personal_file,
     return write_text_file_atomically(personal_file,
                                       std::format(R"SCM((export preferences)
 (import "Libraries/records.scm" copy-with)
-(import "Libraries/constructors.scm" screen-resolution)
 (import "Settings/user-defaults.scm" (preferences defaults))
 (define preferences {})
 )SCM",

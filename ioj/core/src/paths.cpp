@@ -19,14 +19,6 @@ auto catalog(std::filesystem::path const& script_root) -> std::filesystem::path 
     return script_root / "catalog.scm";
 }
 
-auto entity_definitions(std::filesystem::path const& script_root) -> std::filesystem::path {
-    return script_root / "Settings/entity-definitions.scm";
-}
-
-auto entity_geometry(std::filesystem::path const& script_root) -> std::filesystem::path {
-    return script_root / "Settings/entity-geometry.scm";
-}
-
 auto level_defaults(std::filesystem::path const& script_root) -> std::filesystem::path {
     return script_root / "Settings/level-defaults.scm";
 }
@@ -37,10 +29,6 @@ auto user_defaults(std::filesystem::path const& script_root) -> std::filesystem:
 
 auto application_settings(std::filesystem::path const& script_root) -> std::filesystem::path {
     return script_root / "Settings/application.scm";
-}
-
-auto editor_config(std::filesystem::path const& level_directory) -> std::filesystem::path {
-    return level_directory / "editor-config.scm";
 }
 
 auto profile_selection(std::filesystem::path const& save_directory) -> std::filesystem::path {

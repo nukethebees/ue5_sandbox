@@ -95,8 +95,7 @@ auto run_game(CliArgs args, ApplicationErrors& errors) -> ApplicationResult {
 
     s7::S7Sources sources;
     PlayerSettings settings;
-    if (auto result{settings.load(sources, scripts_directory, settings_path, window_size, {})};
-        !result) {
+    if (auto result{settings.load(sources, scripts_directory, settings_path)}; !result) {
         return std::unexpected{errors.add(LoadSettings, std::move(result.error()))};
     }
 

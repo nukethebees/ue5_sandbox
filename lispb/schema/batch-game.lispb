@@ -5,7 +5,6 @@
 (import ioj-levels team)
 (import ioj-simulation-model laser-source)
 (import ioj-vectors quaternion4fs vectors3f)
-(import health health)
 (import sim-tick tick-count)
 
 (table fighter-entity-data
@@ -61,9 +60,7 @@
   (column velocities vectors3f)
   (column damages int32)
   (column lifetimes-remaining float32)
-  (column instigator-ids entity-id)
-  (column initial-lifetimes float32)
-  (column spawn-times float32))
+  (column instigator-ids entity-id))
 
 (table fighter-spawn-queue
   (column entity-indices level-entity-ref)
@@ -83,11 +80,6 @@
   (column target-locations vectors3f)
   (column target-velocities vectors3f))
 
-(table laser-hit-details
-  (column locations vectors3f)
-  (column emission-directions vectors3f)
-  (column sources laser-source))
-
 (table entity-id-columns (column entity-ids entity-id))
 
 (table motion-columns (column locations vectors3f) (column velocities vectors3f))
@@ -100,8 +92,6 @@
   (column fractions float32))
 
 (table fixed-orientations-columns (column orientations quaternion4fs))
-
-(table team-agent-display-rows (column healths health) (column teams team))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/fighters/fighter_entity_data.h"
@@ -120,8 +110,6 @@
     (namespace ioj::sim fighter-spawn-queue))
   (header "ioj/simulation/include/ioj/sim/turrets/turret_entity_data.h"
     (namespace ioj::sim turret-entity-data))
-  (header "ioj/levels/include/ioj/sim/lasers/laser_hit_details.h"
-    (namespace ioj::sim laser-hit-details))
   (header "ioj/simulation/include/ioj/sim/entities/entity_id_columns.h"
     (namespace ioj::sim entity-id-columns))
   (header "ioj/simulation/include/ioj/sim/entities/motion_columns.h"
@@ -131,6 +119,4 @@
   (header "ioj/simulation/include/ioj/sim/entities/turning_orientations_columns.h"
     (namespace ioj::sim turning-orientations-columns))
   (header "ioj/simulation/include/ioj/sim/entities/fixed_orientations_columns.h"
-    (namespace ioj::sim fixed-orientations-columns))
-  (header "ioj/presentation/bridge/include/ioj/bridge/display_rows.h"
-    (namespace ioj::bridge team-agent-display-rows)))
+    (namespace ioj::sim fixed-orientations-columns)))

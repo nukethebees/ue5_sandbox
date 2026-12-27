@@ -7,8 +7,6 @@
 #include <array>
 #include <cmath>
 #include <concepts>
-#include <format>
-#include <string>
 #include <utility>
 #include <vector>
 
@@ -29,53 +27,6 @@ auto setting_values_equal(GameSetting setting,
         left,
         right);
 }
-}
-
-auto game_setting_is_available(GameSettingAvailabilityProvider const provider,
-                               GameSettingsState const& state) -> bool {
-    return provider != GameSettingAvailabilityProvider::AAQuality ||
-           state.video.aa_method != GameAntiAliasingMethod::Off;
-}
-
-auto resolution_choices(std::span<ScreenResolution const> resolutions)
-    -> std::vector<GameSettingChoice<ScreenResolution>> {
-    std::vector<ScreenResolution> sorted{resolutions.begin(), resolutions.end()};
-    std::erase_if(sorted, [](auto const value) { return value.width <= 0 || value.height <= 0; });
-    std::ranges::sort(sorted, [](auto const left, auto const right) {
-        return left.width == right.width ? left.height < right.height : left.width < right.width;
-    });
-    auto const duplicates{std::ranges::unique(sorted)};
-    sorted.erase(duplicates.begin(), duplicates.end());
-    std::vector<GameSettingChoice<ScreenResolution>> result;
-    result.reserve(sorted.size());
-    for (auto const resolution : sorted) {
-        result.push_back({resolution, std::format("{} x {}", resolution.width, resolution.height)});
-    }
-
-    return result;
-}
-
-auto frame_rate_choices() -> std::vector<GameSettingChoice<float>> {
-    std::vector<GameSettingChoice<float>> result{{0.f, "Uncapped"}};
-    for (auto const limit : {30, 60, 90, 120, 144, 165, 240}) {
-        result.push_back({static_cast<float>(limit), std::format("{}", limit)});
-    }
-
-    return result;
-}
-
-auto GameSettingsEditState::has_display_edits() const -> bool {
-    return pending_.video.window_mode != applied_.video.window_mode ||
-           pending_.video.resolution != applied_.video.resolution;
-}
-
-void GameSettingsEditState::set_running_display(WindowDisplaySettings display) {
-    if (!has_display_edits()) {
-        pending_.video.window_mode = display.mode;
-        pending_.video.resolution = display.resolution;
-    }
-    applied_.video.window_mode = display.mode;
-    applied_.video.resolution = display.resolution;
 }
 
 void GameSettingsEditState::begin(GameSettingsState applied, GameSettingsState defaults) {

@@ -365,7 +365,7 @@ void Application::dispatch_menu_command(MenuCommand navigation) {
         if (auto item{menu_.navigate_pause(navigation)}) {
             request_navigation(MenuDestination::make_pause_item(*item));
         }
-    } else if (auto update{menu_.navigate(navigation, settings_.view(), {})}) {
+    } else if (auto update{menu_.navigate(navigation)}) {
         apply_menu(std::move(*update));
     }
 }
@@ -454,7 +454,7 @@ void Application::dispatch_navigation(MenuDestination destination) {
         case Controls:
         case Audio:
             menu_.select_page(item == Audio ? MainMenuItem::Audio : MainMenuItem::Controls);
-            menu_.select(menu_.primary_target(settings_.view()));
+            menu_.select(menu_.primary_target());
             break;
         case LevelSelect:
             work_.order.push_back(ApplicationWork::make_return_to_main_menu());
@@ -646,7 +646,7 @@ void Application::publish_catalog() {
             entries.push_back(row);
         }
     }
-    menu_.replace_catalog(std::move(entries), settings_.view());
+    menu_.replace_catalog(std::move(entries));
 
     level_definitions_.reserve(count);
     auto const level_count{rows.size()};

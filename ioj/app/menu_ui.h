@@ -1,7 +1,7 @@
 #pragma once
 
+#include "app/window.h"
 #include <ioj/menu/main_menu.h>
-#include <ioj/settings/screen_resolution.h>
 
 #include <chrono>
 #include <cstdint>
@@ -24,7 +24,7 @@ struct MenuFrame {
 class MenuUi {
   public:
     auto draw(MenuScreen screen,
-              ScreenResolution size,
+              WindowSize size,
               PhysicalInputBatch const& events,
               float pixel_density,
               ApplicationQueue& work) -> MenuFrame;

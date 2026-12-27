@@ -4,8 +4,6 @@
 (import "Settings/simulation.scm"
   default-mines default-missiles
   default-tick default-player-ship default-laser-projectiles default-capital-ships default-fighters default-turrets default-collision-grid)
-(import "Settings/presentation.scm"
-  default-hud default-presentation default-starfield)
 (import "Settings/entity-definitions.scm" shared-entity-definitions)
 (import "Settings/entity-geometry.scm" (entity-geometry default-geometry))
 
@@ -21,7 +19,4 @@
     :capital-ships default-capital-ships
     :fighters default-fighters
     :turrets default-turrets
-    :collision-grid default-collision-grid
-    :hud default-hud
-    :presentation default-presentation
-    :starfield default-starfield))
+    :collision-grid default-collision-grid))

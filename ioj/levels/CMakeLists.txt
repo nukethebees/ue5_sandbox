@@ -4,7 +4,6 @@ target_include_directories(ioj-common
 )
 target_sources(ioj
   PRIVATE
-    src/player_settings_view.cpp
     src/game_settings.cpp
     src/input_response.cpp
 )

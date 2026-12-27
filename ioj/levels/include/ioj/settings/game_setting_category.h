@@ -4,7 +4,6 @@
 
 namespace ioj {
 enum class GameSettingCategory : std::uint8_t {
-    Video,
     Gameplay,
     Audio,
     Controls,
