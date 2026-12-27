@@ -26,12 +26,13 @@
 #include <llvm/ADT/SetVector.h>
 #include <llvm/ADT/SmallVector.h>
 #include <llvm/ADT/STLExtras.h>
-#include <llvm/ADT/StringSwitch.h>
+#include <llvm/ADT/StringRef.h>
 #include <llvm/Support/Error.h>
 #include <llvm/Support/SaveAndRestore.h>
 #include <llvm/Support/TimeProfiler.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -61,8 +62,9 @@ class SourceBoundaries final : public PPCallbacks {
                             Module const*,
                             bool,
                             SrcMgr::CharacteristicKind) override {
-        if (filename == "iostream" && file && context_.is_first_party(location)) {
-            iostream_includes_.push_back(location);
+        if (auto const index{context_.restrictions().include_index(filename)};
+            index && file && context_.is_first_party(location)) {
+            restricted_includes_.push_back({location, *index});
         }
     }
 
@@ -90,9 +92,12 @@ class SourceBoundaries final : public PPCallbacks {
 #pragma clang diagnostic pop
 #endif
 
-    void report_iostream_includes() {
-        for (auto location : iostream_includes_) {
-            context_.report(location, diag::warn_ioj_iostream);
+    void report_restricted_includes() {
+        for (auto const& include : restricted_includes_) {
+            context_.report(include.location,
+                            diag::warn_ioj_restricted_includes,
+                            include.index,
+                            context_.restrictions().include_name(include.index));
         }
     }
 
@@ -126,28 +131,8 @@ class SourceBoundaries final : public PPCallbacks {
     PolicyContext& context_;
     SourceManager& sources_;
     llvm::DenseSet<FileID> mixed_files_;
-    llvm::SmallVector<SourceLocation, 4> iostream_includes_;
+    llvm::SmallVector<RestrictedInclude, 4> restricted_includes_;
 };
-
-static bool restricted_function(NamedDecl const* declaration) {
-    declaration = declaration->getUnderlyingDecl();
-    if (auto const* templated{dyn_cast<FunctionTemplateDecl>(declaration)}) {
-        declaration = templated->getTemplatedDecl();
-    }
-    auto const* function{dyn_cast<FunctionDecl>(declaration)};
-    if (!function || !function->getIdentifier()) {
-        return false;
-    }
-    auto const name{function->getName()};
-    if (!llvm::StringSwitch<bool>(name)
-             .Cases({"bind", "bind_front", "bind_back", "async", "endl", "system"}, true)
-             .Default(false)) {
-        return false;
-    }
-    auto const* scope{function->getDeclContext()->getRedeclContext()};
-    return scope->isStdNamespace() ||
-           (name == "system" && scope->isTranslationUnit() && function->isExternC());
-}
 
 static bool optional_type(QualType type) {
     auto const canonical{type.getCanonicalType()};
@@ -349,26 +334,37 @@ class PolicyVisitor final : public RecursiveASTVisitor<PolicyVisitor> {
 
     bool VisitDeclRefExpr(DeclRefExpr* reference) {
         auto const* declaration{reference->getDecl()};
-        if (isa<VarDecl>(declaration) && declaration->getIdentifier() &&
-            declaration->getDeclContext()->getRedeclContext()->isStdNamespace()) {
-            auto const name{declaration->getName()};
-            if (name == "cerr") {
-                context_.report(reference->getLocation(), diag::warn_ioj_cerr);
-            } else if (name == "cout") {
-                context_.report(reference->getLocation(), diag::warn_ioj_cout);
+        if (isa<VarDecl>(declaration)) {
+            auto const& restrictions{context_.restrictions()};
+            if (auto const index{restrictions.variable_index(*declaration)}) {
+                context_.report(reference->getLocation(),
+                                diag::warn_ioj_restricted_variables,
+                                *index,
+                                restrictions.variable_name(*index));
             }
-        }
-
-        if (restricted_function(declaration)) {
-            report_function(reference->getBeginLoc());
+        } else if (auto const index{restricted_function(declaration)}) {
+            report_function(reference->getBeginLoc(), *index);
         }
         return true;
     }
 
     bool VisitUnresolvedLookupExpr(UnresolvedLookupExpr* lookup) {
-        if (lookup->getQualifier() && lookup->getNumDecls() &&
-            llvm::all_of(lookup->decls(), restricted_function)) {
-            report_function(lookup->getBeginLoc());
+        if (!lookup->getQualifier() || !lookup->getNumDecls()) {
+            return true;
+        }
+
+        // A qualified overload set can import distinct names through using declarations.
+        llvm::SmallSetVector<unsigned, 4> indexes;
+        for (auto const* candidate : lookup->decls()) {
+            auto const index{restricted_function(candidate)};
+            if (!index) {
+                return true;
+            }
+            indexes.insert(*index);
+        }
+
+        for (auto index : indexes) {
+            report_function(lookup->getBeginLoc(), index);
         }
         return true;
     }
@@ -443,8 +439,22 @@ class PolicyVisitor final : public RecursiveASTVisitor<PolicyVisitor> {
         return true;
     }
 
-    void report_function(SourceLocation location) {
-        context_.report(location, diag::warn_ioj_restricted_function);
+    std::optional<unsigned> restricted_function(NamedDecl const* declaration) const {
+        declaration = declaration->getUnderlyingDecl();
+        if (auto const* templated{dyn_cast<FunctionTemplateDecl>(declaration)}) {
+            declaration = templated->getTemplatedDecl();
+        }
+        if (!isa<FunctionDecl>(declaration)) {
+            return std::nullopt;
+        }
+        return context_.restrictions().function_index(*declaration);
+    }
+
+    void report_function(SourceLocation location, unsigned index) {
+        context_.report(location,
+                        diag::warn_ioj_restricted_functions,
+                        index,
+                        context_.restrictions().function_name(index));
     }
 
     PolicyContext& context_;
@@ -482,7 +492,7 @@ class PolicyConsumer final : public ASTConsumer {
         for (auto* declaration : imported_instantiations_) {
             visitor.TraverseDecl(declaration);
         }
-        boundaries_->report_iostream_includes();
+        boundaries_->report_restricted_includes();
     }
 
     // Sema reports instantiated record definitions here.

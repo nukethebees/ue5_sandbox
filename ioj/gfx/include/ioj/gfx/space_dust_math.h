@@ -36,7 +36,7 @@ inline constexpr std::int32_t maximum_space_dust_particle_count{2048};
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-vector3d"
+#pragma clang diagnostic ignored "-Wioj-restricted-types"
 #endif
 [[nodiscard]] inline auto make_translation_phase(Vector<double, 3> const location,
                                                  Vector3f const volume_dimensions) noexcept
