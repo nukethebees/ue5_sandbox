@@ -8,6 +8,7 @@
 #include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/levels/explosion_event.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/player/ship_laser_mode.h>
 #include <ioj/sim/vector_projections.h>
@@ -362,7 +363,9 @@ TEST(PlayerFlight, LethalContactPublishesAtResolutionAndStoppedAdvanceClearsDeat
     bridge::LevelFrameStorage storage;
     EXPECT_FALSE(bridge::level_frame(simulation, storage).player);
 
-    simulation.stop_run(RunEndReason::WorldEnd);
+    auto const result{simulation.stop_run(RunOutcome::make_quit())};
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result->outcome, RunOutcome::make_quit());
     EXPECT_EQ(events.deaths.size(), 1u);
     simulation.advance(0.0);
     EXPECT_EQ(events.deaths.size(), 0u);

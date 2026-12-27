@@ -3,9 +3,11 @@
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
+#include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/testing/entity_observations.h>
 
@@ -204,8 +206,7 @@ TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
     auto const record{simulation.advance(1.0)};
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
     ASSERT_TRUE(record);
-    EXPECT_EQ(record->winner, Team::Blue);
-    EXPECT_EQ(record->reason, RunEndReason::LevelCompleted);
+    EXPECT_EQ(record->outcome, RunOutcome::make_won(Team::Blue));
     EXPECT_EQ(record->tick, SimTick{2});
 }
 
@@ -217,7 +218,10 @@ TEST(IojSimulation, ZeroDurationStopsOnFirstTick) {
         std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
     simulation.start();
-    simulation.advance(1.0);
+    auto const result{simulation.advance(1.0)};
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result->outcome, RunOutcome::make_finished());
+    EXPECT_EQ(result->tick, SimTick{1});
     EXPECT_EQ(simulation.state(), LevelState::Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{1});
 }
@@ -234,7 +238,7 @@ TEST(IojSimulation, InitialAndTriggeredTimersStopAtTheCombinedDeadline) {
     auto const later_start{definitions.add_start_timer_event({second_timer, 3})};
     definitions.enqueue(initial_start);
     definitions.add_trigger(first_elapsed, std::array{later_start});
-    auto const stop{definitions.add_stop_event(RunEndReason::DurationReached)};
+    auto const stop{EventHandle::make_stop_run(RunOutcome::make_finished())};
     definitions.add_trigger(second_elapsed, std::array{stop});
 
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
@@ -253,7 +257,10 @@ TEST(IojSimulation, InitialAndTriggeredTimersStopAtTheCombinedDeadline) {
     EXPECT_EQ(simulation.conditions().result(second_elapsed), false);
     simulation.advance(0.2);
     EXPECT_EQ(simulation.state(), LevelState::Running);
-    simulation.advance(0.1);
+    auto const result{simulation.advance(0.1)};
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result->outcome, RunOutcome::make_finished());
+    EXPECT_EQ(result->tick, SimTick{5});
     EXPECT_EQ(simulation.state(), LevelState::Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{5});
 }
@@ -263,7 +270,7 @@ TEST(IojSimulation, InitialEventsSpawnAndStopAtTickZero) {
     auto& definitions{data.level_events};
     auto const first_spawn{definitions.add_spawn_event({0, 1})};
     auto const second_spawn{definitions.add_spawn_event({1, 1})};
-    auto const stop{definitions.add_stop_event(RunEndReason::WorldEnd)};
+    auto const stop{EventHandle::make_stop_run(RunOutcome::make_quit())};
     for (auto const event : std::array{second_spawn, first_spawn, stop}) {
         definitions.enqueue(event);
     }
@@ -275,9 +282,10 @@ TEST(IojSimulation, InitialEventsSpawnAndStopAtTickZero) {
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
     EXPECT_EQ(simulation.capital_ships().num_instances(), 2);
     ASSERT_TRUE(tick_zero_end_result);
-    EXPECT_EQ(tick_zero_end_result->reason, RunEndReason::WorldEnd);
+    EXPECT_EQ(tick_zero_end_result->outcome, RunOutcome::make_quit());
     EXPECT_EQ(tick_zero_end_result->tick, SimTick{});
     EXPECT_FALSE(simulation.advance(1.0));
+    EXPECT_FALSE(simulation.stop_run(RunOutcome::make_finished()));
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
 }
 
@@ -302,7 +310,7 @@ TEST(IojSimulation, RunsWithoutACompletionOrDurationEvent) {
 
 TEST(IojSimulation, QueuedPausePreservesPendingSpawnsUntilResume) {
     auto data{make_scheduled_battle().compile()};
-    std::array const pause{EventHandle{0, EventKind::Pause}};
+    std::array const pause{EventHandle::make_pause()};
     add_timed_events(data, Duration::make(0.21), pause);
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
@@ -331,9 +339,9 @@ TEST(IojSimulation, QueuedPausePreservesPendingSpawnsUntilResume) {
     EXPECT_EQ(simulation.state(), LevelState::Paused);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{5});
 
-    auto const record{simulation.stop_run(RunEndReason::WorldEnd)};
+    auto const record{simulation.stop_run(RunOutcome::make_quit())};
     ASSERT_TRUE(record);
-    EXPECT_EQ(record->reason, RunEndReason::WorldEnd);
+    EXPECT_EQ(record->outcome, RunOutcome::make_quit());
     EXPECT_EQ(record->tick, SimTick{5});
 }
 

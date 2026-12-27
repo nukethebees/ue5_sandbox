@@ -3,6 +3,7 @@
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
+#include <ioj/sim/levels/run_outcome.h>
 
 #include <format>
 #include <memory_resource>
@@ -58,7 +59,9 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
     auto const red{capitals.entity_ids()[1]};
 
     simulation.start();
-    simulation.advance(10.0);
+    auto const result{simulation.advance(10.0)};
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result->outcome, RunOutcome::make_won(Team::Blue));
 
     auto const& fighters{simulation.fighters().entities()};
     ASSERT_EQ(fighters.size(), 1);

@@ -2,7 +2,6 @@
 #include <ioj/levels/level_outcome.h>
 #include <ioj/levels/team.h>
 #include <ioj/sim/entities/entity_type.h>
-#include <ioj/sim/levels/run_end_reason.h>
 
 #include <gtest/gtest.h>
 
@@ -58,15 +57,10 @@ TEST(IojEnums, TeamSerializedNames) {
                             std::array{"white", "red", "green", "blue", "magenta", "yellow"});
 }
 
-TEST(IojEnums, LevelOutcomeAndEndReasonSerializedNames) {
+TEST(IojEnums, LevelOutcomeSerializedNames) {
     expect_serialized_names(
         std::array{LevelOutcome::Victory, LevelOutcome::Defeat, LevelOutcome::Stopped},
         std::array{"victory", "defeat", "stopped"});
-    using enum RunEndReason;
-    std::array const reasons{LevelCompleted, DurationReached, OrchestratorReset, WorldEnd};
-    expect_serialized_names(
-        reasons,
-        std::array{"level_completed", "duration_reached", "orchestrator_reset", "world_end"});
 }
 
 } // namespace ioj::sim::tests

@@ -3,7 +3,9 @@
 #include "worldless_simulation_test.h"
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/entity_aabbs.h>
+#include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/levels/level_compilation.h>
+#include <ioj/sim/levels/run_outcome.h>
 
 #include <gtest/gtest.h>
 
@@ -30,7 +32,7 @@ inline void add_timed_events(LevelSimInitData& data,
     events.add_trigger(elapsed, effects);
 }
 inline void add_duration_limit(LevelSimInitData& data, Duration const duration) {
-    std::array const effects{data.level_events.add_stop_event(RunEndReason::DurationReached)};
+    std::array const effects{EventHandle::make_stop_run(RunOutcome::make_finished())};
     add_timed_events(data, duration, effects);
 }
 }
