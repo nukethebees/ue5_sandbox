@@ -1,7 +1,7 @@
 # LispB compiler architecture
 
 ```mermaid
-flowchart LR
+flowchart TD
     CMake --> CLI --> CompilationModules
     CompilationModules --> Lexer --> Parser --> Forms
     Forms --> Prefix["Process leading imports in each module"]
