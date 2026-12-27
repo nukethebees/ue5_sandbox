@@ -1,7 +1,5 @@
 #include "SpaceGame/simulation/SpaceGameLevelConfig.h"
 
-#include <SpaceGame/defences/turrets/TestStaticTurretsProxy.h>
-
 #include <SandboxCoreEngine/VectorConversion.h>
 
 #if WITH_EDITOR
@@ -14,9 +12,6 @@ auto s7_level_config::load_canonical() -> USpaceGameLevelConfig* {
         FSoftObjectPath{canonical_object_path}};
     return asset.LoadSynchronous();
 }
-
-FScenarioClassConfig::FScenarioClassConfig()
-    : static_turret_proxy_class{ATestStaticTurretsProxy::StaticClass()} {}
 
 auto USpaceGameLevelConfig::is_valid(bool const require_presentation) const noexcept -> bool {
     TArray<FString> errors;
