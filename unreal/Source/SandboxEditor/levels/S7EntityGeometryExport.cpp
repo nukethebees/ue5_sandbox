@@ -129,7 +129,7 @@ auto export_entity_geometry(FString const& path) -> S7AuthoringResult<void> {
     };
     auto attachment = [](FTransform const& input) -> settings::AttachmentTransform {
         auto const value{to_native(input)};
-        return {value.location, value.rotation.components, value.scale};
+        return {value.location, value.rotation.components};
     };
     settings::Settings settings;
     auto& geometry{settings.entity_geometry};
