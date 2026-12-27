@@ -8,7 +8,8 @@
 
 namespace ioj {
 inline auto to_native(FTransform const& value) -> RigidTransform3f {
-    check(value.GetScale3D() == FVector::OneVector);
+    // Component-space sockets can differ from unity below native float precision.
+    check(Vector3f{value.GetScale3D()} == Vector3f{FVector::OneVector});
     return {Quaternion4f{value.GetRotation()}, Vector3f{value.GetLocation()}};
 }
 
