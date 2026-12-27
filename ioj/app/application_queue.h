@@ -36,10 +36,6 @@ struct ApplicationQueue {
             ApplicationWork::make_launch(LaunchRequestIndex{static_cast<std::uint32_t>(index)}));
     }
 
-    void recover_to_main_menu(ErrorHandle error) {
-        order.push_back(ApplicationWork::make_recover_to_main_menu(error));
-    }
-
     void finish_batch() {
         order.clear();
         launches.clear();
