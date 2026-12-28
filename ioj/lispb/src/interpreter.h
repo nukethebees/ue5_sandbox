@@ -76,6 +76,23 @@ class Interpreter {
     S7Exports exports;
 
   private:
+    using ExportOptions = ioj::EnumArray<bool, BuiltinFunction>;
+
+    struct CppNamespace {
+        StringId name;
+        std::vector<TypeId> declarations;
+    };
+
+    struct CppMap {
+        TypeId target;
+        cpp::Mapping mapping;
+    };
+
+    struct CppPost {
+        TypeId target;
+        StringId fragment;
+    };
+
     auto apply(EvalContext& context, FormId form, ExprId head, std::span<ExprId const> arguments)
         -> ErrorOr<ExprId>;
     auto apply_arithmetic(EvalContext& context,
@@ -143,6 +160,39 @@ class Interpreter {
     auto resolve_table(TypeId type) -> DiagnosticId;
     auto resolve_width(TypeId type) -> DiagnosticId;
 
+    auto require_operands(FormId form,
+                          BuiltinFunction op,
+                          std::size_t count,
+                          std::size_t required,
+                          bool exact = false) -> DiagnosticId;
+    auto
+        incompatible_operand(EvalContext const& context, BuiltinFunction op, ExprId id, FormId form)
+            -> FailureId;
+    auto nonempty_string(EvalContext const& context,
+                         BuiltinFunction op,
+                         ExprId id,
+                         FormId form,
+                         std::string_view purpose) -> ErrorOr<StringId>;
+    auto unique_option(ExportOptions& seen, BuiltinFunction op, FormId form) -> DiagnosticId;
+    auto cpp_fragment(EvalContext const& context, BuiltinFunction op, ExprId id, FormId form)
+        -> ErrorOr<StringId>;
+    auto apply_cpp_lines(EvalContext& context,
+                         FormId form,
+                         BuiltinFunction op,
+                         std::span<ExprId const> arguments) -> ErrorOr<ExprId>;
+    auto append_cpp_declaration(EvalContext const& context,
+                                ExprId id,
+                                FormId form,
+                                std::vector<TypeId>& declarations) -> DiagnosticId;
+    auto apply_namespace(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+    auto apply_header(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+    auto apply_map(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+    auto apply_post(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+
     auto cpp_lines(FormId value, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId>;
     auto claim_cpp_export(EvalContext& context, FormId form) -> ErrorOr<TypeId>;
@@ -163,6 +213,11 @@ class Interpreter {
     ioj::EnumArray<StringId, BuiltinFunction> builtin_names_;
     std::map<StringId, TypeId> builtin_types_;
     Constants constants_;
+    std::vector<std::vector<StringId>> export_lines_;
+    std::vector<CppNamespace> cpp_namespaces_;
+    std::vector<cpp::HeaderRequest> cpp_headers_;
+    std::vector<CppMap> cpp_maps_;
+    std::vector<CppPost> cpp_posts_;
     std::set<TypeId> assigned_;
 };
 }

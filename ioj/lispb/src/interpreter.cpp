@@ -299,6 +299,32 @@ auto Interpreter::apply(EvalContext& context,
         case BuiltinFunction::Multiply:
         case BuiltinFunction::Divide:
             return apply_arithmetic(context, form, op, arguments);
+        case BuiltinFunction::MapHeader:
+        case BuiltinFunction::Alignment: {
+            RETURN_IF_ERROR(require_operands(form, op, arguments.size(), 1, true));
+            auto const argument{arguments.front()};
+            auto const source{forms_.children(form)[1]};
+            if (op == BuiltinFunction::MapHeader) {
+                RETURN_IF_ERROR(nonempty_string(context, op, argument, source, "map-header"));
+            } else {
+                RETURN_IF_ERROR(
+                    bounded_integer_value(context, argument, source, "mapped record alignment"));
+            }
+
+            auto const value{constants_.add(context.exprs, argument)};
+            return ok<Result>(context.exprs.add_export_config(form, {op, value.value()}));
+        }
+        case BuiltinFunction::Prelude:
+        case BuiltinFunction::Epilogue:
+            return apply_cpp_lines(context, form, op, arguments);
+        case BuiltinFunction::Namespace:
+            return apply_namespace(context, form, arguments);
+        case BuiltinFunction::Header:
+            return apply_header(context, form, arguments);
+        case BuiltinFunction::Map:
+            return apply_map(context, form, arguments);
+        case BuiltinFunction::Post:
+            return apply_post(context, form, arguments);
         default:
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(forms_.span(form)));
@@ -1976,8 +2002,322 @@ auto Interpreter::resolve_width(TypeId type) -> DiagnosticId {
 }
 
 /* **************************************** */
+// Export configuration
+/* **************************************** */
+namespace {
+template <typename T>
+auto store_config(Exprs& exprs, FormId form, BuiltinFunction op, std::vector<T>& column, T value)
+    -> ExprId {
+    auto const row{column.size()};
+    assert(std::in_range<std::uint32_t>(row));
+    column.push_back(std::move(value));
+    return exprs.add_export_config(form, {op, static_cast<std::uint32_t>(row)});
+}
+}
+
+auto Interpreter::require_operands(FormId form,
+                                   BuiltinFunction op,
+                                   std::size_t count,
+                                   std::size_t required,
+                                   bool exact) -> DiagnosticId {
+    if (count < required) {
+        return diagnostics_.add<DiagnosticKind::ExpectsAtLeastOperandsGot>(
+            forms_.span(form), builtin_names_[op], required, count);
+    }
+
+    if (exact && count > required) {
+        return diagnostics_.add<DiagnosticKind::IncompatibleOperand>(
+            forms_.span(form),
+            builtin_names_[op],
+            std::format("count {} (expected {})", count, required));
+    }
+
+    return {};
+}
+
+auto Interpreter::incompatible_operand(EvalContext const& context,
+                                       BuiltinFunction op,
+                                       ExprId id,
+                                       FormId form) -> FailureId {
+    return diagnostics_.add<DiagnosticKind::IncompatibleOperand>(
+        forms_.span(form), builtin_names_[op], spelling(context, id));
+}
+
+auto Interpreter::nonempty_string(EvalContext const& context,
+                                  BuiltinFunction op,
+                                  ExprId id,
+                                  FormId form,
+                                  std::string_view purpose) -> ErrorOr<StringId> {
+    using Result = ErrorOr<StringId>;
+    if (id.kind() != ExprKind::StringLiteral) {
+        return err<Result>(incompatible_operand(context, op, id, form));
+    }
+
+    auto const text{context.exprs.string(id)};
+    if (text == StringId{}) {
+        return err<Result>(
+            diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(forms_.span(form), purpose));
+    }
+
+    return ok<Result>(text);
+}
+
+auto Interpreter::unique_option(ExportOptions& seen, BuiltinFunction op, FormId form)
+    -> DiagnosticId {
+    if (seen[op]) {
+        return diagnostics_.add<DiagnosticKind::DuplicateExportOption>(forms_.span(form),
+                                                                       builtin_names_[op]);
+    }
+
+    seen[op] = true;
+    return {};
+}
+
+/* **************************************** */
 // C++ exports
 /* **************************************** */
+auto Interpreter::cpp_fragment(EvalContext const& context,
+                               BuiltinFunction op,
+                               ExprId id,
+                               FormId form) -> ErrorOr<StringId> {
+    using Result = ErrorOr<StringId>;
+    if (id.kind() != ExprKind::Syntax || context.exprs.quoted(id).kind() != FormKind::RawLiteral) {
+        return err<Result>(incompatible_operand(context, op, id, form));
+    }
+
+    auto const token{forms_.token(context.exprs.quoted(id))};
+    if (tokens_.keyword(token) != P::Cpp) {
+        P key;
+        switch (op) {
+            case BuiltinFunction::Post:
+                key = P::Post;
+                break;
+            case BuiltinFunction::Prelude:
+                key = P::Prelude;
+                break;
+            case BuiltinFunction::Epilogue:
+                key = P::Epilogue;
+                break;
+            default:
+                std::unreachable();
+        }
+
+        return err<Result>(diagnostics_.add<DiagnosticKind::RequiresACppRawLiteralGot>(
+            forms_.span(form), key, tokens_.tag(strings_, token)));
+    }
+
+    return ok<Result>(tokens_.text_id(token));
+}
+
+auto Interpreter::apply_cpp_lines(EvalContext& context,
+                                  FormId form,
+                                  BuiltinFunction op,
+                                  std::span<ExprId const> arguments) -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+    auto const sources{forms_.children(form).subspan(1)};
+    std::vector<StringId> lines;
+    auto const count{arguments.size()};
+    if (count == 1 && arguments.front().kind() == ExprKind::Syntax) {
+        ASSIGN_OR_RETURN(lines.emplace_back(),
+                         cpp_fragment(context, op, arguments.front(), sources.front()));
+    } else {
+        lines.reserve(count);
+        for (std::size_t i{}; i < count; ++i) {
+            auto const argument{arguments[i]};
+            if (argument.kind() != ExprKind::StringLiteral) {
+                return err<Result>(incompatible_operand(context, op, argument, sources[i]));
+            }
+
+            lines.push_back(context.exprs.string(argument));
+        }
+    }
+
+    return ok<Result>(store_config(context.exprs, form, op, export_lines_, std::move(lines)));
+}
+
+auto Interpreter::append_cpp_declaration(EvalContext const& context,
+                                         ExprId id,
+                                         FormId form,
+                                         std::vector<TypeId>& declarations) -> DiagnosticId {
+    using Result = DiagnosticId;
+    auto const type{type_value(context, id, form)};
+    RETURN_IF_ERROR(type);
+
+    auto const kind{type->kind()};
+    if (kind == TypeKind::Boolean || is_fundamental_integer(kind) || is_floating_point(kind)) {
+        return diagnostics_.add<DiagnosticKind::InvalidExport>(
+            forms_.span(form), "C++", graph.name(*type));
+    }
+
+    if (kind == TypeKind::TaggedUnion) {
+        declarations.push_back(graph.tagged_unions_.tags[type->tagged_union().value()]);
+    }
+
+    declarations.push_back(*type);
+    return {};
+}
+
+auto Interpreter::apply_namespace(EvalContext& context,
+                                  FormId form,
+                                  std::span<ExprId const> arguments) -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+    constexpr auto op{BuiltinFunction::Namespace};
+    auto const count{arguments.size()};
+    RETURN_IF_ERROR(require_operands(form, op, count, 2));
+
+    auto const sources{forms_.children(form).subspan(1)};
+    CppNamespace group;
+    ASSIGN_OR_RETURN(group.name,
+                     nonempty_string(context, op, arguments[0], sources[0], "namespace"));
+
+    for (std::size_t i{1}; i < count; ++i) {
+        RETURN_IF_ERROR(
+            append_cpp_declaration(context, arguments[i], sources[i], group.declarations));
+    }
+
+    return ok<Result>(store_config(context.exprs, form, op, cpp_namespaces_, std::move(group)));
+}
+
+auto Interpreter::apply_header(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+    -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+    constexpr auto op{BuiltinFunction::Header};
+    auto const count{arguments.size()};
+    RETURN_IF_ERROR(require_operands(form, op, count, 2));
+
+    auto const sources{forms_.children(form).subspan(1)};
+    cpp::HeaderRequest request;
+    auto& file{request.file};
+    ASSIGN_OR_RETURN(file.header,
+                     nonempty_string(context, op, arguments[0], sources[0], "header path"));
+
+    ExportOptions seen;
+    for (std::size_t i{1}; i < count; ++i) {
+        auto const argument{arguments[i]};
+        auto const source{sources[i]};
+        if (argument.kind() != ExprKind::ExportConfig) {
+            if (file.namespace_name.value && argument.kind() == ExprKind::Type) {
+                return err<Result>(diagnostics_.add<DiagnosticKind::InvalidExport>(
+                    forms_.span(source), "C++", "namespace"));
+            }
+
+            RETURN_IF_ERROR(
+                append_cpp_declaration(context, argument, source, request.declarations));
+            continue;
+        }
+
+        auto const config{context.exprs.export_config(argument)};
+        RETURN_IF_ERROR(unique_option(seen, config.operation, source));
+        switch (config.operation) {
+            case BuiltinFunction::Namespace: {
+                if (!request.declarations.empty()) {
+                    return err<Result>(diagnostics_.add<DiagnosticKind::InvalidExport>(
+                        forms_.span(source), "C++", "namespace"));
+                }
+
+                auto const& group{cpp_namespaces_[config.row]};
+                file.namespace_name = group.name;
+                request.declarations = group.declarations;
+                break;
+            }
+            case BuiltinFunction::Prelude:
+                file.prelude_lines = export_lines_[config.row];
+                break;
+            case BuiltinFunction::Epilogue:
+                file.epilogue_lines = export_lines_[config.row];
+                break;
+            default:
+                return err<Result>(incompatible_operand(context, op, argument, source));
+        }
+    }
+
+    if (request.declarations.empty()) {
+        return err<Result>(
+            diagnostics_.add<DiagnosticKind::InvalidExport>(forms_.span(form), "C++", "header"));
+    }
+
+    return ok<Result>(store_config(context.exprs, form, op, cpp_headers_, std::move(request)));
+}
+
+auto Interpreter::apply_map(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+    -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+    constexpr auto op{BuiltinFunction::Map};
+    auto const count{arguments.size()};
+    RETURN_IF_ERROR(require_operands(form, op, count, 2));
+
+    auto const sources{forms_.children(form).subspan(1)};
+    auto const target{type_value(context, arguments[0], sources[0])};
+    RETURN_IF_ERROR(target);
+    if (target->kind() == TypeKind::Boolean) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::InvalidExport>(
+            forms_.span(sources[0]), "C++", graph.name(*target)));
+    }
+
+    cpp::Mapping mapping;
+    mapping.span = forms_.token_span(form);
+    ASSIGN_OR_RETURN(mapping.spelling,
+                     nonempty_string(context, op, arguments[1], sources[1], "C++ spelling"));
+
+    ExportOptions seen;
+    auto& exprs{context.exprs};
+    for (std::size_t i{2}; i < count; ++i) {
+        auto const argument{arguments[i]};
+        auto const source{sources[i]};
+        if (argument.kind() != ExprKind::ExportConfig) {
+            return err<Result>(incompatible_operand(context, op, argument, source));
+        }
+
+        auto const config{exprs.export_config(argument)};
+        RETURN_IF_ERROR(unique_option(seen, config.operation, source));
+        switch (config.operation) {
+            case BuiltinFunction::MapHeader:
+                mapping.header =
+                    exprs.string(constants_.materialize(ConstantId{config.row}, exprs));
+                break;
+            case BuiltinFunction::Alignment: {
+                auto const bytes{
+                    exprs.integer(constants_.materialize(ConstantId{config.row}, exprs))};
+                if (bytes.negative || !std::has_single_bit(bytes.magnitude)) {
+                    return err<Result>(diagnostics_.add<DiagnosticKind::InvalidMappedAlignment>(
+                        forms_.span(source),
+                        graph.name(*target),
+                        "expected a positive power of two"));
+                }
+
+                mapping.alignment = static_cast<std::size_t>(bytes.magnitude);
+                break;
+            }
+            default:
+                return err<Result>(incompatible_operand(context, op, argument, source));
+        }
+    }
+
+    return ok<Result>(store_config(exprs, form, op, cpp_maps_, CppMap{*target, mapping}));
+}
+
+auto Interpreter::apply_post(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+    -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+    constexpr auto op{BuiltinFunction::Post};
+    RETURN_IF_ERROR(require_operands(form, op, arguments.size(), 2, true));
+
+    auto const sources{forms_.children(form).subspan(1)};
+    auto const target{type_value(context, arguments[0], sources[0])};
+    RETURN_IF_ERROR(target);
+    auto const kind{target->kind()};
+    if (kind != TypeKind::Record && kind != TypeKind::IntegerScalar &&
+        kind != TypeKind::TaggedUnion) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::InvalidExport>(
+            forms_.span(sources[0]), "C++", graph.name(*target)));
+    }
+
+    auto const fragment{cpp_fragment(context, op, arguments[1], sources[1])};
+    RETURN_IF_ERROR(fragment);
+    return ok<Result>(
+        store_config(context.exprs, form, op, cpp_posts_, CppPost{*target, *fragment}));
+}
+
 auto Interpreter::cpp_lines(FormId value, LanguageKeyword key) -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
 
