@@ -40,15 +40,10 @@
 #include <lispb/cpp/static_assertions.h>
 #include <lispb/cpp/subscripts.h>
 #include <lispb/cpp/switches.h>
-#include <lispb/cpp/template_id.h>
 #include <lispb/cpp/template_id_exprs.h>
-#include <lispb/cpp/template_parameter_id.h>
-#include <lispb/cpp/templates.h>
-#include <lispb/cpp/type_template_parameters.h>
 #include <lispb/cpp/unary_exprs.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/cpp/using_declarations.h>
-#include <lispb/cpp/value_template_parameters.h>
 #include <lispb/cpp/variable_flags.h>
 #include <lispb/cpp/variables.h>
 #include <lispb/indices.h>
@@ -77,7 +72,6 @@ class CppRenderer;
 struct VariableOptions {
     static constexpr VariableFlags inline_constexpr{true, true};
 
-    TemplateId template_declaration{};
     VariableFlags flags{};
 };
 
@@ -140,10 +134,9 @@ class CppIR {
     auto access(lispb::LanguageKeyword value = lispb::LanguageKeyword::Public) -> NodeId;
     auto include(StringId path, IncludeStyle style = IncludeStyle::inferred) -> NodeId;
     auto include_dependencies() -> NodeId;
-    auto forward_declaration(Syntax name, TemplateId declaration = {}) -> NodeId;
-    auto using_declaration(StringId name, CppTypeId type, TemplateId declaration = {}) -> NodeId;
-    auto using_declaration(std::string_view name, CppTypeId type, TemplateId declaration = {})
-        -> NodeId;
+    auto forward_declaration(Syntax name) -> NodeId;
+    auto using_declaration(StringId name, CppTypeId type) -> NodeId;
+    auto using_declaration(std::string_view name, CppTypeId type) -> NodeId;
     auto using_import(CppTypeId qualified_name) -> NodeId;
 
     auto instance_member(CppTypeId type, StringId name, std::optional<Syntax> initializer = {})
@@ -173,15 +166,6 @@ class CppIR {
     auto namespace_node(std::string_view name, std::initializer_list<NodeId> children) -> NodeId {
         return namespace_node(name, std::span<NodeId const>{children});
     }
-
-    auto type_template_parameter(StringId name) -> TemplateParameterId;
-    auto value_template_parameter(CppTypeId type, StringId name = {}) -> TemplateParameterId;
-    auto template_declaration(std::span<TemplateParameterId const> parameters) -> TemplateId;
-    auto template_declaration(std::initializer_list<TemplateParameterId> parameters) -> TemplateId {
-        return template_declaration(std::span<TemplateParameterId const>{parameters});
-    }
-
-    auto template_specialization() -> TemplateId;
 
     auto add_function(FunctionDefinition const& definition) -> NodeId;
 
@@ -352,12 +336,6 @@ class CppIR {
     template <ir::NumericLiteralValue Value>
     auto numeric_literal(Value number) -> Expr;
 
-    void collect_dependencies(TemplateId declaration, std::vector<StringId>& result) const;
-
-    ir::TypeTemplateParameters type_template_parameters_;
-    ir::ValueTemplateParameters value_template_parameters_;
-    ir::Templates templates_;
-    std::vector<TemplateParameterId> template_parameter_references_;
     ir::TemplateIdExprs template_id_exprs_;
     ir::ParenthesizedExprs parenthesized_exprs_;
 

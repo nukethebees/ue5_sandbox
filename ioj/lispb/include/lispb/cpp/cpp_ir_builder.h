@@ -196,16 +196,14 @@ class CppIRBuilder {
 
     NodeId include_dependencies() { return ir_.include_dependencies(); }
 
-    NodeId forward_declaration(Syntax name, TemplateId declaration = {}) {
-        return ir_.forward_declaration(name, declaration);
+    NodeId forward_declaration(Syntax name) { return ir_.forward_declaration(name); }
+
+    NodeId using_declaration(StringId name, CppTypeId type) {
+        return ir_.using_declaration(name, type);
     }
 
-    NodeId using_declaration(StringId name, CppTypeId type, TemplateId declaration = {}) {
-        return ir_.using_declaration(name, type, declaration);
-    }
-
-    NodeId using_declaration(std::string_view name, CppTypeId type, TemplateId declaration = {}) {
-        return ir_.using_declaration(name, type, declaration);
+    NodeId using_declaration(std::string_view name, CppTypeId type) {
+        return ir_.using_declaration(name, type);
     }
 
     NodeId using_import(CppTypeId qualified_name) { return ir_.using_import(qualified_name); }
@@ -255,24 +253,6 @@ class CppIRBuilder {
     NodeId namespace_node(std::string_view name, std::initializer_list<NodeId> children) {
         return ir_.namespace_node(name, children);
     }
-
-    TemplateParameterId type_template_parameter(StringId name) {
-        return ir_.type_template_parameter(name);
-    }
-
-    TemplateParameterId value_template_parameter(CppTypeId type, StringId name = {}) {
-        return ir_.value_template_parameter(type, name);
-    }
-
-    TemplateId template_declaration(std::span<TemplateParameterId const> parameters) {
-        return ir_.template_declaration(parameters);
-    }
-
-    TemplateId template_declaration(std::initializer_list<TemplateParameterId> parameters) {
-        return ir_.template_declaration(parameters);
-    }
-
-    TemplateId template_specialization() { return ir_.template_specialization(); }
 
     FunctionParameterId parameter(CppTypeId type, StringId name = {}) {
         return ir_.parameter(type, name);

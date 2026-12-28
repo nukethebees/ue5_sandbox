@@ -8,7 +8,6 @@
 #include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/syntax.h>
-#include <lispb/cpp/template_id.h>
 #include <lispb/indices.h>
 
 #include <vector>
@@ -26,7 +25,6 @@ struct Functions {
     std::vector<FunctionExceptionKind> exception_kind;
     std::vector<FunctionReceiver> receiver;
     std::vector<FunctionFlags> flags;
-    std::vector<TemplateId> template_declaration;
 
     std::vector<StringId> initializer_members;
     std::vector<Syntax> initializer_values;

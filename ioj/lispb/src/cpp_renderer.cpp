@@ -21,8 +21,6 @@
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_kind.h>
 #include <lispb/cpp/range_storage.h>
-#include <lispb/cpp/template_kind.h>
-#include <lispb/cpp/template_parameter_kind.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/cpp_string.h>
 #include <lispb/diagnostics.h>
@@ -193,16 +191,6 @@ auto CppRenderer::render(CppFileDefinition const& file) -> ErrorOr<std::string> 
     output += '\n';
 
     return ok<Result>(std::move(output));
-}
-
-/* **************************************** */
-// Types
-auto CppRenderer::in_record_scope(EnvironmentId environment) const -> bool {
-    while (state_.environments.kind(environment) == EnvironmentKind::template_) {
-        environment = state_.environments.parent(environment);
-    }
-
-    return state_.environments.kind(environment) == EnvironmentKind::record;
 }
 
 /* **************************************** */
@@ -475,7 +463,6 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
                 }
 
                 state.node_environments[RenderState::node_key(node, environment)] = nested;
-                collect_template_parameters(nested, ir_.struct_nodes_.template_declaration[i]);
                 RETURN_IF_ERROR(collect_environment(
                     nested, ir_.nodes(ir_.struct_nodes_.children[i]), has_bindings));
 
@@ -548,7 +535,8 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
                 add_name(ir_.constexpr_members_.name[i], declaration);
                 break;
             case NodeKind::VariableDeclarationStmt:
-                if (ir_.variable_declaration_stmt_nodes_.template_declaration[i]) {
+                if (ir_.variable_declaration_stmt_nodes_.name[i].kind() ==
+                    SyntaxKind::template_id) {
                     declare_name(
                         environment, ir_.variable_declaration_stmt_nodes_.name[i], declaration);
                 }
@@ -581,24 +569,6 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
     }
 
     return {};
-}
-
-void CppRenderer::collect_template_parameters(EnvironmentId environment, TemplateId declaration) {
-    auto& state{state_};
-    if (!declaration || declaration.kind() == TemplateKind::explicit_specialization) {
-        return;
-    }
-
-    auto const range{ir_.templates_.parameters[declaration.index()]};
-
-    for (auto const parameter : ir::range_values(ir_.template_parameter_references_, range)) {
-        auto const name{parameter.kind() == TemplateParameterKind::type
-                            ? ir_.type_template_parameters_.name[parameter.index()]
-                            : ir_.value_template_parameters_.name[parameter.index()]};
-        if (name.value != 0) {
-            state.environments.declare(environment, name, CppDeclarationId{parameter});
-        }
-    }
 }
 
 auto CppRenderer::block_environment(std::span<NodeId const> children, EnvironmentKind kind)
@@ -989,7 +959,8 @@ auto CppRenderer::call_destinations(Syntax callee, ioj::IndexSpan arguments)
     }
 
     auto const function{ir_.get_view(FunctionId{symbol.declaration.index()})};
-    if (function.template_declaration || arguments.count > function.parameters.size()) {
+    if (function.name.kind() == SyntaxKind::template_id ||
+        arguments.count > function.parameters.size()) {
         return ok<Result>(std::vector<TypeDestination>{});
     }
 
@@ -1040,7 +1011,7 @@ auto CppRenderer::aggregate_members(TypeDestination type) -> ErrorOr<std::vector
 
     auto const index{node->index()};
     if (ir_.struct_nodes_.bases[index].count != 0 ||
-        ir_.struct_nodes_.template_declaration[index]) {
+        ir_.struct_nodes_.name[index].kind() == SyntaxKind::template_id) {
         return ok<Result>(std::vector<SymbolBinding>{});
     }
 
@@ -1385,64 +1356,6 @@ auto CppRenderer::append_expr(std::string& output,
     return {};
 }
 
-auto CppRenderer::append_template(std::string& output,
-                                  TemplateId declaration,
-                                  RenderContext const& ctx) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    assert(declaration);
-
-    auto const row{declaration.index()};
-    output += "template <";
-
-    if (declaration.kind() == TemplateKind::parameters) {
-        auto const range{ir_.templates_.parameters[row]};
-        auto const end{range.end()};
-
-        for (auto position{range.offset}; position < end; ++position) {
-            if (position != range.offset) {
-                output += ", ";
-            }
-
-            auto const parameter{ir_.template_parameter_references_[position]};
-            auto const index{parameter.index()};
-
-            switch (parameter.kind()) {
-                case TemplateParameterKind::type: {
-                    output += "typename";
-                    auto const name{ir_.type_template_parameters_.name[index]};
-                    if (name.value != 0) {
-                        output += ' ';
-                        output += ir_.strings.view(name);
-                    }
-                    break;
-                }
-                case TemplateParameterKind::value: {
-                    RETURN_IF_ERROR(
-                        append_type(output, ir_.value_template_parameters_.type[index], ctx));
-
-                    auto const name{ir_.value_template_parameters_.name[index]};
-                    if (name.value != 0) {
-                        output += ' ';
-                        output += ir_.strings.view(name);
-                    }
-                    break;
-                }
-            }
-
-            auto const name{parameter.kind() == TemplateParameterKind::type
-                                ? ir_.type_template_parameters_.name[index]
-                                : ir_.value_template_parameters_.name[index]};
-            if (name.value != 0) {
-                state_.environments.declare(state_.current, name, CppDeclarationId{parameter});
-            }
-        }
-    }
-
-    output += '>';
-    return {};
-}
-
 auto CppRenderer::append_parameters(std::string& output,
                                     std::span<FunctionParameterId const> parameters,
                                     RenderContext const& ctx) -> DiagnosticId {
@@ -1482,6 +1395,10 @@ auto CppRenderer::signature(std::uint32_t index,
     auto const receiver{function.receiver};
     std::string output;
 
+    if (function.name.kind() == SyntaxKind::template_id) {
+        output += "template <>\n";
+    }
+
     if (function.flags.is_nodiscard()) {
         output += "[[nodiscard]] ";
     }
@@ -1489,16 +1406,6 @@ auto CppRenderer::signature(std::uint32_t index,
     auto& state{state_};
     EnvironmentGuard const guard{state.current, state.current};
     auto const enclosing{state.current};
-    auto template_environment_result{
-        state.environments.append(diagnostics_, enclosing, EnvironmentKind::template_)};
-    RETURN_IF_ERROR(template_environment_result);
-    auto const template_environment{*template_environment_result};
-    state.current = template_environment;
-    std::string template_text;
-
-    if (auto const declaration{function.template_declaration}) {
-        RETURN_IF_ERROR(append_template(template_text, declaration, ctx));
-    }
 
     if (receiver == FunctionReceiver::static_) {
         output += "static ";
@@ -1520,7 +1427,7 @@ auto CppRenderer::signature(std::uint32_t index,
     RETURN_IF_ERROR(append_expr(output, function.name, ctx));
 
     auto function_environment_result{
-        state.environments.append(diagnostics_, template_environment, EnvironmentKind::function)};
+        state.environments.append(diagnostics_, enclosing, EnvironmentKind::function)};
     RETURN_IF_ERROR(function_environment_result);
     auto const function_environment{*function_environment_result};
 
@@ -1566,11 +1473,6 @@ auto CppRenderer::signature(std::uint32_t index,
         }
     }
 
-    if (!template_text.empty()) {
-        template_text += '\n';
-        output.insert(0, template_text);
-    }
-
     if (ioj::is_any(implementation.kind,
                     {FunctionImplementationKind::defaulted, FunctionImplementationKind::deleted})) {
         output += " = ";
@@ -1605,21 +1507,6 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
         EnvironmentGuard const guard{state.current, *block_environment_result};
 
         return append_nodes(output, ir_.nodes(children), ctx);
-    };
-
-    auto template_prefix = [&](TemplateId declaration) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        if (declaration) {
-            ASSIGN_OR_RETURN(
-                state.current,
-                state.environments.append(diagnostics_, state.current, EnvironmentKind::template_));
-            RETURN_IF_ERROR(append_template(output, declaration, ctx));
-
-            output += '\n';
-        }
-
-        return {};
     };
 
     auto include = [&](std::string_view path, bool system) {
@@ -1738,7 +1625,9 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             break;
         case NodeKind::VariableDeclarationStmt: {
             auto const& variables{ir_.variable_declaration_stmt_nodes_};
-            RETURN_IF_ERROR(template_prefix(variables.template_declaration[i]));
+            if (variables.name[i].kind() == SyntaxKind::template_id) {
+                output += "template <>\n";
+            }
 
             auto const flags{variables.flags[i]};
             if (flags.is_inline()) {
@@ -1805,8 +1694,9 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             break;
         }
         case NodeKind::ForwardDeclaration:
-            RETURN_IF_ERROR(
-                template_prefix(ir_.forward_declaration_nodes_.template_declaration[i]));
+            if (ir_.forward_declaration_nodes_.name[i].kind() == SyntaxKind::template_id) {
+                output += "template <>\n";
+            }
 
             output += "struct ";
             RETURN_IF_ERROR(expr(ir_.forward_declaration_nodes_.name[i]));
@@ -1824,7 +1714,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                 auto const target{*target_result};
                 if (target.prefix_size == components.size() &&
                     target.symbol.declaring_scope == state_.current &&
-                    !in_record_scope(state_.current)) {
+                    state.environments.kind(state.current) != EnvironmentKind::record) {
                     break;
                 }
 
@@ -1838,7 +1728,6 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
                 break;
             }
 
-            RETURN_IF_ERROR(template_prefix(ir_.using_declaration_nodes_.template_declaration[i]));
             output += "using ";
             text(ir_.using_declaration_nodes_.name[i]);
             output += " = ";
@@ -1912,7 +1801,10 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             break;
         }
         case NodeKind::Struct: {
-            RETURN_IF_ERROR(template_prefix(ir_.struct_nodes_.template_declaration[i]));
+            if (ir_.struct_nodes_.name[i].kind() == SyntaxKind::template_id) {
+                output += "template <>\n";
+            }
+
             output += "struct ";
             RETURN_IF_ERROR(expr(ir_.struct_nodes_.name[i]));
 

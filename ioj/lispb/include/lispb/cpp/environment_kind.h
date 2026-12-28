@@ -10,7 +10,6 @@ enum class EnvironmentKind : std::uint8_t {
     record,
     function,
     block,
-    template_,
     external,
 };
 

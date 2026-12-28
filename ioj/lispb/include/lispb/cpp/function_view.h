@@ -16,7 +16,6 @@ struct FunctionView {
     FunctionExceptionKind exception_kind{};
     FunctionReceiver receiver{FunctionReceiver::unqualified};
     FunctionFlags flags{};
-    TemplateId template_declaration{};
 };
 
 }

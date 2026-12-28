@@ -7,7 +7,6 @@
 #include <lispb/cpp/function_receiver.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/syntax.h>
-#include <lispb/cpp/template_id.h>
 #include <lispb/indices.h>
 
 #include <vector>
@@ -27,7 +26,6 @@ struct FunctionDefinition {
     FunctionExceptionKind exception_kind{};
     FunctionReceiver receiver{FunctionReceiver::unqualified};
     FunctionFlags flags{};
-    TemplateId template_declaration{};
 };
 
 }

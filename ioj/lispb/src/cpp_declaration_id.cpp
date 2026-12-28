@@ -26,11 +26,6 @@ CppDeclarationId::CppDeclarationId(FunctionId function)
     : CppDeclarationId{CppDeclarationKind::function, function.value} {}
 CppDeclarationId::CppDeclarationId(FunctionParameterId parameter)
     : CppDeclarationId{CppDeclarationKind::parameter, parameter.value} {}
-CppDeclarationId::CppDeclarationId(TemplateParameterId parameter)
-    : CppDeclarationId{parameter.kind() == TemplateParameterKind::type
-                           ? CppDeclarationKind::type_parameter
-                           : CppDeclarationKind::value_parameter,
-                       parameter.index()} {}
 CppDeclarationId::CppDeclarationId(ExternalDeclarationId declaration)
     : CppDeclarationId{CppDeclarationKind::external, declaration.value} {}
 }

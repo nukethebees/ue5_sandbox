@@ -2,7 +2,6 @@
 #include <ioj/index_span.h>
 
 #include <lispb/cpp/syntax.h>
-#include <lispb/cpp/template_id.h>
 
 #include <vector>
 
@@ -12,7 +11,6 @@ struct Records {
     std::vector<Syntax> name;
     std::vector<ioj::IndexSpan> children;
     std::vector<ioj::IndexSpan> bases;
-    std::vector<TemplateId> template_declaration;
     std::vector<ioj::IndexSpan> dependencies;
 };
 

@@ -117,7 +117,6 @@ class RecordReaderLowering : public CppIRBuilder {
             .name = template_id(name("RecordSchema"), {type_reference(value_type)}),
             .children = schema.build(),
             .bases = std::move(bases),
-            .template_declaration = template_specialization(),
             .dependencies = {store_text("ioj/s7/record_schema.h")},
         })};
 
@@ -133,7 +132,7 @@ class RecordReaderLowering : public CppIRBuilder {
         }
 
         auto const reader_name{template_id(name("TypeReader"), {type_reference(value_type)})};
-        auto const forward{forward_declaration(reader_name, template_specialization())};
+        auto const forward{forward_declaration(reader_name)};
         header.add(namespace_node("ioj::s7", {metadata, forward}));
 
         auto const reader{add_record({
@@ -141,7 +140,6 @@ class RecordReaderLowering : public CppIRBuilder {
             .children = {array_member(standard, "allows_none", standard.size_t, absent)},
             .bases = {template_type(named_type("ioj::s7::RecordReader", NameOrigin::global),
                                     {value_type})},
-            .template_declaration = template_specialization(),
         })};
         readers.add(reader);
     }

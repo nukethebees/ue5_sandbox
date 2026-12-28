@@ -4,7 +4,6 @@
 #include <lispb/cpp/environment_id.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/node_id.h>
-#include <lispb/cpp/template_parameter_id.h>
 
 #include <cstdint>
 #include <limits>
@@ -22,7 +21,6 @@ struct CppDeclarationId {
     explicit CppDeclarationId(EnvironmentId environment);
     explicit CppDeclarationId(FunctionId function);
     explicit CppDeclarationId(FunctionParameterId parameter);
-    explicit CppDeclarationId(TemplateParameterId parameter);
     explicit CppDeclarationId(ExternalDeclarationId declaration);
 
     std::uint32_t value{std::numeric_limits<std::uint32_t>::max()};

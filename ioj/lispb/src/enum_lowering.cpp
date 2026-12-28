@@ -59,8 +59,7 @@ class EnumLowering : public CppIRBuilder {
             .implementation = {.kind = FunctionImplementationKind::body,
                                .body = {return_stmt(literal(count))}},
             .exception_kind = FunctionExceptionKind::noexcept_,
-            .flags = FunctionDefinition::nodiscard_constexpr,
-            .template_declaration = template_specialization()};
+            .flags = FunctionDefinition::nodiscard_constexpr};
         return add_function(function);
     }
 
@@ -123,8 +122,7 @@ class EnumLowering : public CppIRBuilder {
                 {type_reference(named_type(qualified, NameOrigin::global)),
                  type_reference(named_type("ioj::" + std::string{category}, NameOrigin::global))}),
             initializer,
-            {.template_declaration = template_specialization(),
-             .flags = VariableOptions::inline_constexpr})};
+            {.flags = VariableOptions::inline_constexpr})};
         return ok<Result>(namespace_node("ioj", {variable_id}));
     }
 
@@ -290,8 +288,7 @@ class EnumLowering : public CppIRBuilder {
             variable(range_type,
                      template_id(this->name("enum_range"), {type_reference(enum_type)}),
                      init_list({enumerator_value(first), enumerator_value(last)}),
-                     {.template_declaration = template_specialization(),
-                      .flags = VariableOptions::inline_constexpr})};
+                     {.flags = VariableOptions::inline_constexpr})};
         return {namespace_node("ioj", {variable_id})};
     }
 
@@ -503,8 +500,7 @@ class EnumLowering : public CppIRBuilder {
 
             auto const traits{add_record(
                 {.name = template_id(this->name("EnumTraits"), {type_reference(enum_type)}),
-                 .children = {constexpr_member(standard.array, "values", init_list(values))},
-                 .template_declaration = template_specialization()})};
+                 .children = {constexpr_member(standard.array, "values", init_list(values))}})};
             result.add(traits);
         }
 
@@ -522,8 +518,7 @@ class EnumLowering : public CppIRBuilder {
              .children = {},
              .bases = {template_type(
                  named_type("ioj::EnumFormatter", NameOrigin::global, {"ioj/enum_formatter.h"}),
-                 {enum_type})},
-             .template_declaration = template_specialization()})};
+                 {enum_type})}})};
         return namespace_node("std", {formatter});
     }
 };

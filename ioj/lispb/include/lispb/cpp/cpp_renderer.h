@@ -12,7 +12,6 @@
 #include <lispb/cpp/render_state.h>
 #include <lispb/cpp/resolved_name.h>
 #include <lispb/cpp/syntax.h>
-#include <lispb/cpp/template_id.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/signed_magnitude.h>
@@ -39,8 +38,6 @@ class CppRenderer {
         IntegerType type;
     };
 
-    auto in_record_scope(EnvironmentId environment) const -> bool;
-
     /* **************************************** */
     // Types and environments
     /* **************************************** */
@@ -57,7 +54,6 @@ class CppRenderer {
     auto collect_environment(EnvironmentId environment,
                              std::span<NodeId const> children,
                              bool bindings_known = false) -> DiagnosticId;
-    void collect_template_parameters(EnvironmentId environment, TemplateId declaration);
     auto block_environment(std::span<NodeId const> children,
                            EnvironmentKind kind = EnvironmentKind::block) -> ErrorOr<EnvironmentId>;
     auto initialize_environments(std::span<NodeId const> children) -> DiagnosticId;
@@ -118,8 +114,6 @@ class CppRenderer {
                      int minimum = 0,
                      bool equal = false) -> DiagnosticId;
 
-    auto append_template(std::string& output, TemplateId declaration, RenderContext const& ctx)
-        -> DiagnosticId;
     auto append_parameters(std::string& output,
                            std::span<FunctionParameterId const> parameters,
                            RenderContext const& ctx) -> DiagnosticId;
