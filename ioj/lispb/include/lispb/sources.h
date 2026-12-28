@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/index_span.h>
+#include <ioj/linear_map.h>
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -44,11 +45,6 @@ class Sources {
     void clear();
 
   private:
-    struct Overlay {
-        StringId path;
-        StringId text;
-    };
-
     Strings& strings_;
 
     std::vector<StringId> paths_;
@@ -56,7 +52,7 @@ class Sources {
     std::vector<ioj::IndexSpan> lines_;
     std::vector<std::uint32_t> line_offsets_;
 
-    std::vector<Overlay> overlays_;
+    ioj::LinearMap<StringId, StringId> overlays_;
 };
 
 }

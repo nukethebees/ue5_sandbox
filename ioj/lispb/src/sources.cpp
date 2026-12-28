@@ -11,6 +11,7 @@
 #include <lispb/syntax_indices.h>
 
 #include <algorithm>
+#include <bit>
 #include <cassert>
 #include <cerrno>
 #include <cstddef>
@@ -75,9 +76,8 @@ auto Sources::load(Diagnostics& diagnostics,
     }
 
     auto const path_text{absolute.generic_string()};
-    auto const found{std::ranges::find(overlays_, strings_.find(path_text), &Overlay::path)};
-    if (found != overlays_.end()) {
-        return ok<Result>(add(path_text, strings_.view(found->text)));
+    if (auto const* found{overlays_.find(strings_.find(path_text))}) {
+        return ok<Result>(add(path_text, strings_.view(*found)));
     }
 
     auto const displayed{display_path.empty() ? path_text : display_path};
@@ -111,11 +111,11 @@ auto Sources::overlay(Diagnostics& diagnostics,
 
     auto const replacement{strings_.intern(text)};
     auto const key{strings_.intern(absolute)};
-    auto const found{std::ranges::find(overlays_, key, &Overlay::path)};
-    if (found == overlays_.end()) {
-        overlays_.push_back({key, replacement});
+    if (auto* found{overlays_.find(key)}) {
+        *found = replacement;
     } else {
-        found->text = replacement;
+        overlays_.reserve(std::bit_ceil(overlays_.size() + 1));
+        overlays_.unchecked_insert(key, replacement);
     }
 
     return {};

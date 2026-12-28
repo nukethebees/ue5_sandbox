@@ -3,6 +3,7 @@
 #include "lowering_context.h"
 #include "lowering_utils.h"
 #include "s7_exports.h"
+#include <ioj/linear_set.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
@@ -228,16 +229,19 @@ class RecordReaderLowering : public CppIRBuilder {
             }
         };
 
-        std::vector<TypeId> seen;
+        ioj::LinearSet<TypeId> seen;
+        // A record can be revisited after every exported type has been seen.
+        seen.reserve(exports.types.size() + 1);
+
         auto visit = [&](auto&& self, TypeId type) -> void {
-            if (type.kind() != TypeKind::Record || std::ranges::contains(seen, type)) {
+            if (type.kind() != TypeKind::Record) {
                 return;
             }
+
             auto const row{exports.find(type)};
-            if (!row) {
+            if (!row || !seen.insert(type)) {
                 return;
             }
-            seen.push_back(type);
 
             auto const provider{ctx.output.owner(type)};
             if (provider != ctx.header && !exports.fields(*row).empty()) {

@@ -437,6 +437,8 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
         };
 
         auto const declaration{CppDeclarationId{node}};
+        auto const bindings{ir_.scope_bindings_.find(node.value)};
+        auto const has_bindings{bindings != ir_.scope_bindings_.end()};
 
         switch (node.kind()) {
             case NodeKind::Namespace: {
@@ -474,16 +476,15 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
 
                 state.node_environments[RenderState::node_key(node, environment)] = nested;
                 collect_template_parameters(nested, ir_.struct_nodes_.template_declaration[i]);
-                auto const known{ir_.scope_bindings_.contains(node.value)};
-                RETURN_IF_ERROR(
-                    collect_environment(nested, ir_.nodes(ir_.struct_nodes_.children[i]), known));
+                RETURN_IF_ERROR(collect_environment(
+                    nested, ir_.nodes(ir_.struct_nodes_.children[i]), has_bindings));
 
-                if (!known && ir_.struct_nodes_.bases[i].count != 0) {
+                if (!has_bindings && ir_.struct_nodes_.bases[i].count != 0) {
                     environments.mark_unknown(nested);
                 }
 
-                if (known) {
-                    for (auto const binding : ir_.scope_bindings_.at(node.value)) {
+                if (has_bindings) {
+                    for (auto const binding : bindings->second) {
                         environments.declare(nested, binding, declaration);
                     }
                 }
@@ -558,7 +559,7 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
                 break;
             case NodeKind::Raw:
             case NodeKind::RawLines:
-                if (!bindings_known && !ir_.scope_bindings_.contains(node.value)) {
+                if (!bindings_known && !has_bindings) {
                     auto const text{node.kind() == NodeKind::Raw
                                         ? ir_.strings.view(ir_.raw_nodes_.text[i])
                                         : std::string_view{}};
@@ -572,12 +573,9 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
                 break;
         }
 
-        if (node.kind() != NodeKind::Struct) {
-            if (auto const extra{ir_.scope_bindings_.find(node.value)};
-                extra != ir_.scope_bindings_.end()) {
-                for (auto const name : extra->second) {
-                    add_name(name, declaration);
-                }
+        if (node.kind() != NodeKind::Struct && has_bindings) {
+            for (auto const name : bindings->second) {
+                add_name(name, declaration);
             }
         }
     }
