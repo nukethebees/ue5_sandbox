@@ -1896,7 +1896,7 @@ auto Interpreter::resolve_table(TypeId type) -> DiagnosticId {
 }
 
 auto Interpreter::resolve_width(TypeId type) -> DiagnosticId {
-    auto const row{metadata_row(type)};
+    auto const row{type.metadata_row()};
     auto& width{graph.bit_widths_[type.kind()][row]};
 
     switch (type.kind()) {

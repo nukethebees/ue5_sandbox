@@ -179,7 +179,42 @@
 (export-cpp
   (header "expr_id.h" (namespace lispb expr-kind expr-local-idx expr-id))
   (header "builtin_function.h" (namespace lispb builtin-function))
-  (header "type_id.h" (namespace lispb type-local-idx bit-width floating-point-format type-id))
+  (post type-id
+    #cpp{
+    [[nodiscard]] constexpr auto metadata_row() const noexcept -> std::uint32_t {
+        switch (kind()) {
+            case TypeKind::Boolean:
+            case TypeKind::Macro:
+            case TypeKind::ExportCpp:
+            case TypeKind::ExportS7:
+                return 0;
+            case TypeKind::FloatingPointScalar:
+                return floating_point_scalar().value();
+            case TypeKind::Enumeration:
+                return enumeration().value();
+            case TypeKind::IntegerScalar:
+                return integer_scalar().value();
+            case TypeKind::Record:
+                return record().value();
+            case TypeKind::Table:
+                return table().value();
+            case TypeKind::TaggedUnion:
+                return tagged_union().value();
+            case TypeKind::EnumArray:
+                return enum_array().value();
+            case TypeKind::SignedInteger:
+            case TypeKind::UnsignedInteger:
+            case TypeKind::FloatingPoint:
+            case TypeKind::Nil:
+                std::unreachable();
+        }
+
+        std::unreachable();
+    }
+  }cpp#)
+  (header "type_id.h"
+    :prelude ("#include <utility>")
+    (namespace lispb type-local-idx bit-width floating-point-format type-id))
   (header "form_id.h" (namespace lispb form-kind form-local-index form-id))
   (header "token_kind.h" (namespace lispb token-kind))
   (header "word_spelling.h" (namespace lispb word-spelling))

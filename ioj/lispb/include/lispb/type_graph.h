@@ -23,8 +23,6 @@ class Strings;
 
 using TypeBitWidth = std::uint16_t;
 
-auto metadata_row(TypeId id) -> std::uint32_t;
-
 class TypeGraph {
   public:
     explicit TypeGraph(Strings& strings);

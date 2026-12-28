@@ -86,7 +86,7 @@ auto align_size(std::size_t& size, std::size_t alignment) -> bool {
 
 auto CppExport::representation(TypeId id) const -> Representation {
     auto const& rows{representations[id.kind()]};
-    auto const row{metadata_row(id)};
+    auto const row{id.metadata_row()};
     assert(row < rows.size());
     return rows[row];
 }
@@ -123,7 +123,7 @@ auto CppExport::resolve_layout(Diagnostics& diagnostics,
         return scalar_layout(storage_bits(graph.bit_width(id)) / 8);
     }
 
-    auto& rep{representations[id.kind()][metadata_row(id)]};
+    auto& rep{representations[id.kind()][id.metadata_row()]};
     if (rep.layout.size) {
         return rep.layout;
     }
@@ -257,7 +257,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 mapping.span, name);
         }
 
-        auto const row{metadata_row(id)};
+        auto const row{id.metadata_row()};
         assert(row < representations[id.kind()].size());
         representations[id.kind()][row] = {
             .type = type, .header = {}, .mapped_alignment = mapping.alignment};
@@ -279,7 +279,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 name = std::format("{}::{}", text(scope), name);
             }
 
-            auto const row{metadata_row(id)};
+            auto const row{id.metadata_row()};
             assert(row < representations[id.kind()].size());
             representations[id.kind()][row] = {types.intern(name), group};
         }

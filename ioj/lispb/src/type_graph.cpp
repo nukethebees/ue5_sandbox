@@ -13,36 +13,6 @@
 
 namespace lispb {
 
-auto metadata_row(TypeId id) -> std::uint32_t {
-    switch (id.kind()) {
-        case TypeKind::Boolean:
-        case TypeKind::Macro:
-        case TypeKind::ExportCpp:
-        case TypeKind::ExportS7:
-            return 0;
-        case TypeKind::FloatingPointScalar:
-            return id.floating_point_scalar().value();
-        case TypeKind::Enumeration:
-            return id.enumeration().value();
-        case TypeKind::IntegerScalar:
-            return id.integer_scalar().value();
-        case TypeKind::Record:
-            return id.record().value();
-        case TypeKind::Table:
-            return id.table().value();
-        case TypeKind::TaggedUnion:
-            return id.tagged_union().value();
-        case TypeKind::EnumArray:
-            return id.enum_array().value();
-        case TypeKind::SignedInteger:
-        case TypeKind::UnsignedInteger:
-        case TypeKind::FloatingPoint:
-        case TypeKind::Nil:
-            std::unreachable();
-    }
-    std::unreachable();
-}
-
 TypeGraph::TypeGraph(Strings& strings)
     : strings_{strings} {}
 
@@ -137,7 +107,7 @@ auto TypeGraph::bit_width(TypeId const id) const -> TypeBitWidth {
                                                       : base.unsigned_integer().value();
     }
 
-    auto const row{metadata_row(id)};
+    auto const row{id.metadata_row()};
     assert(row < bit_widths_[id.kind()].size());
     return bit_widths_[id.kind()][row];
 }
@@ -157,7 +127,7 @@ auto TypeGraph::floating_point_format(TypeId id) const -> FloatingPointFormat {
 }
 
 auto TypeGraph::name(TypeId const id) const -> StringId {
-    auto const row{metadata_row(id)};
+    auto const row{id.metadata_row()};
     assert(row < names_[id.kind()].size());
     return names_[id.kind()][row];
 }

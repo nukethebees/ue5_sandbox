@@ -105,7 +105,7 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
         using Result = DiagnosticId;
 
         auto& rows{completed[type.kind()]};
-        auto const row{metadata_row(type)};
+        auto const row{type.metadata_row()};
         assert(row < rows.size());
         if (rows[row]) {
             return {};
