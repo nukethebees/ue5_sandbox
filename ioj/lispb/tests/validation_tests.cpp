@@ -38,12 +38,6 @@ void expect_rejected(std::string_view source,
 
 TEST(Validation, RejectsDuplicatePropertiesWithDefaultValues) {
     expect_rejected("(enum mode :helpers () :helpers () (value idle))", K::DuplicateProperty);
-    expect_rejected(R"(
-        (record config (member x bool))
-        (export-cpp (header "Config.h" config))
-        (export-s7 (readers (s7-type config (field 'x (allow-none false) (allow-none true))))))",
-                    K::DuplicateExportOption,
-                    "duplicate export option 'allow-none'");
 }
 
 TEST(Validation, RequiresEnumArrayTypesAndIntegerCodeValues) {
@@ -325,7 +319,8 @@ TEST(Validation, RejectsInvalidPackedEncodings) {
 
 TEST(Validation, RejectsInvalidTableColumnsAndNestedCycles) {
     expect_rejected(R"((table rows) (export-cpp (header "Rows.h" rows)))", K::TableMustHaveColumns);
-    expect_rejected("(table rows (column x bool) (column x bool))", K::ContainsDuplicateName);
+    expect_rejected("(table rows (column x bool) (column x bool))",
+                    K::SingleAllocationFlattenedLeafNameCollision);
     expect_rejected("(table rows (column nested child)) (table child (column cycle rows))",
                     K::CyclicDeclaration,
                     "rows -> child -> rows");
@@ -495,7 +490,12 @@ TEST(Validation, RejectsInvalidS7Fields) {
     expect_rejected(R"(
         (record config (member x bool))
         (export-cpp (header "Config.h" config))
-        (export-s7 (readers (s7-type config (field 'missing (allow-none true))))))",
+        (export-s7 (readers (s7-type config (allow-none 'x) (allow-none 'x)))))",
+                    K::DuplicateS7FieldName);
+    expect_rejected(R"(
+        (record config (member x bool))
+        (export-cpp (header "Config.h" config))
+        (export-s7 (readers (s7-type config (allow-none 'missing)))))",
                     K::InvalidS7FieldName);
     expect_rejected(R"(
         (enum mapping :enum-array true (value first :serialized-name "second") (value second))
