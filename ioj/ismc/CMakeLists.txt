@@ -36,7 +36,7 @@ target_link_libraries(ioj-ismc-highway-avx2
     hwy
     ioj_defaults
     ioj::fp_precise
-    ioj::arch_avx2
+    ioj::march
 )
 if(MSVC)
   target_compile_options(ioj-ismc-highway-avx2
