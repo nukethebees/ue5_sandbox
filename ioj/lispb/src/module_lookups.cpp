@@ -1,5 +1,6 @@
 #include <lispb/module_lookups.h>
 
+#include <lispb/constant_id.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/form_id.h>
@@ -7,7 +8,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/module_symbol_id.h>
-#include <lispb/resolved_symbol.h>
 #include <lispb/semantic_range.h>
 #include <lispb/tokens.h>
 
@@ -220,19 +220,17 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
     return {};
 }
 
-auto ModuleLookups::try_resolved(ModuleSymbolId id) const -> std::optional<ResolvedSymbol> {
+auto ModuleLookups::try_resolved(ModuleSymbolId id) const -> std::optional<ConstantId> {
     assert(id.owner.value < resolved_.size());
     auto const& slots{resolved_[id.owner.value]};
     assert(id.index < slots.size());
     return slots[id.index];
 }
 
-void ModuleLookups::resolve(ModuleSymbolId id, ResolvedSymbol symbol) {
+void ModuleLookups::resolve(ModuleSymbolId id, ConstantId constant) {
     assert(!try_resolved(id));
-    assert((symbol.kind() == ResolvedSymbolKind::Constant &&
-            keyword(id) == LanguageKeyword::Definition) ||
-           (symbol.kind() == ResolvedSymbolKind::Type && is_type_declaration(keyword(id))));
+    assert(keyword(id) != LanguageKeyword::Macro);
 
-    resolved_[id.owner.value][id.index] = symbol;
+    resolved_[id.owner.value][id.index] = constant;
 }
 }

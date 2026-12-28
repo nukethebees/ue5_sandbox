@@ -6,6 +6,7 @@
 #include <ioj/index_span.h>
 
 #include <lispb/builtin_function.h>
+#include <lispb/constant_id.h>
 #include <lispb/constants.h>
 #include <lispb/error_or.h>
 #include <lispb/expr_id.h>
@@ -17,7 +18,6 @@
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/module_symbol_id.h>
-#include <lispb/resolved_symbol.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
@@ -86,8 +86,8 @@ class Interpreter {
     static auto lookup_lexical(EvalContext const& context, StringId name) -> std::optional<ExprId>;
     auto lookup_value(EvalContext& context, FormId form) -> ErrorOr<ExprId>;
     auto eval_let(EvalContext& context, FormId form) -> ErrorOr<ExprId>;
-    auto resolve_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;
-    auto build_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol>;
+    auto resolve_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ConstantId>;
+    auto build_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ConstantId>;
     auto eval_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ExprId>;
     auto integer(EvalContext& context, FormId form, std::string_view purpose)
         -> ErrorOr<SignedMagnitude>;

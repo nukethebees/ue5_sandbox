@@ -2,12 +2,12 @@
 
 #include <ioj/index_span.h>
 
+#include <lispb/constant_id.h>
 #include <lispb/form_id.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/module_declarations.h>
 #include <lispb/module_symbol_id.h>
-#include <lispb/resolved_symbol.h>
 #include <lispb/syntax_indices.h>
 
 #include <cassert>
@@ -32,8 +32,8 @@ class ModuleLookups {
                        Tokens const& tokens,
                        std::span<StringId const> module_names) const -> DiagnosticId;
 
-    auto try_resolved(ModuleSymbolId id) const -> std::optional<ResolvedSymbol>;
-    void resolve(ModuleSymbolId id, ResolvedSymbol symbol);
+    auto try_resolved(ModuleSymbolId id) const -> std::optional<ConstantId>;
+    void resolve(ModuleSymbolId id, ConstantId constant);
 
     auto form(ModuleSymbolId id) const -> FormId { return symbol_table(id).forms()[id.index]; }
     auto name(ModuleSymbolId id) const -> StringId { return symbol_table(id).names()[id.index]; }
@@ -56,7 +56,7 @@ class ModuleLookups {
     }
 
     std::vector<ModuleDeclarations> declarations_;
-    std::vector<std::vector<std::optional<ResolvedSymbol>>> resolved_;
+    std::vector<std::vector<std::optional<ConstantId>>> resolved_;
 
     std::vector<ioj::IndexSpan> module_import_spans_;
     std::vector<ModuleId> import_providers_;

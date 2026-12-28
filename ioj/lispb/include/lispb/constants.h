@@ -1,11 +1,11 @@
 #pragma once
 
 #include <lispb/builtin_function.h>
+#include <lispb/constant_id.h>
 #include <lispb/expr_id.h>
 #include <lispb/exprs.h>
 #include <lispb/form_id.h>
 #include <lispb/indices.h>
-#include <lispb/resolved_symbol.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/type_id.h>
 

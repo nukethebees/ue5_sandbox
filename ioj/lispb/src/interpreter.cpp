@@ -9,6 +9,7 @@
 #include <ioj/require.h>
 
 #include <lispb/builtin_function.h>
+#include <lispb/constant_id.h>
 #include <lispb/diagnostics.h>
 #include <lispb/enum_arrays.h>
 #include <lispb/enums.h>
@@ -26,7 +27,6 @@
 #include <lispb/module_symbol_id.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
-#include <lispb/resolved_symbol.h>
 #include <lispb/s7_field_flags.h>
 #include <lispb/semantic_range.h>
 #include <lispb/signed_magnitude.h>
@@ -533,12 +533,11 @@ auto Interpreter::eval_let(EvalContext& context, FormId form) -> ErrorOr<ExprId>
     return eval(context, args[1]);
 }
 
-auto Interpreter::resolve_symbol(EvalContext& context, ModuleSymbolId id)
-    -> ErrorOr<ResolvedSymbol> {
-    using Result = ErrorOr<ResolvedSymbol>;
+auto Interpreter::resolve_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ConstantId> {
+    using Result = ErrorOr<ConstantId>;
 
-    if (auto const symbol{module_lookups_.try_resolved(id)}) {
-        return ok<Result>(*symbol);
+    if (auto const constant{module_lookups_.try_resolved(id)}) {
+        return ok<Result>(*constant);
     }
 
     auto const matches = [id](ModuleSymbolId active) {
@@ -557,52 +556,46 @@ auto Interpreter::resolve_symbol(EvalContext& context, ModuleSymbolId id)
             forms_.span(module_lookups_.form(id)), path));
     }
 
-    auto const symbol{build_symbol(context, id)};
-    RETURN_IF_ERROR(symbol);
+    auto const constant{build_symbol(context, id)};
+    RETURN_IF_ERROR(constant);
 
-    module_lookups_.resolve(id, *symbol);
-    return symbol;
+    module_lookups_.resolve(id, *constant);
+    return constant;
 }
 
-auto Interpreter::build_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ResolvedSymbol> {
-    using Result = ErrorOr<ResolvedSymbol>;
+auto Interpreter::build_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ConstantId> {
+    using Result = ErrorOr<ConstantId>;
 
+    auto const form{module_lookups_.form(id)};
     if (context.depth == EvalContext::max_depth) {
         return err<Result>(diagnostics_.add<DiagnosticKind::EvaluationDepthLimitExceeded>(
-            forms_.span(module_lookups_.form(id)), EvalContext::max_depth));
+            forms_.span(form), EvalContext::max_depth));
     }
 
     EvaluationDepthGuard const depth_guard{context.depth};
     ActiveSymbolGuard const active_guard{context.active, id};
     LexicalFrameGuard const frame_guard{context, {}};
 
+    ExprId value;
     if (module_lookups_.keyword(id) == P::Definition) {
-        auto const expression{forms_.children(module_lookups_.form(id))[2]};
-        auto const value{eval(context, expression)};
-        RETURN_IF_ERROR(value);
+        ASSIGN_OR_RETURN(value, eval(context, forms_.children(form)[2]));
+    } else {
+        auto const type{analyze_type(context, id)};
+        RETURN_IF_ERROR(type);
 
-        return ok<Result>(ResolvedSymbol::make_constant(constants_.add(context.exprs, *value)));
+        value = context.exprs.add_type(form, *type);
     }
 
-    auto const type{analyze_type(context, id)};
-    RETURN_IF_ERROR(type);
-    return ok<Result>(ResolvedSymbol::make_type(*type));
+    return ok<Result>(constants_.add(context.exprs, value));
 }
 
 auto Interpreter::eval_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ExprId> {
     using Result = ErrorOr<ExprId>;
 
-    auto const symbol{resolve_symbol(context, id)};
-    RETURN_IF_ERROR(symbol);
+    auto const constant{resolve_symbol(context, id)};
+    RETURN_IF_ERROR(constant);
 
-    switch (symbol->kind()) {
-        case ResolvedSymbolKind::Constant:
-            return ok<Result>(constants_.materialize(symbol->constant(), context.exprs));
-        case ResolvedSymbolKind::Type:
-            return ok<Result>(context.exprs.add_type(module_lookups_.form(id), symbol->type()));
-    }
-
-    std::unreachable();
+    return ok<Result>(constants_.materialize(*constant, context.exprs));
 }
 
 auto Interpreter::integer(EvalContext& context, FormId form, std::string_view purpose)
