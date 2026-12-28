@@ -3,7 +3,7 @@
 #include "app/application_work.h"
 #include "app/frame_timings.h"
 #include "app/window.h"
-#include "shaders/traversal.h"
+#include "app/windows/system.h"
 #include <ioj/files.h>
 #include <ioj/levels/team.h>
 #include <ioj/quaternion.h>
@@ -15,23 +15,25 @@
 #include <ioj/vector.h>
 #include <ioj/vector_value_math.h>
 
-#include <backends/imgui_impl_sdlgpu3.h>
-#include <imgui.h>
+#include <d3d12.h>
+#include <dxgi1_6.h>
+#include <handleapi.h>
 #include <SDL3/SDL_error.h>
-#include <SDL3/SDL_gpu.h>
-#include <SDL3/SDL_stdinc.h>
+#include <SDL3/SDL_properties.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_video.h>
-#include <tiny_bvh.h>
+#include <synchapi.h>
+#include <wrl/client.h>
 
 #include <array>
-#include <bit>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <expected>
+#include <filesystem>
 #include <format>
+#include <iterator>
 #include <memory>
 #include <span>
 #include <string_view>
@@ -40,74 +42,136 @@
 
 namespace ioj {
 namespace {
-auto gpu_error(ApplicationErrors& errors, std::string_view operation)
+using Microsoft::WRL::ComPtr;
+
+auto render_error(ApplicationErrors& errors, std::string_view operation, HRESULT hr)
     -> std::unexpected<ErrorHandle> {
     return std::unexpected{
-        errors.add(ApplicationError::Render, std::format("{}: {}", operation, SDL_GetError()))};
+        errors.add(ApplicationError::Render,
+                   std::format("{} failed (HRESULT 0x{:08X})", operation, static_cast<UINT>(hr)))};
 }
 
-auto pass_error(SDL_GPUCommandBuffer* commands,
-                ApplicationErrors& errors,
-                ApplicationResult failure) -> std::unexpected<ErrorHandle> {
-    // Once the swapchain texture is acquired, even a failed frame must be submitted.
-    if (!SDL_SubmitGPUCommandBuffer(commands)) {
-        errors.include_failure(failure, gpu_error(errors, "Submitting the incomplete frame"));
+auto wait_for(HANDLE handle, std::string_view operation, ApplicationErrors& errors)
+    -> ApplicationResult {
+    if (WaitForSingleObject(handle, INFINITE) != WAIT_OBJECT_0) {
+        return render_error(errors, operation, HRESULT_FROM_WIN32(GetLastError()));
     }
-    return std::unexpected{failure.error()};
+    return {};
 }
 
-struct UploadBuffer {
-    void release(SDL_GPUDevice* device) {
-        SDL_ReleaseGPUTransferBuffer(device, transfer);
-        SDL_ReleaseGPUBuffer(device, storage);
-        *this = {};
-    }
-
-    auto upload(SDL_GPUDevice* device,
-                SDL_GPUCopyPass* copy,
-                std::span<std::byte const> data,
-                ApplicationErrors& errors) -> ApplicationResult {
-        // Even an empty frame needs valid descriptors for the compute pipeline.
-        auto const size{static_cast<Uint32>(data.size())};
-        if (!storage || size > capacity) {
-            release(device);
-            capacity = size == 0 ? 4u : std::bit_ceil(size);
-            SDL_GPUBufferCreateInfo const buffer_info{
-                SDL_GPU_BUFFERUSAGE_COMPUTE_STORAGE_READ, capacity, 0};
-            storage = SDL_CreateGPUBuffer(device, &buffer_info);
-            if (!storage) {
-                return gpu_error(errors, "Creating ray tracing storage");
-            }
-
-            SDL_GPUTransferBufferCreateInfo const transfer_info{
-                SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, capacity, 0};
-            transfer = SDL_CreateGPUTransferBuffer(device, &transfer_info);
-            if (!transfer) {
-                return gpu_error(errors, "Creating ray tracing transfer buffer");
-            }
+auto select_device(IDXGIFactory6& factory, ComPtr<ID3D12Device5>& device, ApplicationErrors& errors)
+    -> ApplicationResult {
+    for (UINT index{};; ++index) {
+        ComPtr<IDXGIAdapter1> adapter;
+        auto hr{factory.EnumAdapterByGpuPreference(
+            index, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter))};
+        if (hr == DXGI_ERROR_NOT_FOUND) {
+            break;
+        }
+        if (FAILED(hr)) {
+            return render_error(errors, "Enumerating graphics adapters", hr);
         }
 
-        if (data.empty()) {
+        DXGI_ADAPTER_DESC1 desc{};
+        hr = adapter->GetDesc1(&desc);
+        if (FAILED(hr)) {
+            return render_error(errors, "Reading graphics adapter information", hr);
+        }
+        if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) {
+            continue;
+        }
+
+        ComPtr<ID3D12Device5> candidate;
+        hr = D3D12CreateDevice(adapter.Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&candidate));
+        if (FAILED(hr)) {
+            continue;
+        }
+
+        D3D12_FEATURE_DATA_D3D12_OPTIONS5 options{};
+        D3D12_FEATURE_DATA_SHADER_MODEL model{D3D_SHADER_MODEL_6_5};
+        if (SUCCEEDED(candidate->CheckFeatureSupport(
+                D3D12_FEATURE_D3D12_OPTIONS5, &options, sizeof(options))) &&
+            options.RaytracingTier >= D3D12_RAYTRACING_TIER_1_1 &&
+            SUCCEEDED(candidate->CheckFeatureSupport(
+                D3D12_FEATURE_SHADER_MODEL, &model, sizeof(model))) &&
+            model.HighestShaderModel >= D3D_SHADER_MODEL_6_5) {
+            device = std::move(candidate);
             return {};
         }
+    }
 
-        auto* mapped{SDL_MapGPUTransferBuffer(device, transfer, true)};
-        if (!mapped) {
-            return gpu_error(errors, "Mapping ray tracing transfer buffer");
-        }
-        std::memcpy(mapped, data.data(), size);
-        SDL_UnmapGPUTransferBuffer(device, transfer);
+    return std::unexpected{
+        errors.add(ApplicationError::Render,
+                   "No Direct3D 12 hardware adapter supports DXR 1.1 and Shader Model 6.5. "
+                   "Update Windows and your graphics driver or use a compatible GPU.")};
+}
 
-        SDL_GPUTransferBufferLocation const source{transfer, 0};
-        SDL_GPUBufferRegion const destination{storage, 0, size};
-        SDL_UploadToGPUBuffer(copy, &source, &destination, true);
+auto ensure_buffer(ID3D12Device& device,
+                   ComPtr<ID3D12Resource>& buffer,
+                   UINT64 bytes,
+                   D3D12_RESOURCE_STATES state,
+                   ApplicationErrors& errors) -> ApplicationResult {
+    if (buffer && buffer->GetDesc().Width >= bytes) {
         return {};
     }
 
-    SDL_GPUBuffer* storage{};
-    SDL_GPUTransferBuffer* transfer{};
-    Uint32 capacity{};
-};
+    auto const upload{state == D3D12_RESOURCE_STATE_GENERIC_READ};
+    D3D12_HEAP_PROPERTIES const heap{
+        .Type = upload ? D3D12_HEAP_TYPE_UPLOAD : D3D12_HEAP_TYPE_DEFAULT,
+    };
+    D3D12_RESOURCE_DESC const desc{
+        .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
+        .Width = bytes,
+        .Height = 1,
+        .DepthOrArraySize = 1,
+        .MipLevels = 1,
+        .SampleDesc = {1, 0},
+        .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
+        .Flags = upload ? D3D12_RESOURCE_FLAG_NONE : D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
+    };
+    auto const hr{device.CreateCommittedResource(&heap,
+                                                 D3D12_HEAP_FLAG_NONE,
+                                                 &desc,
+                                                 state,
+                                                 nullptr,
+                                                 IID_PPV_ARGS(buffer.ReleaseAndGetAddressOf()))};
+    if (FAILED(hr)) {
+        return render_error(errors, "Creating ray tracing buffer", hr);
+    }
+    return {};
+}
+
+auto upload(ID3D12Device& device,
+            ComPtr<ID3D12Resource>& buffer,
+            std::span<std::byte const> data,
+            ApplicationErrors& errors) -> ApplicationResult {
+    if (auto result{
+            ensure_buffer(device, buffer, data.size(), D3D12_RESOURCE_STATE_GENERIC_READ, errors)};
+        !result) {
+        return result;
+    }
+
+    D3D12_RANGE const no_reads{};
+    void* mapped{};
+    auto const hr{buffer->Map(0, &no_reads, &mapped)};
+    if (FAILED(hr)) {
+        return render_error(errors, "Mapping ray tracing upload", hr);
+    }
+    std::memcpy(mapped, data.data(), data.size());
+    buffer->Unmap(0, nullptr);
+    return {};
+}
+
+void transition(ID3D12GraphicsCommandList& commands,
+                ID3D12Resource& resource,
+                D3D12_RESOURCE_STATES before,
+                D3D12_RESOURCE_STATES after) {
+    D3D12_RESOURCE_BARRIER const barrier{
+        .Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION,
+        .Transition = {&resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES, before, after},
+    };
+    commands.ResourceBarrier(1, &barrier);
+}
 
 auto team_colour(Team team) -> Vector<float, 4> {
     switch (team) {
@@ -127,83 +191,374 @@ auto team_colour(Team team) -> Vector<float, 4> {
     std::unreachable();
 }
 
-struct InstanceData {
-    std::array<Vector<float, 4>, 3> inverse;
-    Vector<float, 4> colour;
-};
-
 struct Frame {
-    Vector3f origin;
-    std::uint32_t instance_count;
+    Vector<float, 4> origin;
     Vector<float, 4> forward;
     Vector<float, 4> right;
     Vector<float, 4> up;
 };
 
-static_assert(sizeof(Frame) == 64 && offsetof(Frame, instance_count) == 12);
-static_assert(offsetof(Frame, forward) == 16 && offsetof(Frame, right) == 32 &&
-              offsetof(Frame, up) == 48);
-
-using Node = tinybvh::BVH_GPU::BVHNode;
-static_assert(sizeof(Node) == 64);
-static_assert(offsetof(Node, lmin) == 0 && offsetof(Node, left) == 12);
-static_assert(offsetof(Node, lmax) == 16 && offsetof(Node, right) == 28);
-static_assert(offsetof(Node, rmin) == 32 && offsetof(Node, rmax) == 48);
-static_assert(sizeof(tinybvh::bvhvec4) == 16 && sizeof(std::uint32_t) == 4);
-static_assert(sizeof(InstanceData) == 64 && offsetof(InstanceData, colour) == 48);
-static_assert(sizeof(Vector<float, 4>) == 16 && offsetof(InstanceData, inverse) == 0);
+static_assert(sizeof(Frame) == 64);
+static_assert(sizeof(Vector<float, 4>) == 16);
 }
 
-struct Renderer::Geometry {
-    static constexpr unsigned binding_count{5};
-    static_assert(IOJ_TLAS_DEPTH * 2 <= TINYBVH_STACK_SIZE);
+struct Renderer::State {
+    static constexpr auto format{DXGI_FORMAT_R8G8B8A8_UNORM};
+    static constexpr UINT buffer_count{2};
+    static constexpr UINT ui_slots{16};
 
-    void build_cube() {
-        static constexpr tinybvh::bvhvec4 vertices[]{
-            {-0.5f, -0.5f, -0.5f, 1.f},
-            {0.5f, -0.5f, -0.5f, 1.f},
-            {0.5f, 0.5f, -0.5f, 1.f},
-            {-0.5f, 0.5f, -0.5f, 1.f},
-            {-0.5f, -0.5f, 0.5f, 1.f},
-            {0.5f, -0.5f, 0.5f, 1.f},
-            {0.5f, 0.5f, 0.5f, 1.f},
-            {-0.5f, 0.5f, 0.5f, 1.f},
+    ~State() {
+        if (fence && fence->GetCompletedValue() < submitted) {
+            // Also cover an error between queue execution and a successful signal.
+            if (SUCCEEDED(queue->Signal(fence.Get(), submitted))) {
+                fence->SetEventOnCompletion(submitted, nullptr);
+            }
+        }
+
+        if (frame_available) {
+            CloseHandle(frame_available);
+        }
+        if (completion) {
+            CloseHandle(completion);
+        }
+    }
+
+    /* **************************************** */
+    // Device and presentation
+
+    auto create_queue(ApplicationErrors& errors) -> ApplicationResult {
+        D3D12_COMMAND_QUEUE_DESC const desc{.Type = D3D12_COMMAND_LIST_TYPE_DIRECT};
+        auto hr{device->CreateCommandQueue(&desc, IID_PPV_ARGS(&queue))};
+        if (FAILED(hr)) {
+            return render_error(errors, "Creating direct command queue", hr);
+        }
+
+        hr = device->CreateCommandAllocator(desc.Type, IID_PPV_ARGS(&allocator));
+        if (FAILED(hr)) {
+            return render_error(errors, "Creating command allocator", hr);
+        }
+
+        hr = device->CreateCommandList(
+            0, desc.Type, allocator.Get(), nullptr, IID_PPV_ARGS(&commands));
+        if (FAILED(hr)) {
+            return render_error(errors, "Creating graphics command list", hr);
+        }
+
+        hr = device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence));
+        if (FAILED(hr)) {
+            return render_error(errors, "Creating GPU fence", hr);
+        }
+
+        completion = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+        if (!completion) {
+            return render_error(
+                errors, "Creating GPU completion event", HRESULT_FROM_WIN32(GetLastError()));
+        }
+        return {};
+    }
+
+    auto create_pipeline(std::filesystem::path const& path, ApplicationErrors& errors)
+        -> ApplicationResult {
+        auto const shader{read_file(path)};
+        if (!shader) {
+            return std::unexpected{errors.add(ApplicationError::Render,
+                                              std::format("Reading {}: {}",
+                                                          path_to_utf8(path),
+                                                          shader.error().system_error.message()))};
+        }
+
+        auto hr{
+            device->CreateRootSignature(0, shader->data(), shader->size(), IID_PPV_ARGS(&root))};
+        if (FAILED(hr)) {
+            return render_error(errors, "Loading render.dxil root signature", hr);
+        }
+
+        D3D12_COMPUTE_PIPELINE_STATE_DESC const desc{
+            .pRootSignature = root.Get(),
+            .CS = {shader->data(), shader->size()},
+        };
+        hr = device->CreateComputePipelineState(&desc, IID_PPV_ARGS(&pipeline));
+        if (FAILED(hr)) {
+            return render_error(errors, "Creating render.dxil compute pipeline", hr);
+        }
+        return {};
+    }
+
+    auto create_swapchain(IDXGIFactory6& factory, HWND window, ApplicationErrors& errors)
+        -> ApplicationResult {
+        BOOL tearing{};
+        auto hr{factory.CheckFeatureSupport(
+            DXGI_FEATURE_PRESENT_ALLOW_TEARING, &tearing, sizeof(tearing))};
+        if (FAILED(hr)) {
+            return render_error(errors, "Checking DXGI tearing support", hr);
+        }
+
+        DXGI_SWAP_CHAIN_DESC1 desc{
+            .Width = window_size.width,
+            .Height = window_size.height,
+            .Format = format,
+            .SampleDesc = {1, 0},
+            .BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT,
+            .BufferCount = buffer_count,
+            .SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD,
+            .Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT,
+        };
+        if (tearing) {
+            desc.Flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
+            present_flags = DXGI_PRESENT_ALLOW_TEARING;
+        }
+
+        ComPtr<IDXGISwapChain1> chain;
+        hr = factory.CreateSwapChainForHwnd(queue.Get(), window, &desc, nullptr, nullptr, &chain);
+        if (FAILED(hr)) {
+            return render_error(errors, "Creating windowed swapchain", hr);
+        }
+
+        hr = factory.MakeWindowAssociation(window, DXGI_MWA_NO_ALT_ENTER);
+        if (FAILED(hr)) {
+            return render_error(errors, "Disabling automatic fullscreen switching", hr);
+        }
+
+        hr = chain.As(&swapchain);
+        if (FAILED(hr)) {
+            return render_error(errors, "Querying IDXGISwapChain3", hr);
+        }
+
+        hr = swapchain->SetMaximumFrameLatency(1);
+        if (FAILED(hr)) {
+            return render_error(errors, "Setting maximum frame latency", hr);
+        }
+
+        frame_available = swapchain->GetFrameLatencyWaitableObject();
+        if (!frame_available) {
+            return std::unexpected{
+                errors.add(ApplicationError::Render, "Missing DXGI frame latency waitable object")};
+        }
+        return {};
+    }
+
+    auto create_targets(ApplicationErrors& errors) -> ApplicationResult {
+        D3D12_DESCRIPTOR_HEAP_DESC const rtv_desc{
+            .Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
+            .NumDescriptors = buffer_count,
+        };
+        auto hr{device->CreateDescriptorHeap(&rtv_desc, IID_PPV_ARGS(&rtv_heap))};
+        if (FAILED(hr)) {
+            return render_error(errors, "Creating render target descriptor heap", hr);
+        }
+
+        auto rtv{rtv_heap->GetCPUDescriptorHandleForHeapStart()};
+        auto const stride{device->GetDescriptorHandleIncrementSize(rtv_desc.Type)};
+        for (UINT i{}; i < buffer_count; ++i) {
+            hr = swapchain->GetBuffer(i, IID_PPV_ARGS(&targets[i]));
+            if (FAILED(hr)) {
+                return render_error(errors, "Getting swapchain back buffer", hr);
+            }
+            device->CreateRenderTargetView(targets[i].Get(), nullptr, rtv);
+            rtvs[i] = rtv;
+            rtv.ptr += stride;
+        }
+
+        D3D12_DESCRIPTOR_HEAP_DESC const views{
+            .Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
+            .NumDescriptors = 1 + ui_slots,
+            .Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE,
+        };
+        hr = device->CreateDescriptorHeap(&views, IID_PPV_ARGS(&view_heap));
+        if (FAILED(hr)) {
+            return render_error(errors, "Creating shader descriptor heap", hr);
+        }
+
+        D3D12_HEAP_PROPERTIES const heap{.Type = D3D12_HEAP_TYPE_DEFAULT};
+        D3D12_RESOURCE_DESC const texture{
+            .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+            .Width = window_size.width,
+            .Height = window_size.height,
+            .DepthOrArraySize = 1,
+            .MipLevels = 1,
+            .Format = format,
+            .SampleDesc = {1, 0},
+            .Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
+        };
+        hr = device->CreateCommittedResource(&heap,
+                                             D3D12_HEAP_FLAG_NONE,
+                                             &texture,
+                                             D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+                                             nullptr,
+                                             IID_PPV_ARGS(&output));
+        if (FAILED(hr)) {
+            return render_error(errors, "Creating ray tracing output texture", hr);
+        }
+        device->CreateUnorderedAccessView(
+            output.Get(), nullptr, nullptr, view_heap->GetCPUDescriptorHandleForHeapStart());
+        return {};
+    }
+
+    /* **************************************** */
+    // Command submission
+
+    auto submit(bool present, ApplicationErrors& errors) -> ApplicationResult {
+        auto const hr{commands->Close()};
+        if (FAILED(hr)) {
+            return render_error(errors, "Closing graphics command list", hr);
+        }
+
+        ID3D12CommandList* lists[]{commands.Get()};
+        queue->ExecuteCommandLists(1, lists);
+        ++submitted;
+        auto const presentation{present ? swapchain->Present(0, present_flags) : S_OK};
+        auto const signal{queue->Signal(fence.Get(), submitted)};
+        ApplicationResult result;
+        if (FAILED(presentation)) {
+            result = render_error(errors, "Presenting frame", presentation);
+        }
+        if (FAILED(signal)) {
+            errors.include_failure(result, render_error(errors, "Signalling GPU fence", signal));
+        }
+        return result;
+    }
+
+    auto wait_gpu(ApplicationErrors& errors) -> ApplicationResult {
+        if (fence->GetCompletedValue() < submitted) {
+            auto const hr{fence->SetEventOnCompletion(submitted, completion)};
+            if (FAILED(hr)) {
+                return render_error(errors, "Scheduling GPU completion event", hr);
+            }
+            if (auto result{wait_for(completion, "Waiting for GPU completion", errors)}; !result) {
+                return result;
+            }
+        }
+
+        if (fence->GetCompletedValue() == UINT64_MAX) {
+            return render_error(
+                errors, "Graphics device removed", device->GetDeviceRemovedReason());
+        }
+        return {};
+    }
+
+    /* **************************************** */
+    // Acceleration structures
+
+    auto build(D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS const& inputs,
+               ComPtr<ID3D12Resource>& destination,
+               ApplicationErrors& errors) -> ApplicationResult {
+        D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO sizes{};
+        device->GetRaytracingAccelerationStructurePrebuildInfo(&inputs, &sizes);
+        if (!sizes.ResultDataMaxSizeInBytes) {
+            return std::unexpected{errors.add(ApplicationError::Render,
+                                              "Invalid ray tracing acceleration structure inputs")};
+        }
+
+        if (auto result{ensure_buffer(*device.Get(),
+                                      destination,
+                                      sizes.ResultDataMaxSizeInBytes,
+                                      D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE,
+                                      errors)};
+            !result) {
+            return result;
+        }
+        if (auto result{ensure_buffer(*device.Get(),
+                                      scratch,
+                                      sizes.ScratchDataSizeInBytes,
+                                      D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+                                      errors)};
+            !result) {
+            return result;
+        }
+
+        D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_DESC const desc{
+            .DestAccelerationStructureData = destination->GetGPUVirtualAddress(),
+            .Inputs = inputs,
+            .ScratchAccelerationStructureData = scratch->GetGPUVirtualAddress(),
+        };
+        commands->BuildRaytracingAccelerationStructure(&desc, 0, nullptr);
+        D3D12_RESOURCE_BARRIER const barrier{
+            .Type = D3D12_RESOURCE_BARRIER_TYPE_UAV,
+            .UAV = {destination.Get()},
+        };
+        commands->ResourceBarrier(1, &barrier);
+        return {};
+    }
+
+    auto build_cube(ApplicationErrors& errors) -> ApplicationResult {
+        static constexpr Vector3f vertices[]{
+            {-0.5f, -0.5f, -0.5f},
+            {0.5f, -0.5f, -0.5f},
+            {0.5f, 0.5f, -0.5f},
+            {-0.5f, 0.5f, -0.5f},
+            {-0.5f, -0.5f, 0.5f},
+            {0.5f, -0.5f, 0.5f},
+            {0.5f, 0.5f, 0.5f},
+            {-0.5f, 0.5f, 0.5f},
         };
         static constexpr std::uint32_t indices[]{
             0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
             3, 7, 6, 3, 6, 2, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5,
         };
-        cube.Build(tinybvh::bvhvec4slice{vertices, 8}, indices, 12);
-    }
 
-    void add_cuboid(Vector3f centre,
-                    Quaternion4f orientation,
-                    Vector3f size,
-                    Vector<float, 4> colour) {
-        auto& instance{instances.emplace_back(0u)};
-        auto const x{rotate_vector(orientation, {size.x(), 0.f, 0.f})};
-        auto const y{rotate_vector(orientation, {0.f, size.y(), 0.f})};
-        auto const z{rotate_vector(orientation, {0.f, 0.f, size.z()})};
-        auto& transform{instance.transform};
-        for (int row{}; row < 3; ++row) {
-            transform[4 * row] = x[row];
-            transform[4 * row + 1] = y[row];
-            transform[4 * row + 2] = z[row];
-            transform[4 * row + 3] = centre[row];
+        // The first frame can reuse both uploads once the cube build completes.
+        if (auto result{
+                upload(*device.Get(), instance_buffer, std::as_bytes(std::span{vertices}), errors)};
+            !result) {
+            return result;
         }
-        instance.Update(&cube);
+        if (auto result{
+                upload(*device.Get(), colour_buffer, std::as_bytes(std::span{indices}), errors)};
+            !result) {
+            return result;
+        }
 
-        auto& data{instance_data.emplace_back()};
-        std::memcpy(data.inverse.data(), instance.invTransform.cell, sizeof(data.inverse));
-        data.colour = colour;
+        D3D12_RAYTRACING_GEOMETRY_DESC const geometry{
+            .Type = D3D12_RAYTRACING_GEOMETRY_TYPE_TRIANGLES,
+            .Flags = D3D12_RAYTRACING_GEOMETRY_FLAG_OPAQUE,
+            .Triangles = {
+                .IndexFormat = DXGI_FORMAT_R32_UINT,
+                .VertexFormat = DXGI_FORMAT_R32G32B32_FLOAT,
+                .IndexCount = std::size(indices),
+                .VertexCount = std::size(vertices),
+                .IndexBuffer = colour_buffer->GetGPUVirtualAddress(),
+                .VertexBuffer = {instance_buffer->GetGPUVirtualAddress(), sizeof(Vector3f)},
+            },
+        };
+        D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS const inputs{
+            .Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL,
+            .NumDescs = 1,
+            .DescsLayout = D3D12_ELEMENTS_LAYOUT_ARRAY,
+            .pGeometryDescs = &geometry,
+        };
+        if (auto result{build(inputs, cube, errors)}; !result) {
+            return result;
+        }
+        if (auto result{submit(false, errors)}; !result) {
+            return result;
+        }
+        return wait_gpu(errors);
     }
 
     void populate(sim::LevelSim const* simulation) {
         instances.clear();
-        instance_data.clear();
+        colours.clear();
         if (!simulation) {
             return;
         }
+
+        auto const address{cube->GetGPUVirtualAddress()};
+        auto add_cuboid =
+            [&](Vector3f centre, Quaternion4f orientation, Vector3f size, Vector<float, 4> colour) {
+                auto const x{rotate_vector(orientation, {size.x(), 0.f, 0.f})};
+                auto const y{rotate_vector(orientation, {0.f, size.y(), 0.f})};
+                auto const z{rotate_vector(orientation, {0.f, 0.f, size.z()})};
+                auto& instance{instances.emplace_back()};
+                for (int row{}; row < 3; ++row) {
+                    instance.Transform[row][0] = x[row];
+                    instance.Transform[row][1] = y[row];
+                    instance.Transform[row][2] = z[row];
+                    instance.Transform[row][3] = centre[row];
+                }
+                instance.InstanceMask = 0xff;
+                instance.AccelerationStructure = address;
+                colours.push_back(colour);
+            };
 
         using enum sim::EntityType;
         auto const& tables{simulation->entity_tables()};
@@ -266,65 +621,116 @@ struct Renderer::Geometry {
         }
     }
 
-    auto upload(SDL_GPUDevice* device,
-                SDL_GPUCommandBuffer* commands,
-                FrameTimings& sample,
-                ApplicationErrors& errors) -> ApplicationResult {
-        std::array<std::span<std::byte const>, binding_count> data{};
-        if (!instances.empty()) {
-            if (instances.size() > (1u << 24)) {
-                return std::unexpected{errors.add(ApplicationError::Render,
-                                                  "TLAS exceeds TinyBVH's 24-bit leaf offsets")};
-            }
-
-            // Instances already have world bounds. Check the binary tree before TinyBVH
-            // packs its leaves and uses two conversion stack slots per level.
-            auto& tree{tlas.bvh};
-            tree.settings.keepSplitting = true;
-            auto const count{static_cast<std::uint32_t>(instances.size())};
-            auto const tlas_start{std::chrono::steady_clock::now()};
-            tree.Build(instances.data(), count, static_cast<tinybvh::BVHBase**>(nullptr), 0);
-            if (tree.Depth() > IOJ_TLAS_DEPTH || tree.LeafCount() != count) {
-                return std::unexpected{errors.add(
-                    ApplicationError::Render,
-                    "TLAS exceeds traversal depth or failed to split into single-instance leaves")};
-            }
-            tlas.ConvertFrom(tree, false);
-            sample.tlas_ms =
-                FrameMilliseconds{std::chrono::steady_clock::now() - tlas_start}.count();
-
-            data[0] = std::as_bytes(std::span{tlas.bvhNode, tlas.usedNodes});
-            data[1] = std::as_bytes(std::span{tree.primIdx, tree.idxCount});
-            data[2] = std::as_bytes(std::span{instance_data});
+    auto build_tlas(ApplicationErrors& errors) -> ApplicationResult {
+        if (instances.size() >
+            D3D12_RAYTRACING_MAX_INSTANCES_PER_TOP_LEVEL_ACCELERATION_STRUCTURE) {
+            return std::unexpected{
+                errors.add(ApplicationError::Render, "Scene exceeds the DXR instance limit")};
         }
 
-        if (!buffers[3].storage) {
-            data[3] = std::as_bytes(std::span{cube.bvhNode, cube.usedNodes});
-            auto const& vertices{cube.orderedVerts};
-            data[4] = std::as_bytes(std::span{vertices.data, vertices.count * vertices.stride});
+        if (auto result{upload(
+                *device.Get(), instance_buffer, std::as_bytes(std::span{instances}), errors)};
+            !result) {
+            return result;
+        }
+        if (auto result{
+                upload(*device.Get(), colour_buffer, std::as_bytes(std::span{colours}), errors)};
+            !result) {
+            return result;
         }
 
-        auto* copy{SDL_BeginGPUCopyPass(commands)};
-        if (!copy) {
-            return gpu_error(errors, "Beginning ray tracing uploads");
+        D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS const inputs{
+            .Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL,
+            .NumDescs = static_cast<UINT>(instances.size()),
+            .DescsLayout = D3D12_ELEMENTS_LAYOUT_ARRAY,
+            .InstanceDescs = instance_buffer->GetGPUVirtualAddress(),
+        };
+        return build(inputs, tlas, errors);
+    }
+
+    /* **************************************** */
+    // Frame recording
+
+    auto begin_frame(ApplicationErrors& errors) -> ApplicationResult {
+        auto hr{allocator->Reset()};
+        if (FAILED(hr)) {
+            return render_error(errors, "Resetting command allocator", hr);
         }
 
-        for (unsigned i{}; i < binding_count; ++i) {
-            auto result{buffers[i].upload(device, copy, data[i], errors)};
-            if (!result) {
-                SDL_EndGPUCopyPass(copy);
-                return result;
-            }
+        hr = commands->Reset(allocator.Get(), pipeline.Get());
+        if (FAILED(hr)) {
+            return render_error(errors, "Resetting graphics command list", hr);
         }
-        SDL_EndGPUCopyPass(copy);
+        ID3D12DescriptorHeap* heaps[]{view_heap.Get()};
+        commands->SetDescriptorHeaps(1, heaps);
         return {};
     }
 
-    tinybvh::BVH_GPU cube;
-    std::vector<tinybvh::BLASInstance> instances;
-    std::vector<InstanceData> instance_data;
-    tinybvh::BVH_GPU tlas;
-    std::array<UploadBuffer, binding_count> buffers;
+    void trace(RigidTransform3f const& camera, ID3D12Resource& target) {
+        auto padded = [](Vector3f vector) {
+            return Vector<float, 4>{vector.x(), vector.y(), vector.z(), 0.f};
+        };
+        Frame const frame{
+            .origin = padded(camera.location),
+            .forward = padded(camera.transform_vector({1, 0, 0})),
+            .right = padded(camera.transform_vector({0, 1, 0})),
+            .up = padded(camera.transform_vector({0, 0, 1})),
+        };
+        commands->SetComputeRootSignature(root.Get());
+        commands->SetComputeRoot32BitConstants(0, 16, &frame, 0);
+        commands->SetComputeRootShaderResourceView(1, tlas->GetGPUVirtualAddress());
+        commands->SetComputeRootShaderResourceView(2, colour_buffer->GetGPUVirtualAddress());
+        commands->SetComputeRootDescriptorTable(3, view_heap->GetGPUDescriptorHandleForHeapStart());
+
+        constexpr UINT group_size{8};
+        commands->Dispatch((window_size.width + group_size - 1) / group_size,
+                           (window_size.height + group_size - 1) / group_size,
+                           1);
+
+        transition(*commands.Get(),
+                   *output.Get(),
+                   D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+                   D3D12_RESOURCE_STATE_COPY_SOURCE);
+        transition(
+            *commands.Get(), target, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_COPY_DEST);
+        commands->CopyResource(&target, output.Get());
+        transition(*commands.Get(),
+                   *output.Get(),
+                   D3D12_RESOURCE_STATE_COPY_SOURCE,
+                   D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        transition(*commands.Get(),
+                   target,
+                   D3D12_RESOURCE_STATE_COPY_DEST,
+                   D3D12_RESOURCE_STATE_RENDER_TARGET);
+    }
+
+    ComPtr<ID3D12Device5> device;
+    ComPtr<ID3D12CommandQueue> queue;
+    ComPtr<ID3D12CommandAllocator> allocator;
+    ComPtr<ID3D12GraphicsCommandList4> commands;
+    ComPtr<ID3D12Fence> fence;
+    UINT64 submitted{};
+    HANDLE completion{};
+
+    ComPtr<IDXGISwapChain3> swapchain;
+    UINT present_flags{};
+    HANDLE frame_available{};
+    ComPtr<ID3D12DescriptorHeap> rtv_heap;
+    std::array<ComPtr<ID3D12Resource>, buffer_count> targets;
+    std::array<D3D12_CPU_DESCRIPTOR_HANDLE, buffer_count> rtvs{};
+
+    ComPtr<ID3D12RootSignature> root;
+    ComPtr<ID3D12PipelineState> pipeline;
+    ComPtr<ID3D12DescriptorHeap> view_heap;
+    ComPtr<ID3D12Resource> output;
+
+    ComPtr<ID3D12Resource> cube;
+    ComPtr<ID3D12Resource> tlas;
+    ComPtr<ID3D12Resource> scratch;
+    ComPtr<ID3D12Resource> instance_buffer;
+    ComPtr<ID3D12Resource> colour_buffer;
+    std::vector<D3D12_RAYTRACING_INSTANCE_DESC> instances;
+    std::vector<Vector<float, 4>> colours;
 };
 
 Renderer::Renderer() = default;
@@ -333,91 +739,43 @@ Renderer::~Renderer() = default;
 auto Renderer::initialize(SDL_Window& window,
                           std::filesystem::path const& executable_directory,
                           ApplicationErrors& errors) -> ApplicationResult {
-    auto const path{executable_directory / "render.dxil"};
-    auto const shader{read_file(path)};
-    if (!shader) {
-        return std::unexpected{errors.add(ApplicationError::Render,
-                                          std::format("Reading {}: {}",
-                                                      path_to_utf8(path),
-                                                      shader.error().system_error.message()))};
-    }
-
-    constexpr auto formats{SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_DXBC};
-    std::unique_ptr<SDL_GPUDevice, decltype(&SDL_DestroyGPUDevice)> device{
-        SDL_CreateGPUDevice(formats, false, "direct3d12"), SDL_DestroyGPUDevice};
-    if (!device) {
-        return gpu_error(errors, "Creating Direct3D 12 device");
-    }
-
-    if (!SDL_SetGPUAllowedFramesInFlight(device.get(), 1)) {
-        return gpu_error(errors, "Limiting the GPU to one frame in flight");
-    }
-
-    if (!SDL_ClaimWindowForGPUDevice(device.get(), &window)) {
-        return gpu_error(errors, "Claiming the game window");
-    }
-    device_ = device.release();
-
-    constexpr auto present_mode{SDL_GPU_PRESENTMODE_IMMEDIATE};
-    if (!SDL_WindowSupportsGPUPresentMode(device_, &window, present_mode)) {
-        return std::unexpected{errors.add(
-            ApplicationError::Render, "The game window does not support immediate presentation")};
-    }
-
-    if (!SDL_SetGPUSwapchainParameters(
-            device_, &window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, present_mode)) {
-        return gpu_error(errors, "Configuring immediate swapchain presentation");
-    }
-
-    geometry_ = std::make_unique<Geometry>();
-    geometry_->build_cube();
-    auto const& cube{geometry_->cube};
-    if (cube.bvh.Depth() > IOJ_CUBE_DEPTH || cube.orderedVerts.count != 36 ||
-        cube.orderedVerts.stride != sizeof(tinybvh::bvhvec4)) {
+    auto const properties{SDL_GetWindowProperties(&window)};
+    auto const hwnd{static_cast<HWND>(
+        SDL_GetPointerProperty(properties, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr))};
+    if (!hwnd) {
         return std::unexpected{
-            errors.add(ApplicationError::Render, "Unsupported cube BLAS layout")};
+            errors.add(ApplicationError::Render,
+                       std::format("Getting SDL window handle: {}", SDL_GetError()))};
     }
 
-    SDL_GPUComputePipelineCreateInfo compute{};
-    compute.code_size = shader->size();
-    compute.code = reinterpret_cast<Uint8 const*>(shader->data());
-    compute.entrypoint = "main";
-    compute.format = SDL_GPU_SHADERFORMAT_DXIL;
-    compute.num_readonly_storage_buffers = Geometry::binding_count;
-    compute.num_readwrite_storage_textures = 1;
-    compute.num_uniform_buffers = 1;
-    compute.threadcount_x = group_size;
-    compute.threadcount_y = group_size;
-    compute.threadcount_z = 1;
-    pipeline_ = SDL_CreateGPUComputePipeline(device_, &compute);
-    if (!pipeline_) {
-        return gpu_error(errors, "Creating the render.dxil compute pipeline");
+    ComPtr<IDXGIFactory6> factory;
+    auto const hr{CreateDXGIFactory2(0, IID_PPV_ARGS(&factory))};
+    if (FAILED(hr)) {
+        return render_error(errors, "Creating DXGI factory", hr);
     }
 
-    SDL_GPUTextureCreateInfo texture{};
-    texture.type = SDL_GPU_TEXTURETYPE_2D;
-    texture.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
-    texture.usage = SDL_GPU_TEXTUREUSAGE_COMPUTE_STORAGE_WRITE | SDL_GPU_TEXTUREUSAGE_SAMPLER;
-    texture.width = window_size.width;
-    texture.height = window_size.height;
-    texture.layer_count_or_depth = 1;
-    texture.num_levels = 1;
-    output_ = SDL_CreateGPUTexture(device_, &texture);
-    if (!output_) {
-        return gpu_error(errors, "Creating the compute output texture");
+    auto state{std::make_unique<State>()};
+    if (auto result{select_device(*factory.Get(), state->device, errors)}; !result) {
+        return result;
+    }
+    if (auto result{state->create_queue(errors)}; !result) {
+        return result;
+    }
+    if (auto result{state->create_pipeline(executable_directory / "render.dxil", errors)};
+        !result) {
+        return result;
+    }
+    if (auto result{state->create_swapchain(*factory.Get(), hwnd, errors)}; !result) {
+        return result;
+    }
+    if (auto result{state->create_targets(errors)}; !result) {
+        return result;
+    }
+    if (auto result{state->build_cube(errors)}; !result) {
+        return result;
     }
 
-    ImGui_ImplSDLGPU3_InitInfo ui{};
-    ui.Device = device_;
-    ui.ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(device_, &window);
-    if (ui.ColorTargetFormat == SDL_GPU_TEXTUREFORMAT_INVALID) {
-        return gpu_error(errors, "Querying the swapchain format");
-    }
-
-    if (!ImGui_ImplSDLGPU3_Init(&ui)) {
-        return gpu_error(errors, "Initializing the ImGui renderer");
-    }
-
+    state_ = std::move(state);
     return {};
 }
 
@@ -433,126 +791,53 @@ auto Renderer::render(SDL_Window& window,
         return FrameStatus::Skipped;
     }
 
-    auto* commands{SDL_AcquireGPUCommandBuffer(device_)};
-    if (!commands) {
-        return gpu_error(errors, "Acquiring a command buffer");
-    }
-
-    SDL_GPUBlitInfo blit{};
-    auto& target{blit.destination};
+    auto& state{*state_};
     auto const wait_start{Clock::now()};
-    if (!SDL_WaitAndAcquireGPUSwapchainTexture(
-            commands, &window, &target.texture, &target.w, &target.h)) {
-        ApplicationResult failure{gpu_error(errors, "Acquiring the swapchain texture")};
-        if (!SDL_CancelGPUCommandBuffer(commands)) {
-            errors.include_failure(failure, gpu_error(errors, "Cancelling the command buffer"));
-        }
-        return std::unexpected{failure.error()};
+    if (auto result{state.wait_gpu(errors)}; !result) {
+        return std::unexpected{result.error()};
     }
-
+    if (auto result{wait_for(state.frame_available, "Waiting for swapchain availability", errors)};
+        !result) {
+        return std::unexpected{result.error()};
+    }
     sample.swapchain_wait_ms = FrameMilliseconds{Clock::now() - wait_start}.count();
-    if (!target.texture) {
-        if (!SDL_CancelGPUCommandBuffer(commands)) {
-            return gpu_error(errors, "Cancelling an empty frame");
-        }
-        SDL_Delay(16);
-        return FrameStatus::Skipped;
-    }
 
     auto const extraction_start{Clock::now()};
-    geometry_->populate(simulation);
+    state.populate(simulation);
     if (simulation) {
         sample.extraction_ms = FrameMilliseconds{Clock::now() - extraction_start}.count();
     }
 
-    if (auto result{geometry_->upload(device_, commands, sample, errors)}; !result) {
-        return pass_error(commands, errors, result);
+    if (auto result{state.begin_frame(errors)}; !result) {
+        return std::unexpected{result.error()};
     }
 
-    // The shader maps the horizontal image edges to +/-1 for a 90-degree field of view.
-    auto axis = [&](Vector3f local) {
-        auto const world{camera.transform_vector(local)};
-        return Vector<float, 4>{world.x(), world.y(), world.z(), 0.f};
-    };
-    Frame const frame{
-        .origin = camera.location,
-        .instance_count = static_cast<std::uint32_t>(geometry_->instances.size()),
-        .forward = axis({1, 0, 0}),
-        .right = axis({0, 1, 0}),
-        .up = axis({0, 0, 1}),
-    };
-    SDL_PushGPUComputeUniformData(commands, 0, &frame, sizeof(frame));
-
-    SDL_GPUStorageTextureReadWriteBinding binding{};
-    binding.texture = output_;
-    auto* compute{SDL_BeginGPUComputePass(commands, &binding, 1, nullptr, 0)};
-    if (!compute) {
-        return pass_error(commands, errors, gpu_error(errors, "Beginning the compute pass"));
-    }
-
-    SDL_BindGPUComputePipeline(compute, pipeline_);
-    std::array<SDL_GPUBuffer*, Geometry::binding_count> storage{};
-    for (unsigned i{}; i < Geometry::binding_count; ++i) {
-        storage[i] = geometry_->buffers[i].storage;
-    }
-    SDL_BindGPUComputeStorageBuffers(compute, 0, storage.data(), Geometry::binding_count);
-    SDL_DispatchGPUCompute(compute,
-                           (window_size.width + group_size - 1) / group_size,
-                           (window_size.height + group_size - 1) / group_size,
-                           1);
-    SDL_EndGPUComputePass(compute);
-
-    blit.source.texture = output_;
-    blit.source.w = window_size.width;
-    blit.source.h = window_size.height;
-    blit.load_op = SDL_GPU_LOADOP_DONT_CARE;
-    blit.filter = SDL_GPU_FILTER_NEAREST;
-    SDL_BlitGPUTexture(commands, &blit);
-
-    if (draw_data && draw_data->TotalVtxCount > 0) {
-        ImGui_ImplSDLGPU3_PrepareDrawData(draw_data, commands);
-
-        SDL_GPUColorTargetInfo color{};
-        color.texture = target.texture;
-        color.load_op = SDL_GPU_LOADOP_LOAD;
-        color.store_op = SDL_GPU_STOREOP_STORE;
-        auto* overlay{SDL_BeginGPURenderPass(commands, &color, 1, nullptr)};
-        if (!overlay) {
-            return pass_error(commands, errors, gpu_error(errors, "Beginning the ImGui pass"));
+    auto const index{state.swapchain->GetCurrentBackBufferIndex()};
+    auto& target{*state.targets[index].Get()};
+    auto const rtv{state.rtvs[index]};
+    auto& commands{*state.commands.Get()};
+    if (state.instances.empty()) {
+        constexpr float background[]{0.006f, 0.009f, 0.02f, 1.f};
+        transition(
+            commands, target, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
+        commands.ClearRenderTargetView(rtv, background, 0, nullptr);
+    } else {
+        auto const tlas_start{Clock::now()};
+        if (auto result{state.build_tlas(errors)}; !result) {
+            return std::unexpected{result.error()};
         }
-
-        ImGui_ImplSDLGPU3_RenderDrawData(draw_data, commands, overlay);
-        SDL_EndGPURenderPass(overlay);
+        sample.tlas_ms = FrameMilliseconds{Clock::now() - tlas_start}.count();
+        state.trace(camera, target);
     }
 
-    if (!SDL_SubmitGPUCommandBuffer(commands)) {
-        return gpu_error(errors, "Submitting the frame");
+    transition(commands, target, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+    if (auto result{state.submit(true, errors)}; !result) {
+        return std::unexpected{result.error()};
     }
-
     return FrameStatus::Submitted;
 }
 
-void Renderer::shutdown(SDL_Window& window) {
-    if (!device_) {
-        return;
-    }
-
-    SDL_WaitForGPUIdle(device_);
-    if (ImGui::GetIO().BackendRendererUserData) {
-        ImGui_ImplSDLGPU3_Shutdown();
-    }
-
-    if (geometry_) {
-        for (auto& buffer : geometry_->buffers) {
-            buffer.release(device_);
-        }
-        geometry_.reset();
-    }
-
-    SDL_ReleaseGPUTexture(device_, output_);
-    SDL_ReleaseGPUComputePipeline(device_, pipeline_);
-    SDL_ReleaseWindowFromGPUDevice(device_, &window);
-    SDL_DestroyGPUDevice(device_);
-    device_ = nullptr;
+void Renderer::shutdown() {
+    state_.reset();
 }
 }

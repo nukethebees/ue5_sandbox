@@ -108,7 +108,7 @@ Application::Application(ApplicationErrors& errors,
 }
 
 Application::~Application() {
-    renderer_.shutdown(*window_);
+    renderer_.shutdown();
 }
 
 auto Application::run(CliArgs const& args, std::filesystem::path const& executable_directory)
