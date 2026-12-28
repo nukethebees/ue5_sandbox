@@ -51,16 +51,14 @@ auto
     compatible_scalar(TypeGraph const& graph, TypeId id, std::string_view name, IntegerType integer)
         -> bool {
     if (integer.is_valid()) {
-        return id.kind() == TypeKind::IntegerScalar &&
-               graph.bit_width(id) <= bit_count(integer.width()) &&
+        return is_integer(id.kind()) && graph.bit_width(id) <= bit_count(integer.width()) &&
                integer.is_signed() == graph.is_signed_integer(id);
     }
 
     if (name == "float" || name == "double") {
         auto const format{name == "float" ? FloatingPointFormat::Ieee754Binary32
                                           : FloatingPointFormat::Ieee754Binary64};
-        return id.kind() == TypeKind::FloatingPointScalar &&
-               graph.floating_point_format(id) == format;
+        return is_floating_point(id.kind()) && graph.floating_point_format(id) == format;
     }
 
     return name != "bool" && name != "char" && name != "void";
@@ -68,10 +66,8 @@ auto
 }
 
 auto CppExport::representation(TypeId id) const -> Representation {
-    auto const& rows{representations[id.kind()]};
-    auto const row{id.metadata_row()};
-    assert(row < rows.size());
-    return rows[row];
+    auto const it{representations.find(id)};
+    return it == representations.end() ? Representation{} : it->second;
 }
 
 auto CppExport::packed_owner(TypeGraph const& graph, TypeId type) const -> bool {
@@ -106,14 +102,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
     post_targets = std::move(requests.post_targets);
     post_fragments = std::move(requests.post_fragments);
 
-    auto const kind_count{representations.size()};
-    for (std::size_t i{}; i < kind_count; ++i) {
-        auto const kind{static_cast<TypeKind>(i)};
-        representations[kind].resize(graph.count(kind));
-    }
-
-    assert(!representations[TypeKind::Boolean].empty());
-    representations[TypeKind::Boolean][0] = {types.std.bool_, {}};
+    representations.emplace(TypeId::make_boolean(), Representation{types.std.bool_, {}});
 
     for (auto const& [id, mapping] : requests.mappings) {
         if (mapping.alignment &&
@@ -144,9 +133,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
             layouts.set_record_alignment(id, mapping.alignment);
         }
 
-        auto const row{id.metadata_row()};
-        assert(row < representations[id.kind()].size());
-        representations[id.kind()][row] = {type, {}};
+        representations.emplace(id, Representation{type, {}});
     }
 
     auto const header_count{requests.headers.size()};
@@ -165,9 +152,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 name = std::format("{}::{}", text(scope), name);
             }
 
-            auto const row{id.metadata_row()};
-            assert(row < representations[id.kind()].size());
-            representations[id.kind()][row] = {types.intern(name), group};
+            representations.emplace(id, Representation{types.intern(name), group});
         }
     }
 

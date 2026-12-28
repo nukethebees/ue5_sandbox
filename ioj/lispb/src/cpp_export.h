@@ -1,12 +1,12 @@
 #pragma once
 #include "cpp_requests.h"
-#include <ioj/enum_array.h>
 
 #include <lispb/cpp/indices.h>
 #include <lispb/index.h>
 #include <lispb/indices.h>
 #include <lispb/type_id.h>
 
+#include <map>
 #include <vector>
 
 namespace lispb {
@@ -30,7 +30,7 @@ struct CppExport {
         HeaderId header;
     };
 
-    ioj::EnumArray<std::vector<Representation>, TypeKind> representations;
+    std::map<TypeId, Representation> representations;
     std::vector<ResolvedHeader> headers;
     std::vector<TypeId> post_targets;
     std::vector<StringId> post_fragments;
