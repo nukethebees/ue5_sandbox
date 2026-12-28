@@ -64,4 +64,10 @@ struct FrameTimings {
     GpuTimings gpu{};
     FrameCapture capture{};
 };
+
+struct FrameTimingWindow {
+    FrameTimings total{};
+    std::uint32_t submissions{};
+    std::uint32_t gpu_frames{};
+};
 }

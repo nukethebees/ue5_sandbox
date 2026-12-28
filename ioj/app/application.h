@@ -109,6 +109,7 @@ class Application {
     std::pmr::vector<levels::LevelDefinition> level_definitions_;
     std::uint16_t level_generation_{};
 
+    FrameTimingWindow timing_window_{};
     FrameTimings average_timings_{};
     Clock::time_point previous_submission_{};
 };

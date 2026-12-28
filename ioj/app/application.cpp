@@ -50,7 +50,6 @@
 #include <algorithm>
 #include <cassert>
 #include <chrono>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -288,6 +287,7 @@ auto Application::draw_frame(ActiveLevel const* level, FrameTimings& sample) -> 
 }
 
 void Application::reset_frame_timings() {
+    timing_window_ = {};
     average_timings_ = {};
     previous_submission_ = {};
 }
@@ -301,42 +301,72 @@ void Application::record_submission(FrameTimings& sample) {
     }
 
     sample.frame_ms = FrameMilliseconds{now - previous}.count();
-    if (average_timings_.frame_ms == 0.f) {
-        average_timings_ = sample;
-        return;
-    }
+    auto& total{timing_window_.total};
+    ++timing_window_.submissions;
+    total.frame_ms += sample.frame_ms;
+    total.simulation_ms += sample.simulation_ms;
+    total.frame_prep_ms += sample.frame_prep_ms;
+    total.fence_wait_ms += sample.fence_wait_ms;
+    total.dxgi_wait_ms += sample.dxgi_wait_ms;
+    total.extraction_ms += sample.extraction_ms;
+    total.upload_ms += sample.upload_ms;
+    total.tlas_prep_ms += sample.tlas_prep_ms;
+    total.recording_ms += sample.recording_ms;
+    total.submission_ms += sample.submission_ms;
+    total.present_ms += sample.present_ms;
 
-    constexpr float smoothing_ms{250.f};
-    auto const weight{-std::expm1(-sample.frame_ms / smoothing_ms)};
-    auto& mean{average_timings_};
-    mean.frame_ms = std::lerp(mean.frame_ms, sample.frame_ms, weight);
-    mean.simulation_ms = std::lerp(mean.simulation_ms, sample.simulation_ms, weight);
-    mean.frame_prep_ms = std::lerp(mean.frame_prep_ms, sample.frame_prep_ms, weight);
-    mean.fence_wait_ms = std::lerp(mean.fence_wait_ms, sample.fence_wait_ms, weight);
-    mean.dxgi_wait_ms = std::lerp(mean.dxgi_wait_ms, sample.dxgi_wait_ms, weight);
-    mean.extraction_ms = std::lerp(mean.extraction_ms, sample.extraction_ms, weight);
-    mean.upload_ms = std::lerp(mean.upload_ms, sample.upload_ms, weight);
-    mean.tlas_prep_ms = std::lerp(mean.tlas_prep_ms, sample.tlas_prep_ms, weight);
-    mean.recording_ms = std::lerp(mean.recording_ms, sample.recording_ms, weight);
-    mean.submission_ms = std::lerp(mean.submission_ms, sample.submission_ms, weight);
-    mean.present_ms = std::lerp(mean.present_ms, sample.present_ms, weight);
-
-    auto& gpu{mean.gpu};
+    auto& gpu{total.gpu};
     auto const& completed{sample.gpu};
-    if (gpu.frame != completed.frame ||
-        (gpu.instance_count == 0) != (completed.instance_count == 0)) {
-        gpu = completed;
+    if (completed.frame != GpuFrame::Unavailable) {
+        if (gpu.frame != completed.frame ||
+            (gpu.instance_count == 0) != (completed.instance_count == 0)) {
+            gpu = {};
+            timing_window_.gpu_frames = 0;
+        }
+
+        ++timing_window_.gpu_frames;
+        total.blas_startup_ms = sample.blas_startup_ms;
+        gpu.frame = completed.frame;
+        gpu.instance_count = completed.instance_count;
+        gpu.total_ms += completed.total_ms;
+        gpu.tlas_ms += completed.tlas_ms;
+        gpu.dispatch_ms += completed.dispatch_ms;
+        gpu.copy_ms += completed.copy_ms;
+        gpu.clear_ms += completed.clear_ms;
+        gpu.imgui_ms += completed.imgui_ms;
+        gpu.transition_ms += completed.transition_ms;
+    }
+
+    // Each submission contributes once, even when a long stall ends the window.
+    if (total.frame_ms < 250.f) {
         return;
     }
 
-    gpu.instance_count = completed.instance_count;
-    gpu.total_ms = std::lerp(gpu.total_ms, completed.total_ms, weight);
-    gpu.tlas_ms = std::lerp(gpu.tlas_ms, completed.tlas_ms, weight);
-    gpu.dispatch_ms = std::lerp(gpu.dispatch_ms, completed.dispatch_ms, weight);
-    gpu.copy_ms = std::lerp(gpu.copy_ms, completed.copy_ms, weight);
-    gpu.clear_ms = std::lerp(gpu.clear_ms, completed.clear_ms, weight);
-    gpu.imgui_ms = std::lerp(gpu.imgui_ms, completed.imgui_ms, weight);
-    gpu.transition_ms = std::lerp(gpu.transition_ms, completed.transition_ms, weight);
+    auto const count{static_cast<float>(timing_window_.submissions)};
+    total.frame_ms /= count;
+    total.simulation_ms /= count;
+    total.frame_prep_ms /= count;
+    total.fence_wait_ms /= count;
+    total.dxgi_wait_ms /= count;
+    total.extraction_ms /= count;
+    total.upload_ms /= count;
+    total.tlas_prep_ms /= count;
+    total.recording_ms /= count;
+    total.submission_ms /= count;
+    total.present_ms /= count;
+
+    if (timing_window_.gpu_frames) {
+        auto const gpu_count{static_cast<float>(timing_window_.gpu_frames)};
+        gpu.total_ms /= gpu_count;
+        gpu.tlas_ms /= gpu_count;
+        gpu.dispatch_ms /= gpu_count;
+        gpu.copy_ms /= gpu_count;
+        gpu.clear_ms /= gpu_count;
+        gpu.imgui_ms /= gpu_count;
+        gpu.transition_ms /= gpu_count;
+    }
+    average_timings_ = total;
+    timing_window_ = {};
 }
 
 /* **************************************** */
