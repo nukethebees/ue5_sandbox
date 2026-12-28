@@ -28,6 +28,14 @@
 (table trace-hits (column locations vectors3f) (column entities entity-id))
 
 (export-cpp
+  (post cell-coord-bounds
+    #cpp{
+    [[nodiscard]] constexpr auto contains(CellCoord const cell) const noexcept -> bool {
+        return min.x() <= cell.x() && cell.x() <= max.x() &&
+               min.y() <= cell.y() && cell.y() <= max.y() &&
+               min.z() <= cell.z() && cell.z() <= max.z();
+    }
+  }cpp#)
   (header "ioj/simulation/include/ioj/sim/collision/collision_data.h"
     (namespace "ioj::sim" cell-index grid-cell-count sphere-in-bounds-result cell-coord-bounds
       entity-cell-data world-aabbs))

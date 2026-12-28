@@ -519,11 +519,6 @@ void SpatialQueryManager::trace_aabbs_impl(Vec3fView<true> const start_locations
                 return CellCoordBounds{component_max(centre_cell - cell_padding, CellCoord{}),
                                        component_min(centre_cell + cell_padding, max_cell_coord)};
             }};
-            auto const contains{[](CellCoordBounds const bounds, CellCoord const cell) {
-                return bounds.min.x() <= cell.x() && cell.x() <= bounds.max.x() &&
-                       bounds.min.y() <= cell.y() && cell.y() <= bounds.max.y() &&
-                       bounds.min.z() <= cell.z() && cell.z() <= bounds.max.z();
-            }};
 
             CellCoordBounds previous_bounds{{}, {-1, -1, -1}};
             do {
@@ -535,7 +530,7 @@ void SpatialQueryManager::trace_aabbs_impl(Vec3fView<true> const start_locations
                     for (auto y{bounds.min.y()}; y <= max_y; ++y) {
                         for (auto x{bounds.min.x()}; x <= max_x; ++x) {
                             CellCoord const cell{x, y, z};
-                            if (!contains(previous_bounds, cell)) {
+                            if (!previous_bounds.contains(cell)) {
                                 trace_cell(to_index(spec, cell).value());
                             }
                         }
@@ -796,16 +791,6 @@ auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
     auto const spec{spec_.get()};
     auto const [min_coord, max_coord]{cells};
 
-    auto const overlaps_query{
-        [&query_bounds](Vector3f const candidate_min, Vector3f const candidate_max) {
-            return query_bounds.min.x() <= candidate_max.x() &&
-                   query_bounds.max.x() >= candidate_min.x() &&
-                   query_bounds.min.y() <= candidate_max.y() &&
-                   query_bounds.max.y() >= candidate_min.y() &&
-                   query_bounds.min.z() <= candidate_max.z() &&
-                   query_bounds.max.z() >= candidate_min.z();
-        }};
-
     auto const entity_min_points{min_points(aabbs_)};
     auto const entity_max_points{max_points(aabbs_)};
 
@@ -832,7 +817,7 @@ auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
 
                     auto const minimum{entity_min_points[row]};
                     // Count a spanning entity only in the first cell shared with the query.
-                    if (overlaps_query(minimum, entity_max_points[row]) &&
+                    if (query_bounds.overlaps(minimum, entity_max_points[row]) &&
                         component_max(min_coord, to_cell_coord(spec, minimum)) ==
                             CellCoord{x, y, z}) {
                         ++count;
