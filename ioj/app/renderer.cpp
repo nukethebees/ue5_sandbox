@@ -68,7 +68,7 @@ auto select_device(IDXGIFactory6& factory, ComPtr<ID3D12Device5>& device, Applic
     for (UINT index{};; ++index) {
         ComPtr<IDXGIAdapter1> adapter;
         auto hr{factory.EnumAdapterByGpuPreference(
-            index, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter))};
+            index, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_IDXGIAdapter1, &adapter)};
         if (hr == DXGI_ERROR_NOT_FOUND) {
             break;
         }
@@ -86,7 +86,8 @@ auto select_device(IDXGIFactory6& factory, ComPtr<ID3D12Device5>& device, Applic
         }
 
         ComPtr<ID3D12Device5> candidate;
-        hr = D3D12CreateDevice(adapter.Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&candidate));
+        hr =
+            D3D12CreateDevice(adapter.Get(), D3D_FEATURE_LEVEL_12_0, IID_ID3D12Device5, &candidate);
         if (FAILED(hr)) {
             continue;
         }
@@ -120,25 +121,22 @@ auto ensure_buffer(ID3D12Device& device,
     }
 
     auto const upload{state == D3D12_RESOURCE_STATE_GENERIC_READ};
-    D3D12_HEAP_PROPERTIES const heap{
-        .Type = upload ? D3D12_HEAP_TYPE_UPLOAD : D3D12_HEAP_TYPE_DEFAULT,
-    };
+    D3D12_HEAP_PROPERTIES heap{};
+    heap.Type = upload ? D3D12_HEAP_TYPE_UPLOAD : D3D12_HEAP_TYPE_DEFAULT;
     D3D12_RESOURCE_DESC const desc{
         .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
+        .Alignment = 0,
         .Width = bytes,
         .Height = 1,
         .DepthOrArraySize = 1,
         .MipLevels = 1,
+        .Format = DXGI_FORMAT_UNKNOWN,
         .SampleDesc = {1, 0},
         .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
         .Flags = upload ? D3D12_RESOURCE_FLAG_NONE : D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
     };
-    auto const hr{device.CreateCommittedResource(&heap,
-                                                 D3D12_HEAP_FLAG_NONE,
-                                                 &desc,
-                                                 state,
-                                                 nullptr,
-                                                 IID_PPV_ARGS(buffer.ReleaseAndGetAddressOf()))};
+    auto const hr{device.CreateCommittedResource(
+        &heap, D3D12_HEAP_FLAG_NONE, &desc, state, nullptr, IID_ID3D12Resource, &buffer)};
     if (FAILED(hr)) {
         return render_error(errors, "Creating ray tracing buffer", hr);
     }
@@ -172,6 +170,7 @@ void transition(ID3D12GraphicsCommandList& commands,
                 D3D12_RESOURCE_STATES after) {
     D3D12_RESOURCE_BARRIER const barrier{
         .Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION,
+        .Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE,
         .Transition = {&resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES, before, after},
     };
     commands.ResourceBarrier(1, &barrier);
@@ -235,24 +234,25 @@ struct Renderer::State {
     // Device and presentation
 
     auto create_queue(ApplicationErrors& errors) -> ApplicationResult {
-        D3D12_COMMAND_QUEUE_DESC const desc{.Type = D3D12_COMMAND_LIST_TYPE_DIRECT};
-        auto hr{device->CreateCommandQueue(&desc, IID_PPV_ARGS(&queue))};
+        D3D12_COMMAND_QUEUE_DESC desc{};
+        desc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
+        auto hr{device->CreateCommandQueue(&desc, IID_ID3D12CommandQueue, &queue)};
         if (FAILED(hr)) {
             return render_error(errors, "Creating direct command queue", hr);
         }
 
-        hr = device->CreateCommandAllocator(desc.Type, IID_PPV_ARGS(&allocator));
+        hr = device->CreateCommandAllocator(desc.Type, IID_ID3D12CommandAllocator, &allocator);
         if (FAILED(hr)) {
             return render_error(errors, "Creating command allocator", hr);
         }
 
         hr = device->CreateCommandList(
-            0, desc.Type, allocator.Get(), nullptr, IID_PPV_ARGS(&commands));
+            0, desc.Type, allocator.Get(), nullptr, IID_ID3D12GraphicsCommandList4, &commands);
         if (FAILED(hr)) {
             return render_error(errors, "Creating graphics command list", hr);
         }
 
-        hr = device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence));
+        hr = device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_ID3D12Fence, &fence);
         if (FAILED(hr)) {
             return render_error(errors, "Creating GPU fence", hr);
         }
@@ -275,17 +275,16 @@ struct Renderer::State {
                                                           shader.error().system_error.message()))};
         }
 
-        auto hr{
-            device->CreateRootSignature(0, shader->data(), shader->size(), IID_PPV_ARGS(&root))};
+        auto hr{device->CreateRootSignature(
+            0, shader->data(), shader->size(), IID_ID3D12RootSignature, &root)};
         if (FAILED(hr)) {
             return render_error(errors, "Loading render.dxil root signature", hr);
         }
 
-        D3D12_COMPUTE_PIPELINE_STATE_DESC const desc{
-            .pRootSignature = root.Get(),
-            .CS = {shader->data(), shader->size()},
-        };
-        hr = device->CreateComputePipelineState(&desc, IID_PPV_ARGS(&pipeline));
+        D3D12_COMPUTE_PIPELINE_STATE_DESC desc{};
+        desc.pRootSignature = root.Get();
+        desc.CS = {shader->data(), shader->size()};
+        hr = device->CreateComputePipelineState(&desc, IID_ID3D12PipelineState, &pipeline);
         if (FAILED(hr)) {
             return render_error(errors, "Creating render.dxil compute pipeline", hr);
         }
@@ -305,10 +304,13 @@ struct Renderer::State {
             .Width = window_size.width,
             .Height = window_size.height,
             .Format = format,
+            .Stereo = FALSE,
             .SampleDesc = {1, 0},
             .BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT,
             .BufferCount = buffer_count,
+            .Scaling = DXGI_SCALING_STRETCH,
             .SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD,
+            .AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED,
             .Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT,
         };
         if (tearing) {
@@ -349,8 +351,10 @@ struct Renderer::State {
         D3D12_DESCRIPTOR_HEAP_DESC const rtv_desc{
             .Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
             .NumDescriptors = buffer_count,
+            .Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
+            .NodeMask = 0,
         };
-        auto hr{device->CreateDescriptorHeap(&rtv_desc, IID_PPV_ARGS(&rtv_heap))};
+        auto hr{device->CreateDescriptorHeap(&rtv_desc, IID_ID3D12DescriptorHeap, &rtv_heap)};
         if (FAILED(hr)) {
             return render_error(errors, "Creating render target descriptor heap", hr);
         }
@@ -358,7 +362,7 @@ struct Renderer::State {
         auto rtv{rtv_heap->GetCPUDescriptorHandleForHeapStart()};
         auto const stride{device->GetDescriptorHandleIncrementSize(rtv_desc.Type)};
         for (UINT i{}; i < buffer_count; ++i) {
-            hr = swapchain->GetBuffer(i, IID_PPV_ARGS(&targets[i]));
+            hr = swapchain->GetBuffer(i, IID_ID3D12Resource, &targets[i]);
             if (FAILED(hr)) {
                 return render_error(errors, "Getting swapchain back buffer", hr);
             }
@@ -371,21 +375,25 @@ struct Renderer::State {
             .Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
             .NumDescriptors = 1 + ui_slots,
             .Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE,
+            .NodeMask = 0,
         };
-        hr = device->CreateDescriptorHeap(&views, IID_PPV_ARGS(&view_heap));
+        hr = device->CreateDescriptorHeap(&views, IID_ID3D12DescriptorHeap, &view_heap);
         if (FAILED(hr)) {
             return render_error(errors, "Creating shader descriptor heap", hr);
         }
 
-        D3D12_HEAP_PROPERTIES const heap{.Type = D3D12_HEAP_TYPE_DEFAULT};
+        D3D12_HEAP_PROPERTIES heap{};
+        heap.Type = D3D12_HEAP_TYPE_DEFAULT;
         D3D12_RESOURCE_DESC const texture{
             .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+            .Alignment = 0,
             .Width = window_size.width,
             .Height = window_size.height,
             .DepthOrArraySize = 1,
             .MipLevels = 1,
             .Format = format,
             .SampleDesc = {1, 0},
+            .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
             .Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
         };
         hr = device->CreateCommittedResource(&heap,
@@ -393,7 +401,8 @@ struct Renderer::State {
                                              &texture,
                                              D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
                                              nullptr,
-                                             IID_PPV_ARGS(&output));
+                                             IID_ID3D12Resource,
+                                             &output);
         if (FAILED(hr)) {
             return render_error(errors, "Creating ray tracing output texture", hr);
         }
@@ -522,11 +531,13 @@ struct Renderer::State {
         D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_DESC const desc{
             .DestAccelerationStructureData = destination->GetGPUVirtualAddress(),
             .Inputs = inputs,
+            .SourceAccelerationStructureData = 0,
             .ScratchAccelerationStructureData = scratch->GetGPUVirtualAddress(),
         };
         commands->BuildRaytracingAccelerationStructure(&desc, 0, nullptr);
         D3D12_RESOURCE_BARRIER const barrier{
             .Type = D3D12_RESOURCE_BARRIER_TYPE_UAV,
+            .Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE,
             .UAV = {destination.Get()},
         };
         commands->ResourceBarrier(1, &barrier);
@@ -565,6 +576,7 @@ struct Renderer::State {
             .Type = D3D12_RAYTRACING_GEOMETRY_TYPE_TRIANGLES,
             .Flags = D3D12_RAYTRACING_GEOMETRY_FLAG_OPAQUE,
             .Triangles = {
+                .Transform3x4 = 0,
                 .IndexFormat = DXGI_FORMAT_R32_UINT,
                 .VertexFormat = DXGI_FORMAT_R32G32B32_FLOAT,
                 .IndexCount = std::size(indices),
@@ -575,6 +587,7 @@ struct Renderer::State {
         };
         D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS const inputs{
             .Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL,
+            .Flags = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_NONE,
             .NumDescs = 1,
             .DescsLayout = D3D12_ELEMENTS_LAYOUT_ARRAY,
             .pGeometryDescs = &geometry,
@@ -694,6 +707,7 @@ struct Renderer::State {
 
         D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS const inputs{
             .Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL,
+            .Flags = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_NONE,
             .NumDescs = static_cast<UINT>(instances.size()),
             .DescsLayout = D3D12_ELEMENTS_LAYOUT_ARRAY,
             .InstanceDescs = instance_buffer->GetGPUVirtualAddress(),
@@ -803,7 +817,7 @@ auto Renderer::initialize(SDL_Window& window,
     }
 
     ComPtr<IDXGIFactory6> factory;
-    auto const hr{CreateDXGIFactory2(0, IID_PPV_ARGS(&factory))};
+    auto const hr{CreateDXGIFactory2(0, IID_IDXGIFactory6, &factory)};
     if (FAILED(hr)) {
         return render_error(errors, "Creating DXGI factory", hr);
     }

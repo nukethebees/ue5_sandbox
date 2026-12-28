@@ -76,6 +76,7 @@ target_link_libraries(ioj-game
     advapi32
     d3d12
     dxgi
+    dxguid
     user32
 )
 ioj_stage_runtime_dependencies(ioj-game)
