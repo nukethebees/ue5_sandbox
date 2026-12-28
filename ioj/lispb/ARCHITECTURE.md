@@ -5,6 +5,7 @@ outputs use the same validated types.
 
 ## Language design principles
 
+- Lispb is a Lisp-1
 - Everything in lispb is an expression. The interpreter evaluates all forms and they will be evaluated into an expression. All expressions have types however the `Nil` type (analogous to NaN) is used in places.
 - The language also provides special forms. Special forms define their own syntax and evaluation semantics, including which operands are evaluated, when they are evaluated, and the lexical environments in which evaluation occurs.
 - Constituent syntax within a special form need not constitute independently evaluable expressions. Examples include parameter declarations, member declarations and binding names.
