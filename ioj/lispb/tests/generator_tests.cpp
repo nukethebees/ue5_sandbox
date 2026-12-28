@@ -115,7 +115,7 @@ TEST_F(OutputTest, FormatsHeadersBeforeWritingAndChecking) {
     Compiler compiler;
     std::filesystem::path const sources[]{"value.lispb"};
     auto const files{compiler.compile(sources, directory_)};
-    ASSERT_TRUE(files) << compiler.diagnostics().message(files.error());
+    ASSERT_TRUE(files);
     ASSERT_EQ(publish_files(output_diagnostics_, *files, directory_, directory_), DiagnosticId{});
 
     auto const destination{directory_ / "Generated/Value.h"};

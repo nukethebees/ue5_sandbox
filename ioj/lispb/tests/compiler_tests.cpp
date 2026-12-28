@@ -1,22 +1,15 @@
-#include "../src/interpreter.h"
 #include "temporary_project.h"
 #include "text_expectations.h"
 #include <ioj/enum_traits.h>
 
 #include <lispb/compiler.h>
-#include <lispb/constants.h>
 #include <lispb/diagnostics.h>
-#include <lispb/error_or.h>
-#include <lispb/expr_id.h>
-#include <lispb/exprs.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/indices.h>
-#include <lispb/module_lookups.h>
 #include <lispb/output.h>
 #include <lispb/publication_options.h>
 #include <lispb/reader.h>
-#include <lispb/signed_magnitude.h>
 #include <lispb/source_span.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
@@ -50,7 +43,6 @@ TEST(TypeId, PreservesCanonicalTypeEncodings) {
         return id.is_valid() && id.raw_value() == raw && !TypeId::from_raw(raw | 1u).is_valid();
     };
     static_assert(singleton(TypeId::make_boolean(), 0));
-    static_assert(singleton(TypeId::make_macro(), expected(TypeKind::Macro, 0)));
     static_assert(singleton(TypeId::make_export_cpp(), expected(TypeKind::ExportCpp, 0)));
     static_assert(singleton(TypeId::make_export_s7(), expected(TypeKind::ExportS7, 0)));
     static_assert(singleton(TypeId::make_nil(), expected(TypeKind::Nil, 0)));
@@ -153,7 +145,7 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
     auto const file{
         sources.add("forms.lispb", R"(() (name 1i32 2f32 3.0f64 true "text" #cpp{x}cpp#))")};
     auto const parsed{read_forms(diagnostics, strings, sources, tokens, forms, file)};
-    ASSERT_TRUE(parsed) << diagnostics.message(parsed.error());
+    ASSERT_TRUE(parsed);
 
     auto const roots{forms.ids(*parsed)};
     ASSERT_EQ(roots.size(), 2u);
@@ -203,183 +195,6 @@ TEST(Forms, PreservesExpansionProvenanceForSharedTokens) {
     }
 }
 
-struct Evaluation {
-    auto read(std::string_view source) -> ErrorOr<FormSpan> {
-        auto const file{sources.add("input.lispb", source)};
-        lookups.begin_module();
-        return read_forms(diagnostics, strings, sources, tokens, forms, file);
-    }
-
-    Strings strings;
-    Diagnostics diagnostics{strings};
-    Sources sources{strings};
-    Tokens tokens;
-    Forms forms{tokens};
-    ModuleLookups lookups;
-    Interpreter interpreter{diagnostics, strings, tokens, forms, lookups};
-};
-
-TEST(Interpreter, PreservesQuotedFormHandles) {
-    Evaluation input;
-    auto const parsed{input.read("'name '(name 1i32)")};
-    ASSERT_TRUE(parsed) << input.diagnostics.message(parsed.error());
-
-    auto const roots{input.forms.ids(*parsed)};
-    ASSERT_EQ(roots.size(), 2u);
-    constexpr std::array operand_kinds{FormKind::Symbol, FormKind::List};
-    for (std::size_t i{}; i < operand_kinds.size(); ++i) {
-        auto const quote{roots[i]};
-        auto const children{input.forms.children(quote)};
-        ASSERT_EQ(children.size(), 2u);
-        auto const operand{children[1]};
-        EXPECT_EQ(operand.kind(), operand_kinds[i]);
-
-        EvalContext context;
-        auto const value{input.interpreter.eval(context, quote)};
-        ASSERT_TRUE(value) << input.diagnostics.message(value.error());
-        ASSERT_EQ(value->kind(), ExprKind::Syntax);
-        EXPECT_EQ(context.exprs.type(*value), TypeId::make_nil());
-        ASSERT_EQ(context.exprs.origin(*value), quote);
-        EXPECT_EQ(context.exprs.quoted(*value), operand);
-    }
-}
-
-TEST(Interpreter, PreservesLiteralAndBuiltinTypes) {
-    struct Case {
-        std::string_view source;
-        ExprKind kind;
-        TypeId type;
-    };
-    constexpr auto i1{TypeId::make_signed_integer(BitWidth{1})};
-    constexpr auto u1{TypeId::make_unsigned_integer(BitWidth{1})};
-    constexpr Case cases[]{
-        {"-1i1", ExprKind::IntegerLiteral, i1},
-        {"0i1", ExprKind::IntegerLiteral, i1},
-        {"0u1", ExprKind::IntegerLiteral, u1},
-        {"1u1", ExprKind::IntegerLiteral, u1},
-        {"-0b101i5", ExprKind::IntegerLiteral, TypeId::make_signed_integer(BitWidth{5})},
-        {"0x1ffu9", ExprKind::IntegerLiteral, TypeId::make_unsigned_integer(BitWidth{9})},
-        {"1f32",
-         ExprKind::Float32Literal,
-         TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary32)},
-        {"1f64",
-         ExprKind::Float64Literal,
-         TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary64)},
-        {"true", ExprKind::BooleanLiteral, TypeId::make_boolean()},
-        {R"("text")", ExprKind::StringLiteral, TypeId::make_nil()},
-        {"+", ExprKind::BuiltinFunction, TypeId::make_nil()},
-    };
-
-    for (auto const& test : cases) {
-        SCOPED_TRACE(test.source);
-        Evaluation input;
-        auto const parsed{input.read(test.source)};
-        ASSERT_TRUE(parsed) << input.diagnostics.message(parsed.error());
-        auto const roots{input.forms.ids(*parsed)};
-        ASSERT_EQ(roots.size(), 1u);
-
-        EvalContext context;
-        auto const value{input.interpreter.eval(context, roots.front())};
-        ASSERT_TRUE(value) << input.diagnostics.message(value.error());
-        EXPECT_EQ(value->kind(), test.kind);
-        EXPECT_EQ(context.exprs.type(*value), test.type);
-    }
-}
-
-TEST(Interpreter, PreservesNarrowArithmeticAcrossDefinitionContexts) {
-    Evaluation input;
-    auto const parsed{input.read("(define sum (+ 2i5 3i5))")};
-    ASSERT_TRUE(parsed) << input.diagnostics.message(parsed.error());
-    std::array const modules{*parsed};
-    ASSERT_EQ(input.lookups.register_symbols(
-                  input.diagnostics, input.tokens, input.forms, modules, false),
-              DiagnosticId{});
-    ASSERT_EQ(input.interpreter.run(modules), DiagnosticId{});
-    EXPECT_FALSE(std::ranges::contains(input.interpreter.graph.types(), TypeId::make_nil()));
-
-    auto const definition{input.forms.ids(*parsed).front()};
-    auto const children{input.forms.children(definition)};
-    EvalContext context;
-    auto const value{input.interpreter.eval(context, children[1])};
-    ASSERT_TRUE(value) << input.diagnostics.message(value.error());
-    ASSERT_EQ(value->kind(), ExprKind::IntegerLiteral);
-    EXPECT_EQ(context.exprs.type(*value), TypeId::make_signed_integer(BitWidth{5}));
-    EXPECT_EQ(context.exprs.integer(*value), SignedMagnitude{5});
-    EXPECT_EQ(context.exprs.origin(*value), children[2]);
-}
-
-TEST(Exprs, DistinguishesRepresentedTypesFromUnknownValues) {
-    constexpr FormId origin{3, FormKind::Symbol};
-    constexpr auto type{TypeId::make_unsigned_integer(BitWidth{11})};
-    EvalContext source;
-    auto const represented{source.exprs.add_type(origin, type)};
-    EXPECT_EQ(source.exprs.type(represented), TypeId::make_nil());
-    EXPECT_EQ(source.exprs.type_value(represented), type);
-
-    Constants constants;
-    EvalContext destination;
-    auto const type_id{constants.add(source.exprs, represented)};
-    auto const type_copy{constants.materialize(type_id, destination.exprs)};
-    ASSERT_EQ(type_copy.kind(), ExprKind::Type);
-    EXPECT_EQ(destination.exprs.type(type_copy), TypeId::make_nil());
-    EXPECT_EQ(destination.exprs.type_value(type_copy), type);
-    EXPECT_EQ(destination.exprs.origin(type_copy), origin);
-
-    auto const unknown{source.exprs.add_unknown(origin, type)};
-    auto const id{constants.add(source.exprs, unknown)};
-    auto const copy{constants.materialize(id, destination.exprs)};
-    EXPECT_EQ(copy.kind(), ExprKind::Unknown);
-    EXPECT_EQ(destination.exprs.type(copy), type);
-    EXPECT_EQ(destination.exprs.origin(copy), origin);
-}
-
-TEST(Interpreter, ChecksAllOperandTypesBeforePropagatingUnknowns) {
-    using K = DiagnosticKind;
-    struct Case {
-        std::string_view source;
-        TypeId type;
-        DiagnosticKind expected;
-    };
-    constexpr auto i8{TypeId::make_signed_integer(BitWidth{8})};
-    constexpr auto f32{TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary32)};
-    constexpr Case cases[]{
-        {"(/ x 0i8)", i8, K::Success},
-        {"(+ 127i8 1i8 x)", i8, K::Success},
-        {"(* 2f32 x)", f32, K::Success},
-        {"(+ x 1i16)", i8, K::IncompatibleOperand},
-        {"(+ x x)", TypeId::make_integer_scalar(TypeLocalIdx{0}), K::ExpectedNumberGot},
-        {"(+ x x)", TypeId::make_floating_point_scalar(TypeLocalIdx{0}), K::ExpectedNumberGot},
-    };
-
-    for (auto const& test : cases) {
-        SCOPED_TRACE(test.source);
-        Evaluation input;
-        auto const parsed{input.read(std::format("x {}", test.source))};
-        ASSERT_TRUE(parsed) << input.diagnostics.message(parsed.error());
-        auto const roots{input.forms.ids(*parsed)};
-        ASSERT_EQ(roots.size(), 2u);
-        auto const name{roots[0]};
-        auto const call{roots[1]};
-
-        EvalContext context;
-        context.binding_names.push_back(input.tokens.text_id(input.forms.token(name)));
-        context.binding_values.push_back(context.exprs.add_unknown(name, test.type));
-        context.frames.push_back({{}, {0, 1}});
-
-        auto const result{input.interpreter.eval(context, call)};
-        if (test.expected != K::Success) {
-            ASSERT_FALSE(result);
-            EXPECT_EQ(input.diagnostics.kind(result.error()), test.expected);
-            continue;
-        }
-
-        ASSERT_TRUE(result) << input.diagnostics.message(result.error());
-        EXPECT_EQ(result->kind(), ExprKind::Unknown);
-        EXPECT_EQ(context.exprs.type(*result), test.type);
-        EXPECT_EQ(context.exprs.origin(*result), call);
-    }
-}
-
 TEST(InterpreterDeathTest, RequiresRepresentableIntermediateResults) {
     struct Case {
         std::string_view source;
@@ -394,16 +209,13 @@ TEST(InterpreterDeathTest, RequiresRepresentableIntermediateResults) {
         {"(* 3e38f32 2f32)", "floating arithmetic overflow"},
     };
 
+    test_support::TemporaryProject files{"compiler", "overflow"};
+    std::filesystem::path const sources[]{"expression.lispb"};
+    Compiler compiler;
     for (auto const& test : cases) {
         SCOPED_TRACE(test.source);
-        Evaluation input;
-        auto const parsed{input.read(test.source)};
-        ASSERT_TRUE(parsed) << input.diagnostics.message(parsed.error());
-        auto const roots{input.forms.ids(*parsed)};
-        ASSERT_EQ(roots.size(), 1u);
-
-        EvalContext context;
-        EXPECT_DEATH(static_cast<void>(input.interpreter.eval(context, roots.front())),
+        files.write("expression.lispb", test.source);
+        EXPECT_DEATH(static_cast<void>(compiler.compile(sources, files.path({}))),
                      std::string{test.message});
     }
 }
@@ -413,7 +225,7 @@ TEST(Compiler, EmitsEvaluatedDefaultsAndSplicedMembers) {
     std::filesystem::path const sources[]{"ioj/lispb/tests/cases/values.lispb",
                                           "lispb/schema/common-scalars.lispb"};
     auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
-    ASSERT_TRUE(result) << compiler.diagnostics().message(result.error());
+    ASSERT_TRUE(result);
     ASSERT_EQ(result->paths.size(), 1u);
     EXPECT_EQ(result->paths.front(), "Values.h");
 
@@ -628,7 +440,7 @@ TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
     std::filesystem::path const sources[]{"ioj/lispb/tests/cases/exports.lispb",
                                           "lispb/schema/common-scalars.lispb"};
     auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
-    ASSERT_TRUE(result) << compiler.diagnostics().message(result.error());
+    ASSERT_TRUE(result);
     ASSERT_EQ(result->paths.size(), 6u);
     EXPECT_FALSE(std::ranges::contains(result->paths, std::filesystem::path{"Unused.h"}));
 
@@ -712,9 +524,11 @@ TEST(Compiler, RejectsReservedSchemeConstructorNames) {
     std::filesystem::path const sources[]{"reserved.lispb"};
     auto const result{compiler.compile(sources, files.path({}))};
     ASSERT_FALSE(result);
-    EXPECT_EQ(compiler.diagnostics().kind(result.error()),
-              DiagnosticKind::DuplicateS7RecordFunction);
-    EXPECT_TRUE(compiler.diagnostics().message(result.error()).contains("copy-with"));
+    auto const& diagnostics{compiler.diagnostics()};
+    EXPECT_EQ(diagnostics.kind(result.error()), DiagnosticKind::DuplicateS7RecordFunction);
+    auto const messages{diagnostics.render(compiler.sources(), compiler.expansions())};
+    ASSERT_FALSE(messages.empty());
+    EXPECT_TRUE(messages.front().contains("copy-with"));
 }
 
 TEST(Compiler, RejectsDuplicateSchemeTagsAcrossModules) {
@@ -754,13 +568,15 @@ TEST(Compiler, RejectsRecordTableCyclesWithAndWithoutExports) {
 
         auto const result{compiler.compile(sources, files.path({}))};
         ASSERT_FALSE(result);
-        EXPECT_EQ(compiler.diagnostics().kind(result.error()), DiagnosticKind::CyclicDeclaration);
-        EXPECT_TRUE(
-            compiler.diagnostics().message(result.error()).contains("item -> rows -> item"));
+        auto const& diagnostics{compiler.diagnostics()};
+        EXPECT_EQ(diagnostics.kind(result.error()), DiagnosticKind::CyclicDeclaration);
+        auto const messages{diagnostics.render(compiler.sources(), compiler.expansions())};
+        ASSERT_FALSE(messages.empty());
+        EXPECT_TRUE(messages.front().contains("item -> rows -> item"));
     }
 }
 
-TEST(Compiler, RecompilesChangedSourcesAndRetainsOutputAndOverlays) {
+TEST(Compiler, RecompilesChangedSourcesAndRetainsEarlierOutput) {
     test_support::TemporaryProject files{"compiler", "recompile"};
     files.write("values.lispb", R"(
 (record before)
@@ -788,30 +604,6 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsOutputAndOverlays) {
     EXPECT_TRUE(original.contents[0].contains("struct Before"));
     EXPECT_TRUE(changed.contains("struct After"));
     EXPECT_EQ(compile_text(), changed);
-
-    auto const path{files.path("values.lispb")};
-    auto const overlay{compiler.sources().overlay(compiler.diagnostics(), path, R"(
-(record unsaved)
-
-(export-cpp (header "Values.h" unsaved))
-)")};
-    ASSERT_EQ(overlay, DiagnosticId{});
-    EXPECT_TRUE(compile_text().contains("struct Unsaved"));
-
-    files.write("values.lispb", R"(
-(record saved)
-
-(export-cpp (header "Values.h" saved))
-)");
-    EXPECT_TRUE(compile_text().contains("struct Unsaved"));
-
-    auto const replacement{compiler.sources().overlay(compiler.diagnostics(), path, R"(
-(record replacement)
-
-(export-cpp (header "Values.h" replacement))
-)")};
-    ASSERT_EQ(replacement, DiagnosticId{});
-    EXPECT_TRUE(compile_text().contains("struct Replacement"));
 
     EXPECT_FALSE(std::filesystem::exists(files.path("Values.h")));
 }

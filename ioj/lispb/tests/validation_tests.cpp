@@ -29,7 +29,9 @@ void expect_rejected(std::string_view source,
     auto const result{compiler.compile(sources, project.path({}))};
     ASSERT_FALSE(result);
     auto const& diagnostics{compiler.diagnostics()};
-    auto const message{diagnostics.message(result.error())};
+    auto const messages{diagnostics.render(compiler.sources(), compiler.expansions())};
+    ASSERT_FALSE(messages.empty());
+    auto const& message{messages.front()};
     EXPECT_EQ(diagnostics.kind(result.error()), expected_kind) << message;
     EXPECT_TRUE(message.contains(detail)) << message;
 }
@@ -138,14 +140,12 @@ TEST(Validation, RejectsInvalidTypeApplications) {
         expect_rejected(std::format("(integer-scalar count :bit-width 4u32) {}", call),
                         K::TypeExpectsOneArgument);
     }
-    expect_rejected(
-        "(integer-scalar count :bit-width 4u32) (count 1u8)", K::ExpectedKnownValue, "'u4'");
+    expect_rejected("(integer-scalar count :bit-width 4u32) (count 1u8)", K::ExpectedValue, "'u4'");
     expect_rejected("(integer-scalar count :minimum 3u32 :maximum 10u32) (count 1u4)",
                     K::IsOutOfRange,
                     "count");
-    expect_rejected("(floating-point rate :format ieee754-binary32) (rate 1f64)",
-                    K::ExpectedKnownValue,
-                    "'f32'");
+    expect_rejected(
+        "(floating-point rate :format ieee754-binary32) (rate 1f64)", K::ExpectedValue, "'f32'");
     expect_rejected("(enum mode (value idle)) (mode 0u8)", K::ExpectedEnumeratorSymbol);
     expect_rejected(R"((enum mode (value idle :serialized-name "off")) (mode 'off))",
                     K::UnknownEnumerator,
@@ -160,7 +160,7 @@ TEST(Validation, RejectsInvalidTypeApplications) {
         (enum first (value a)) (enum second (value a))
         (record item (member x bool) (member y first) (constructor y))
         (item (second 'a)))",
-                    K::ExpectedKnownValue,
+                    K::ExpectedValue,
                     "'first'");
     expect_rejected("(record inner) (record outer (member x inner)) (outer (inner))",
                     K::IncompatibleOperand);
@@ -188,7 +188,7 @@ TEST(Validation, ChecksInheritedDefaultsEvenInUnusedRecords) {
     std::filesystem::path const sources[]{"input.lispb"};
     Compiler compiler;
     auto const result{compiler.compile(sources, project.path({}))};
-    ASSERT_TRUE(result) << compiler.diagnostics().message(result.error());
+    ASSERT_TRUE(result);
 }
 
 TEST(Validation, RejectsInvalidDefaults) {
@@ -197,35 +197,35 @@ TEST(Validation, RejectsInvalidDefaults) {
                     "unbound symbol 'record'");
     for (auto value : {"+", "'default", "\"true\"", "#s7{1}s7#", "#cpp{true}cpp#"}) {
         expect_rejected(std::format("(record values (member x bool :default {}))", value),
-                        K::ExpectedKnownValue,
+                        K::ExpectedValue,
                         "'bool'");
     }
     expect_rejected("(define raw #cpp{}cpp#) (record values (member x bool :default raw))",
-                    K::ExpectedKnownValue);
+                    K::ExpectedValue);
 
     for (auto value : {"1i8", "1u32", "1f32"}) {
         expect_rejected(std::format("(record values (member x i32 :default {}))", value),
-                        K::ExpectedKnownValue,
+                        K::ExpectedValue,
                         "'i32'");
     }
 
     expect_rejected(R"(
         (define one (+ 1i64 0i64))
         (record values (member x i32 :default one)))",
-                    K::ExpectedKnownValue,
+                    K::ExpectedValue,
                     "'i32'");
 
     for (auto value : {"1i32", "1f64"}) {
         expect_rejected(std::format("(record values (member x f32 :default {}))", value),
-                        K::ExpectedKnownValue,
+                        K::ExpectedValue,
                         "'f32'");
     }
 
-    expect_rejected("(record values (member x f64 :default 1f32))", K::ExpectedKnownValue, "'f64'");
+    expect_rejected("(record values (member x f64 :default 1f32))", K::ExpectedValue, "'f64'");
     expect_rejected(R"(
         (integer-scalar count :minimum 3u32 (code missing :value 0u32) :maximum 10u32)
         (record values (member x count :default 3u4)))",
-                    K::ExpectedKnownValue,
+                    K::ExpectedValue,
                     "count");
 }
 
@@ -443,7 +443,7 @@ TEST(Validation, AcceptsFormerTableNamespaceAndStorageNames) {
     std::filesystem::path const sources[]{"input.lispb"};
     Compiler compiler;
     auto const result{compiler.compile(sources, project.path({}))};
-    ASSERT_TRUE(result) << compiler.diagnostics().message(result.error());
+    ASSERT_TRUE(result);
 }
 
 TEST(Validation, RejectsConflictingCppExports) {
