@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <chrono>
 #include <format>
+#include <iterator>
 #include <string>
 
 namespace ioj {
@@ -151,19 +152,30 @@ void pause_menu(ImVec2 display) {
 }
 
 void timing_overlay(ImVec2 display, MenuScreen screen, FrameTimings const& timings) {
-    constexpr auto labels{"FPS\nFrame\nSimulation\nExtraction\nTLAS prep\nFrame wait"};
-    std::string values;
-    if (timings.frame_ms > 0.f) {
-        values = std::format("{:7.0f}\n{:7.2f} ms\n{:7.2f} ms\n{:7.2f} ms\n{:7.2f} ms\n{:7.2f} ms",
-                             1000.f / timings.frame_ms,
-                             timings.frame_ms,
-                             timings.simulation_ms,
-                             timings.extraction_ms,
-                             timings.tlas_prep_ms,
-                             timings.frame_wait_ms);
-    } else {
-        values = "     --\n     -- ms\n     -- ms\n     -- ms\n     -- ms\n     -- ms";
-    }
+    constexpr auto labels{"FPS\nFrame\nSimulation\nFrame prep\nFence wait\nDXGI wait\nExtraction\n"
+                          "Upload\nTLAS prep\nRecording\nSubmission\nPresent"};
+    auto const ready{timings.frame_ms > 0.f};
+    std::string values{ready ? std::format("{:7.0f}", 1000.f / timings.frame_ms) : "     --"};
+    values.reserve(160);
+    auto const duration = [&](float ms) {
+        if (ready) {
+            std::format_to(std::back_inserter(values), "\n{:7.3f} ms", ms);
+        } else {
+            values += "\n     -- ms";
+        }
+    };
+
+    duration(timings.frame_ms);
+    duration(timings.simulation_ms);
+    duration(timings.frame_prep_ms);
+    duration(timings.fence_wait_ms);
+    duration(timings.dxgi_wait_ms);
+    duration(timings.extraction_ms);
+    duration(timings.upload_ms);
+    duration(timings.tlas_prep_ms);
+    duration(timings.recording_ms);
+    duration(timings.submission_ms);
+    duration(timings.present_ms);
 
     constexpr float margin{12.f};
     constexpr float padding{8.f};

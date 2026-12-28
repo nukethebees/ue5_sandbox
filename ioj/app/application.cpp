@@ -183,6 +183,11 @@ auto Application::draw_frame(ActiveLevel const* level, FrameTimings& sample) -> 
         audio_.play_button_pressed(settings_.applied().audio);
     }
 
+    if (previous_submission_ != Clock::time_point{}) {
+        sample.frame_prep_ms =
+            FrameMilliseconds{Clock::now() - previous_submission_}.count() - sample.simulation_ms;
+    }
+
     auto const result{renderer_.render(*window_,
                                        level ? &level->simulation : nullptr,
                                        level ? level->camera.transform : RigidTransform3f{},
@@ -224,9 +229,15 @@ void Application::record_submission(FrameTimings& sample) {
     auto& mean{average_timings_};
     mean.frame_ms = std::lerp(mean.frame_ms, sample.frame_ms, weight);
     mean.simulation_ms = std::lerp(mean.simulation_ms, sample.simulation_ms, weight);
+    mean.frame_prep_ms = std::lerp(mean.frame_prep_ms, sample.frame_prep_ms, weight);
+    mean.fence_wait_ms = std::lerp(mean.fence_wait_ms, sample.fence_wait_ms, weight);
+    mean.dxgi_wait_ms = std::lerp(mean.dxgi_wait_ms, sample.dxgi_wait_ms, weight);
     mean.extraction_ms = std::lerp(mean.extraction_ms, sample.extraction_ms, weight);
+    mean.upload_ms = std::lerp(mean.upload_ms, sample.upload_ms, weight);
     mean.tlas_prep_ms = std::lerp(mean.tlas_prep_ms, sample.tlas_prep_ms, weight);
-    mean.frame_wait_ms = std::lerp(mean.frame_wait_ms, sample.frame_wait_ms, weight);
+    mean.recording_ms = std::lerp(mean.recording_ms, sample.recording_ms, weight);
+    mean.submission_ms = std::lerp(mean.submission_ms, sample.submission_ms, weight);
+    mean.present_ms = std::lerp(mean.present_ms, sample.present_ms, weight);
 }
 
 /* **************************************** */

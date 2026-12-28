@@ -48,6 +48,17 @@ namespace ioj {
 namespace {
 using Microsoft::WRL::ComPtr;
 
+struct FrameTimer {
+    using Clock = std::chrono::steady_clock;
+
+    auto take_ms() -> float {
+        auto const now{Clock::now()};
+        return FrameMilliseconds{now - std::exchange(start, now)}.count();
+    }
+
+    Clock::time_point start{Clock::now()};
+};
+
 auto render_error(ApplicationErrors& errors, std::string_view operation, HRESULT hr)
     -> std::unexpected<ErrorHandle> {
     return std::unexpected{
@@ -459,17 +470,26 @@ struct Renderer::State {
     /* **************************************** */
     // Command submission
 
-    auto submit(bool present, ApplicationErrors& errors) -> ApplicationResult {
+    auto submit(bool present, FrameTimings& sample, ApplicationErrors& errors)
+        -> ApplicationResult {
+        FrameTimer timer;
         auto const hr{commands->Close()};
         if (FAILED(hr)) {
             return render_error(errors, "Closing graphics command list", hr);
         }
+        sample.recording_ms += timer.take_ms();
 
         ID3D12CommandList* lists[]{commands.Get()};
         queue->ExecuteCommandLists(1, lists);
         ++submitted;
+        sample.submission_ms = timer.take_ms();
+
         auto const presentation{present ? swapchain->Present(0, present_flags) : S_OK};
+        sample.present_ms = timer.take_ms();
+
         auto const signal{queue->Signal(fence.Get(), submitted)};
+        sample.submission_ms += timer.take_ms();
+
         ApplicationResult result;
         if (FAILED(presentation)) {
             result = render_error(errors, "Presenting frame", presentation);
@@ -501,9 +521,9 @@ struct Renderer::State {
     /* **************************************** */
     // Acceleration structures
 
-    auto build(D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS const& inputs,
-               ComPtr<ID3D12Resource>& destination,
-               ApplicationErrors& errors) -> ApplicationResult {
+    auto prepare_build(D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS const& inputs,
+                       ComPtr<ID3D12Resource>& destination,
+                       ApplicationErrors& errors) -> ApplicationResult {
         D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO sizes{};
         device->GetRaytracingAccelerationStructurePrebuildInfo(&inputs, &sizes);
         if (!sizes.ResultDataMaxSizeInBytes) {
@@ -519,17 +539,17 @@ struct Renderer::State {
             !result) {
             return result;
         }
-        if (auto result{ensure_buffer(*device.Get(),
-                                      scratch,
-                                      sizes.ScratchDataSizeInBytes,
-                                      D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
-                                      errors)};
-            !result) {
-            return result;
-        }
+        return ensure_buffer(*device.Get(),
+                             scratch,
+                             sizes.ScratchDataSizeInBytes,
+                             D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+                             errors);
+    }
 
+    void record_build(D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS const& inputs,
+                      ID3D12Resource& destination) {
         D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_DESC const desc{
-            .DestAccelerationStructureData = destination->GetGPUVirtualAddress(),
+            .DestAccelerationStructureData = destination.GetGPUVirtualAddress(),
             .Inputs = inputs,
             .SourceAccelerationStructureData = 0,
             .ScratchAccelerationStructureData = scratch->GetGPUVirtualAddress(),
@@ -538,10 +558,9 @@ struct Renderer::State {
         D3D12_RESOURCE_BARRIER const barrier{
             .Type = D3D12_RESOURCE_BARRIER_TYPE_UAV,
             .Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE,
-            .UAV = {destination.Get()},
+            .UAV = {&destination},
         };
         commands->ResourceBarrier(1, &barrier);
-        return {};
     }
 
     auto build_cube(ApplicationErrors& errors) -> ApplicationResult {
@@ -592,10 +611,13 @@ struct Renderer::State {
             .DescsLayout = D3D12_ELEMENTS_LAYOUT_ARRAY,
             .pGeometryDescs = &geometry,
         };
-        if (auto result{build(inputs, cube, errors)}; !result) {
+        if (auto result{prepare_build(inputs, cube, errors)}; !result) {
             return result;
         }
-        if (auto result{submit(false, errors)}; !result) {
+        record_build(inputs, *cube.Get());
+
+        FrameTimings startup{};
+        if (auto result{submit(false, startup, errors)}; !result) {
             return result;
         }
         return wait_gpu(errors);
@@ -687,7 +709,8 @@ struct Renderer::State {
         }
     }
 
-    auto build_tlas(ApplicationErrors& errors) -> ApplicationResult {
+    auto build_tlas(FrameTimer& timer, FrameTimings& sample, ApplicationErrors& errors)
+        -> ApplicationResult {
         if (instances.size() >
             D3D12_RAYTRACING_MAX_INSTANCES_PER_TOP_LEVEL_ACCELERATION_STRUCTURE) {
             return std::unexpected{
@@ -704,6 +727,7 @@ struct Renderer::State {
             !result) {
             return result;
         }
+        sample.upload_ms = timer.take_ms();
 
         D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS const inputs{
             .Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL,
@@ -712,7 +736,13 @@ struct Renderer::State {
             .DescsLayout = D3D12_ELEMENTS_LAYOUT_ARRAY,
             .InstanceDescs = instance_buffer->GetGPUVirtualAddress(),
         };
-        return build(inputs, tlas, errors);
+        if (auto result{prepare_build(inputs, tlas, errors)}; !result) {
+            return result;
+        }
+        sample.tlas_prep_ms = timer.take_ms();
+
+        record_build(inputs, *tlas.Get());
+        return {};
     }
 
     /* **************************************** */
@@ -856,28 +886,26 @@ auto Renderer::render(SDL_Window& window,
                       ImDrawData* draw_data,
                       FrameTimings& sample,
                       ApplicationErrors& errors) -> FrameResult {
-    using Clock = std::chrono::steady_clock;
     if (SDL_GetWindowFlags(&window) & SDL_WINDOW_MINIMIZED) {
         SDL_Delay(16);
         return FrameStatus::Skipped;
     }
 
     auto& state{*state_};
-    auto const wait_start{Clock::now()};
+    FrameTimer timer;
     if (auto result{state.wait_gpu(errors)}; !result) {
         return std::unexpected{result.error()};
     }
+    sample.fence_wait_ms = timer.take_ms();
+
     if (auto result{wait_for(state.frame_available, "Waiting for swapchain availability", errors)};
         !result) {
         return std::unexpected{result.error()};
     }
-    sample.frame_wait_ms = FrameMilliseconds{Clock::now() - wait_start}.count();
+    sample.dxgi_wait_ms = timer.take_ms();
 
-    auto const extraction_start{Clock::now()};
     state.populate(simulation);
-    if (simulation) {
-        sample.extraction_ms = FrameMilliseconds{Clock::now() - extraction_start}.count();
-    }
+    sample.extraction_ms = timer.take_ms();
 
     if (auto result{state.begin_frame(errors)}; !result) {
         return std::unexpected{result.error()};
@@ -893,11 +921,10 @@ auto Renderer::render(SDL_Window& window,
             commands, target, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
         commands.ClearRenderTargetView(rtv, background, 0, nullptr);
     } else {
-        auto const tlas_start{Clock::now()};
-        if (auto result{state.build_tlas(errors)}; !result) {
+        sample.recording_ms = timer.take_ms();
+        if (auto result{state.build_tlas(timer, sample, errors)}; !result) {
             return std::unexpected{result.error()};
         }
-        sample.tlas_prep_ms = FrameMilliseconds{Clock::now() - tlas_start}.count();
         state.trace(camera, target);
     }
 
@@ -907,7 +934,9 @@ auto Renderer::render(SDL_Window& window,
     }
 
     transition(commands, target, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
-    if (auto result{state.submit(true, errors)}; !result) {
+    sample.recording_ms += timer.take_ms();
+
+    if (auto result{state.submit(true, sample, errors)}; !result) {
         return std::unexpected{result.error()};
     }
     return FrameStatus::Submitted;
