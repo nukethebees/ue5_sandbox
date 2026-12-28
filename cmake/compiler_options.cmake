@@ -38,19 +38,17 @@ endif()
 add_library(ioj_release_optimization INTERFACE)
 add_library(ioj::release_optimization ALIAS ioj_release_optimization)
 
-set(genex_release "$<CONFIG:Release,RelWithDebInfo>")
 if(IOJ_IS_CLANG_CL)
-  set(release_optimization_options
-    "$<${genex_release}:/O2>"
-    "$<${genex_release}:/Ot>"
-    "$<${genex_release}:/Ob3>"
-  )
+  set(release_flags /O2 /Ot /Ob3)
 else()
-  set(release_optimization_options "$<${genex_release}:-O3>")
+  set(release_flags -O3)
 endif()
+
+set(genex_release "$<CONFIG:Release,RelWithDebInfo>")
+set(release_optimization_options "$<${genex_release}:${release_flags}>")
 target_compile_options(ioj_release_optimization
   INTERFACE
-    ${release_optimization_options}
+    "${release_optimization_options}"
 )
 
 add_library(ioj_fp_precise INTERFACE)
