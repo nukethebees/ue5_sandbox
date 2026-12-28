@@ -19,6 +19,7 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
 #include <lispb/cpp/standard_types.h>
+#include <lispb/cpp/syntax.h>
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/declaration_names.h>
 #include <lispb/diagnostics.h>
@@ -546,7 +547,8 @@ class SoaLowering : public CppIRBuilder {
     auto unchecked_grow(StandardTypes const& standard,
                         std::span<PhysicalColumn const> columns,
                         std::span<CommitmentGroup const> groups) -> NodeId {
-        auto const heterogeneous{groups.size() > 1};
+        auto const group_count{groups.size()};
+        auto const heterogeneous{group_count > 1};
         auto const suffix = [&](CommitmentGroup const& group) {
             return heterogeneous ? std::format("_{}", group.element_size) : std::string{};
         };
@@ -577,6 +579,7 @@ class SoaLowering : public CppIRBuilder {
         auto const commit_bytes{named_type(
             "ioj::memory::commit_bytes", NameOrigin::global, {"ioj/memory/virtual_region.h"})};
         Expr capacity{};
+        std::vector<Syntax> capacities;
         for (auto const& group : groups) {
             auto const tag{suffix(group)};
             auto const previous{named("previous" + tag)};
@@ -608,12 +611,17 @@ class SoaLowering : public CppIRBuilder {
 
             body.add(blank_line());
             auto const usable{usable_rows(group, next)};
-            if (capacity) {
-                auto const minimum{named_type("std::min", NameOrigin::global, {"algorithm"})};
-                capacity = call(minimum, {capacity, usable});
+            if (heterogeneous) {
+                capacities.push_back(usable);
             } else {
                 capacity = usable;
             }
+        }
+
+        if (heterogeneous) {
+            auto const minimum{named_type("std::min", NameOrigin::global, {"algorithm"})};
+            capacity = group_count == 2 ? call(minimum, capacities)
+                                        : call(minimum, {init_list(capacities)});
         }
 
         body.add(expr_stmt(binary(

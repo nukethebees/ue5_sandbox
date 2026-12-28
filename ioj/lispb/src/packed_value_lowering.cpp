@@ -385,9 +385,10 @@ class PackedEmitter : public CppIRBuilder {
             }
             auto const field{snake_case(context_.text(graph_.records().member_name[member]))};
             auto const access{setter ? invoke("set_" + field, {named("value")}) : invoke(field)};
-            cases.push_back({scope_member(enumeration, pascal_case(context_.text(key))),
-                             save_nodes({return_stmt(access)}),
-                             false});
+            auto const body{setter ? save_nodes({expr_stmt(access), return_stmt()})
+                                   : save_nodes({return_stmt(access)})};
+            cases.push_back(
+                {scope_member(enumeration, pascal_case(context_.text(key))), body, false});
         }
 
         cases.push_back(
