@@ -1324,8 +1324,8 @@ struct RecordMember {
     StringId name;
     TypeId type;
     StringId accessor_key{};
-    Index<ConstantId> default_value{};
-    std::uint8_t uninitialised{};
+    ConstantId default_value{};
+    MemberDefault default_policy{MemberDefault::Inherited};
 };
 
 namespace {
@@ -1416,13 +1416,10 @@ auto Interpreter::analyze_record_member(EvalContext& context,
         ExprId value;
         ASSIGN_OR_RETURN(value, eval(context, default_form));
         auto const& exprs{context.exprs};
-        if (value.kind() == ExprKind::Syntax) {
-            auto const quoted{exprs.quoted(value)};
-            member.uninitialised = quoted.kind() == FormKind::Symbol &&
-                                   tokens_.keyword(forms_.token(quoted)) == P::Uninitialised;
-        }
-
-        if (!member.uninitialised) {
+        if (value.kind() == ExprKind::Syntax && exprs.quoted(value).kind() == FormKind::Symbol &&
+            tokens_.keyword(forms_.token(exprs.quoted(value))) == P::Uninitialised) {
+            member.default_policy = MemberDefault::Uninitialised;
+        } else {
             auto const actual{exprs.type(value)};
             if (value.kind() == ExprKind::Unknown || actual == TypeId::make_nil() ||
                 actual != member.type) {
@@ -1430,7 +1427,8 @@ auto Interpreter::analyze_record_member(EvalContext& context,
                     forms_.span(default_form), graph.name(member.type), spelling(context, value));
             }
 
-            member.default_value = Index<ConstantId>{constants_.add(exprs, value).value()};
+            member.default_value = constants_.add(exprs, value);
+            member.default_policy = MemberDefault::Explicit;
         }
     } else if (!packed && !has_inherited_default(graph, member.type)) {
         return diagnostics_.add<DiagnosticKind::UnsupportedTypeDefault>(forms_.span((*args)[1]),
@@ -1518,7 +1516,7 @@ auto Interpreter::analyze_record(EvalContext& context, ModuleSymbolId symbol) ->
         records.member_type.push_back(member.type);
         records.member_accessor_key.push_back(member.accessor_key);
         records.member_default.push_back(member.default_value);
-        records.member_uninitialised.push_back(member.uninitialised);
+        records.member_default_policy.push_back(member.default_policy);
     }
 
     records.member_ranges[row] = declaration_range(start, records.member_name.size());

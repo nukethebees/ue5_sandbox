@@ -3,7 +3,6 @@
 #include <ioj/index_span.h>
 
 #include <lispb/constant_id.h>
-#include <lispb/index.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/semantic_range.h>
@@ -17,6 +16,8 @@
 #include <vector>
 
 namespace lispb {
+
+enum class MemberDefault : std::uint8_t { Inherited, Explicit, Uninitialised };
 
 struct Records {
     auto members(TypeId id) const {
@@ -44,8 +45,8 @@ struct Records {
     std::vector<StringId> member_name;
     std::vector<TypeId> member_type;
     std::vector<StringId> member_accessor_key;
-    std::vector<Index<ConstantId>> member_default;
-    std::vector<std::uint8_t> member_uninitialised;
+    std::vector<ConstantId> member_default;
+    std::vector<MemberDefault> member_default_policy;
 };
 
 }
