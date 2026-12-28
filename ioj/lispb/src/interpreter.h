@@ -18,6 +18,8 @@
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/module_symbol_id.h>
+#include <lispb/s7_export_flags.h>
+#include <lispb/s7_field_flags.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
@@ -90,6 +92,31 @@ class Interpreter {
     struct CppPost {
         TypeId target;
         StringId fragment;
+    };
+
+    struct S7Field {
+        StringId name;
+        S7FieldFlags flags;
+        Index<ConstantId> minimum;
+        Index<ConstantId> maximum;
+        FormId form;
+    };
+
+    struct ResolvedS7Field {
+        std::uint32_t member;
+        Index<S7Field> field;
+    };
+
+    struct S7Type {
+        TypeId target;
+        S7ExportFlags flags;
+        std::vector<StringId> includes;
+        std::vector<ResolvedS7Field> fields;
+    };
+
+    struct S7Group {
+        StringId path;
+        std::vector<Index<S7Type>> types;
     };
 
     auto apply(EvalContext& context, FormId form, ExprId head, std::span<ExprId const> arguments)
@@ -173,12 +200,17 @@ class Interpreter {
                          FormId form,
                          std::string_view purpose) -> ErrorOr<StringId>;
     auto unique_option(ExportOptions& seen, BuiltinFunction op, FormId form) -> DiagnosticId;
+    auto apply_export_option(EvalContext& context,
+                             FormId form,
+                             BuiltinFunction op,
+                             std::span<ExprId const> arguments) -> ErrorOr<ExprId>;
+    auto apply_export_lines(EvalContext& context,
+                            FormId form,
+                            BuiltinFunction op,
+                            std::span<ExprId const> arguments) -> ErrorOr<ExprId>;
+
     auto cpp_fragment(EvalContext const& context, BuiltinFunction op, ExprId id, FormId form)
         -> ErrorOr<StringId>;
-    auto apply_cpp_lines(EvalContext& context,
-                         FormId form,
-                         BuiltinFunction op,
-                         std::span<ExprId const> arguments) -> ErrorOr<ExprId>;
     auto append_cpp_declaration(EvalContext const& context,
                                 ExprId id,
                                 FormId form,
@@ -196,6 +228,16 @@ class Interpreter {
         -> ErrorOr<ExprId>;
 
     auto validate_enum_array_keys(TypeId enumeration) -> DiagnosticId;
+    auto apply_s7_field(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+    auto resolve_s7_field(S7Type& type, Index<S7Field> index) -> DiagnosticId;
+    auto s7_target(EvalContext const& context, ExprId id, FormId form) -> ErrorOr<TypeId>;
+    auto apply_s7_type(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+    auto apply_s7_group(EvalContext& context,
+                        FormId form,
+                        BuiltinFunction op,
+                        std::span<ExprId const> arguments) -> ErrorOr<ExprId>;
     auto bind_s7_field(EvalContext& context, FormId form, std::size_t start) -> DiagnosticId;
     auto bind_s7_type(EvalContext& context, FormId form) -> DiagnosticId;
     auto analyze_s7(EvalContext& context, FormId form) -> DiagnosticId;
@@ -214,5 +256,9 @@ class Interpreter {
     std::vector<cpp::HeaderRequest> cpp_headers_;
     std::vector<CppMap> cpp_maps_;
     std::vector<CppPost> cpp_posts_;
+    std::vector<S7ExportFlags> s7_forms_;
+    std::vector<S7Field> s7_fields_;
+    std::vector<S7Type> s7_types_;
+    std::vector<S7Group> s7_groups_;
 };
 }

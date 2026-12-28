@@ -27,6 +27,7 @@
 #include <lispb/module_symbol_id.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
+#include <lispb/s7_export_flags.h>
 #include <lispb/s7_field_flags.h>
 #include <lispb/semantic_range.h>
 #include <lispb/signed_magnitude.h>
@@ -299,23 +300,19 @@ auto Interpreter::apply(EvalContext& context,
         case BuiltinFunction::Divide:
             return apply_arithmetic(context, form, op, arguments);
         case BuiltinFunction::MapHeader:
-        case BuiltinFunction::Alignment: {
-            RETURN_IF_ERROR(require_operands(form, op, arguments.size(), 1, true));
-            auto const argument{arguments.front()};
-            auto const source{forms_.children(form)[1]};
-            if (op == BuiltinFunction::MapHeader) {
-                RETURN_IF_ERROR(nonempty_string(context, op, argument, source, "map-header"));
-            } else {
-                RETURN_IF_ERROR(
-                    bounded_integer_value(context, argument, source, "mapped record alignment"));
-            }
-
-            auto const value{constants_.add(context.exprs, argument)};
-            return ok<Result>(context.exprs.add_export_config(form, {op, value.value()}));
-        }
+        case BuiltinFunction::Alignment:
+        case BuiltinFunction::Minimum:
+        case BuiltinFunction::Maximum:
+        case BuiltinFunction::Positive:
+        case BuiltinFunction::Nonnegative:
+        case BuiltinFunction::Finite:
+        case BuiltinFunction::AllowNone:
+        case BuiltinFunction::Form:
+            return apply_export_option(context, form, op, arguments);
         case BuiltinFunction::Prelude:
         case BuiltinFunction::Epilogue:
-            return apply_cpp_lines(context, form, op, arguments);
+        case BuiltinFunction::ReaderIncludes:
+            return apply_export_lines(context, form, op, arguments);
         case BuiltinFunction::Namespace:
             return apply_namespace(context, form, arguments);
         case BuiltinFunction::Header:
@@ -326,6 +323,13 @@ auto Interpreter::apply(EvalContext& context,
             return apply_post(context, form, arguments);
         case BuiltinFunction::ExportCpp:
             return apply_export_cpp(context, form, arguments);
+        case BuiltinFunction::Field:
+            return apply_s7_field(context, form, arguments);
+        case BuiltinFunction::S7Type:
+            return apply_s7_type(context, form, arguments);
+        case BuiltinFunction::Constructors:
+        case BuiltinFunction::Readers:
+            return apply_s7_group(context, form, op, arguments);
         default:
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(forms_.span(form)));
@@ -2007,12 +2011,18 @@ auto Interpreter::resolve_width(TypeId type) -> DiagnosticId {
 /* **************************************** */
 namespace {
 template <typename T>
-auto store_config(Exprs& exprs, FormId form, BuiltinFunction op, std::vector<T>& column, T value)
-    -> ExprId {
+auto append_config(std::vector<T>& column, T value) -> Index<T> {
     auto const row{column.size()};
     assert(std::in_range<std::uint32_t>(row));
     column.push_back(std::move(value));
-    return exprs.add_export_config(form, {op, static_cast<std::uint32_t>(row)});
+    return Index<T>{static_cast<std::uint32_t>(row)};
+}
+
+template <typename T>
+auto store_config(Exprs& exprs, FormId form, BuiltinFunction op, std::vector<T>& column, T value)
+    -> ExprId {
+    auto const index{append_config(column, std::move(value))};
+    return exprs.add_export_config(form, {op, index.value});
 }
 }
 
@@ -2074,9 +2084,55 @@ auto Interpreter::unique_option(ExportOptions& seen, BuiltinFunction op, FormId 
     return {};
 }
 
-/* **************************************** */
-// C++ exports
-/* **************************************** */
+auto Interpreter::apply_export_option(EvalContext& context,
+                                      FormId form,
+                                      BuiltinFunction op,
+                                      std::span<ExprId const> arguments) -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+    RETURN_IF_ERROR(require_operands(form, op, arguments.size(), 1, true));
+
+    auto& exprs{context.exprs};
+    auto const argument{arguments.front()};
+    auto const source{forms_.children(form)[1]};
+    switch (op) {
+        case BuiltinFunction::MapHeader:
+            RETURN_IF_ERROR(nonempty_string(context, op, argument, source, "map-header"));
+            break;
+        case BuiltinFunction::Alignment:
+            RETURN_IF_ERROR(
+                bounded_integer_value(context, argument, source, "mapped record alignment"));
+            break;
+        case BuiltinFunction::Minimum:
+        case BuiltinFunction::Maximum:
+            if (argument.kind() != ExprKind::IntegerLiteral && !exprs.is_float(argument)) {
+                return err<Result>(
+                    diagnostics_.add<DiagnosticKind::ExpectedANumericBound>(forms_.span(source)));
+            }
+            break;
+        case BuiltinFunction::Positive:
+        case BuiltinFunction::Nonnegative:
+        case BuiltinFunction::Finite:
+        case BuiltinFunction::AllowNone:
+            RETURN_IF_ERROR(boolean_value(context, argument, source, to_serialized_string(op)));
+            break;
+        case BuiltinFunction::Form: {
+            if (argument.kind() != ExprKind::Syntax) {
+                return err<Result>(incompatible_operand(context, op, argument, source));
+            }
+
+            auto const style{keyword(exprs.quoted(argument), "S7 form", is_s7_form)};
+            RETURN_IF_ERROR(style);
+            return ok<Result>(
+                store_config(exprs, form, op, s7_forms_, S7ExportFlags{*style == P::Positional}));
+        }
+        default:
+            std::unreachable();
+    }
+
+    auto const value{constants_.add(exprs, argument)};
+    return ok<Result>(exprs.add_export_config(form, {op, value.value()}));
+}
+
 auto Interpreter::cpp_fragment(EvalContext const& context,
                                BuiltinFunction op,
                                ExprId id,
@@ -2110,15 +2166,16 @@ auto Interpreter::cpp_fragment(EvalContext const& context,
     return ok<Result>(tokens_.text_id(token));
 }
 
-auto Interpreter::apply_cpp_lines(EvalContext& context,
-                                  FormId form,
-                                  BuiltinFunction op,
-                                  std::span<ExprId const> arguments) -> ErrorOr<ExprId> {
+auto Interpreter::apply_export_lines(EvalContext& context,
+                                     FormId form,
+                                     BuiltinFunction op,
+                                     std::span<ExprId const> arguments) -> ErrorOr<ExprId> {
     using Result = ErrorOr<ExprId>;
     auto const sources{forms_.children(form).subspan(1)};
     std::vector<StringId> lines;
     auto const count{arguments.size()};
-    if (count == 1 && arguments.front().kind() == ExprKind::Syntax) {
+    if (op != BuiltinFunction::ReaderIncludes && count == 1 &&
+        arguments.front().kind() == ExprKind::Syntax) {
         ASSIGN_OR_RETURN(lines.emplace_back(),
                          cpp_fragment(context, op, arguments.front(), sources.front()));
     } else {
@@ -2136,6 +2193,9 @@ auto Interpreter::apply_cpp_lines(EvalContext& context,
     return ok<Result>(store_config(context.exprs, form, op, export_lines_, std::move(lines)));
 }
 
+/* **************************************** */
+// C++ exports
+/* **************************************** */
 auto Interpreter::append_cpp_declaration(EvalContext const& context,
                                          ExprId id,
                                          FormId form,
@@ -2382,6 +2442,186 @@ auto Interpreter::validate_enum_array_keys(TypeId enumeration) -> DiagnosticId {
     }
 
     return {};
+}
+
+auto Interpreter::apply_s7_field(EvalContext& context,
+                                 FormId form,
+                                 std::span<ExprId const> arguments) -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+    constexpr auto op{BuiltinFunction::Field};
+    auto const count{arguments.size()};
+    RETURN_IF_ERROR(require_operands(form, op, count, 1));
+
+    auto& exprs{context.exprs};
+    auto const sources{forms_.children(form).subspan(1)};
+    if (arguments[0].kind() != ExprKind::Syntax) {
+        return err<Result>(incompatible_operand(context, op, arguments[0], sources[0]));
+    }
+
+    S7Field field;
+    field.form = form;
+    ASSIGN_OR_RETURN(field.name,
+                     forms_.identifier(diagnostics_, exprs.quoted(arguments[0]), "S7 field"));
+
+    ExportOptions seen;
+    for (std::size_t i{1}; i < count; ++i) {
+        auto const argument{arguments[i]};
+        auto const source{sources[i]};
+        if (argument.kind() != ExprKind::ExportConfig) {
+            return err<Result>(incompatible_operand(context, op, argument, source));
+        }
+
+        auto const config{exprs.export_config(argument)};
+        RETURN_IF_ERROR(unique_option(seen, config.operation, source));
+        auto const flag = [&] {
+            return exprs.boolean(constants_.materialize(ConstantId{config.row}, exprs));
+        };
+        switch (config.operation) {
+            case BuiltinFunction::Minimum:
+                field.minimum = Index<ConstantId>{config.row};
+                break;
+            case BuiltinFunction::Maximum:
+                field.maximum = Index<ConstantId>{config.row};
+                break;
+            case BuiltinFunction::Positive:
+                field.flags.set_positive(flag());
+                break;
+            case BuiltinFunction::Nonnegative:
+                field.flags.set_nonnegative(flag());
+                break;
+            case BuiltinFunction::Finite:
+                field.flags.set_finite(flag());
+                break;
+            case BuiltinFunction::AllowNone:
+                field.flags.set_allow_none(flag());
+                break;
+            default:
+                return err<Result>(incompatible_operand(context, op, argument, source));
+        }
+    }
+
+    return ok<Result>(store_config(exprs, form, op, s7_fields_, field));
+}
+
+auto Interpreter::resolve_s7_field(S7Type& type, Index<S7Field> index) -> DiagnosticId {
+    auto const& field{s7_fields_[index.value]};
+    auto const& records{graph.records_};
+    auto const members{records.members(type.target)};
+    auto const member{std::ranges::find(
+        members, field.name, [&](std::uint32_t id) { return records.member_name[id]; })};
+    if (member == members.end()) {
+        return diagnostics_.add<DiagnosticKind::InvalidS7FieldName>(forms_.token_span(field.form),
+                                                                    field.name);
+    }
+
+    if (field.minimum == Index<ConstantId>{} && field.maximum == Index<ConstantId>{} &&
+        field.flags == S7FieldFlags{}) {
+        return {};
+    }
+
+    if (std::ranges::contains(type.fields, *member, &ResolvedS7Field::member)) {
+        return diagnostics_.add<DiagnosticKind::DuplicateS7FieldName>(forms_.token_span(field.form),
+                                                                      field.name);
+    }
+
+    type.fields.push_back({*member, index});
+    return {};
+}
+
+auto Interpreter::s7_target(EvalContext const& context, ExprId id, FormId form) -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
+    auto const type{type_value(context, id, form)};
+    RETURN_IF_ERROR(type);
+
+    if (type->kind() == TypeKind::EnumArray) {
+        RETURN_IF_ERROR(
+            validate_enum_array_keys(graph.enum_arrays_.index_type[type->enum_array().value()]));
+    } else if (type->kind() != TypeKind::Record || graph.records_.packed[type->record().value()]) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::InvalidExport>(
+            forms_.span(form), "S7", graph.name(*type)));
+    }
+
+    return type;
+}
+
+auto Interpreter::apply_s7_type(EvalContext& context,
+                                FormId form,
+                                std::span<ExprId const> arguments) -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+    constexpr auto op{BuiltinFunction::S7Type};
+    auto const count{arguments.size()};
+    RETURN_IF_ERROR(require_operands(form, op, count, 1));
+
+    auto const sources{forms_.children(form).subspan(1)};
+    S7Type type;
+    ASSIGN_OR_RETURN(type.target, s7_target(context, arguments[0], sources[0]));
+
+    ExportOptions seen;
+    for (std::size_t i{1}; i < count; ++i) {
+        auto const argument{arguments[i]};
+        auto const source{sources[i]};
+        if (type.target.kind() == TypeKind::EnumArray ||
+            argument.kind() != ExprKind::ExportConfig) {
+            return err<Result>(incompatible_operand(context, op, argument, source));
+        }
+
+        auto const config{context.exprs.export_config(argument)};
+        if (config.operation == BuiltinFunction::Field) {
+            RETURN_IF_ERROR(resolve_s7_field(type, Index<S7Field>{config.row}));
+            continue;
+        }
+
+        RETURN_IF_ERROR(unique_option(seen, config.operation, source));
+        switch (config.operation) {
+            case BuiltinFunction::Form:
+                type.flags = s7_forms_[config.row];
+                break;
+            case BuiltinFunction::ReaderIncludes:
+                type.includes = export_lines_[config.row];
+                break;
+            default:
+                return err<Result>(incompatible_operand(context, op, argument, source));
+        }
+    }
+
+    return ok<Result>(store_config(context.exprs, form, op, s7_types_, std::move(type)));
+}
+
+auto Interpreter::apply_s7_group(EvalContext& context,
+                                 FormId form,
+                                 BuiltinFunction op,
+                                 std::span<ExprId const> arguments) -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+    auto const constructors{op == BuiltinFunction::Constructors};
+    auto const count{arguments.size()};
+    RETURN_IF_ERROR(require_operands(form, op, count, constructors ? 2u : 1u));
+
+    auto const sources{forms_.children(form).subspan(1)};
+    S7Group group;
+    if (constructors) {
+        ASSIGN_OR_RETURN(
+            group.path,
+            nonempty_string(context, op, arguments[0], sources[0], "constructors path"));
+    }
+
+    for (std::size_t i{constructors ? 1u : 0u}; i < count; ++i) {
+        auto const argument{arguments[i]};
+        if (argument.kind() == ExprKind::ExportConfig) {
+            auto const config{context.exprs.export_config(argument)};
+            if (config.operation != BuiltinFunction::S7Type) {
+                return err<Result>(incompatible_operand(context, op, argument, sources[i]));
+            }
+
+            group.types.push_back(Index<S7Type>{config.row});
+            continue;
+        }
+
+        S7Type type;
+        ASSIGN_OR_RETURN(type.target, s7_target(context, argument, sources[i]));
+        group.types.push_back(append_config(s7_types_, std::move(type)));
+    }
+
+    return ok<Result>(store_config(context.exprs, form, op, s7_groups_, std::move(group)));
 }
 
 static auto compare_integer_to_float(SignedMagnitude integer, double float_value)
