@@ -755,12 +755,12 @@ auto Interpreter::integer_value(EvalContext const& context,
     using Result = ErrorOr<SignedMagnitude>;
 
     auto const kind{context.exprs.type(id).kind()};
-    if (kind == TypeKind::FloatingPoint && id.kind() == ExprKind::Float32Literal) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat32>(
-            forms_.span(form), purpose, context.exprs.float32(id)));
-    }
+    if (kind == TypeKind::FloatingPoint && id.is_float()) {
+        if (id.kind() == ExprKind::Float32Literal) {
+            return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat32>(
+                forms_.span(form), purpose, context.exprs.float32(id)));
+        }
 
-    if (kind == TypeKind::FloatingPoint && id.kind() == ExprKind::Float64Literal) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat64>(
             forms_.span(form), purpose, context.exprs.float64(id)));
     }
@@ -1089,7 +1089,7 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
     std::optional<TypeId> payload;
     if (is_case && !properties.empty()) {
         auto const first{properties.front()};
-        if (is_leaf(first.kind()) || !property_key(tokens_, forms_, forms_.children(first))) {
+        if (first.is_leaf() || !property_key(tokens_, forms_, forms_.children(first))) {
             ASSIGN_OR_RETURN(payload, evaluate_type(context, first));
             properties = properties.subspan(1);
         }

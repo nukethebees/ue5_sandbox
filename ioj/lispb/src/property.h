@@ -50,7 +50,7 @@ inline auto unexpected_child(Diagnostics& diagnostics,
                              Forms const& forms,
                              FormId child) -> FailureId {
     auto const span{forms.token_span(child)};
-    if (is_leaf(child.kind())) {
+    if (child.is_leaf()) {
         return diagnostics.add<DiagnosticKind::ExpectedAPropertyOrNestedDeclaration>(span);
     }
 

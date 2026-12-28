@@ -195,6 +195,13 @@
     (let "let" (reserved-macro-name))))
 
 (export-cpp
+  (post expr-id
+    #cpp{
+    [[nodiscard]] constexpr auto is_float() const noexcept -> bool {
+        auto const expression_kind{kind()};
+        return expression_kind == ExprKind::Float32Literal || expression_kind == ExprKind::Float64Literal;
+    }
+  }cpp#)
   (header "expr_id.h" (namespace "lispb" expr-kind expr-local-idx expr-id))
   (header "constant_id.h" (namespace "lispb" constant-id))
   (header "builtin_function.h" (namespace "lispb" builtin-function))
@@ -234,6 +241,12 @@
   (header "type_id.h"
     (prelude "#include <utility>")
     (namespace "lispb" type-local-idx bit-width floating-point-format type-id))
+  (post form-id
+    #cpp{
+    [[nodiscard]] constexpr auto is_leaf() const noexcept -> bool {
+        return ::lispb::is_leaf(kind());
+    }
+  }cpp#)
   (header "form_id.h" (namespace "lispb" form-kind form-local-index form-id))
   (header "token_kind.h" (namespace "lispb" token-kind))
   (header "word_spelling.h" (namespace "lispb" word-spelling))

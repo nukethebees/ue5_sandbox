@@ -45,7 +45,7 @@ auto MacroEvaluator::traced_syntax(FormId form, ExpansionId trace) -> FormId {
         return form;
     }
 
-    if (is_leaf(form.kind())) {
+    if (form.is_leaf()) {
         return forms_.add_leaf(forms_.token(form), form.kind(), trace);
     }
 
@@ -171,7 +171,7 @@ auto MacroEvaluator::evaluate(FormId form, std::vector<Binding>& bindings) -> Er
             }
 
             auto const operand{children[1]};
-            if (operation == LanguageKeyword::Quote || is_leaf(operand.kind())) {
+            if (operation == LanguageKeyword::Quote || operand.is_leaf()) {
                 return ok<Result>(operand);
             }
 
@@ -293,7 +293,7 @@ auto MacroEvaluator::quasiquote(FormId form, std::size_t count, std::vector<Bind
     bool changed{};
     for (std::size_t i{}; i < count; ++i) {
         auto const child{forms_.children(form)[i]};
-        if (is_leaf(child.kind())) {
+        if (child.is_leaf()) {
             if (changed) {
                 children.push_back(child);
             }
@@ -378,7 +378,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
                     forms_.token_span(form));
         }
 
-        if (is_leaf(form.kind())) {
+        if (form.is_leaf()) {
             output.push_back(traced_syntax(form, trace));
             return {};
         }

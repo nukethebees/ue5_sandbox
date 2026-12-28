@@ -227,7 +227,7 @@ class Printer {
     auto measure(Forms const& forms, lispb::FormId id) -> size_t {
         auto const span{forms.span(id)};
         auto const unlimited{static_cast<size_t>(config_.width) + 1};
-        if (is_leaf(id.kind())) {
+        if (id.is_leaf()) {
             auto const raw{source_.substr(span.offset, span.end_offset - span.offset)};
             return raw.contains('\n') ? unlimited : raw.size();
         }
@@ -276,7 +276,7 @@ class Printer {
 
     void compact(Forms const& forms, lispb::FormId id) {
         auto const span{forms.span(id)};
-        if (is_leaf(id.kind())) {
+        if (id.is_leaf()) {
             append(source_.substr(span.offset, span.end_offset - span.offset));
             return;
         }
@@ -303,7 +303,7 @@ class Printer {
 
     void form(Forms const& forms, lispb::FormId id, size_t indent, size_t closings) {
         auto const span{forms.span(id)};
-        if (is_leaf(id.kind())) {
+        if (id.is_leaf()) {
             append(source_.substr(span.offset, span.end_offset - span.offset));
             return;
         }

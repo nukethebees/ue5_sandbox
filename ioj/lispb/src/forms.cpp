@@ -46,14 +46,14 @@ auto Forms::add_list(TokenId const token,
 auto Forms::token(FormId const id) const -> TokenId {
     assert(id.is_valid());
 
-    auto const& tokens{is_leaf(id.kind()) ? leaf_tokens_ : list_tokens_};
+    auto const& tokens{id.is_leaf() ? leaf_tokens_ : list_tokens_};
     assert(id.index() < tokens.size());
     return tokens[id.index()];
 }
 
 auto Forms::token_span(FormId const id) const -> SourceSpan {
     auto result{tokens_.span(token(id))};
-    auto const& expansions{is_leaf(id.kind()) ? leaf_expansions_ : list_expansions_};
+    auto const& expansions{id.is_leaf() ? leaf_expansions_ : list_expansions_};
     if (auto const expansion{expansions[id.index()]}; expansion != ExpansionId{}) {
         result.expansion = expansion;
     }
@@ -72,7 +72,7 @@ auto Forms::span(FormId const id) const -> SourceSpan {
 
 auto Forms::head_keyword(FormId id) const -> std::optional<LanguageKeyword> {
     assert(id.is_valid());
-    if (is_leaf(id.kind())) {
+    if (id.is_leaf()) {
         return std::nullopt;
     }
 
