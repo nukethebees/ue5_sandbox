@@ -2,6 +2,7 @@
 
 #include <lispb/lexer.h>
 #include <lispb/strings.h>
+#include <lispb/type_id.h>
 
 #include <cassert>
 #include <format>
@@ -79,12 +80,7 @@ auto format_float_literal(float value) -> std::string {
 }
 
 auto format_float_literal(double value) -> std::string {
-    auto text{std::format("{}", value)};
-    if (text.find_first_of(".eE") == text.npos) {
-        text += ".0";
-    }
-
-    return text;
+    return std::format("{}f64", value);
 }
 
 auto Tokens::store_literal(double value) -> std::uint32_t {
@@ -101,9 +97,12 @@ auto Tokens::store_literal(float value) -> std::uint32_t {
     return index;
 }
 
-auto Tokens::store_literal(SignedMagnitude value) -> std::uint32_t {
+auto Tokens::store_literal(SignedMagnitude value, TypeId type) -> std::uint32_t {
+    assert(is_fundamental_integer(type.kind()));
+    assert(integer_literals_.size() == integer_types_.size());
     auto const index{static_cast<std::uint32_t>(integer_literals_.size())};
     integer_literals_.push_back(value);
+    integer_types_.push_back(type);
 
     return index;
 }

@@ -6,6 +6,7 @@
 #include <lispb/source_span.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
+#include <lispb/type_id.h>
 #include <lispb/word_spelling.h>
 
 #include <cstdint>
@@ -44,6 +45,10 @@ class Tokens {
         return integer_literals_[payload(id)];
     }
 
+    [[nodiscard]] auto literal_integer_type(TokenId id) const -> TypeId {
+        return integer_types_[payload(id)];
+    }
+
     [[nodiscard]] auto literal_float32(TokenId id) const -> float {
         return float32_literals_[payload(id)];
     }
@@ -54,10 +59,11 @@ class Tokens {
 
     auto store_literal(double value) -> std::uint32_t;
     auto store_literal(float value) -> std::uint32_t;
-    auto store_literal(SignedMagnitude value) -> std::uint32_t;
+    auto store_literal(SignedMagnitude value, TypeId type) -> std::uint32_t;
 
   private:
     std::vector<SignedMagnitude> integer_literals_;
+    std::vector<TypeId> integer_types_;
     std::vector<float> float32_literals_;
     std::vector<double> float64_literals_;
     std::vector<std::uint32_t> payloads_;

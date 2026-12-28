@@ -6,6 +6,7 @@
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
+#include <lispb/packed_integer_value.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/source_span.h>
 #include <lispb/sources.h>
@@ -13,6 +14,7 @@
 #include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>
+#include <lispb/type_id.h>
 
 #include <algorithm>
 #include <cctype>
@@ -256,17 +258,14 @@ class Lexer {
             digits.remove_prefix(2);
         }
 
-        auto const emit_literal = [&](TokenKind kind, auto value) {
-            static_cast<void>(
-                tokens_.add(strings_, kind, text, span(begin), {}, tokens_.store_literal(value)));
+        auto const emit_literal = [&](TokenKind kind, std::uint32_t payload) {
+            static_cast<void>(tokens_.add(strings_, kind, text, span(begin), {}, payload));
         };
 
         auto const float32{base == 10 && digits.ends_with("f32")};
         auto const float64{base == 10 && digits.ends_with("f64")};
-        if (float32 || float64 || (base == 10 && digits.find_first_of(".eE") != digits.npos)) {
-            if (float32 || float64) {
-                digits.remove_suffix(3);
-            }
+        if (float32 || float64) {
+            digits.remove_suffix(3);
 
             auto const parse_number = [&](TokenKind kind, auto value) -> DiagnosticId {
                 auto const limit{digits.data() + digits.size()};
@@ -285,7 +284,7 @@ class Lexer {
                         span(begin));
                 }
 
-                emit_literal(kind, negative ? -value : value);
+                emit_literal(kind, tokens_.store_literal(negative ? -value : value));
                 return {};
             };
 
@@ -296,7 +295,23 @@ class Lexer {
             return parse_number(TokenKind::Float64, double{});
         }
 
+        auto const suffix{digits.find_first_of("iu")};
+        if (suffix == digits.npos) {
+            return diagnostics_.add<DiagnosticKind::InvalidNumericLiteral>(span(begin));
+        }
+
+        auto const signedness{digits[suffix] == 'i'};
+        auto const width_text{digits.substr(suffix + 1)};
+        std::uint8_t width{};
+        auto const width_limit{width_text.data() + width_text.size()};
+        auto const [width_end, width_error]{std::from_chars(width_text.data(), width_limit, width)};
+        if (width_error != std::errc{} || width_end != width_limit || width_text.starts_with('0') ||
+            !BitWidth::is_valid_value(width)) {
+            return diagnostics_.add<DiagnosticKind::InvalidNumericLiteral>(span(begin));
+        }
+
         std::uint64_t magnitude{};
+        digits = digits.substr(0, suffix);
         auto const limit{digits.data() + digits.size()};
         auto const [end, error]{std::from_chars(digits.data(), limit, magnitude, base)};
         if (error == std::errc::result_out_of_range) {
@@ -307,7 +322,14 @@ class Lexer {
             return diagnostics_.add<DiagnosticKind::InvalidIntegerLiteral>(span(begin));
         }
 
-        emit_literal(TokenKind::Integer, SignedMagnitude::from_parts(negative, magnitude));
+        auto const value{SignedMagnitude::from_parts(negative, magnitude)};
+        if ((negative && !signedness) || !packed_integer_fits(value, width, signedness)) {
+            return diagnostics_.add<DiagnosticKind::IntegerLiteralOutOfRange>(span(begin));
+        }
+
+        auto const type{signedness ? TypeId::make_signed_integer(BitWidth{width})
+                                   : TypeId::make_unsigned_integer(BitWidth{width})};
+        emit_literal(TokenKind::Integer, tokens_.store_literal(value, type));
         return {};
     }
 

@@ -88,7 +88,8 @@
     "expected a property or nested declaration")
   (diagnostic diagnostic-no-arguments nested-declaration-must-begin-with-a-symbol
     "nested declaration must begin with a symbol")
-  (diagnostic diagnostic-no-arguments invalid-numeric-literal "invalid numeric literal")
+  (diagnostic diagnostic-no-arguments invalid-numeric-literal
+    "invalid numeric literal (expected suffix i1 through i64, u1 through u64, f32 or f64)")
   (diagnostic diagnostic-no-arguments float32-literal-out-of-range "float32 literal out of range")
   (diagnostic diagnostic-no-arguments float64-literal-out-of-range "float64 literal out of range")
   (diagnostic diagnostic-no-arguments invalid-floating-point-literal
