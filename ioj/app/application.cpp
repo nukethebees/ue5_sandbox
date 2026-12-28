@@ -439,11 +439,13 @@ auto Application::run_level_turns(ActiveLevel& level,
         }
 
         FrameTimings sample{};
+        auto const simulation_seconds{
+            mode == RunMode::Unpaced ? level.simulation.clock().tick_period() : seconds};
 #ifdef IOJ_WITH_TRACY
         auto const before{level.simulation.clock().get_completed_ticks().value()};
 #endif
         auto const simulation_start{Clock::now()};
-        result = level.simulation.advance(seconds);
+        result = level.simulation.advance(simulation_seconds);
         sample.simulation_ms = FrameMilliseconds{Clock::now() - simulation_start}.count();
 
         {

@@ -62,10 +62,15 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
     app.add_option("--display-mode", display_mode, "Select the window mode (default windowed)")
         ->check(CLI::IsMember({"windowed", "windowed-on-top"}));
 
-    app.add_flag_callback(
+    auto* const exit_when_ready{app.add_flag_callback(
         "--exit-when-ready",
         [&] { args.run_mode = RunMode::ExitWhenReady; },
-        "Exit after submitting the first level frame");
+        "Exit after submitting the first level frame")};
+    auto* const unpaced{app.add_flag_callback(
+        "--unpaced",
+        [&] { args.run_mode = RunMode::Unpaced; },
+        "Advance one fixed tick per running frame")};
+    unpaced->excludes(exit_when_ready);
 
     app.require_subcommand(0, 1);
     auto* const reset{app.add_subcommand("reset", "Delete selected player data and exit")
@@ -102,9 +107,10 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
 
     try {
         app.parse(argc, argv);
-        if (args.run_mode == RunMode::ExitWhenReady && args.command != CliCommand::Play &&
+        if (args.run_mode != RunMode::Play && args.command != CliCommand::Play &&
             args.command != CliCommand::Observe) {
-            throw CLI::ValidationError("--exit-when-ready", "requires play or observe");
+            auto const* flag{args.run_mode == RunMode::Unpaced ? unpaced : exit_when_ready};
+            throw CLI::ValidationError(flag->get_name(), "requires play or observe");
         }
     } catch (CLI::ParseError const& error) {
         auto const exit_code{app.exit(error)};

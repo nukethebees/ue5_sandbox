@@ -9,6 +9,7 @@ Keep `render.dxil` and the runtime DLLs beside `ioj.exe`.
 | `ioj.exe play LevelScripts/big_battle/big_battle.scm` | Use the level's authored camera when present or follow the player. |
 | `ioj.exe observe <level> --position X Y Z --orientation PITCH YAW ROLL` | Override the viewpoint in centimetres and degrees. Each omitted triple defaults to zero. |
 | `ioj.exe play <level> --exit-when-ready` | Exit after submitting a level frame to the GPU. Also works with `observe`. |
+| `ioj.exe observe <level> --unpaced` | Advance one fixed tick per running frame. Also works with `play`. Cannot be combined with `--exit-when-ready`. |
 
 The menu, `play` and `observe` default to `--display-mode windowed`. Use `--display-mode windowed-on-top` to open above other windows at the bottom left of the primary desktop without taking focus. Click the window to focus it.
 
