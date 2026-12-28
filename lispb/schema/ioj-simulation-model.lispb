@@ -103,10 +103,7 @@
 
 (export-s7
   (constructors "LevelScripts/Libraries/ioj-simulation-model.scm" attack-distance-band-value
-    laser-sim-config
-    (s7-type overlap-response-config
-      (field 'level-size (finite true))
-      (field 'cell-size (finite true)))))
+    laser-sim-config overlap-response-config))
 
 (export-cpp
   (header "ioj/levels/include/ioj/sim/levels/level_state.h" (namespace "ioj::sim" level-state))

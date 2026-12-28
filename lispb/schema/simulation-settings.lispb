@@ -16,10 +16,8 @@
   (member rotation geometry-quaternion :default #cpp{0., 0., 0., 1.}cpp#))
 
 (export-s7
-  (constructors "LevelScripts/Libraries/simulation-settings.scm"
-    (s7-type capital-ship-sim-config (field 'spawn-delay (finite true))) mesh-bounds
-    (s7-type fighter-launch-point (field 'position (finite true)) (field 'direction (finite true)))
-    attachment-transform))
+  (constructors "LevelScripts/Libraries/simulation-settings.scm" capital-ship-sim-config mesh-bounds
+    fighter-launch-point attachment-transform))
 
 (export-cpp
   (header "ioj/levels/include/ioj/sim/capital_ships/capital_ship_sim_config.h"

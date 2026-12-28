@@ -12,9 +12,8 @@
 #include <ioj/s7/sources.h>
 #include <ioj/s7/writer.h>
 #include <ioj/settings/application_settings.h>
-#include <ioj/settings/audio_settings_reader.h>
 #include <ioj/settings/controls_settings_reader.h>
-#include <ioj/settings/entity_definitions_reader.h>
+#include <ioj/settings/entity_definitions.h>
 #include <ioj/settings/game_settings.h>
 #include <ioj/settings/game_settings_state.h>
 #include <ioj/settings/screen_resolution.h>

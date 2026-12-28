@@ -47,8 +47,6 @@ struct RecordSchema<presentation::SparkRendererSettings> {
                                                                  "maximum-thickness-pixels",
                                                                  "maximum-length-pixels"};
 };
-template <>
-struct TypeReader<presentation::SparkRendererSettings>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
@@ -57,6 +55,4 @@ struct RecordSchema<presentation::SparkBurstStyle> {
     static constexpr std::array<std::string_view, 7> field_names{
         "count", "speed", "lifetime", "size", "intensity", "spread-angle-degrees", "streak-time"};
 };
-template <>
-struct TypeReader<presentation::SparkBurstStyle>;
 } // namespace ioj::s7

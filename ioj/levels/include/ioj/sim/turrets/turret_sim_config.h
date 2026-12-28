@@ -25,6 +25,4 @@ struct RecordSchema<sim::TurretSimConfig> {
     static constexpr std::array<std::string_view, 4> field_names{
         "detection-radius", "target-refresh-frequency", "laser", "max-health"};
 };
-template <>
-struct TypeReader<sim::TurretSimConfig>;
 } // namespace ioj::s7

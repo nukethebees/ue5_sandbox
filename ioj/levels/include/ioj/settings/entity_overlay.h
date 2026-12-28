@@ -47,6 +47,4 @@ struct RecordSchema<settings::EntityOverlay> {
                                                                   "maximum-inset-height-ratio",
                                                                   "soft-target"};
 };
-template <>
-struct TypeReader<settings::EntityOverlay>;
 } // namespace ioj::s7

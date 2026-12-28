@@ -37,8 +37,6 @@ struct RecordSchema<settings::TurretDefinition> {
     static constexpr std::string_view tag{"turret-definition"};
     static constexpr std::array<std::string_view, 1> field_names{"fire-point"};
 };
-template <>
-struct TypeReader<settings::TurretDefinition>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>

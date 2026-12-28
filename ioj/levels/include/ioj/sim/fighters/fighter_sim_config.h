@@ -77,6 +77,4 @@ struct RecordSchema<sim::FighterSimConfig> {
         "attack-retry-cooldown",
         "los-check-buffer"};
 };
-template <>
-struct TypeReader<sim::FighterSimConfig>;
 } // namespace ioj::s7

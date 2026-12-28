@@ -22,6 +22,4 @@ struct RecordSchema<settings::LaserPresentation> {
     static constexpr std::array<std::string_view, 3> field_names{
         "impact-sparks", "min-cull-distance", "max-cull-distance"};
 };
-template <>
-struct TypeReader<settings::LaserPresentation>;
 } // namespace ioj::s7

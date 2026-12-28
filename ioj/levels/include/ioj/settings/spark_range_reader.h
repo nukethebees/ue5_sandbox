@@ -1,7 +1,8 @@
 #pragma once
 
 #include <ioj/s7/reader.h>
-#include <ioj/settings/spark_range_endpoints_reader.h>
+#include <ioj/s7/record_reader.h>
+#include <ioj/settings/spark_range_endpoints.h>
 #include <ioj/settings/spark_scalar_range.h>
 
 #include <expected>
