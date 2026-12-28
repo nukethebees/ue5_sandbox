@@ -1,12 +1,12 @@
+if(IOJ_IS_CLANG_CL AND DEFINED msvc_cl)
+  # clang-cl derives its MSVC compatibility version from this executable.
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${msvc_cl}")
+  file(SHA256 "${msvc_cl}" pch_msvc_compiler_hash)
+endif()
+
 foreach(language IN ITEMS C CXX)
-  if(language STREQUAL "CXX")
-    set(is_clang_cl ${IOJ_IS_CLANG_CL})
-  elseif(NOT CMAKE_C_COMPILER_ID MATCHES "Clang")
+  if(NOT CMAKE_${language}_COMPILER_LOADED)
     continue()
-  elseif(CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-    set(is_clang_cl TRUE)
-  else()
-    set(is_clang_cl FALSE)
   endif()
 
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
@@ -22,21 +22,13 @@ foreach(language IN ITEMS C CXX)
     "-DIOJ_PCH_COMPILER_SHA256=${pch_compiler_hash}"
   )
 
-  if(is_clang_cl AND DEFINED msvc_cl)
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-      "${msvc_cl}"
-    )
-    if(NOT pch_msvc_compiler STREQUAL msvc_cl)
-      set(pch_msvc_compiler "${msvc_cl}")
-      file(SHA256 "${pch_msvc_compiler}" pch_msvc_compiler_hash)
-    endif()
-    # clang-cl derives its MSVC compatibility version from this executable.
+  if(DEFINED pch_msvc_compiler_hash)
     list(APPEND CMAKE_${language}_COMPILE_OPTIONS_CREATE_PCH
       "-DIOJ_PCH_MSVC_SHA256=${pch_msvc_compiler_hash}"
     )
   endif()
 
-  if(NOT is_clang_cl OR NOT CMAKE_${language}_COMPILER_LAUNCHER)
+  if(NOT IOJ_IS_CLANG_CL OR NOT CMAKE_${language}_COMPILER_LAUNCHER)
     continue()
   endif()
 
