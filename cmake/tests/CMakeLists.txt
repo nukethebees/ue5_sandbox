@@ -1,6 +1,6 @@
 include("${CMAKE_CURRENT_LIST_DIR}/assertions.cmake")
 
-if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+if(WIN32)
   set(cache_test_options)
   if(IOJ_POLICY_AVAILABLE)
     list(APPEND cache_test_options --policy)

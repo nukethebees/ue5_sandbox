@@ -73,6 +73,13 @@ struct Prefix { fixture::Value value; };
             (root / "CMakeLists.txt").write_text(f'''\
 cmake_minimum_required(VERSION 4.4.2)
 project(PchCache LANGUAGES CXX)
+if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+  set(IOJ_IS_CLANG_CL TRUE)
+else()
+  set(IOJ_IS_CLANG_CL FALSE)
+endif()
+set(genex_cxx "$<COMPILE_LANGUAGE:CXX>")
+
 set(msvc_cl "{msvc_compiler.as_posix()}")
 include("{module.as_posix()}")
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
