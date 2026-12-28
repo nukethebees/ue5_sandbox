@@ -10,7 +10,7 @@ Inspect the relevant code and applicable AGENTS.md files before proposing change
 - Plans must work out the entire task and solve all ambiguities. Implementers should simply mechanically follow the plan's instructions.
 - Prefer the smallest implementation to complete the task.
 - Use `$implementer` for execution 
-- Use `$benchmarker` for performance measurement planning.
+- Use `$benchmarker` for performance measurement planning. Results and supporting artifacts should go in a subdirectory under the plan dir.
 - Identify code removal/simplification opportunities.
 - Solve the immediate task only
 - Prefer no new tests
