@@ -220,7 +220,7 @@ struct Renderer::State {
     static constexpr auto format{DXGI_FORMAT_R8G8B8A8_UNORM};
     static constexpr UINT buffer_count{2};
     static constexpr UINT ui_slots{16};
-    static constexpr UINT timestamp_capacity{6};
+    static constexpr UINT timestamp_capacity{FrameCapture{}.ticks.size()};
 
     ~State() {
         if (fence && fence->GetCompletedValue() < submitted) {
@@ -552,6 +552,8 @@ struct Renderer::State {
         }
 
         // The instance list still belongs to the completed frame until populate().
+        sample.capture.ticks = ticks;
+        sample.capture.tick_count = count;
         sample.blas_startup_ms = blas_startup_ms;
         auto& gpu{sample.gpu};
         gpu.instance_count = static_cast<std::uint32_t>(instances.size());
@@ -594,14 +596,24 @@ struct Renderer::State {
         sample.recording_ms += timer.take_ms();
 
         ID3D12CommandList* lists[]{commands.Get()};
+        auto& capture{sample.capture};
+        auto const stamp = [&capture] {
+            return capture.cpu_frequency ? SDL_GetPerformanceCounter() : 0;
+        };
+        capture.execute_start = stamp();
         queue->ExecuteCommandLists(1, lists);
-        ++submitted;
+        capture.execute_end = stamp();
+        capture.submitted = ++submitted;
         sample.submission_ms = timer.take_ms();
 
+        capture.present_start = stamp();
         auto const presentation{present ? swapchain->Present(0, present_flags) : S_OK};
+        capture.present_end = stamp();
         sample.present_ms = timer.take_ms();
 
+        capture.signal_start = stamp();
         auto const signal{queue->Signal(fence.Get(), submitted)};
+        capture.signal_end = stamp();
         sample.submission_ms += timer.take_ms();
 
         ApplicationResult result;
@@ -614,16 +626,25 @@ struct Renderer::State {
         return result;
     }
 
-    auto wait_gpu(ApplicationErrors& errors) -> ApplicationResult {
-        if (fence->GetCompletedValue() < submitted) {
+    auto wait_gpu(FrameCapture& capture, ApplicationErrors& errors) -> ApplicationResult {
+        capture.waited = submitted;
+        auto const stamp = [&capture] {
+            return capture.cpu_frequency ? SDL_GetPerformanceCounter() : 0;
+        };
+        capture.wait_start = stamp();
+        capture.completed_at_entry = fence->GetCompletedValue();
+        if (capture.completed_at_entry < submitted) {
+            capture.registration_start = stamp();
             auto const hr{fence->SetEventOnCompletion(submitted, completion)};
             if (FAILED(hr)) {
                 return render_error(errors, "Scheduling GPU completion event", hr);
             }
+            capture.block_start = stamp();
             if (auto result{wait_for(completion, "Waiting for GPU completion", errors)}; !result) {
                 return result;
             }
         }
+        capture.wait_return = stamp();
 
         if (fence->GetCompletedValue() == UINT64_MAX) {
             return render_error(
@@ -736,7 +757,7 @@ struct Renderer::State {
         if (auto result{submit(false, startup, errors)}; !result) {
             return result;
         }
-        if (auto result{wait_gpu(errors)}; !result) {
+        if (auto result{wait_gpu(startup.capture, errors)}; !result) {
             return result;
         }
         return collect_timestamps(startup, errors);
@@ -1023,7 +1044,8 @@ auto Renderer::render(SDL_Window& window,
 
     auto& state{*state_};
     FrameTimer timer;
-    if (auto result{state.wait_gpu(errors)}; !result) {
+    auto& capture{sample.capture};
+    if (auto result{state.wait_gpu(capture, errors)}; !result) {
         return std::unexpected{result.error()};
     }
     sample.fence_wait_ms = timer.take_ms();
@@ -1036,6 +1058,21 @@ auto Renderer::render(SDL_Window& window,
 
     if (auto result{state.collect_timestamps(sample, errors)}; !result) {
         return std::unexpected{result.error()};
+    }
+    capture.readback_ms = timer.take_ms();
+
+    if (capture.cpu_frequency) {
+        capture.focused = (SDL_GetWindowFlags(&window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+        capture.gpu_frequency = state.timestamp_frequency;
+        if (state.submitted % 64 == 1) {
+            capture.calibration_start = SDL_GetPerformanceCounter();
+            auto const hr{state.queue->GetClockCalibration(&capture.calibration_gpu,
+                                                           &capture.calibration_cpu)};
+            capture.calibration_end = SDL_GetPerformanceCounter();
+            if (FAILED(hr)) {
+                return render_error(errors, "Calibrating direct queue timestamps", hr);
+            }
+        }
     }
 
     timer = {};
