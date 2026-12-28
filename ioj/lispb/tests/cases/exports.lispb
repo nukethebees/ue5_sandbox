@@ -1,5 +1,3 @@
-(import common-scalars int32 uint16)
-
 (integer-scalar count :minimum 3u32 (code missing :value 0u32) :maximum 10u32)
 (integer-scalar engine-integer :signed true :bit-width 32u32)
 
@@ -8,18 +6,18 @@
   (member count count :default 'default)
   (member sentinel count :default 0u4)
   (member active bool :default 'default))
-(record node (member engine-value engine-integer) (member unsigned-value uint16))
+(record node (member engine-value engine-integer) (member unsigned-value u16))
 (record alpha)
 (record beta)
 
-(record point (member x int32) (member y int32))
+(record point (member x i32) (member y i32))
 (record settings (constructor 'all) (member active bool :default 'default))
 (record copy-with (member enabled bool :default true))
 (enum mapping
   :enum-array true
   (value pause :serialized-name "General.Pause")
   (value boost :serialized-name "Flight.Boost"))
-(enum-array bindings :index mapping :value int32)
+(enum-array bindings :index mapping :value i32)
 (packed-record flags (member ready bool :enum-accessor (mapping pause)))
 
 (export-cpp

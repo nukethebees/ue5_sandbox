@@ -81,7 +81,7 @@ class ModuleTests(unittest.TestCase):
             (defmacro invalid () `(record item (member x ,0x2Au32)))
             (invalid)
         """)
-        self.invoke("--compile", "entry", error="Unknown logical type reference: 0x2Au32")
+        self.invoke("--compile", "entry", error="expected type, got 0x2Au32")
 
     def test_selective_imports_and_lexical_macro_scope(self):
         self.write("records", """
@@ -100,12 +100,11 @@ class ModuleTests(unittest.TestCase):
         self.assertFalse((self.root / "Example.h").exists())
         self.write("foo", """
             (import records publish records increment max-players)
-            (import common-scalars uint8)
             (define capacity (increment max-players))
             (defmacro helper () '(record caller))
             (records (helper))
             (publish)
-            (defmacro number (value) `(record counts (member data uint8 :default ,value)))
+            (defmacro number (value) `(record counts (member data u8 :default ,value)))
             (number capacity)
             (record player)
             (export-cpp (header "Example.h" example)
@@ -188,10 +187,9 @@ class ModuleTests(unittest.TestCase):
         """)
         self.write("caller", """
             (import provider default-size)
-            (import common-scalars uint8)
             (define size 3u8)
             (define capacity (default-size))
-            (record limits (member count uint8 :default capacity))
+            (record limits (member count u8 :default capacity))
             (export-cpp (header "Limits.h" limits))
         """)
         self.invoke("--compile", "caller", "provider", COMMON_SCALARS)
@@ -202,11 +200,10 @@ class ModuleTests(unittest.TestCase):
         self.write("provider", "(define bad_name +) (define * -)")
         self.write("consumer", """
             (import provider bad_name *)
-            (import common-scalars int32)
             (record values
-              (member alias int32 :default (bad_name 8i32 4i32))
-              (member imported int32 :default (* 8i32 4i32))
-              (member local int32 :default (let ((* bad_name)) (* 8i32 4i32))))
+              (member alias i32 :default (bad_name 8i32 4i32))
+              (member imported i32 :default (* 8i32 4i32))
+              (member local i32 :default (let ((* bad_name)) (* 8i32 4i32))))
             (export-cpp (header "Values.h" values))
         """)
         sources = ["consumer", "provider", COMMON_SCALARS]
@@ -223,11 +220,10 @@ class ModuleTests(unittest.TestCase):
     def test_lazy_definition_ignores_caller_let_bindings(self):
         self.write("caller", """
             (import provider delayed)
-            (import common-scalars uint8)
             (define total (let ((x 9u8)) (+ delayed x)))
             (record values
-              (member combined uint8 :default total)
-              (member cached uint8 :default delayed))
+              (member combined u8 :default total)
+              (member cached u8 :default delayed))
             (export-cpp (header "Values.h" values))
         """)
         self.write("provider", "(define delayed x) (define x 4u8)")

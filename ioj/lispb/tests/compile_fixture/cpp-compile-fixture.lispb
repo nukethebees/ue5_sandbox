@@ -1,5 +1,3 @@
-(import common-scalars float32 float64 int64 int32 uint8 uint16)
-
 (enum action
   :bit-width 3u32
   :enum-array true
@@ -52,23 +50,20 @@
 (enum reader-enum :helpers (traits to-serialized-string) (value mixed :serialized-name "MixedCase"))
 (record empty-readable)
 (record empty-positional)
-(record positional-child :generate-member-names true (member id int32) (member count int32))
-(record bounded-integer (member value int64))
+(record positional-child :generate-member-names true (member id i32) (member count i32))
+(record bounded-integer (member value i64))
 (record reader-dependency (member child bounded-integer))
 
 (integer-scalar reader-health :bit-width 8u32 :minimum 0u32 :maximum 100u32)
 (record scalar-settings (member health reader-health))
-(record api-pair :generate-member-names true (member x float32) (member y float32))
-(record former-visitor-names
-  :generate-member-names true
-  (member count int32)
-  (member field-name int32))
+(record api-pair :generate-member-names true (member x f32) (member y f32))
+(record former-visitor-names :generate-member-names true (member count i32) (member field-name i32))
 (record empty-settings :generate-member-names true)
 (record weapon-settings
   :generate-member-names true
-  (member damage int32 :default 5i32)
-  (member turn-rate float32 :default 2f32)
-  (member asset-distance float32 :default 9f32)
+  (member damage i32 :default 5i32)
+  (member turn-rate f32 :default 2f32)
+  (member asset-distance f32 :default 9f32)
   (constructor damage))
 (enum e-plain-fixture
   :enum-array true
@@ -128,14 +123,14 @@
   (member high packed-byte-high-encoding))
 (integer-scalar network-header-version-encoding :bit-width 4u32)
 (packed-record network-header
-  (member length uint16)
-  (member kind uint8)
+  (member length u16)
+  (member kind u8)
   (member version network-header-version-encoding))
 (integer-scalar packed-wide-value-encoding :minimum 0u32 :maximum 18446744073709551615u64)
 (packed-record packed-wide (member value packed-wide-value-encoding))
 
-(packed-record packed-float (member low bool) (member value float32) (member high bool))
-(packed-record packed-double (member value float64))
+(packed-record packed-float (member low bool) (member value f32) (member high bool))
+(packed-record packed-double (member value f64))
 (floating-point reading :format ieee754-binary32)
 (tagged-union packed-sample (tag sample-kind) (case empty) (case reading reading))
 (enum-array state-headers :index domain-state :value network-header)
@@ -169,26 +164,26 @@
   (member serial checked-value-serial-encoding)
   (member state domain-state))
 
-(record uninitialized (member value int32))
+(record uninitialized (member value i32))
 (record value-defaults
   :comparison equality
-  (member uninitialized int32)
-  (member zero int32 :default #cpp{}cpp#)
-  (member seven int32 :default 7i32))
+  (member uninitialized i32)
+  (member zero i32 :default #cpp{}cpp#)
+  (member seven i32 :default 7i32))
 (record span-value
   :comparison three-way
-  (member offset int32 :default 0i32)
-  (member count int32 :default 0i32))
+  (member offset i32 :default 0i32)
+  (member count i32 :default 0i32))
 (record packet (member payload payload))
 (record event-payload (member data packet))
 (record event (member tag kind) (member payload event-payload))
 (record payload (member position position))
-(record position (member x float32) (member y float32))
+(record position (member x f32) (member y f32))
 (record namespace-lookup (member local position) (member parent api-pair))
 (record hidden-lookup
-  (member position int32 :default 7i32)
+  (member position i32 :default 7i32)
   (member token position :default #cpp{}cpp#)
-  (member mixed int32 :default 0i32))
+  (member mixed i32 :default 0i32))
 
 (enum kind (value data))
 

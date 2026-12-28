@@ -102,8 +102,7 @@ TEST(Validation, RejectsInvalidMappedAlignment) {
     expect_rejected(R"((packed-record item (member flag bool))
         (export-cpp (map item "Item" :alignment 8u32)))",
                     K::InvalidMappedAlignment);
-    expect_rejected(R"((import common-scalars uint32)
-        (record item (member value uint32))
+    expect_rejected(R"((record item (member value u32))
         (export-cpp (map item "Item" :alignment 2u32)))",
                     K::InvalidMappedAlignment,
                     "natural alignment is 4 bytes");
@@ -131,35 +130,25 @@ TEST(Validation, RejectsInvalidDefaults) {
                     K::UnsupportedTypeDefault);
 
     for (auto value : {"1i8", "1u32", "1f32"}) {
-        expect_rejected(std::format(R"(
-            (import common-scalars int32)
-            (record values (member x int32 :default {})))",
-                                    value),
+        expect_rejected(std::format("(record values (member x i32 :default {}))", value),
                         K::IncompatibleScalarInitializer,
-                        "'int32'");
+                        "'i32'");
     }
 
     expect_rejected(R"(
-        (import common-scalars int32)
         (define one (+ 1i64 0i64))
-        (record values (member x int32 :default one)))",
+        (record values (member x i32 :default one)))",
                     K::IncompatibleScalarInitializer,
-                    "'int32'");
+                    "'i32'");
 
     for (auto value : {"1i32", "1f64"}) {
-        expect_rejected(std::format(R"(
-            (import common-scalars float32)
-            (record values (member x float32 :default {})))",
-                                    value),
+        expect_rejected(std::format("(record values (member x f32 :default {}))", value),
                         K::IncompatibleScalarInitializer,
-                        "'float32'");
+                        "'f32'");
     }
 
-    expect_rejected(R"(
-        (import common-scalars float64)
-        (record values (member x float64 :default 1f32)))",
-                    K::IncompatibleScalarInitializer,
-                    "'float64'");
+    expect_rejected(
+        "(record values (member x f64 :default 1f32))", K::IncompatibleScalarInitializer, "'f64'");
     expect_rejected(R"(
         (integer-scalar count :minimum 3u32 (code missing :value 0u32) :maximum 10u32)
         (record values (member x count :default 1u4)))",
@@ -176,13 +165,13 @@ TEST(Validation, RejectsInvalidDefaults) {
 
 TEST(Validation, RejectsUnknownTypesDuplicateBindingsAndByValueRecursion) {
     for (auto source : {"(record item (member value missing))",
-                        "(define size 4u32) (record item (member value size))",
                         "(table rows (column items missing))",
-                        R"((define add +) (export-cpp (header "A.h" add)))",
                         R"((export-cpp (header "A.h" missing)))"}) {
-        expect_rejected(source, K::UnknownLogicalTypeReference);
+        expect_rejected(source, K::UnboundSymbol, "missing");
     }
 
+    expect_rejected("(define size 4u32) (record item (member value size))", K::ExpectedTypeGot);
+    expect_rejected(R"((define add +) (export-cpp (header "A.h" add)))", K::ExpectedTypeGot);
     expect_rejected("(record item) (enum item (value one))", K::DuplicateBinding);
     expect_rejected("(record node (member next node))", K::CyclicDeclaration, "node -> node");
     expect_rejected(
@@ -248,17 +237,12 @@ TEST(Validation, RequiresOneTagAndUniqueNonnegativeCaseCodes) {
 }
 
 TEST(Validation, RejectsInvalidPackedEncodings) {
-    expect_rejected(R"(
-        (import common-scalars float64)
-        (tagged-union sample (tag kind) (case reading float64)))",
+    expect_rejected("(tagged-union sample (tag kind) (case reading f64))",
+                    K::TaggedUnionDiscriminatorAndPayloadExceedTheEncoding);
+    expect_rejected("(tagged-union action (tag kind) (case move u64))",
                     K::TaggedUnionDiscriminatorAndPayloadExceedTheEncoding);
     expect_rejected(R"(
-        (import common-scalars uint64)
-        (tagged-union action (tag kind) (case move uint64)))",
-                    K::TaggedUnionDiscriminatorAndPayloadExceedTheEncoding);
-    expect_rejected(R"(
-        (import common-scalars uint64)
-        (packed-record pair (member left uint64) (member right uint64))
+        (packed-record pair (member left u64) (member right u64))
         (export-cpp (header "Pair.h" pair)))",
                     K::PackedCppOwnersRequireAnEncodingBetween1And64);
     expect_rejected(R"(
@@ -268,8 +252,7 @@ TEST(Validation, RejectsInvalidPackedEncodings) {
         (export-cpp (header "Action.h" action)))",
                     K::PackedEnumMembersRequireAnUnsignedEncoding);
     expect_rejected(R"(
-        (import common-scalars uint8)
-        (packed-record counts :invalid-value 256u32 (member count uint8))
+        (packed-record counts :invalid-value 256u32 (member count u8))
         (export-cpp (header "Counts.h" counts)))",
                     K::InvalidValueExceedsTheOwningStorage);
 }
@@ -446,8 +429,7 @@ TEST(Validation, RejectsInvalidS7FieldsAndBounds) {
         (export-s7 (readers (config (field missing :allow-none true)))))",
                     K::InvalidS7FieldName);
     expect_rejected(R"(
-        (import common-scalars float64)
-        (record config (member x float64))
+        (record config (member x f64))
         (export-cpp (header "Config.h" config))
         (export-s7 (readers (config (field x :minimum 9007199254740993u64 :maximum 9007199254740992.0f64)))))",
                     K::S7FieldMinimumExceedsMaximum);
