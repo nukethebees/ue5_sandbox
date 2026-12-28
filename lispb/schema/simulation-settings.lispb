@@ -17,8 +17,8 @@
 
 (export-s7
   (constructors "LevelScripts/Libraries/simulation-settings.scm"
-    (capital-ship-sim-config (field spawn-delay :finite true)) mesh-bounds
-    (fighter-launch-point (field position :finite true) (field direction :finite true))
+    (s7-type capital-ship-sim-config (field 'spawn-delay (finite true))) mesh-bounds
+    (s7-type fighter-launch-point (field 'position (finite true)) (field 'direction (finite true)))
     attachment-transform))
 
 (export-cpp

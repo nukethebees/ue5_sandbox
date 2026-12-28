@@ -18,9 +18,8 @@
   (constructor 'all))
 
 (export-s7
-  (constructors "LevelScripts/Libraries/level-inputs.scm"
-    (mine-placement)
-    (minefield (field radius :finite true))))
+  (constructors "LevelScripts/Libraries/level-inputs.scm" mine-placement
+    (s7-type minefield (field 'radius (finite true)))))
 
 (export-cpp
   (header "ioj/levels/include/ioj/levels/mine_placements.h"

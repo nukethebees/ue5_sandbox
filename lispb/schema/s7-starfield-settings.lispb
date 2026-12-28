@@ -50,39 +50,38 @@
 
 (export-s7
   (constructors "LevelScripts/Libraries/s7-starfield-settings.scm"
-    (generation-settings (field star-count :minimum 1u32 :maximum 1000000u32))
-    (star-settings
-      (field scale :finite true :positive true)
-      (field size-multiplier :finite true :nonnegative true)
-      (field global-brightness :finite true)
-      (field colour-variation-strength :finite true)
-      (field parallax-strength :finite true))
-    (galactic-band-settings
-      (field strength :finite true)
-      (field width-degrees :finite true :positive true :maximum 90u32))
-    (stellar-cluster-settings
-      (field strength :finite true)
-      (field width-degrees :finite true :positive true))
-    (dust-lane-settings
-      (field strength :finite true)
-      (field width-degrees :finite true :positive true)
-      (field irregularity :finite true))
-    (bright-star-settings
-      (field fraction :finite true)
-      (field size-multiplier :finite true :nonnegative true)
-      (field brightness-multiplier :finite true)
-      (field shape-strength :finite true))
-    (twinkle-settings (field strength :finite true) (field speed :finite true))
-    (galactic-haze-settings
-      (field strength :finite true)
-      (field width-degrees :finite true :positive true))
-    (galactic-core-settings
-      (field strength :finite true)
-      (field width-degrees :finite true :positive true))
-    (nebular-knot-settings
-      (field strength :finite true)
-      (field size-degrees :finite true :positive true))
-    (starfield-settings)))
+    (s7-type generation-settings (field 'star-count (minimum 1u32) (maximum 1000000u32)))
+    (s7-type star-settings
+      (field 'scale (finite true) (positive true))
+      (field 'size-multiplier (finite true) (nonnegative true))
+      (field 'global-brightness (finite true))
+      (field 'colour-variation-strength (finite true))
+      (field 'parallax-strength (finite true)))
+    (s7-type galactic-band-settings
+      (field 'strength (finite true))
+      (field 'width-degrees (finite true) (positive true) (maximum 90u32)))
+    (s7-type stellar-cluster-settings
+      (field 'strength (finite true))
+      (field 'width-degrees (finite true) (positive true)))
+    (s7-type dust-lane-settings
+      (field 'strength (finite true))
+      (field 'width-degrees (finite true) (positive true))
+      (field 'irregularity (finite true)))
+    (s7-type bright-star-settings
+      (field 'fraction (finite true))
+      (field 'size-multiplier (finite true) (nonnegative true))
+      (field 'brightness-multiplier (finite true))
+      (field 'shape-strength (finite true)))
+    (s7-type twinkle-settings (field 'strength (finite true)) (field 'speed (finite true)))
+    (s7-type galactic-haze-settings
+      (field 'strength (finite true))
+      (field 'width-degrees (finite true) (positive true)))
+    (s7-type galactic-core-settings
+      (field 'strength (finite true))
+      (field 'width-degrees (finite true) (positive true)))
+    (s7-type nebular-knot-settings
+      (field 'strength (finite true))
+      (field 'size-degrees (finite true) (positive true))) starfield-settings))
 
 (export-cpp
   (header "ioj/levels/include/ioj/gfx/starfield_settings.h"

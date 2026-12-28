@@ -82,22 +82,25 @@
 
 (export-s7
   (constructors "LevelScripts/Libraries/settings.scm"
-    (screen-resolution :form 'positional (field width :positive true) (field height :positive true))
-    (video-settings
-      (field resolution :allow-none true)
-      (field frame-rate-limit :finite true :minimum 0u32)
-      (field resolution-scale :finite true :minimum 50u32 :maximum 100u32))
-    (audio-settings
-      (field master-volume :finite true :minimum 0u32 :maximum 1u32)
-      (field music-volume :finite true :minimum 0u32 :maximum 1u32)
-      (field sfx-volume :finite true :minimum 0u32 :maximum 1u32)
-      (field ui-volume :finite true :minimum 0u32 :maximum 1u32))
-    (controls-settings
-      :reader-includes ("ioj/settings/binding_value_reader.h")
-      (field mouse-turn-sensitivity :finite true :minimum 0.01f64 :maximum 2.0f64)
-      (field gamepad-turn-sensitivity :finite true :minimum 0.25f64 :maximum 2.0f64)
-      (field gamepad-turn-dead-zone :finite true :minimum 0.0f64 :maximum 0.5f64))
-    (game-settings-state)))
+    (s7-type screen-resolution
+      (form 'positional)
+      (field 'width (positive true))
+      (field 'height (positive true)))
+    (s7-type video-settings
+      (field 'resolution (allow-none true))
+      (field 'frame-rate-limit (finite true) (minimum 0u32))
+      (field 'resolution-scale (finite true) (minimum 50u32) (maximum 100u32)))
+    (s7-type audio-settings
+      (field 'master-volume (finite true) (minimum 0u32) (maximum 1u32))
+      (field 'music-volume (finite true) (minimum 0u32) (maximum 1u32))
+      (field 'sfx-volume (finite true) (minimum 0u32) (maximum 1u32))
+      (field 'ui-volume (finite true) (minimum 0u32) (maximum 1u32)))
+    (s7-type controls-settings
+      (reader-includes "ioj/settings/binding_value_reader.h")
+      (field 'mouse-turn-sensitivity (finite true) (minimum 0.01f64) (maximum 2.0f64))
+      (field 'gamepad-turn-sensitivity (finite true) (minimum 0.25f64) (maximum 2.0f64))
+      (field 'gamepad-turn-dead-zone (finite true) (minimum 0.0f64) (maximum 0.5f64)))
+    game-settings-state))
 
 (export-cpp
   (header "ioj/levels/include/ioj/settings/launch_display_mode.h"
