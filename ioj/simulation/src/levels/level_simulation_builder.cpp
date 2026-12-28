@@ -75,7 +75,7 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
                 errors.emplace_back("Entity collision bounds must be finite");
                 return;
             }
-            auto const half_size{grid_half_size(data.collision.grid_spec)};
+            auto const half_size{data.collision.grid_spec.ref().half_size()};
             for (std::size_t axis{}; axis < 3; ++axis) {
                 if (bounds.min[axis] < -half_size[axis] || bounds.min[axis] >= half_size[axis] ||
                     bounds.max[axis] > half_size[axis]) {

@@ -8,16 +8,12 @@
 #include <optional>
 
 namespace ioj::sim {
-[[nodiscard]] constexpr auto grid_half_size(CollisionGridSpec const spec) noexcept -> Vector3f {
-    return Vector3f{spec.dimensions} * spec.cell_dimensions * 0.5f;
-}
-
 inline constexpr auto collision_grid_spec_policy{ConstrainedValuePolicy{
     [](CollisionGridSpec const spec) constexpr noexcept {
         auto const dims{spec.dimensions};
         auto const cell{spec.cell_dimensions};
         return levels::grid_cell_count_fits(dims.x(), dims.y(), dims.z()) && cell.x() > 0.f &&
-               cell.y() > 0.f && cell.z() > 0.f && is_finite(grid_half_size(spec));
+               cell.y() > 0.f && cell.z() > 0.f && is_finite(spec.half_size());
     },
     "Collision grid requires positive dimensions and cell sizes, a 32-bit cell count and finite "
     "extents"}};

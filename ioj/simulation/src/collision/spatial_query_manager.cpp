@@ -69,7 +69,7 @@ auto to_index(CollisionGridSpec const spec, CellCoord const coordinate) noexcept
 }
 auto to_max_cell_coord(CollisionGridSpec const spec, Vector3f const position) noexcept
     -> CellCoord {
-    auto const half_size{grid_half_size(spec)};
+    auto const half_size{spec.half_size()};
     CellCoord result;
     for (std::size_t axis{}; axis < axis_count; ++axis) {
         result[axis] = to_closed_max_cell(
@@ -78,7 +78,7 @@ auto to_max_cell_coord(CollisionGridSpec const spec, Vector3f const position) no
     return result;
 }
 auto to_cell_min(CollisionGridSpec const spec, CellCoord const coordinate) noexcept -> Vector3f {
-    return Vector3f{coordinate} * spec.cell_dimensions - grid_half_size(spec);
+    return Vector3f{coordinate} * spec.cell_dimensions - spec.half_size();
 }
 
 /* **************************************** */
@@ -98,7 +98,7 @@ void check_sphere_bounds(CollisionGridSpec const spec,
     assert(std::isfinite(radius));
     assert(radius >= 0.0f);
 
-    auto const half_size{grid_half_size(spec)};
+    auto const half_size{spec.half_size()};
     auto const min_x{-half_size.x() + radius};
     auto const min_y{-half_size.y() + radius};
     auto const min_z{-half_size.z() + radius};
@@ -194,7 +194,7 @@ auto GridTraversal::create(ValidCollisionGridSpec const grid,
                            Vector3f const end,
                            GridTraversal& result) noexcept -> bool {
     auto const spec{grid.get()};
-    if (!is_position_in_bounds(grid_half_size(spec), start)) {
+    if (!is_position_in_bounds(spec.half_size(), start)) {
         return false;
     }
 
@@ -248,7 +248,7 @@ auto to_cell_coord(float const value, float const cell_dimension, int const grid
     return to_cell(value, cell_dimension, half_extent);
 }
 auto to_cell_coord(CollisionGridSpec const spec, Vector3f const position) noexcept -> CellCoord {
-    auto const half_size{grid_half_size(spec)};
+    auto const half_size{spec.half_size()};
     CellCoord result;
     for (std::size_t axis{}; axis < axis_count; ++axis) {
         result[axis] = to_cell(position[axis], spec.cell_dimensions[axis], half_size[axis]);
@@ -442,7 +442,7 @@ void SpatialQueryManager::trace_aabbs_impl(Vec3fView<true> const start_locations
         cell_padding = CellCoord{ceil(moving_half_extent / spec.cell_dimensions)};
     }
 
-    auto const half_size{grid_half_size(spec)};
+    auto const half_size{spec.half_size()};
     auto const rows{tables ? tables->rows() : std::span<std::uint32_t const>{}};
 
     for (std::uint32_t trace_index{}; trace_index < trace_count; ++trace_index) {

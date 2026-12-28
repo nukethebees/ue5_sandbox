@@ -109,6 +109,12 @@
   (header "ioj/simulation/include/ioj/sim/fighters/navigation_records.h"
     (namespace "ioj::sim::fighters" avoidance-frame navigation-risk-update
       separation-observation-parameters separation-observation separation-neighbour))
+  (post collision-grid-spec
+    #cpp{
+    [[nodiscard]] constexpr auto half_size() const noexcept -> Vector3f {
+        return Vector3f{dimensions} * cell_dimensions * 0.5f;
+    }
+  }cpp#)
   (header "ioj/levels/include/ioj/sim/collision/collision_grid_spec.h"
     (namespace "ioj::sim" collision-grid-spec))
   (post world-aabb

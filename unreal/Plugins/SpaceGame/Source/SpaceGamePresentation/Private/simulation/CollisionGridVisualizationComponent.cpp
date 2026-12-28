@@ -162,7 +162,7 @@ auto make_collision_grid_lines(sim::CollisionGridSpec const grid) -> TArray<FCol
     TArray<FCollisionGridLine> lines;
     constexpr int divisions{4};
     lines.Reserve(12 * divisions);
-    auto const extent{FVector{to_unreal(sim::grid_half_size(grid))}};
+    auto const extent{FVector{to_unreal(grid.half_size())}};
     for (int axis{}; axis < 3; ++axis) {
         auto const u{(axis + 1) % 3};
         auto const v{(axis + 2) % 3};
@@ -258,7 +258,7 @@ auto UCollisionGridVisualizationComponent::CreateSceneProxy() -> FPrimitiveScene
 }
 
 auto UCollisionGridVisualizationComponent::CalcBounds(FTransform const&) const -> FBoxSphereBounds {
-    FVector const half_extent{to_unreal(sim::grid_half_size(grid_))};
+    FVector const half_extent{to_unreal(grid_.half_size())};
     return FBoxSphereBounds{FVector::ZeroVector, half_extent, half_extent.Size()};
 }
 
