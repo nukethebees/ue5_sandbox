@@ -196,13 +196,6 @@ auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
 /* **************************************** */
 void LevelSim::advance_tick(float const tick_period) {
     SANDBOX_PROFILE_SCOPE("LevelSim::advance_tick");
-#ifdef IOJ_WITH_TRACY
-    // Bind the label to the tick zone outside the nested resolution scope.
-    auto const label_tick = [&] {
-        ZoneTextF("tick=%llu",
-                  static_cast<unsigned long long>(clock_.get_completed_ticks().value()));
-    };
-#endif
     auto* const ship{player_ship_simulation_.is_alive(entity_tables_) ? &player_ship_simulation_
                                                                       : nullptr};
 
@@ -451,10 +444,12 @@ void LevelSim::advance_tick(float const tick_period) {
             turrets_commit.finish_action();
             lasers_commit.finish_action();
             clock_.complete_tick();
-#ifdef IOJ_WITH_TRACY
-            label_tick();
-#endif
         }
+#ifdef IOJ_WITH_TRACY
+        // Tracy attaches text to the innermost open zone. Resolution must end first.
+        ZoneTextF("tick=%llu",
+                  static_cast<unsigned long long>(clock_.get_completed_ticks().value()));
+#endif
     }
     {
         SANDBOX_PROFILE_SCOPE("Reset tick scratch");
