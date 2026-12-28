@@ -36,6 +36,12 @@ class Constants {
         auto const index{payload_indices_[row]};
 
         switch (kinds_[row]) {
+            case ExprKind::ExportCpp:
+                return exprs.add_export_cpp(form);
+            case ExprKind::ExportS7:
+                return exprs.add_export_s7(form);
+            case ExprKind::ExportConfig:
+                return exprs.add_export_config(form, export_configs_[index]);
             case ExprKind::IntegerLiteral:
                 return exprs.add_integer(form, types_[row], integers_[index]);
             case ExprKind::Float32Literal:
@@ -68,6 +74,8 @@ class Constants {
         };
 
         switch (expression.kind()) {
+            case ExprKind::ExportConfig:
+                return append(export_configs_, exprs.export_config(expression));
             case ExprKind::IntegerLiteral:
                 return append(integers_, exprs.integer(expression));
             case ExprKind::Float32Literal:
@@ -84,6 +92,8 @@ class Constants {
                 return append(type_values_, exprs.type_value(expression));
             case ExprKind::BuiltinFunction:
                 return append(builtin_functions_, exprs.builtin_function(expression));
+            case ExprKind::ExportCpp:
+            case ExprKind::ExportS7:
             case ExprKind::Unknown:
                 return 0;
             default:
@@ -96,6 +106,7 @@ class Constants {
     std::vector<FormId> root_forms_;
     std::vector<std::uint32_t> payload_indices_;
 
+    std::vector<ExportConfig> export_configs_;
     std::vector<SignedMagnitude> integers_;
     std::vector<float> float32_values_;
     std::vector<double> float64_values_;

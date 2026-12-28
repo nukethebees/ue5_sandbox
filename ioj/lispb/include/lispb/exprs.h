@@ -15,6 +15,11 @@
 #include <vector>
 
 namespace lispb {
+struct ExportConfig {
+    BuiltinFunction operation;
+    std::uint32_t row;
+};
+
 class Exprs {
   public:
     using Id = ExprId;
@@ -23,11 +28,18 @@ class Exprs {
 
     void add_macro(FormId form) { append(ExprKind::Macro, form, TypeId::make_macro()); }
 
-    void add_export_cpp(FormId form) {
-        append(ExprKind::ExportCpp, form, TypeId::make_export_cpp());
+    auto add_export_cpp(FormId form) -> ExprId {
+        return append(ExprKind::ExportCpp, form, TypeId::make_export_cpp());
     }
 
-    void add_export_s7(FormId form) { append(ExprKind::ExportS7, form, TypeId::make_export_s7()); }
+    auto add_export_s7(FormId form) -> ExprId {
+        return append(ExprKind::ExportS7, form, TypeId::make_export_s7());
+    }
+
+    auto add_export_config(FormId form, ExportConfig value) -> ExprId {
+        export_configs_.push_back(value);
+        return append(ExprKind::ExportConfig, form, TypeId::make_nil(), export_configs_.size() - 1);
+    }
 
     auto add_integer(FormId form, TypeId type, SignedMagnitude value) -> ExprId {
         assert(is_fundamental_integer(type.kind()));
@@ -80,6 +92,11 @@ class Exprs {
 
     auto origin(ExprId id) const -> FormId { return root_forms_[id.kind()][id.index()]; }
     auto type(ExprId id) const -> TypeId { return types_[id.kind()][id.index()]; }
+
+    auto export_config(ExprId id) const -> ExportConfig {
+        assert(id.kind() == ExprKind::ExportConfig);
+        return export_configs_[id.index()];
+    }
 
     auto integer(ExprId id) const -> SignedMagnitude {
         assert(id.kind() == ExprKind::IntegerLiteral);
@@ -149,6 +166,7 @@ class Exprs {
     ioj::EnumArray<std::vector<TypeId>, ExprKind> types_;
     ioj::EnumArray<std::vector<FormId>, ExprKind> root_forms_;
 
+    std::vector<ExportConfig> export_configs_;
     std::vector<SignedMagnitude> integers_;
     std::vector<float> float32_values_;
     std::vector<double> float64_values_;
