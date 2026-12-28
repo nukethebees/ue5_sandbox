@@ -17,6 +17,7 @@
 #include <lispb/cpp/include.h>
 #include <lispb/cpp/include_style.h>
 #include <lispb/cpp/indices.h>
+#include <lispb/cpp/integer_type.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/node_kind.h>
 #include <lispb/cpp/range_storage.h>
@@ -26,7 +27,6 @@
 #include <lispb/cpp_string.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/fixed_width_integer_types.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
@@ -775,12 +775,8 @@ auto CppRenderer::expr_precedence(Expr expr) -> int {
 
 namespace {
 
-auto integer_bits(IntegerType type) -> std::uint32_t {
-    return static_cast<std::uint32_t>(bit_count(type.width()));
-}
-
 auto integer_contains(IntegerType type, SignedMagnitude value) -> bool {
-    return type.is_valid() && packed_integer_fits(value, integer_bits(type), type.is_signed());
+    return type.is_valid() && packed_integer_fits(value, type.bit_width(), type.is_signed());
 }
 
 auto promoted_integer_type(IntegerType type) -> IntegerType {
@@ -864,7 +860,7 @@ auto CppRenderer::integer_constant(Expr const value) const -> std::optional<Inte
             auto const right{integer_constant(ir_.binary_exprs_.right[index])};
             if (!result || !right || !result->number.negative || !result->type.is_signed() ||
                 result->number.magnitude !=
-                    integer_range(integer_bits(result->type), result->type.is_signed())
+                    integer_range(result->type.bit_width(), result->type.is_signed())
                         .max.magnitude ||
                 right->number.negative || right->number.magnitude != 1 ||
                 right->type != IntegerType{IntegerWidth::Bits32, true}) {
@@ -952,7 +948,7 @@ auto CppRenderer::append_integer_constant(std::string& output,
 
     bool const signed_minimum{
         value.number.negative && value.type.width() >= IntegerWidth::Bits32 &&
-        value.number == integer_range(integer_bits(value.type), value.type.is_signed()).min &&
+        value.number == integer_range(value.type.bit_width(), value.type.is_signed()).min &&
         (preserve_type || value.type.width() == IntegerWidth::Bits64)};
     if (signed_minimum) {
         output += '(';

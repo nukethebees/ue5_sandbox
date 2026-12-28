@@ -119,7 +119,16 @@
   (header "binary_operator.h" (namespace "lispb::cpp" binary-operator))
   (header "unary_operator.h" (namespace "lispb::cpp" unary-operator))
   (header "node_kind.h" (namespace "lispb::cpp" node-kind))
-  (header "integer_type.h" (namespace "lispb::cpp" integer-width integer-type))
+  (post integer-type
+    #cpp{
+    [[nodiscard]] constexpr auto bit_width() const noexcept -> std::uint32_t {
+        assert(is_valid());
+        return std::uint32_t{1} << std::to_underlying(width());
+    }
+  }cpp#)
+  (header "integer_type.h"
+    (prelude "#include <utility>")
+    (namespace "lispb::cpp" integer-width integer-type))
   (header "function_flags.h" (namespace "lispb::cpp" function-flags))
   (header "variable_flags.h" (namespace "lispb::cpp" variable-flags))
   (header "symbol_binding_flags.h" (namespace "lispb::cpp" symbol-binding-flags)))

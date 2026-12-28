@@ -51,7 +51,7 @@ auto
     compatible_scalar(TypeGraph const& graph, TypeId id, std::string_view name, IntegerType integer)
         -> bool {
     if (integer.is_valid()) {
-        return is_integer(id.kind()) && graph.bit_width(id) <= bit_count(integer.width()) &&
+        return is_integer(id.kind()) && graph.bit_width(id) <= integer.bit_width() &&
                integer.is_signed() == graph.is_signed_integer(id);
     }
 
@@ -125,8 +125,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         }
 
         if (integer.is_valid()) {
-            layouts.set_integer_storage(id,
-                                        static_cast<std::size_t>(bit_count(integer.width())) / 8);
+            layouts.set_integer_storage(id, integer.bit_width() / 8);
         }
 
         if (mapping.alignment) {
