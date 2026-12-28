@@ -42,19 +42,31 @@ class Exprs {
     }
 
     auto add_integer(FormId form, TypeId type, SignedMagnitude value) -> ExprId {
-        assert(is_fundamental_integer(type.kind()));
+        assert(is_integer(type.kind()));
         integers_.push_back(value);
         return append(ExprKind::IntegerLiteral, form, type, integers_.size() - 1);
     }
 
     auto add_float32(FormId form, float value) -> ExprId {
-        auto const type{TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary32)};
+        return add_typed_float32(
+            form, TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary32), value);
+    }
+
+    auto add_typed_float32(FormId form, TypeId type, float value) -> ExprId {
+        assert(type.kind() == TypeKind::FloatingPointScalar ||
+               type == TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary32));
         float32_values_.push_back(value);
         return append(ExprKind::Float32Literal, form, type, float32_values_.size() - 1);
     }
 
     auto add_float64(FormId form, double value) -> ExprId {
-        auto const type{TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary64)};
+        return add_typed_float64(
+            form, TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary64), value);
+    }
+
+    auto add_typed_float64(FormId form, TypeId type, double value) -> ExprId {
+        assert(type.kind() == TypeKind::FloatingPointScalar ||
+               type == TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary64));
         float64_values_.push_back(value);
         return append(ExprKind::Float64Literal, form, type, float64_values_.size() - 1);
     }

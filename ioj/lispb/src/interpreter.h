@@ -113,6 +113,8 @@ class Interpreter {
 
     auto apply(EvalContext& context, FormId form, ExprId head, std::span<ExprId const> arguments)
         -> ErrorOr<ExprId>;
+    auto apply_scalar(EvalContext& context, FormId form, TypeId type, ExprId argument)
+        -> ErrorOr<ExprId>;
     auto apply_arithmetic(EvalContext& context,
                           FormId form,
                           BuiltinFunction op,

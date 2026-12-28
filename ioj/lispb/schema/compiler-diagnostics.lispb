@@ -215,6 +215,7 @@
   (diagnostic diagnostic-string-magnitude has-duplicate-code-value "{} has duplicate code value: {}")
 
   (diagnostic diagnostic-string-string incompatible-operand "incompatible operand {1} for {0}")
+  (diagnostic diagnostic-string-string expected-known-value "expected a known '{}' value, got {}")
   (diagnostic diagnostic-string-string invalid-export "Invalid {} export '{}'")
   (diagnostic diagnostic-string-string invalid-mapped-alignment "Invalid alignment for '{}' ({})")
   (diagnostic diagnostic-string-string unsupported-physical-layout
@@ -293,6 +294,7 @@
   (diagnostic diagnostic-string-uint64 requires-a-nonnegative-integer-got
     "{} requires a nonnegative integer, got -{}")
   (diagnostic diagnostic-string-uint64 macro-expects-arguments "macro '{}' expects {} arguments")
+  (diagnostic diagnostic-string-uint64 type-expects-one-argument "'{}' expects one argument, got {}")
 
   (diagnostic diagnostic-string-uint64-uint64 expects-at-least-operands-got
     "{} expects at least {} operands, got {}")

@@ -286,6 +286,19 @@ auto Interpreter::apply(EvalContext& context,
                         std::span<ExprId const> arguments) -> ErrorOr<ExprId> {
     using Result = ErrorOr<ExprId>;
 
+    if (head.kind() == ExprKind::Type) {
+        auto const type{context.exprs.type_value(head)};
+        if (type.kind() == TypeKind::IntegerScalar ||
+            type.kind() == TypeKind::FloatingPointScalar) {
+            if (arguments.size() != 1) {
+                return err<Result>(diagnostics_.add<DiagnosticKind::TypeExpectsOneArgument>(
+                    forms_.span(form), graph.name(type), arguments.size()));
+            }
+
+            return apply_scalar(context, form, type, arguments.front());
+        }
+    }
+
     if (head.kind() != ExprKind::BuiltinFunction) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedCallableGot>(
             forms_.span(forms_.children(form).front()), spelling(context, head)));
@@ -329,6 +342,38 @@ auto Interpreter::apply(EvalContext& context,
     }
 
     std::unreachable();
+}
+
+auto Interpreter::apply_scalar(EvalContext& context, FormId form, TypeId type, ExprId argument)
+    -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+
+    auto& exprs{context.exprs};
+    auto const source{forms_.children(form)[1]};
+    auto const integer{type.kind() == TypeKind::IntegerScalar};
+    auto const base{integer
+                        ? graph.integer_base_type(type)
+                        : graph.floating_point_base_types_[type.floating_point_scalar().value()]};
+    if (argument.kind() == ExprKind::Unknown || exprs.type(argument) != base) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedKnownValue>(
+            forms_.span(source), graph.name(base), spelling(context, argument)));
+    }
+
+    if (integer) {
+        auto const value{exprs.integer(argument)};
+        if (!graph.integer_scalars().contains(type, value)) {
+            return err<Result>(diagnostics_.add<DiagnosticKind::IsOutOfRange>(forms_.span(source),
+                                                                              graph.name(type)));
+        }
+
+        return ok<Result>(exprs.add_integer(form, type, value));
+    }
+
+    if (base.floating_point() == FloatingPointFormat::Ieee754Binary32) {
+        return ok<Result>(exprs.add_typed_float32(form, type, exprs.float32(argument)));
+    }
+
+    return ok<Result>(exprs.add_typed_float64(form, type, exprs.float64(argument)));
 }
 
 auto Interpreter::apply_arithmetic(EvalContext& context,
@@ -636,17 +681,18 @@ auto Interpreter::integer_value(EvalContext const& context,
                                 std::string_view purpose) -> ErrorOr<SignedMagnitude> {
     using Result = ErrorOr<SignedMagnitude>;
 
-    if (id.kind() == ExprKind::Float32Literal) {
+    auto const kind{context.exprs.type(id).kind()};
+    if (kind == TypeKind::FloatingPoint && id.kind() == ExprKind::Float32Literal) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat32>(
             forms_.span(form), purpose, context.exprs.float32(id)));
     }
 
-    if (id.kind() == ExprKind::Float64Literal) {
+    if (kind == TypeKind::FloatingPoint && id.kind() == ExprKind::Float64Literal) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat64>(
             forms_.span(form), purpose, context.exprs.float64(id)));
     }
 
-    if (id.kind() != ExprKind::IntegerLiteral) {
+    if (id.kind() != ExprKind::IntegerLiteral || !is_fundamental_integer(kind)) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MustBeAnIntegerGot>(
             forms_.span(form), purpose, spelling(context, id)));
     }
@@ -655,6 +701,12 @@ auto Interpreter::integer_value(EvalContext const& context,
 }
 
 auto Interpreter::spelling(EvalContext const& context, ExprId id) const -> std::string {
+    auto const type{context.exprs.type(id)};
+    if (id.kind() != ExprKind::Unknown &&
+        (type.kind() == TypeKind::IntegerScalar || type.kind() == TypeKind::FloatingPointScalar)) {
+        return std::string{strings_.view(graph.name(type))};
+    }
+
     switch (id.kind()) {
         case ExprKind::Macro:
             std::unreachable();
@@ -674,13 +726,11 @@ auto Interpreter::spelling(EvalContext const& context, ExprId id) const -> std::
             return "type";
         case ExprKind::BuiltinFunction:
             return std::string{to_serialized_string(context.exprs.builtin_function(id))};
-        case ExprKind::IntegerLiteral: {
-            auto const type{context.exprs.type(id)};
+        case ExprKind::IntegerLiteral:
             return std::format("{}{}{}",
                                to_string(context.exprs.integer(id)),
                                graph.is_signed_integer(type) ? 'i' : 'u',
                                graph.bit_width(type));
-        }
         case ExprKind::Float32Literal:
             return format_float_literal(context.exprs.float32(id));
         case ExprKind::Float64Literal:
@@ -950,13 +1000,10 @@ auto Interpreter::analyze_initializer(EvalContext& context, FormId form, TypeId 
             if (type.kind() == TypeKind::IntegerScalar) {
                 auto const row{type.integer_scalar().value()};
                 auto const& domain{graph.integer_scalars_};
-                auto const minimum{domain.minimum_value[row]};
-                auto const maximum{domain.maximum_value[row]};
                 if (use_default) {
-                    number = std::clamp(number, minimum, maximum);
-                } else if ((number < minimum || number > maximum) &&
-                           !std::ranges::contains(
-                               domain.named_codes[row], number, &NamedCode::value)) {
+                    number =
+                        std::clamp(number, domain.minimum_value[row], domain.maximum_value[row]);
+                } else if (!domain.contains(type, number)) {
                     return err<Result>(
                         diagnostics_.add<DiagnosticKind::IntegerInitializerIsOutOfRange>(
                             forms_.span(form), graph.name(type)));

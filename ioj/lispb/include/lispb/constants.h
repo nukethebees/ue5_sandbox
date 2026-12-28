@@ -45,9 +45,9 @@ class Constants {
             case ExprKind::IntegerLiteral:
                 return exprs.add_integer(form, types_[row], integers_[index]);
             case ExprKind::Float32Literal:
-                return exprs.add_float32(form, float32_values_[index]);
+                return exprs.add_typed_float32(form, types_[row], float32_values_[index]);
             case ExprKind::Float64Literal:
-                return exprs.add_float64(form, float64_values_[index]);
+                return exprs.add_typed_float64(form, types_[row], float64_values_[index]);
             case ExprKind::BooleanLiteral:
                 return exprs.add_boolean(form, booleans_[index]);
             case ExprKind::StringLiteral:
