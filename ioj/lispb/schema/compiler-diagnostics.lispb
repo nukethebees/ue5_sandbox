@@ -297,6 +297,8 @@
     "{} requires a nonnegative integer, got -{}")
   (diagnostic diagnostic-string-uint64 macro-expects-arguments "macro '{}' expects {} arguments")
   (diagnostic diagnostic-string-uint64 type-expects-one-argument "'{}' expects one argument, got {}")
+  (diagnostic diagnostic-string-uint64 invalid-record-arity
+    "invalid argument count {1} for record '{0}'")
 
   (diagnostic diagnostic-string-uint64-uint64 expects-at-least-operands-got
     "{} expects at least {} operands, got {}")

@@ -302,6 +302,12 @@ auto Interpreter::apply(EvalContext& context,
                 }
 
                 return apply_scalar(context, form, type, arguments.front());
+            case TypeKind::Record:
+                if (!graph.records().packed[type.record().value()]) {
+                    return apply_record(context, form, type, arguments);
+                }
+
+                break;
             default:
                 break;
         }
@@ -405,6 +411,43 @@ auto Interpreter::apply_enum(EvalContext& context, FormId form, TypeId type, Exp
 
     return err<Result>(diagnostics_.add<DiagnosticKind::UnknownEnumerator>(
         forms_.span(source), graph.name(type), name));
+}
+
+auto Interpreter::apply_record(EvalContext& context,
+                               FormId form,
+                               TypeId type,
+                               std::span<ExprId const> arguments) -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+
+    auto const& records{graph.records()};
+    auto const row{type.record().value()};
+    auto const count{arguments.size()};
+    if (count != 0 && count != records.member_ranges[row].count &&
+        count != records.constructor_subset[row].size()) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::InvalidRecordArity>(
+            forms_.span(form), graph.name(type), count));
+    }
+
+    auto& exprs{context.exprs};
+    auto const sources{forms_.children(form).subspan(1)};
+    for (std::uint32_t i{}; i < count; ++i) {
+        auto const member{records.constructor_member(type, count, i)};
+        auto const expected{records.member_type[member]};
+        auto const argument{arguments[i]};
+        if (argument.kind() == ExprKind::Unknown || exprs.type(argument) != expected) {
+            return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedKnownValue>(
+                forms_.span(sources[i]), graph.name(expected), spelling(context, argument)));
+        }
+
+        auto const kind{expected.kind()};
+        if (!is_integer(kind) && !is_floating_point(kind) && kind != TypeKind::Boolean &&
+            kind != TypeKind::Enumeration) {
+            return err<Result>(diagnostics_.add<DiagnosticKind::IncompatibleOperand>(
+                forms_.span(sources[i]), graph.name(type), spelling(context, argument)));
+        }
+    }
+
+    return ok<Result>(exprs.add_record(form, type, arguments));
 }
 
 auto Interpreter::apply_arithmetic(EvalContext& context,

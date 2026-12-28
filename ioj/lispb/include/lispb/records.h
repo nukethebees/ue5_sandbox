@@ -9,6 +9,7 @@
 #include <lispb/type_id.h>
 
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <ranges>
@@ -21,6 +22,14 @@ struct Records {
         assert(id.kind() == TypeKind::Record);
         auto const range{member_ranges[id.record().value()]};
         return std::views::iota(range.start(), range.end());
+    }
+
+    auto constructor_member(TypeId id, std::size_t arity, std::uint32_t argument) const
+        -> std::uint32_t {
+        assert(id.kind() == TypeKind::Record && argument < arity);
+        auto const row{id.record().value()};
+        auto const range{member_ranges[row]};
+        return arity == range.count ? range.start() + argument : constructor_subset[row][argument];
     }
 
     std::vector<std::uint8_t> generate_member_names;

@@ -117,6 +117,10 @@ class Interpreter {
         -> ErrorOr<ExprId>;
     auto apply_enum(EvalContext& context, FormId form, TypeId type, ExprId argument)
         -> ErrorOr<ExprId>;
+    auto apply_record(EvalContext& context,
+                      FormId form,
+                      TypeId type,
+                      std::span<ExprId const> arguments) -> ErrorOr<ExprId>;
     auto apply_arithmetic(EvalContext& context,
                           FormId form,
                           BuiltinFunction op,
