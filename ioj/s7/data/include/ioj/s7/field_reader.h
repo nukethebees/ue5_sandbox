@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <iterator>
 #include <optional>
 #include <type_traits>
 #include <utility>
@@ -38,20 +39,10 @@ void read_record_field(DecodeContext context, T& destination) {
         }
     }
 
-    auto const error_count{context.errors.size()};
     if constexpr (Construct) {
         read_field(context, destination);
     } else {
         decode_field(context, destination);
-    }
-
-    auto const validate{[&](auto const&... checks) {
-        (checks.validate(destination, context.path, context.errors), ...);
-    }};
-    if constexpr (requires { TypeReader<Record>::template checks<Index>(validate); }) {
-        if (context.errors.size() == error_count) {
-            TypeReader<Record>::template checks<Index>(validate);
-        }
     }
 }
 }
