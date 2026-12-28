@@ -27,7 +27,6 @@
 #include <cstdint>
 #include <map>
 #include <optional>
-#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -193,12 +192,9 @@ class Interpreter {
     auto apply_post(EvalContext& context, FormId form, std::span<ExprId const> arguments)
         -> ErrorOr<ExprId>;
 
-    auto cpp_lines(FormId value, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
-    auto analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId>;
-    auto claim_cpp_export(EvalContext& context, FormId form) -> ErrorOr<TypeId>;
-    auto analyze_map(EvalContext& context, FormId form) -> DiagnosticId;
-    auto analyze_header(EvalContext& context, FormId form) -> DiagnosticId;
-    auto analyze_post(EvalContext& context, FormId form) -> DiagnosticId;
+    auto apply_export_cpp(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+
     auto validate_enum_array_keys(TypeId enumeration) -> DiagnosticId;
     auto bind_s7_field(EvalContext& context, FormId form, std::size_t start) -> DiagnosticId;
     auto bind_s7_type(EvalContext& context, FormId form) -> DiagnosticId;
@@ -218,6 +214,5 @@ class Interpreter {
     std::vector<cpp::HeaderRequest> cpp_headers_;
     std::vector<CppMap> cpp_maps_;
     std::vector<CppPost> cpp_posts_;
-    std::set<TypeId> assigned_;
 };
 }
