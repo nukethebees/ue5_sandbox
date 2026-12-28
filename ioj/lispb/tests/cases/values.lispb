@@ -2,6 +2,7 @@
 (define rounded-value (rounded))
 (define x 2i32)
 (define add +)
+(define count-type i32)
 
 (defmacro fields
   (name type fallback &rest items)
@@ -10,9 +11,9 @@
     (member ,name ,type :default ,fallback)))
 
 (record values
-  (member decimal-count i32 :default 010i32)
+  (member decimal-count count-type :default 010i32)
   (member binary-count i32 :default -0b1010i32)
-  (member mask u16 :default 0xFFu16)
+  (member mask (let ((i32 u16)) i32) :default 0xFFu16)
   (member quotient i32 :default (/ -11i32 2i32 2i32))
   (member difference i32 :default (- 8i32 3i32 2i32))
   (member module-alias i32 :default (add 4i32 8i32))

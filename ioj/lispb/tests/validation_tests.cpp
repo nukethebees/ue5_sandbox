@@ -73,14 +73,16 @@ TEST(Validation, RejectsInvalidWidthsAndIntegerDomains) {
 
 TEST(Validation, RejectsIncompatibleNativeMappings) {
     for (
-        auto source : {
-            R"((integer-scalar index :signed true :minimum 0u32 :maximum 5u32 (code missing :value 2147483648u32))
+        auto source :
+        {R"((integer-scalar index :signed true :minimum 0u32 :maximum 5u32 (code missing :value 2147483648u32))
            (export-cpp (map index "int")))",
-            R"((integer-scalar index :bit-width 16u32) (export-cpp (map index "signed int")))",
-            R"((integer-scalar index :bit-width 16u32) (export-cpp (map index "std::uint8_t")))",
-            R"((integer-scalar index :bit-width 8u32) (export-cpp (map index "float")))",
-            R"((floating-point f :format ieee754-binary32) (export-cpp (map f "double")))",
-            R"((floating-point f :format ieee754-binary64) (export-cpp (map f "float")))"}) {
+         R"((export-cpp (map u7 "int")))",
+         R"((export-cpp (map i9 "std::int8_t")))",
+         R"((integer-scalar index :bit-width 16u32) (export-cpp (map index "signed int")))",
+         R"((integer-scalar index :bit-width 16u32) (export-cpp (map index "std::uint8_t")))",
+         R"((integer-scalar index :bit-width 8u32) (export-cpp (map index "float")))",
+         R"((floating-point f :format ieee754-binary32) (export-cpp (map f "double")))",
+         R"((floating-point f :format ieee754-binary64) (export-cpp (map f "float")))"}) {
         expect_rejected(source, K::ConflictingScalarDescriptionsForCppType);
     }
 }
@@ -104,6 +106,11 @@ TEST(Validation, RejectsInvalidMappedAlignment) {
                     K::InvalidMappedAlignment);
     expect_rejected(R"((record item (member value u32))
         (export-cpp (map item "Item" :alignment 2u32)))",
+                    K::InvalidMappedAlignment,
+                    "natural alignment is 4 bytes");
+    expect_rejected(R"((record item (member value u7))
+        (export-cpp (map u7 "std::uint32_t" :header "cstdint")
+                    (map item "Item" :alignment 2u32)))",
                     K::InvalidMappedAlignment,
                     "natural alignment is 4 bytes");
 }
@@ -383,6 +390,14 @@ TEST(Validation, AcceptsFormerTableNamespaceAndStorageNames) {
 TEST(Validation, RejectsConflictingCppExports) {
     expect_rejected(R"((record value) (export-cpp (header "A.h" value) (header "B.h" value)))",
                     K::DuplicateExport);
+    expect_rejected(R"((record value) (define alias value)
+        (export-cpp (header "A.h" value) (header "B.h" alias)))",
+                    K::DuplicateExport,
+                    "'value'");
+    expect_rejected(R"((define code u7) (export-cpp (map code "unsigned") (map u7 "unsigned")))",
+                    K::DuplicateExport,
+                    "'u7'");
+    expect_rejected(R"((export-cpp (header "Code.h" u7)))", K::InvalidExport, "'u7'");
     expect_rejected(R"(
         (record first) (record second)
         (export-cpp (header "Values.h" first) (header "values.h" second)))",

@@ -196,11 +196,18 @@ class ModuleTests(unittest.TestCase):
         self.assertIn("std::uint8_t count{7};", (self.root / "Limits.h").read_text())
         self.invoke("--check", "provider", "caller", COMMON_SCALARS)
 
-    def test_imported_functions_and_local_shadowing(self):
-        self.write("provider", "(define bad_name +) (define * -)")
+    def test_imported_functions_types_and_local_shadowing(self):
+        self.write("provider", """
+            (define bad_name +)
+            (define * -)
+            (define payload detail)
+            (record detail)
+            (export-cpp (header "Detail.h" detail))
+        """)
         self.write("consumer", """
-            (import provider bad_name *)
+            (import provider bad_name * payload)
             (record values
+              (member data (let ((u8 payload)) u8))
               (member alias i32 :default (bad_name 8i32 4i32))
               (member imported i32 :default (* 8i32 4i32))
               (member local i32 :default (let ((* bad_name)) (* 8i32 4i32))))
@@ -209,13 +216,36 @@ class ModuleTests(unittest.TestCase):
         sources = ["consumer", "provider", COMMON_SCALARS]
         self.invoke("--compile", *sources)
         values = (self.root / "Values.h").read_text()
+        self.assertIn("Detail data;", values)
         self.assertIn("std::int32_t alias{12};", values)
         self.assertIn("std::int32_t imported{4};", values)
         self.assertIn("std::int32_t local{12};", values)
         self.invoke("--check", *reversed(sources))
+        self.invoke("--compile", *reversed(sources))
+        self.assertEqual((self.root / "Values.h").read_text(), values)
+        self.invoke("--check", *sources)
+
+        self.write("consumer", "(define u8 (+ 1u8 2u8)) (record values (member data u8))")
+        self.invoke("--compile", "consumer", error="expected type, got 3u8")
 
         self.write("consumer", "(import provider +)")
         self.invoke("--compile", "consumer", "provider", error="module 'provider' does not define '+'")
+
+    def test_fundamental_member_requires_mapping_only_when_exported(self):
+        record = "(define code u7) (record item (member value code))"
+        self.write("entry", record)
+        self.invoke("--compile", "entry")
+
+        header = '(header "Item.h" item)'
+        self.write("entry", f"{record} (export-cpp {header})")
+        self.invoke("--compile", "entry", error="'u7' has no C++ owner for member value")
+
+        mapping = '(map code "std::uint32_t" :header "cstdint")'
+        self.write("entry", f"{record} (export-cpp {mapping} {header})")
+        self.invoke("--compile", "entry")
+        item = (self.root / "Item.h").read_text()
+        self.assertIn("#include <cstdint>", item)
+        self.assertIn("std::uint32_t value;", item)
 
     def test_lazy_definition_ignores_caller_let_bindings(self):
         self.write("caller", """

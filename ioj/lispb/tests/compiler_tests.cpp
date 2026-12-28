@@ -317,9 +317,16 @@ TEST(Exprs, DistinguishesRepresentedTypesFromUnknownValues) {
     EXPECT_EQ(source.exprs.type_value(represented), type);
 
     Constants constants;
+    EvalContext destination;
+    auto const type_id{constants.add(source.exprs, represented)};
+    auto const type_copy{constants.materialize(type_id, destination.exprs)};
+    ASSERT_EQ(type_copy.kind(), ExprKind::Type);
+    EXPECT_EQ(destination.exprs.type(type_copy), TypeId::make_nil());
+    EXPECT_EQ(destination.exprs.type_value(type_copy), type);
+    EXPECT_EQ(destination.exprs.origin(type_copy), origin);
+
     auto const unknown{source.exprs.add_unknown(origin, type)};
     auto const id{constants.add(source.exprs, unknown)};
-    EvalContext destination;
     auto const copy{constants.materialize(id, destination.exprs)};
     EXPECT_EQ(copy.kind(), ExprKind::Unknown);
     EXPECT_EQ(destination.exprs.type(copy), type);

@@ -1,7 +1,8 @@
 (integer-scalar count :minimum 3u32 (code missing :value 0u32) :maximum 10u32)
 (integer-scalar engine-integer :signed true :bit-width 32u32)
 
-(record outer (member inner inner :default 'default))
+(define inner-type inner)
+(record outer (member inner inner-type :default 'default))
 (record inner
   (member count count :default 'default)
   (member sentinel count :default 0u4)
@@ -20,17 +21,18 @@
 (enum-array bindings :index mapping :value i32)
 (packed-record flags (member ready bool :enum-accessor (mapping pause)))
 
+(define engine-type engine-integer)
 (export-cpp
   (map count "unsigned")
-  (map engine-integer "int32" :header "EngineInteger.h")
+  (map engine-type "int32" :header "EngineInteger.h")
   (post alpha #cpp{int first;}cpp#)
   (post beta #cpp{int middle;}cpp#)
   (header "Records.h" outer inner :prelude ("class Forward;") node alpha beta)
   (post alpha #cpp{int last;}cpp#)
   (header "Inputs.h" (namespace ioj point settings copy-with mapping bindings))
-  (header "Fields.h" flags))
+  (header "Fields.h" (let ((target flags)) target)))
 
 (export-s7
-  (constructors "records.scm" (point :form 'positional) settings)
+  (constructors "records.scm" ((let ((target point)) target) :form 'positional) settings)
   (readers copy-with)
   (constructors "inputs.scm" bindings))
