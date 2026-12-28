@@ -1,21 +1,54 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/constrained_strings.h>
+#include <ioj/constrained_value.h>
 #include <ioj/constrained_vectors.h>
+#include <ioj/vector.h>
 
 #include <gtest/gtest.h>
 
+#include <concepts>
+#include <cstddef>
 #include <limits>
 #include <type_traits>
+#include <utility>
 
 namespace ioj::tests {
 static_assert(
     std::is_same_v<decltype(std::declval<FiniteVector<float, 3> const&>().get()), Vector3f>);
 static_assert(sizeof(FiniteVector<float, 3>) == sizeof(Vector3f));
 static_assert(FiniteVector<float, 3>{Vector3f{1, 2, 3}}.get() == Vector3f{1, 2, 3});
+static_assert(std::constructible_from<Vector<float, 3>, Vector<double, 3>>);
+static_assert(!std::constructible_from<FiniteVector<float, 3>, Vector<double, 3>>);
 static_assert(NonNegativeFinite<double>{0}.get() == 0);
 static_assert(!std::default_initializable<Positive<int>>);
 static_assert(!std::default_initializable<NonEmptyString>);
 static_assert(!noexcept(std::declval<NonEmptyString const&>().get()));
+
+namespace constrained_value_forwarding {
+inline constexpr auto is_positive = [](int const value) constexpr noexcept { return value > 0; };
+inline constexpr auto short_result_policy{ConstrainedValuePolicy{
+    is_positive, "Value must be positive", [](std::nullptr_t) constexpr noexcept {
+        return short{1};
+    }}};
+inline constexpr auto permissive_policy{ConstrainedValuePolicy{
+    is_positive, "Value must be positive", [](auto&&) constexpr noexcept { return 42; }}};
+
+using ShortResult = ConstrainedValue<int, short_result_policy>;
+using Permissive = ConstrainedValue<int, permissive_policy>;
+
+static_assert(!std::constructible_from<ShortResult, std::nullptr_t>);
+static_assert(Permissive{nullptr}.get() == 42);
+static_assert(Permissive{7}.get() == 7);
+
+TEST(ConstrainedValue, ForwardingPreservesCopyAndMoveConstruction) {
+    auto original{Permissive::make(7)};
+    Permissive copy{original};
+    EXPECT_EQ(copy.get(), 7);
+
+    Permissive const moved{std::move(copy)};
+    EXPECT_EQ(moved.get(), 7);
+}
+}
 
 TEST(ConstrainedValue, OwnsNonEmptyStringsAndSupportsFormatting) {
     EXPECT_FALSE(NonEmptyString::try_make(""));

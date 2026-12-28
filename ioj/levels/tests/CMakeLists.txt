@@ -6,6 +6,7 @@ target_sources(ioj-levels-tests
     minefield_tests.cpp
     flight_input_tests.cpp
     session_tests.cpp
+    simulation_constraints_tests.cpp
 )
 target_link_libraries(ioj-levels-tests
   PRIVATE
