@@ -18,8 +18,9 @@ namespace lispb {
 class Constants {
   public:
     auto add(Exprs const& exprs, ExprId expression) -> ConstantId {
-        assert(std::in_range<std::uint32_t>(kinds_.size()));
-        ConstantId const id{static_cast<std::uint32_t>(kinds_.size())};
+        auto const row{kinds_.size()};
+        assert(std::in_range<std::uint32_t>(row));
+        ConstantId const id{static_cast<std::uint32_t>(row)};
         kinds_.push_back(expression.kind());
         types_.push_back(exprs.type(expression));
         root_forms_.push_back(exprs.origin(expression));

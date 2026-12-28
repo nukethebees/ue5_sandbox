@@ -323,15 +323,17 @@ auto Interpreter::apply_arithmetic(EvalContext& context,
     using Result = ErrorOr<ExprId>;
 
     auto const name{builtin_names_[op]};
-    if (operands.size() < 2) {
+    auto const operand_count{operands.size()};
+    if (operand_count < 2) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectsAtLeastOperandsGot>(
-            forms_.span(form), name, 2u, operands.size()));
+            forms_.span(form), name, 2u, operand_count));
     }
 
     auto& exprs{context.exprs};
     auto const first{operands.front()};
     auto const type{exprs.type(first)};
-    if (!is_fundamental_integer(type.kind()) && type.kind() != TypeKind::FloatingPoint) {
+    auto const kind{type.kind()};
+    if (!is_fundamental_integer(kind) && kind != TypeKind::FloatingPoint) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedNumberGot>(
             forms_.span(exprs.origin(first)), spelling(context, first)));
     }
@@ -351,7 +353,7 @@ auto Interpreter::apply_arithmetic(EvalContext& context,
         return ok<Result>(exprs.add_unknown(form, type));
     }
 
-    if (type.kind() == TypeKind::FloatingPoint) {
+    if (kind == TypeKind::FloatingPoint) {
         auto fold = [&](auto read, auto store) -> Result {
             auto result{(exprs.*read)(first)};
             constexpr auto division_by_zero{std::same_as<decltype(result), float>
@@ -487,30 +489,37 @@ auto Interpreter::eval_let(EvalContext& context, FormId form) -> ErrorOr<ExprId>
             diagnostics_.add<DiagnosticKind::PositionalCount>(forms_.token_span(form), P::Let, 2u));
     }
 
-    if (args.front().kind() != FormKind::List) {
+    auto const binding_list{args.front()};
+    if (binding_list.kind() != FormKind::List) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MustBeAList>(
-            forms_.token_span(args.front()), "let bindings"));
+            forms_.token_span(binding_list), "let bindings"));
     }
 
     LexicalFrameGuard const guard{context, current_frame(context)};
     auto const offset{context.frames.back().bindings.offset};
-    auto const bindings{forms_.children(args.front())};
+    auto const bindings{forms_.children(binding_list)};
     for (auto binding : bindings) {
-        if (binding.kind() != FormKind::List || forms_.children(binding).size() != 2) {
+        if (binding.kind() != FormKind::List) {
             return err<Result>(diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(
                 forms_.token_span(binding)));
         }
 
         auto const pair{forms_.children(binding)};
-        if (pair.front().kind() != FormKind::Symbol) {
+        if (pair.size() != 2) {
             return err<Result>(diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(
-                forms_.token_span(pair.front())));
+                forms_.token_span(binding)));
         }
 
-        auto const name{tokens_.text_id(forms_.token(pair.front()))};
+        auto const name_form{pair.front()};
+        if (name_form.kind() != FormKind::Symbol) {
+            return err<Result>(diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(
+                forms_.token_span(name_form)));
+        }
+
+        auto const name{tokens_.text_id(forms_.token(name_form))};
         if (std::ranges::contains(std::span{context.binding_names}.subspan(offset), name)) {
             return err<Result>(diagnostics_.add<DiagnosticKind::DuplicateBinding>(
-                forms_.token_span(pair.front()), name));
+                forms_.token_span(name_form), name));
         }
 
         auto const value{eval(context, pair[1])};

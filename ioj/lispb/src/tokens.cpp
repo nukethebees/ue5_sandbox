@@ -99,8 +99,9 @@ auto Tokens::store_literal(float value) -> std::uint32_t {
 
 auto Tokens::store_literal(SignedMagnitude value, TypeId type) -> std::uint32_t {
     assert(is_fundamental_integer(type.kind()));
-    assert(integer_literals_.size() == integer_types_.size());
-    auto const index{static_cast<std::uint32_t>(integer_literals_.size())};
+    auto const count{integer_literals_.size()};
+    assert(count == integer_types_.size());
+    auto const index{static_cast<std::uint32_t>(count)};
     integer_literals_.push_back(value);
     integer_types_.push_back(type);
 

@@ -254,12 +254,18 @@ class Lexer {
             digits.remove_prefix(2);
         }
 
-        if (digits.size() < 2 || !ioj::isdigit(digits.back())) {
+        auto const length{digits.size()};
+        if (length < 2) {
             return diagnostics_.add<DiagnosticKind::InvalidNumericLiteral>(span(begin));
         }
 
-        auto suffix{digits.size() - 2};
-        auto width{static_cast<std::uint8_t>(digits.back() - '0')};
+        auto const last{digits.back()};
+        if (!ioj::isdigit(last)) {
+            return diagnostics_.add<DiagnosticKind::InvalidNumericLiteral>(span(begin));
+        }
+
+        auto suffix{length - 2};
+        auto width{static_cast<std::uint8_t>(last - '0')};
         if (ioj::isdigit(digits[suffix])) {
             if (suffix == 0 || digits[suffix] == '0') {
                 return diagnostics_.add<DiagnosticKind::InvalidNumericLiteral>(span(begin));
@@ -270,15 +276,15 @@ class Lexer {
         }
 
         auto const suffix_kind{digits[suffix]};
-        digits = digits.substr(0, suffix);
-        auto const limit{digits.data() + digits.size()};
+        auto const first{digits.data()};
+        auto const limit{first + suffix};
         auto const emit_literal = [&](TokenKind kind, std::uint32_t payload) {
             static_cast<void>(tokens_.add(strings_, kind, text, span(begin), {}, payload));
         };
 
         if (suffix_kind == 'f' && base == 10 && (width == 32 || width == 64)) {
             auto const parse_number = [&](TokenKind kind, auto value) -> DiagnosticId {
-                auto const [end, error]{std::from_chars(digits.data(), limit, value)};
+                auto const [end, error]{std::from_chars(first, limit, value)};
                 if (error == std::errc::result_out_of_range) {
                     if (kind == TokenKind::Float32) {
                         return diagnostics_.add<DiagnosticKind::Float32LiteralOutOfRange>(
@@ -309,7 +315,7 @@ class Lexer {
         }
 
         std::uint64_t magnitude{};
-        auto const [end, error]{std::from_chars(digits.data(), limit, magnitude, base)};
+        auto const [end, error]{std::from_chars(first, limit, magnitude, base)};
         if (end != limit) {
             // A repeated integer suffix is a malformed suffix even if the magnitude overflows.
             std::string_view const trailing{end, limit};
