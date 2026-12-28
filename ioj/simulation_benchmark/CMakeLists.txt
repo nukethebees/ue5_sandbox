@@ -13,7 +13,7 @@ ioj_link_private_libraries(
 )
 set_source_files_properties(src/benchmark_runner.cpp TARGET_DIRECTORY ioj PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 set_property(SOURCE src/benchmark_runner.cpp TARGET_DIRECTORY ioj PROPERTY COMPILE_DEFINITIONS
-  IOJ_PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+  ${project_source_definitions}
   IOJ_BENCHMARK_COMPILER_ID="${CMAKE_CXX_COMPILER_ID}"
   IOJ_BENCHMARK_BUILD_TYPE="${CMAKE_BUILD_TYPE}"
 )

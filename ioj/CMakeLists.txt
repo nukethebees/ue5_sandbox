@@ -88,6 +88,8 @@ if(IOJ_LISPB_HOST_BUILD)
   return()
 endif()
 
+set(project_source_definitions IOJ_PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+
 add_library(ioj-common INTERFACE)
 add_library(ioj::common ALIAS ioj-common)
 target_link_libraries(ioj-common
