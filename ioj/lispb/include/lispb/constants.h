@@ -48,6 +48,8 @@ class Constants {
                 return exprs.add_string(form, strings_[index]);
             case ExprKind::Syntax:
                 return exprs.add_syntax(form, quoted_forms_[index]);
+            case ExprKind::Type:
+                return exprs.add_type(form, type_values_[index]);
             case ExprKind::BuiltinFunction:
                 return exprs.add_builtin_function(form, builtin_functions_[index]);
             case ExprKind::Unknown:
@@ -78,6 +80,8 @@ class Constants {
                 return append(strings_, exprs.string(expression));
             case ExprKind::Syntax:
                 return append(quoted_forms_, exprs.quoted(expression));
+            case ExprKind::Type:
+                return append(type_values_, exprs.type_value(expression));
             case ExprKind::BuiltinFunction:
                 return append(builtin_functions_, exprs.builtin_function(expression));
             case ExprKind::Unknown:
@@ -98,6 +102,7 @@ class Constants {
     std::vector<std::uint8_t> booleans_;
     std::vector<StringId> strings_;
     std::vector<FormId> quoted_forms_;
+    std::vector<TypeId> type_values_;
     std::vector<BuiltinFunction> builtin_functions_;
 };
 }
