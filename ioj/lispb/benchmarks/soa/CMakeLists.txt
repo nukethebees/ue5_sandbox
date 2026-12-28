@@ -11,7 +11,6 @@ target_link_libraries(ioj-soa-benchmarks
   PRIVATE
     ioj
     benchmark::benchmark_main
-    ioj::march
     ioj::debug_symbols
     ioj::fp_precise
 )

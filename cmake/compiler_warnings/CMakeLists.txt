@@ -47,7 +47,6 @@ add_library(ioj_codegen_warnings INTERFACE)
 add_library(ioj::codegen_warnings ALIAS ioj_codegen_warnings)
 target_compile_options(ioj_codegen_warnings
   INTERFACE
-    "$<TARGET_PROPERTY:ioj_warnings,INTERFACE_COMPILE_OPTIONS>"
     -Wno-missing-designated-field-initializers
     -Wno-missing-field-initializers
 )
@@ -57,11 +56,18 @@ function(ioj_enable_warnings target)
   if(warnings_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "ioj_enable_warnings(${target}): ${warnings_UNPARSED_ARGUMENTS}")
   endif()
+
+  target_link_libraries(${target}
+    PRIVATE
+      ioj::warnings
+  )
   if(warnings_CODEGEN)
-    target_link_libraries(${target} PRIVATE ioj::codegen_warnings)
-  else()
-    target_link_libraries(${target} PRIVATE ioj::warnings)
+    target_link_libraries(${target}
+      PRIVATE
+        ioj::codegen_warnings
+    )
   endif()
+
   # Explicit CMAKE_COMPILE_WARNING_AS_ERROR and --compile-no-warning-as-error win.
   if(NOT DEFINED CMAKE_COMPILE_WARNING_AS_ERROR)
     set_property(TARGET ${target} PROPERTY COMPILE_WARNING_AS_ERROR ON)

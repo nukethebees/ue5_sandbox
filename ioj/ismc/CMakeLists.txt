@@ -32,11 +32,10 @@ target_include_directories(ioj-ismc-highway-avx2 PRIVATE include)
 target_compile_definitions(ioj-ismc-highway-avx2 PRIVATE HWY_COMPILE_ONLY_STATIC)
 target_link_libraries(ioj-ismc-highway-avx2
   PRIVATE
-    ioj-core-headers
+    ioj::core_headers
     hwy
-    ioj_defaults
+    ioj::defaults
     ioj::fp_precise
-    ioj::march
 )
 if(IOJ_IS_CLANG_CL)
   target_compile_options(ioj-ismc-highway-avx2

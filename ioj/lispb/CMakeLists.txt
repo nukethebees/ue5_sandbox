@@ -93,8 +93,8 @@ target_include_directories(lispb
 )
 target_link_libraries(lispb
   PUBLIC
-    ioj_defaults
-    ioj-core-headers
+    ioj::defaults
+    ioj::core_headers
   PRIVATE
     ioj::codegen_pch
 )
@@ -118,8 +118,8 @@ target_include_directories(lispb-form-output
 )
 target_link_libraries(lispb-form-output
   PUBLIC
-    ioj_defaults
-    ioj-core-headers
+    ioj::defaults
+    ioj::core_headers
   PRIVATE
     ioj::codegen_pch
 )

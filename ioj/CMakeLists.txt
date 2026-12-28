@@ -2,35 +2,33 @@ if(WIN32 AND NOT CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
   message(FATAL_ERROR "Ioj libraries require an MSVC-compatible ABI on Windows.")
 endif()
 
-add_library(ioj_no_rtti INTERFACE)
+include("${PROJECT_SOURCE_DIR}/cmake/compiler_options.cmake")
 
 add_library(ioj_defaults INTERFACE)
-target_link_libraries(ioj_defaults INTERFACE
-  ioj_no_rtti
-  ioj::cxx_standard
-  ioj::cxx_conformance
-  ioj::march
-  ioj::abi
-  ioj::asan
+add_library(ioj::defaults ALIAS ioj_defaults)
+target_link_libraries(ioj_defaults
+  INTERFACE
+    ioj::cxx
+    ioj::march
+    ioj::abi
+    ioj::asan
 )
 
 if(IOJ_IS_CLANG_CL)
-  target_compile_options(ioj_no_rtti
-    INTERFACE
-      "$<${genex_cxx}:/GR->"
-  )
   target_compile_options(ioj_defaults
     INTERFACE
       "$<${genex_cxx}:-fstrict-aliasing>"
+      "$<${genex_cxx}:/GR->"
   )
 else()
-  target_compile_options(ioj_no_rtti
+  target_compile_options(ioj_defaults
     INTERFACE
       "$<${genex_cxx}:-fno-rtti>"
   )
 endif()
 
 add_library(ioj-core-headers INTERFACE)
+add_library(ioj::core_headers ALIAS ioj-core-headers)
 target_include_directories(ioj-core-headers
   INTERFACE
     core/include
@@ -91,10 +89,11 @@ if(IOJ_LISPB_HOST_BUILD)
 endif()
 
 add_library(ioj-common INTERFACE)
+add_library(ioj::common ALIAS ioj-common)
 target_link_libraries(ioj-common
   INTERFACE
-    ioj_defaults
-    ioj-core-headers
+    ioj::defaults
+    ioj::core_headers
     TBB::tbb
 )
 if(UE_CONFIGURATION STREQUAL "Shipping")
@@ -113,13 +112,13 @@ add_library(ioj STATIC)
 add_library(ioj-exceptions OBJECT)
 target_link_libraries(ioj
   PUBLIC
-    ioj-common
+    ioj::common
   PRIVATE
     ioj-exceptions
 )
 target_link_libraries(ioj-exceptions
   PRIVATE
-    ioj-common
+    ioj::common
 )
 
 if(IOJ_IS_CLANG_CL)

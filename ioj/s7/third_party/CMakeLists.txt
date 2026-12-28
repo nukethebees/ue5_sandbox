@@ -1,14 +1,3 @@
-set(IOJ_S7_DEFINITIONS
-  DISABLE_AUTOLOAD=1
-  DISABLE_FILE_OUTPUT=1
-  HAVE_COMPLEX_NUMBERS=0
-  HAVE_COMPLEX_TRIG=0
-  WITH_C_LOADER=0
-  WITH_GMP=0
-  WITH_MAIN=0
-  WITH_SYSTEM_EXTRAS=0
-)
-
 add_library(sandbox-s7-third-party OBJECT)
 set_target_properties(sandbox-s7-third-party PROPERTIES UNITY_BUILD OFF)
 target_sources(sandbox-s7-third-party
@@ -17,9 +6,8 @@ target_sources(sandbox-s7-third-party
 )
 target_link_libraries(sandbox-s7-third-party
   PRIVATE
-    ioj::cxx_standard
     ioj::asan
-    ioj::cxx_conformance
+    ioj::cxx
     ioj::march
 )
 if(IOJ_WITH_UNREAL)
@@ -30,7 +18,14 @@ if(IOJ_WITH_UNREAL)
 endif()
 target_compile_definitions(sandbox-s7-third-party
   PUBLIC
-    ${IOJ_S7_DEFINITIONS}
+    DISABLE_AUTOLOAD=1
+    DISABLE_FILE_OUTPUT=1
+    HAVE_COMPLEX_NUMBERS=0
+    HAVE_COMPLEX_TRIG=0
+    WITH_C_LOADER=0
+    WITH_GMP=0
+    WITH_MAIN=0
+    WITH_SYSTEM_EXTRAS=0
 )
 target_include_directories(sandbox-s7-third-party SYSTEM
   PUBLIC

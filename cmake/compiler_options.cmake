@@ -1,6 +1,15 @@
-add_library(ioj_cxx_standard INTERFACE)
-add_library(ioj::cxx_standard ALIAS ioj_cxx_standard)
-target_compile_features(ioj_cxx_standard INTERFACE cxx_std_26)
+add_library(ioj_cxx INTERFACE)
+add_library(ioj::cxx ALIAS ioj_cxx)
+target_compile_features(ioj_cxx
+  INTERFACE
+    cxx_std_26
+)
+if(IOJ_IS_CLANG_CL)
+  target_compile_options(ioj_cxx
+    INTERFACE
+      "$<${genex_cxx}:/permissive->"
+  )
+endif()
 
 add_library(ioj_abi INTERFACE)
 add_library(ioj::abi ALIAS ioj_abi)
@@ -12,15 +21,6 @@ function(ioj_apply_abi target)
   set_property(TARGET ${target} PROPERTY MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
   target_link_libraries(${target} PUBLIC "$<BUILD_LOCAL_INTERFACE:ioj::abi>")
 endfunction()
-
-add_library(ioj_cxx_conformance INTERFACE)
-add_library(ioj::cxx_conformance ALIAS ioj_cxx_conformance)
-if(IOJ_IS_CLANG_CL)
-  target_compile_options(ioj_cxx_conformance
-    INTERFACE
-      "$<${genex_cxx}:/permissive->"
-  )
-endif()
 
 add_library(ioj_march INTERFACE)
 add_library(ioj::march ALIAS ioj_march)
