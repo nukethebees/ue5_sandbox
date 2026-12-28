@@ -22,6 +22,4 @@ struct RecordSchema<sim::CapitalShipSimConfig> {
     static constexpr std::string_view tag{"capital-ship-sim-config"};
     static constexpr std::array<std::string_view, 2> field_names{"spawn-delay", "max-health"};
 };
-template <>
-struct TypeReader<sim::CapitalShipSimConfig>;
 } // namespace ioj::s7

@@ -26,6 +26,4 @@ struct RecordSchema<sim::OverlapResponseConfig> {
     static constexpr std::array<std::string_view, 3> field_names{
         "damage-per-overlap-detection", "level-size", "cell-size"};
 };
-template <>
-struct TypeReader<sim::OverlapResponseConfig>;
 } // namespace ioj::s7

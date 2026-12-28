@@ -75,7 +75,7 @@ struct EmptyPositional {};
 struct PositionalChild {
     static constexpr std::array<std::string_view, 2> member_names{"id", "count"};
     std::int32_t id;
-    std::int32_t count;
+    std::uint32_t count;
 };
 struct BoundedInteger {
     std::int64_t value;
@@ -114,8 +114,6 @@ struct RecordSchema<codegen_compile_fixture::PositionalChild> {
     static constexpr std::array<std::string_view, 2> field_names{"id", "count"};
     static constexpr bool positional{true};
 };
-template <>
-struct TypeReader<codegen_compile_fixture::PositionalChild>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
@@ -123,6 +121,4 @@ struct RecordSchema<codegen_compile_fixture::BoundedInteger> {
     static constexpr std::string_view tag{"bounded-integer"};
     static constexpr std::array<std::string_view, 1> field_names{"value"};
 };
-template <>
-struct TypeReader<codegen_compile_fixture::BoundedInteger>;
 } // namespace ioj::s7

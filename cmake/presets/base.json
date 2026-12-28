@@ -12,7 +12,11 @@
       "name": "base",
       "hidden": true,
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/out/build/${presetName}"
+      "binaryDir": "$env{IOJ_ROOT}/build/${sourceDirName}/custom-renderer/${presetName}",
+      "environment": {
+        "TMP": "$env{IOJ_ROOT}/tmp/${sourceDirName}",
+        "TEMP": "$env{IOJ_ROOT}/tmp/${sourceDirName}"
+      }
     },
     {
       "name": "windows-clang-cl",
@@ -33,7 +37,6 @@
       },
       "toolchainFile": "${sourceDir}/cmake/toolchains/windows-clang-cl.cmake",
       "cacheVariables": {
-        "UE_PLATFORM": "Win64",
         "CMAKE_C_COMPILER_LAUNCHER": "ccache;compiler_check=content",
         "CMAKE_CXX_COMPILER_LAUNCHER": "ccache;compiler_check=content;sloppiness=pch_defines,time_macros"
       },

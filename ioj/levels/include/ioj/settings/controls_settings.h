@@ -47,8 +47,6 @@ struct RecordSchema<ControlsSettings> {
                                                                  "invert-gamepad-yaw",
                                                                  "bindings"};
 };
-template <>
-struct TypeReader<ControlsSettings>;
 } // namespace ioj::s7
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

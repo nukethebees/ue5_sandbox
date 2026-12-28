@@ -18,7 +18,7 @@ struct ReaderHealth : ioj::PackedValueBase<ReaderHealth, ioj::PackedStorage<std:
     using packed_integer_tag = ioj::packed::ScalarTag;
     using value_type = std::uint8_t;
     static constexpr ioj::PackedField<storage_type, value_type, 0, storage.encoded_bits>
-        value_layout{{value_type{0}, value_type{100}}};
+        value_layout{{value_type{10}, value_type{90}}};
     constexpr ReaderHealth() noexcept = default;
     constexpr explicit ReaderHealth(value_type const value) noexcept
         : Base{ioj::packed_pack<decltype(value_layout)>(value)} {
@@ -26,7 +26,7 @@ struct ReaderHealth : ioj::PackedValueBase<ReaderHealth, ioj::PackedStorage<std:
     }
     [[nodiscard]] constexpr auto operator<=>(ReaderHealth const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_value(value_type const value) noexcept {
-        return value <= value_layout.range.max;
+        return value >= value_layout.range.min && value <= value_layout.range.max;
     }
     [[nodiscard]] constexpr value_type value() const noexcept {
         return extract<decltype(value_layout)>();
@@ -69,8 +69,6 @@ struct RecordSchema<codegen_compile_fixture::ScalarSettings> {
     static constexpr std::string_view tag{"scalar-settings"};
     static constexpr std::array<std::string_view, 1> field_names{"health"};
 };
-template <>
-struct TypeReader<codegen_compile_fixture::ScalarSettings>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
@@ -86,6 +84,4 @@ struct RecordSchema<codegen_compile_fixture::WeaponSettings> {
     static constexpr std::array<std::string_view, 3> field_names{
         "damage", "turn-rate", "asset-distance"};
 };
-template <>
-struct TypeReader<codegen_compile_fixture::WeaponSettings>;
 } // namespace ioj::s7

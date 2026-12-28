@@ -76,6 +76,4 @@ struct RecordSchema<levels::Minefield> {
     static constexpr std::array<std::string_view, 5> field_names{
         "position", "shape", "half-extents", "radius", "count"};
 };
-template <>
-struct TypeReader<levels::Minefield>;
 } // namespace ioj::s7

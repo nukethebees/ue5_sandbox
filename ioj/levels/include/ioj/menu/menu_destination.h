@@ -39,12 +39,12 @@ inline constexpr MinMax<MenuDestinationKind> enum_range<MenuDestinationKind>{
     MenuDestinationKind::None, MenuDestinationKind::PauseItem};
 } // namespace ioj
 namespace ioj {
-struct MenuDestination : PackedValueBase<MenuDestination, PackedStorage<std::uint8_t, 6>{}> {
+struct MenuDestination : PackedValueBase<MenuDestination, PackedStorage<std::uint8_t, 5>{}> {
   public:
-    using Base = PackedValueBase<MenuDestination, PackedStorage<std::uint8_t, 6>{}>;
+    using Base = PackedValueBase<MenuDestination, PackedStorage<std::uint8_t, 5>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    static constexpr PackedField<storage_type, MenuDestinationKind, 4, 2> kind_layout{};
-    static constexpr PackedField<storage_type, MainMenuItem, 0, 4> page_layout{};
+    static constexpr PackedField<storage_type, MenuDestinationKind, 3, 2> kind_layout{};
+    static constexpr PackedField<storage_type, MainMenuItem, 0, 3> page_layout{};
     static constexpr PackedField<storage_type, host::PauseMenuItem, 0, 3> pause_item_layout{};
     constexpr MenuDestination() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(MenuDestination const&) const noexcept = default;
@@ -72,11 +72,10 @@ struct MenuDestination : PackedValueBase<MenuDestination, PackedStorage<std::uin
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
                ((extract<decltype(kind_layout)>() == MenuDestinationKind::None &&
-                 extract<PackedField<storage_type, storage_type, 0, 4>>() == 0) ||
+                 extract<PackedField<storage_type, storage_type, 0, 3>>() == 0) ||
                 (extract<decltype(kind_layout)>() == MenuDestinationKind::Page &&
                  is_valid_page(extract<decltype(page_layout)>())) ||
                 (extract<decltype(kind_layout)>() == MenuDestinationKind::PauseItem &&
-                 extract<PackedField<storage_type, storage_type, 3, 1>>() == 0 &&
                  is_valid_pause_item(extract<decltype(pause_item_layout)>())));
     }
     [[nodiscard]] static constexpr MenuDestination make_none() noexcept {

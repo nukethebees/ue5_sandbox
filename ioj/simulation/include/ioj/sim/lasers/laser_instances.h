@@ -36,7 +36,7 @@ struct LaserInstances {
 
     auto size() const noexcept -> std::uint32_t { return size_; }
     auto capacity() const noexcept -> std::uint32_t { return capacity_; }
-    static constexpr auto max_size() noexcept -> std::uint32_t { return 536870672; }
+    static constexpr auto max_size() noexcept -> std::uint32_t { return 536870704; }
 
     void reserve(std::uint32_t required) noexcept {
         if (required > capacity_) [[unlikely]] {
@@ -177,25 +177,11 @@ struct LaserInstances {
         return self.instigator_ids() + first;
     }
 
-    auto initial_lifetimes() noexcept -> float* { return initial_lifetimes_; }
-    auto initial_lifetimes() const noexcept -> float const* { return initial_lifetimes_; }
-    auto initial_lifetimes(this auto& self, std::uint32_t first) noexcept {
-        assert((first <= self.size_));
-        return self.initial_lifetimes() + first;
-    }
-
-    auto spawn_times() noexcept -> float* { return spawn_times_; }
-    auto spawn_times() const noexcept -> float const* { return spawn_times_; }
-    auto spawn_times(this auto& self, std::uint32_t first) noexcept {
-        assert((first <= self.size_));
-        return self.spawn_times() + first;
-    }
-
   private:
     static constexpr auto commitment_unit{memory::commitment_granularity};
     static constexpr std::size_t column_reservation{2147483648ULL};
     static constexpr std::size_t column_stride{column_reservation + commitment_unit};
-    static constexpr std::size_t reservation_size{15ULL * column_stride + column_reservation};
+    static constexpr std::size_t reservation_size{13ULL * column_stride + column_reservation};
 
     void take_storage(LaserInstances& other) noexcept {
         base_ = std::exchange(other.base_, {});
@@ -215,8 +201,6 @@ struct LaserInstances {
         damages_ = std::exchange(other.damages_, {});
         lifetimes_remaining_ = std::exchange(other.lifetimes_remaining_, {});
         instigator_ids_ = std::exchange(other.instigator_ids_, {});
-        initial_lifetimes_ = std::exchange(other.initial_lifetimes_, {});
-        spawn_times_ = std::exchange(other.spawn_times_, {});
     }
 
     void initialise_storage() noexcept {
@@ -248,10 +232,6 @@ struct LaserInstances {
             std::launder(reinterpret_cast<float*>(base_ + 12ULL * column_stride + 768ULL));
         instigator_ids_ =
             std::launder(reinterpret_cast<EntityId*>(base_ + 13ULL * column_stride + 832ULL));
-        initial_lifetimes_ =
-            std::launder(reinterpret_cast<float*>(base_ + 14ULL * column_stride + 896ULL));
-        spawn_times_ =
-            std::launder(reinterpret_cast<float*>(base_ + 15ULL * column_stride + 960ULL));
     }
 
     void unchecked_grow(std::uint32_t required) noexcept {
@@ -264,7 +244,7 @@ struct LaserInstances {
         } else {
             previous_2 =
                 (old_capacity * 2ULL + commitment_unit - 1) / commitment_unit * commitment_unit;
-            previous_4 = (old_capacity * 4ULL + 960ULL + commitment_unit - 1) / commitment_unit *
+            previous_4 = (old_capacity * 4ULL + 832ULL + commitment_unit - 1) / commitment_unit *
                          commitment_unit;
         }
 
@@ -278,7 +258,7 @@ struct LaserInstances {
             memory::commit_bytes(start_2, additional_2);
         }
 
-        auto const next_4{(required * 4ULL + 960ULL + commitment_unit - 1) / commitment_unit *
+        auto const next_4{(required * 4ULL + 832ULL + commitment_unit - 1) / commitment_unit *
                           commitment_unit};
         auto const additional_4{next_4 - previous_4};
         if (additional_4 > 0) {
@@ -297,11 +277,9 @@ struct LaserInstances {
             memory::commit_bytes(start_4 + 11ULL * column_stride, additional_4);
             memory::commit_bytes(start_4 + 12ULL * column_stride, additional_4);
             memory::commit_bytes(start_4 + 13ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 14ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 15ULL * column_stride, additional_4);
         }
 
-        capacity_ = static_cast<std::uint32_t>(std::min(next_2 / 2ULL, (next_4 - 960ULL) / 4ULL));
+        capacity_ = static_cast<std::uint32_t>(std::min(next_2 / 2ULL, (next_4 - 832ULL) / 4ULL));
     }
 
     std::byte* base_{nullptr};
@@ -322,7 +300,5 @@ struct LaserInstances {
     std::int32_t* damages_{nullptr};
     float* lifetimes_remaining_{nullptr};
     EntityId* instigator_ids_{nullptr};
-    float* initial_lifetimes_{nullptr};
-    float* spawn_times_{nullptr};
 };
 } // namespace ioj::sim::lasers

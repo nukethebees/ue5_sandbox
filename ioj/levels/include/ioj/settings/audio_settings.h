@@ -25,6 +25,4 @@ struct RecordSchema<AudioSettings> {
     static constexpr std::array<std::string_view, 4> field_names{
         "master-volume", "music-volume", "sfx-volume", "ui-volume"};
 };
-template <>
-struct TypeReader<AudioSettings>;
 } // namespace ioj::s7

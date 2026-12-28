@@ -6,18 +6,15 @@
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/audio_settings.h"
 #include "ioj/settings/controls_settings.h"
-#include "ioj/settings/video_settings.h"
 #include <ioj/settings/audio_settings.h>
 #include <ioj/settings/controls_settings.h>
-#include <ioj/settings/video_settings.h>
 
 #include <array>
 #include <string_view>
 namespace ioj {
 struct GameSettingsState {
-    static constexpr std::array<std::string_view, 3> member_names{"video", "audio", "controls"};
+    static constexpr std::array<std::string_view, 2> member_names{"audio", "controls"};
     bool operator==(GameSettingsState const&) const = default;
-    VideoSettings video{};
     AudioSettings audio{};
     ControlsSettings controls{};
 };
@@ -26,6 +23,6 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<GameSettingsState> {
     static constexpr std::string_view tag{"game-settings-state"};
-    static constexpr std::array<std::string_view, 3> field_names{"video", "audio", "controls"};
+    static constexpr std::array<std::string_view, 2> field_names{"audio", "controls"};
 };
 } // namespace ioj::s7

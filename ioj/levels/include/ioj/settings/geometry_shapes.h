@@ -42,8 +42,6 @@ struct RecordSchema<settings::FighterLaunchPoint> {
     static constexpr std::string_view tag{"fighter-launch-point"};
     static constexpr std::array<std::string_view, 2> field_names{"position", "direction"};
 };
-template <>
-struct TypeReader<settings::FighterLaunchPoint>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
