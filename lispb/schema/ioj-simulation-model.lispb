@@ -42,10 +42,7 @@
   (member dimensions ioj-cell-coord)
   (member cell-dimensions ioj-vector-3f))
 
-(record world-aabb
-  :comparison equality
-  (member min ioj-vector-3f :default #cpp{}cpp#)
-  (member max ioj-vector-3f :default #cpp{}cpp#))
+(record world-aabb :comparison equality (member min ioj-vector-3f) (member max ioj-vector-3f))
 
 (record attack-distance-band-value
   :generate-member-names true
@@ -55,12 +52,13 @@
   (member maximum-ratio f32 :default 0.6f32))
 
 (settings-record laser-sim-config
-  (member n-preallocated-instances settings-nonnegative-int :default 5000i32))
+  (member n-preallocated-instances settings-nonnegative-int
+    :default (settings-nonnegative-int 5000i32)))
 
 (settings-record overlap-response-config
-  (member damage-per-overlap-detection settings-positive-int :default 50i32)
-  (member level-size ioj-vector-3f :default #cpp{2000000.f, 2000000.f, 100000.f}cpp#)
-  (member cell-size ioj-vector-3f :default #cpp{5000.f, 5000.f, 20000.f}cpp#))
+  (member damage-per-overlap-detection settings-positive-int :default (settings-positive-int 50i32))
+  (member level-size ioj-vector-3f :default (ioj-vector-3f 2000000f32 2000000f32 100000f32))
+  (member cell-size ioj-vector-3f :default (ioj-vector-3f 5000f32 5000f32 20000f32)))
 
 (packed-record player-held-controls (packed-flags boost brake emergency-brake))
 (packed-record fire-requests (packed-flags primary secondary))
@@ -68,24 +66,24 @@
 (record player-resource-state
   :generate-member-names true
   (member thrust-energy f32 :default 1f32)
-  (member thrust-change-rate f32 :default 0f32))
+  (member thrust-change-rate f32))
 
 (record laser-source
   :comparison equality
-  (member team team :default #cpp{Team::White}cpp#)
-  (member type entity-type :default #cpp{EntityType::Turret}cpp#))
+  (member team team :default (team 'white))
+  (member type entity-type :default (entity-type 'turret)))
 
 (record navigation-counters
-  (member separating-fighter-count i32 :default 0i32)
-  (member avoiding-fighter-count i32 :default 0i32)
-  (member clear-risk-count i32 :default 0i32)
-  (member nearby-risk-count i32 :default 0i32)
-  (member active-risk-count i32 :default 0i32)
-  (member immediate-risk-count i32 :default 0i32)
-  (member separation-query-count i32 :default 0i32)
-  (member separation-candidate-count i32 :default 0i32)
-  (member dense-direction-selection-count i32 :default 0i32)
-  (member hard-trace-count i32 :default 0i32))
+  (member separating-fighter-count i32)
+  (member avoiding-fighter-count i32)
+  (member clear-risk-count i32)
+  (member nearby-risk-count i32)
+  (member active-risk-count i32)
+  (member immediate-risk-count i32)
+  (member separation-query-count i32)
+  (member separation-candidate-count i32)
+  (member dense-direction-selection-count i32)
+  (member hard-trace-count i32))
 
 (enum player-input-kind
   (value boost-pressed)

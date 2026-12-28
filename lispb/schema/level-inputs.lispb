@@ -4,14 +4,14 @@
   :helpers (to-string traits to-serialized-string formatter)
   (value box :serialized-name "box")
   (value sphere :serialized-name "sphere"))
-(record mine-placement :comparison equality (member position ioj-vector-3f :default #cpp{}cpp#))
+(record mine-placement :comparison equality (member position ioj-vector-3f))
 (record minefield
   :comparison equality
-  (member position ioj-vector-3f :default #cpp{}cpp#)
-  (member shape minefield-shape :default #cpp{}cpp#)
-  (member half-extents ioj-vector-3f :default #cpp{}cpp#)
-  (member radius f32 :default 0f32)
-  (member count u32 :default 0u32))
+  (member position ioj-vector-3f)
+  (member shape minefield-shape)
+  (member half-extents ioj-vector-3f)
+  (member radius f32)
+  (member count u32))
 
 (export-s7 (constructors "LevelScripts/Libraries/level-inputs.scm" mine-placement minefield))
 

@@ -31,52 +31,49 @@
   (value tsr :serialized-name "tsr" :display-name "TSR")
   (value smaa :serialized-name "smaa" :display-name "SMAA"))
 
-(record screen-resolution
-  :comparison equality
-  (member width i32 :default 0i32)
-  (member height i32 :default 0i32))
+(record screen-resolution :comparison equality (member width i32) (member height i32))
 
 (record video-settings
   :comparison equality
   :generate-member-names true
-  (member resolution screen-resolution :default #cpp{}cpp#)
-  (member window-mode game-window-mode :default #cpp{}cpp#)
-  (member vsync bool :default false)
-  (member bloom bool :default false)
-  (member motion-blur bool :default false)
-  (member frame-rate-limit f32 :default 0f32)
-  (member resolution-scale f32 :default 0f32)
-  (member view-distance-quality game-quality-level :default #cpp{}cpp#)
-  (member aa-method game-anti-aliasing-method :default #cpp{}cpp#)
-  (member aa-quality game-quality-level :default #cpp{}cpp#)
-  (member shadow-quality game-quality-level :default #cpp{}cpp#)
-  (member global-illumination-quality game-quality-level :default #cpp{}cpp#)
-  (member reflections-quality game-quality-level :default #cpp{}cpp#)
-  (member post-processing-quality game-quality-level :default #cpp{}cpp#)
-  (member texture-quality game-quality-level :default #cpp{}cpp#)
-  (member effects-quality game-quality-level :default #cpp{}cpp#)
-  (member shading-quality game-quality-level :default #cpp{}cpp#))
+  (member resolution screen-resolution)
+  (member window-mode game-window-mode)
+  (member vsync bool)
+  (member bloom bool)
+  (member motion-blur bool)
+  (member frame-rate-limit f32)
+  (member resolution-scale f32)
+  (member view-distance-quality game-quality-level)
+  (member aa-method game-anti-aliasing-method)
+  (member aa-quality game-quality-level)
+  (member shadow-quality game-quality-level)
+  (member global-illumination-quality game-quality-level)
+  (member reflections-quality game-quality-level)
+  (member post-processing-quality game-quality-level)
+  (member texture-quality game-quality-level)
+  (member effects-quality game-quality-level)
+  (member shading-quality game-quality-level))
 
 (settings-record audio-settings
-  (member master-volume f32 :default 0f32)
-  (member music-volume f32 :default 0f32)
-  (member sfx-volume f32 :default 0f32)
-  (member ui-volume f32 :default 0f32))
+  (member master-volume f32)
+  (member music-volume f32)
+  (member sfx-volume f32)
+  (member ui-volume f32))
 
 (settings-record controls-settings
-  (member mouse-turn-sensitivity f32 :default 0f32)
-  (member gamepad-turn-sensitivity f32 :default 0f32)
-  (member gamepad-turn-dead-zone f32 :default 0f32)
-  (member invert-mouse-pitch bool :default false)
-  (member invert-mouse-yaw bool :default false)
-  (member invert-gamepad-pitch bool :default false)
-  (member invert-gamepad-yaw bool :default false)
-  (member bindings flight-bindings :default #cpp{}cpp#))
+  (member mouse-turn-sensitivity f32)
+  (member gamepad-turn-sensitivity f32)
+  (member gamepad-turn-dead-zone f32)
+  (member invert-mouse-pitch bool)
+  (member invert-mouse-yaw bool)
+  (member invert-gamepad-pitch bool)
+  (member invert-gamepad-yaw bool)
+  (member bindings flight-bindings))
 
 (settings-record game-settings-state
-  (member video video-settings :default #cpp{}cpp#)
-  (member audio audio-settings :default #cpp{}cpp#)
-  (member controls controls-settings :default #cpp{}cpp#))
+  (member video video-settings)
+  (member audio audio-settings)
+  (member controls controls-settings))
 
 (export-s7
   (constructors "LevelScripts/Libraries/settings.scm"

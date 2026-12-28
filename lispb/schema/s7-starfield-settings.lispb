@@ -37,16 +37,16 @@
   (member strength f32 :default 0.18f32)
   (member size-degrees f32 :default 9.0f32))
 (settings-record starfield-settings
-  (member generation generation-settings :default #cpp{}cpp#)
-  (member star star-settings :default #cpp{}cpp#)
-  (member galactic-band galactic-band-settings :default #cpp{}cpp#)
-  (member stellar-cluster stellar-cluster-settings :default #cpp{}cpp#)
-  (member dust-lane dust-lane-settings :default #cpp{}cpp#)
-  (member bright-star bright-star-settings :default #cpp{}cpp#)
-  (member twinkle twinkle-settings :default #cpp{}cpp#)
-  (member galactic-haze galactic-haze-settings :default #cpp{}cpp#)
-  (member galactic-core galactic-core-settings :default #cpp{}cpp#)
-  (member nebular-knot nebular-knot-settings :default #cpp{}cpp#))
+  (member generation generation-settings)
+  (member star star-settings)
+  (member galactic-band galactic-band-settings)
+  (member stellar-cluster stellar-cluster-settings)
+  (member dust-lane dust-lane-settings)
+  (member bright-star bright-star-settings)
+  (member twinkle twinkle-settings)
+  (member galactic-haze galactic-haze-settings)
+  (member galactic-core galactic-core-settings)
+  (member nebular-knot nebular-knot-settings))
 
 (export-s7
   (constructors "LevelScripts/Libraries/s7-starfield-settings.scm" generation-settings star-settings

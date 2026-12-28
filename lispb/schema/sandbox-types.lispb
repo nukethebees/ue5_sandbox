@@ -5,39 +5,19 @@
 
 (enum ioj-frame-change-kind (value spawn :value 0u32) (value remove :value 1u32))
 
-(record input-point (member x f32 :default 0f32) (member y f32 :default 0f32))
+(record input-point (member x f32) (member y f32))
 
-(record ioj-vector-3f
-  (member x f32 :default 0f32)
-  (member y f32 :default 0f32)
-  (member z f32 :default 0f32))
+(record ioj-vector-3f (member x f32) (member y f32) (member z f32))
 
-(record ioj-quaternion-4f
-  (member x f32 :default 0f32)
-  (member y f32 :default 0f32)
-  (member z f32 :default 0f32)
-  (member w f32 :default 1f32))
+(record ioj-quaternion-4f (member x f32) (member y f32) (member z f32) (member w f32 :default 1f32))
 
-(record geometry-quaternion
-  (member x f32 :default 0f32)
-  (member y f32 :default 0f32)
-  (member z f32 :default 0f32)
-  (member w f32 :default 0f32))
+(record geometry-quaternion (member x f32) (member y f32) (member z f32) (member w f32))
 
-(record ioj-rigid-transform3f
-  (member rotation ioj-quaternion-4f :default 'default)
-  (member location ioj-vector-3f :default 'default))
+(record ioj-rigid-transform3f (member rotation ioj-quaternion-4f) (member location ioj-vector-3f))
 
-(record ioj-cell-coord
-  (member x i32 :default 0i32)
-  (member y i32 :default 0i32)
-  (member z i32 :default 0i32))
+(record ioj-cell-coord (member x i32) (member y i32) (member z i32))
 
-(record srgb-colour
-  (member r u8 :default 0u8)
-  (member g u8 :default 0u8)
-  (member b u8 :default 0u8)
-  (member a u8 :default 255u8))
+(record srgb-colour (member r u8) (member g u8) (member b u8) (member a u8 :default 255u8))
 
 (export-cpp
   (map leaf-data-index "ioj::sim::LeafDataIndex"

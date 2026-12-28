@@ -3,17 +3,15 @@
 
 (settings-record capital-ship-sim-config
   (member spawn-delay f32 :default 5f32)
-  (member max-health settings-positive-health :default #cpp{Health{5000}}cpp#))
+  (member max-health settings-positive-health :default (settings-positive-health 5000i32)))
 
-(settings-record mesh-bounds
-  (member centre ioj-vector-3f :default #cpp{}cpp#)
-  (member half-extents ioj-vector-3f :default #cpp{}cpp#))
+(settings-record mesh-bounds (member centre ioj-vector-3f) (member half-extents ioj-vector-3f))
 (settings-record fighter-launch-point
-  (member position ioj-vector-3f :default #cpp{}cpp#)
-  (member direction ioj-vector-3f :default #cpp{1.f, 0.f, 0.f}cpp#))
+  (member position ioj-vector-3f)
+  (member direction ioj-vector-3f :default (ioj-vector-3f 1f32 0f32 0f32)))
 (settings-record attachment-transform
-  (member location ioj-vector-3f :default #cpp{}cpp#)
-  (member rotation geometry-quaternion :default #cpp{0., 0., 0., 1.}cpp#))
+  (member location ioj-vector-3f)
+  (member rotation geometry-quaternion :default (geometry-quaternion 0f32 0f32 0f32 1f32)))
 
 (export-s7
   (constructors "LevelScripts/Libraries/simulation-settings.scm" capital-ship-sim-config mesh-bounds
