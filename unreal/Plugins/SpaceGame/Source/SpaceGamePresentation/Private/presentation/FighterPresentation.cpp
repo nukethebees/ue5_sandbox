@@ -1,6 +1,5 @@
 #include "SpaceGamePresentation/presentation/FighterPresentation.h"
 
-#include <ioj/sim/entities/health.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
@@ -73,7 +72,7 @@ void FFighterPresentation::update_ismc(presentation::AgentDisplayBatch const& en
     auto const count{static_cast<int32>(entities.num())};
     visible_indices_.Reset();
     for (int32 index{}; index < count; ++index) {
-        if (sim::is_alive(entities.health(index))) {
+        if (entities.health(index).is_alive()) {
             visible_indices_.Add(index);
         }
     }

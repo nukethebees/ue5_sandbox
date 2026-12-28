@@ -6,7 +6,6 @@
 #include <ioj/rotator_math.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/entities/health.h>
 #include <ioj/sim/entities/ship_health.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/missiles/missiles.h>
@@ -385,7 +384,7 @@ auto Sim::health(EntityTables const& tables) const -> ShipHealth {
 }
 
 auto Sim::is_alive(EntityTables const& tables) const -> bool {
-    return entity_id_.is_valid() && sim::is_alive(tables.healths()[entity_id_]);
+    return entity_id_.is_valid() && tables.healths()[entity_id_].is_alive();
 }
 
 auto Sim::energy() const -> float {

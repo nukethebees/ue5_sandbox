@@ -4,7 +4,7 @@
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_life_state.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/entities/health.h>
+#include <ioj/sim/entities/health_type.h>
 #include <ioj/sim/explosions/explosions.h>
 #include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/missiles/missiles.h>
@@ -68,7 +68,7 @@ void HealthManager::resolve_changes(EntityTables& tables,
             auto const current{health.value()};
             assert(std::in_range<Health::value_type>(std::int64_t{current} + delta));
             health.set_value(current + delta);
-            if (is_alive(health)) {
+            if (health.is_alive()) {
                 continue;
             }
         } else if (delta > 0) {

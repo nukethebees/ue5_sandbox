@@ -1,5 +1,4 @@
 #include <ioj/presentation/soft_target.h>
-#include <ioj/sim/entities/health.h>
 #include <ioj/vector_value_math.h>
 
 #include <algorithm>
@@ -113,7 +112,7 @@ auto SoftTargetState::advance(std::span<AgentDisplayBatch const> const batches,
         auto const locations{batch.locations};
         auto const count{batch.num()};
         for (std::uint32_t row{}; row < count; ++row) {
-            if (!sim::is_alive(batch.health(row))) {
+            if (batch.health(row).is_dead()) {
                 continue;
             }
             for (std::uint32_t target{}; target < 3; ++target) {
@@ -224,8 +223,7 @@ auto select_soft_target(std::span<::ioj::presentation::AgentDisplayBatch const> 
         auto const right_offset{context.camera_right * world_radius};
         auto const up_offset{context.camera_up * world_radius};
         for (std::uint32_t index{}; index < batch_count; ++index) {
-            if (::ioj::sim::is_dead(batch.health(index)) ||
-                batch.team(index) == context.player_team) {
+            if (batch.health(index).is_dead() || batch.team(index) == context.player_team) {
                 continue;
             }
 

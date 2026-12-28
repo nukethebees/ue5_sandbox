@@ -4,7 +4,7 @@
 #include <ioj/memory/virtual_array.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_type.h>
-#include <ioj/sim/entities/health.h>
+#include <ioj/sim/entities/health_type.h>
 
 #include <algorithm>
 #include <cassert>
@@ -21,12 +21,12 @@ class HealthTable {
     auto values(this auto& self, EntityType type) noexcept { return std::span{self.arrays_[type]}; }
 
     void append(EntityType type, std::span<Health const> values) {
-        assert(std::ranges::all_of(values, is_alive));
+        assert(std::ranges::all_of(values, &Health::is_alive));
         arrays_[type].push_back(values);
     }
 
     void append(EntityType type, std::uint32_t count, Health value) {
-        assert(count == 0 || is_alive(value));
+        assert(count == 0 || value.is_alive());
 
         auto& array{arrays_[type]};
         assert(count <= array.max_size() - array.size());

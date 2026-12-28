@@ -3,7 +3,7 @@
 #include <ioj/levels/team.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_type.h>
-#include <ioj/sim/entities/health.h>
+#include <ioj/sim/entities/health_type.h>
 #include <ioj/vector_views.h>
 
 #include <cstdint>

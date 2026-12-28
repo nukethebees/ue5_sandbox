@@ -1,4 +1,8 @@
 (integer-scalar health :signed true :bit-width 32u32)
 
 (export-cpp
+  (post health
+    #cpp{[[nodiscard]] constexpr auto is_alive() const noexcept -> bool { return value() > 0; }}cpp#)
+  (post health
+    #cpp{[[nodiscard]] constexpr auto is_dead() const noexcept -> bool { return value() <= 0; }}cpp#)
   (header "ioj/levels/include/ioj/sim/entities/health_type.h" (namespace "ioj::sim" health)))

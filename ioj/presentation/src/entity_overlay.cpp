@@ -82,7 +82,7 @@ auto collect_entity_overlay_instances(std::span<AgentDisplayBatch const> const b
         auto const world_radius{entity_type_radii[entity_type]};
         for (std::uint32_t index{}; index < batch_count; ++index) {
             auto const health{batch.health(index)};
-            if (sim::is_dead(health)) {
+            if (health.is_dead()) {
                 continue;
             }
 

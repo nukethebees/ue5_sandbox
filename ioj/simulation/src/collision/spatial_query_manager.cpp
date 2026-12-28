@@ -14,7 +14,7 @@
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/entities/health.h>
+#include <ioj/sim/entities/health_type.h>
 #include <ioj/sim/profiling.h>
 #include <ioj/vector_value_math.h>
 #include <ioj/vector_views.h>
@@ -662,7 +662,7 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
         assert(count == locations.size());
         for (std::uint32_t i{}; i < count; ++i) {
             auto const id{ids[i]};
-            if (has_health && is_dead(healths[id.index()])) {
+            if (has_health && healths[id.index()].is_dead()) {
                 continue;
             }
 
