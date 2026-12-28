@@ -192,13 +192,6 @@
     (let "let" (reserved-macro-name))))
 
 (export-cpp
-  (post expr-id
-    #cpp{
-    [[nodiscard]] constexpr auto is_float() const noexcept -> bool {
-        auto const expression_kind{kind()};
-        return expression_kind == ExprKind::Float32Literal || expression_kind == ExprKind::Float64Literal;
-    }
-  }cpp#)
   (header "expr_id.h" (namespace "lispb" expr-kind expr-local-idx expr-id))
   (header "constant_id.h" (namespace "lispb" constant-id))
   (header "builtin_function.h" (namespace "lispb" builtin-function))

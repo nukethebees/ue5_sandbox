@@ -40,8 +40,6 @@ class Compiler {
                          std::span<StringId const> module_names,
                          ModuleLookups& module_lookups) -> DiagnosticId;
 
-    void reset_compilation();
-
     Strings strings_;
     Diagnostics diagnostics_{strings_};
     Sources sources_{strings_};

@@ -125,12 +125,9 @@ class Interpreter {
                           FormId form,
                           BuiltinFunction op,
                           std::span<ExprId const> operands) -> ErrorOr<ExprId>;
-    static auto lookup_lexical(EvalContext const& context, StringId name) -> std::optional<ExprId>;
     auto lookup_value(EvalContext& context, FormId form) -> ErrorOr<ExprId>;
     auto eval_let(EvalContext& context, FormId form) -> ErrorOr<ExprId>;
     auto resolve_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ConstantId>;
-    auto build_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ConstantId>;
-    auto eval_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ExprId>;
     auto integer(EvalContext& context, FormId form, std::string_view purpose)
         -> ErrorOr<SignedMagnitude>;
     auto integer_value(EvalContext const& context, ExprId id, FormId form, std::string_view purpose)
@@ -139,8 +136,6 @@ class Interpreter {
     auto boolean(EvalContext& context, FormId form, std::string_view purpose) -> ErrorOr<bool>;
     auto boolean_value(EvalContext const& context, ExprId id, FormId form, std::string_view purpose)
         -> ErrorOr<bool>;
-    auto bounded_integer(EvalContext& context, FormId form, std::string_view purpose)
-        -> ErrorOr<int>;
     auto bounded_integer_value(EvalContext const& context,
                                ExprId id,
                                FormId form,
@@ -180,7 +175,6 @@ class Interpreter {
         -> DiagnosticId;
     auto resolve_record(TypeId record) -> DiagnosticId;
     auto analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId;
-    auto validate_enum_array(TypeId array) -> DiagnosticId;
     auto resolve_table(TypeId type) -> DiagnosticId;
     auto resolve_width(TypeId type) -> DiagnosticId;
 

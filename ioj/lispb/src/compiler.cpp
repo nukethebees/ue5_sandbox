@@ -105,16 +105,13 @@ auto Compiler::process_imports(Forms const& forms,
     return {};
 }
 
-void Compiler::reset_compilation() {
-    diagnostics_.clear();
-    expansions_.clear();
-    sources_.clear();
-}
-
 auto Compiler::compile(std::span<std::filesystem::path const> sources,
                        std::filesystem::path const& path_base) -> ErrorOr<OutputFiles> {
     using Result = ErrorOr<OutputFiles>;
-    reset_compilation();
+
+    diagnostics_.clear();
+    expansions_.clear();
+    sources_.clear();
 
     assert(sources.size() <= std::numeric_limits<std::uint32_t>::max());
     auto const module_count{static_cast<std::uint32_t>(sources.size())};

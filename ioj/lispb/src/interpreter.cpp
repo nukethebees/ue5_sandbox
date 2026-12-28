@@ -419,9 +419,10 @@ auto Interpreter::apply_record(EvalContext& context,
 
     auto const& records{graph.records()};
     auto const row{type.record().value()};
+    auto const range{records.member_ranges[row]};
+    auto const subset{records.constructor_subset[row]};
     auto const count{arguments.size()};
-    if (count != 0 && count != records.member_ranges[row].count &&
-        count != records.constructor_subset[row].size()) {
+    if (count != 0 && count != range.count && count != subset.size()) {
         return err<Result>(diagnostics_.add<DiagnosticKind::InvalidRecordArity>(
             forms_.span(form), graph.name(type), count));
     }
@@ -429,7 +430,7 @@ auto Interpreter::apply_record(EvalContext& context,
     auto& exprs{context.exprs};
     auto const sources{forms_.children(form).subspan(1)};
     for (std::uint32_t i{}; i < count; ++i) {
-        auto const member{records.constructor_member(type, count, i)};
+        auto const member{count == range.count ? range.start() + i : subset[i]};
         auto const expected{records.member_type[member]};
         auto const argument{arguments[i]};
         if (exprs.type(argument) != expected) {
@@ -566,36 +567,30 @@ auto Interpreter::apply_arithmetic(EvalContext& context,
     return ok<Result>(exprs.add_integer(form, type, result));
 }
 
-auto Interpreter::lookup_lexical(EvalContext const& context, StringId name)
-    -> std::optional<ExprId> {
-    auto id{current_frame(context)};
-    while (id != Index<LexicalFrame>{}) {
-        auto const& frame{context.frames[id.value]};
-        for (auto i{frame.bindings.end()}; i > frame.bindings.offset; --i) {
-            if (context.binding_names[i - 1] == name) {
-                return context.binding_values[i - 1];
-            }
-        }
-
-        id = frame.parent;
-    }
-
-    return {};
-}
-
 auto Interpreter::lookup_value(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
     using Result = ErrorOr<ExprId>;
 
     auto const token{forms_.token(form)};
     auto const name{tokens_.text_id(token)};
-    if (auto const value{lookup_lexical(context, name)}) {
-        return ok<Result>(*value);
+    auto frame_id{current_frame(context)};
+    while (frame_id != Index<LexicalFrame>{}) {
+        auto const& frame{context.frames[frame_id.value]};
+        for (auto i{frame.bindings.end()}; i > frame.bindings.offset; --i) {
+            if (context.binding_names[i - 1] == name) {
+                return ok<Result>(context.binding_values[i - 1]);
+            }
+        }
+
+        frame_id = frame.parent;
     }
 
     ModuleId const module{tokens_.span(token).file};
     if (auto const id{module_lookups_.try_lookup(tokens_, module, name)}) {
         if (module_lookups_.keyword(*id) != LanguageKeyword::Macro) {
-            return eval_symbol(context, *id);
+            auto const constant{resolve_symbol(context, *id)};
+            RETURN_IF_ERROR(constant);
+
+            return ok<Result>(constants_.materialize(*constant, context.exprs));
         }
     } else {
         if (auto const* type{builtin_types_.find(name)}) {
@@ -689,16 +684,6 @@ auto Interpreter::resolve_symbol(EvalContext& context, ModuleSymbolId id) -> Err
             forms_.span(module_lookups_.form(id)), path));
     }
 
-    auto const constant{build_symbol(context, id)};
-    RETURN_IF_ERROR(constant);
-
-    module_lookups_.resolve(id, *constant);
-    return constant;
-}
-
-auto Interpreter::build_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ConstantId> {
-    using Result = ErrorOr<ConstantId>;
-
     auto const form{module_lookups_.form(id)};
     if (context.depth == EvalContext::max_depth) {
         return err<Result>(diagnostics_.add<DiagnosticKind::EvaluationDepthLimitExceeded>(
@@ -719,16 +704,9 @@ auto Interpreter::build_symbol(EvalContext& context, ModuleSymbolId id) -> Error
         value = context.exprs.add_type(form, *type);
     }
 
-    return ok<Result>(constants_.add(context.exprs, value));
-}
-
-auto Interpreter::eval_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ExprId> {
-    using Result = ErrorOr<ExprId>;
-
-    auto const constant{resolve_symbol(context, id)};
-    RETURN_IF_ERROR(constant);
-
-    return ok<Result>(constants_.materialize(*constant, context.exprs));
+    auto const constant{constants_.add(context.exprs, value)};
+    module_lookups_.resolve(id, constant);
+    return ok<Result>(constant);
 }
 
 auto Interpreter::integer(EvalContext& context, FormId form, std::string_view purpose)
@@ -747,7 +725,7 @@ auto Interpreter::integer_value(EvalContext const& context,
     using Result = ErrorOr<SignedMagnitude>;
 
     auto const kind{context.exprs.type(id).kind()};
-    if (kind == TypeKind::FloatingPoint && id.is_float()) {
+    if (kind == TypeKind::FloatingPoint) {
         if (id.kind() == ExprKind::Float32Literal) {
             return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat32>(
                 forms_.span(form), purpose, context.exprs.float32(id)));
@@ -833,16 +811,6 @@ auto Interpreter::boolean_value(EvalContext const& context,
     return ok<Result>(context.exprs.boolean(id));
 }
 
-auto Interpreter::bounded_integer(EvalContext& context,
-                                  FormId const form,
-                                  std::string_view const purpose) -> ErrorOr<int> {
-    using Result = ErrorOr<int>;
-
-    ExprId id;
-    ASSIGN_OR_RETURN(id, eval(context, form));
-    return bounded_integer_value(context, id, form, purpose);
-}
-
 auto Interpreter::bounded_integer_value(EvalContext const& context,
                                         ExprId id,
                                         FormId form,
@@ -922,7 +890,9 @@ auto Interpreter::width(EvalContext& context, FormId form, std::string_view purp
     -> ErrorOr<BitWidth> {
     using Result = ErrorOr<BitWidth>;
 
-    auto value{bounded_integer(context, form, purpose)};
+    ExprId id;
+    ASSIGN_OR_RETURN(id, eval(context, form));
+    auto const value{bounded_integer_value(context, id, form, purpose)};
     RETURN_IF_ERROR(value);
     if (*value < 1 || *value > 64) {
         return err<Result>(diagnostics_.add<DiagnosticKind::MustBeInTheRangeGot>(
@@ -1167,10 +1137,22 @@ auto Interpreter::analyze_enum_array(EvalContext& context, ModuleSymbolId symbol
             forms_.token_span(form), index_type ? P::Value : P::Index));
     }
 
-    auto const array{graph.register_type(TypeKind::EnumArray, module_lookups_.name(symbol))};
+    auto const name{module_lookups_.name(symbol)};
+    auto const label{std::format("Enum-array '{}'", strings_.view(name))};
+    if (index_type->kind() != TypeKind::Enumeration ||
+        !graph.enums_.enum_array[index_type->enumeration().value()]) {
+        return err<Result>(
+            diagnostics_.add<DiagnosticKind::IndexMustBeAnEnumWithEnumArrayTrue>({}, label));
+    }
+
+    if (value_type->kind() == TypeKind::EnumArray) {
+        return err<Result>(
+            diagnostics_.add<DiagnosticKind::CannotContainAnotherEnumArray>({}, label));
+    }
+
+    auto const array{graph.register_type(TypeKind::EnumArray, name)};
     graph.enum_arrays_.index_type.push_back(*index_type);
     graph.enum_arrays_.value_type.push_back(*value_type);
-    RETURN_IF_ERROR(validate_enum_array(array));
     return ok<Result>(array);
 }
 
@@ -1944,24 +1926,6 @@ auto Interpreter::analyze_constructor(TypeId record, FormId constructor) -> Diag
 /* **************************************** */
 // Declaration validation and logical widths
 /* **************************************** */
-auto Interpreter::validate_enum_array(TypeId array) -> DiagnosticId {
-    auto const& arrays{graph.enum_arrays_};
-    auto const context{std::format("Enum-array '{}'", strings_.view(graph.name(array)))};
-
-    auto const row{array.enum_array().value()};
-    auto const index{arrays.index_type[row]};
-    if (index.kind() != TypeKind::Enumeration ||
-        !graph.enums_.enum_array[index.enumeration().value()]) {
-        return diagnostics_.add<DiagnosticKind::IndexMustBeAnEnumWithEnumArrayTrue>({}, context);
-    }
-
-    if (arrays.value_type[row].kind() == TypeKind::EnumArray) {
-        return diagnostics_.add<DiagnosticKind::CannotContainAnotherEnumArray>({}, context);
-    }
-
-    return {};
-}
-
 auto Interpreter::resolve_table(TypeId type) -> DiagnosticId {
     auto const& soas{graph.soas_};
     auto const members{soas.members(type)};
