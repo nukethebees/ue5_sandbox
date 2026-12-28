@@ -16,6 +16,11 @@
 #include <ioj/vector.h>
 #include <ioj/vector_value_math.h>
 
+#include <sandbox/profiling/scope.h>
+#ifdef IOJ_WITH_TRACY
+#include <tracy/TracyD3D12.hpp>
+#endif
+
 #include <backends/imgui_impl_dx12.h>
 #include <d3d12.h>
 #include <dxgi1_6.h>
@@ -127,29 +132,35 @@ auto ensure_buffer(ID3D12Device& device,
                    UINT64 bytes,
                    D3D12_RESOURCE_STATES state,
                    ApplicationErrors& errors) -> ApplicationResult {
-    if (buffer && buffer->GetDesc().Width >= bytes) {
-        return {};
+    {
+        SANDBOX_PROFILE_SCOPE("Check buffer capacity");
+        if (buffer && buffer->GetDesc().Width >= bytes) {
+            return {};
+        }
     }
 
-    auto const upload{state == D3D12_RESOURCE_STATE_GENERIC_READ};
-    D3D12_HEAP_PROPERTIES heap{};
-    heap.Type = upload ? D3D12_HEAP_TYPE_UPLOAD : D3D12_HEAP_TYPE_DEFAULT;
-    D3D12_RESOURCE_DESC const desc{
-        .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
-        .Alignment = 0,
-        .Width = bytes,
-        .Height = 1,
-        .DepthOrArraySize = 1,
-        .MipLevels = 1,
-        .Format = DXGI_FORMAT_UNKNOWN,
-        .SampleDesc = {1, 0},
-        .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
-        .Flags = upload ? D3D12_RESOURCE_FLAG_NONE : D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
-    };
-    auto const hr{device.CreateCommittedResource(
-        &heap, D3D12_HEAP_FLAG_NONE, &desc, state, nullptr, IID_ID3D12Resource, &buffer)};
-    if (FAILED(hr)) {
-        return render_error(errors, "Creating ray tracing buffer", hr);
+    {
+        SANDBOX_PROFILE_SCOPE("Allocate buffer");
+        auto const upload{state == D3D12_RESOURCE_STATE_GENERIC_READ};
+        D3D12_HEAP_PROPERTIES heap{};
+        heap.Type = upload ? D3D12_HEAP_TYPE_UPLOAD : D3D12_HEAP_TYPE_DEFAULT;
+        D3D12_RESOURCE_DESC const desc{
+            .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
+            .Alignment = 0,
+            .Width = bytes,
+            .Height = 1,
+            .DepthOrArraySize = 1,
+            .MipLevels = 1,
+            .Format = DXGI_FORMAT_UNKNOWN,
+            .SampleDesc = {1, 0},
+            .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
+            .Flags = upload ? D3D12_RESOURCE_FLAG_NONE : D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
+        };
+        auto const hr{device.CreateCommittedResource(
+            &heap, D3D12_HEAP_FLAG_NONE, &desc, state, nullptr, IID_ID3D12Resource, &buffer)};
+        if (FAILED(hr)) {
+            return render_error(errors, "Creating ray tracing buffer", hr);
+        }
     }
     return {};
 }
@@ -166,12 +177,21 @@ auto upload(ID3D12Device& device,
 
     D3D12_RANGE const no_reads{};
     void* mapped{};
-    auto const hr{buffer->Map(0, &no_reads, &mapped)};
-    if (FAILED(hr)) {
-        return render_error(errors, "Mapping ray tracing upload", hr);
+    {
+        SANDBOX_PROFILE_SCOPE("Map upload");
+        auto const hr{buffer->Map(0, &no_reads, &mapped)};
+        if (FAILED(hr)) {
+            return render_error(errors, "Mapping ray tracing upload", hr);
+        }
     }
-    std::memcpy(mapped, data.data(), data.size());
-    buffer->Unmap(0, nullptr);
+    {
+        SANDBOX_PROFILE_SCOPE("Copy upload");
+        std::memcpy(mapped, data.data(), data.size());
+    }
+    {
+        SANDBOX_PROFILE_SCOPE("Unmap upload");
+        buffer->Unmap(0, nullptr);
+    }
     return {};
 }
 
@@ -247,6 +267,12 @@ struct Renderer::State {
             }
         }
 
+#ifdef IOJ_WITH_TRACY
+        if (gpu_context) {
+            TracyD3D12Destroy(gpu_context);
+        }
+#endif
+
         if (ImGui::GetIO().BackendRendererUserData) {
             ImGui_ImplDX12_Shutdown();
         }
@@ -269,6 +295,12 @@ struct Renderer::State {
         if (FAILED(hr)) {
             return render_error(errors, "Creating direct command queue", hr);
         }
+
+#ifdef IOJ_WITH_TRACY
+        gpu_context = TracyD3D12Context(device.Get(), queue.Get());
+        constexpr char queue_name[]{"IOJ direct queue"};
+        TracyD3D12ContextName(gpu_context, queue_name, sizeof(queue_name) - 1);
+#endif
 
         for (UINT i{}; i < frame_count; ++i) {
             auto& slot{contexts[i]};
@@ -553,6 +585,7 @@ struct Renderer::State {
     // The existing submission fence protects both the query slots and their readback.
     auto collect_timestamps(FrameContext& slot, FrameTimings& sample, ApplicationErrors& errors)
         -> ApplicationResult {
+        SANDBOX_PROFILE_SCOPE("Monitor GPU readback");
         if (!slot.timestamp_count) {
             return {};
         }
@@ -579,6 +612,11 @@ struct Renderer::State {
         // Only the startup list ends immediately after its acceleration structure build.
         if (count == 2) {
             blas_startup_ms = ms(0, 1);
+#ifdef IOJ_WITH_TRACY
+            ZoneTextF("submission=%llu blas=%.6f",
+                      slot.completion_value,
+                      static_cast<double>(blas_startup_ms));
+#endif
             return {};
         }
 
@@ -602,6 +640,19 @@ struct Renderer::State {
             gpu.imgui_ms = ms(scene_end, transition_start);
         }
         gpu.transition_ms = ms(transition_start, count - 1);
+#ifdef IOJ_WITH_TRACY
+        ZoneTextF("submission=%llu instances=%u total=%.6f tlas=%.6f dispatch=%.6f copy=%.6f "
+                  "clear=%.6f imgui=%.6f transition=%.6f",
+                  gpu.submission,
+                  gpu.instance_count,
+                  static_cast<double>(gpu.total_ms),
+                  static_cast<double>(gpu.tlas_ms),
+                  static_cast<double>(gpu.dispatch_ms),
+                  static_cast<double>(gpu.copy_ms),
+                  static_cast<double>(gpu.clear_ms),
+                  static_cast<double>(gpu.imgui_ms),
+                  static_cast<double>(gpu.transition_ms));
+#endif
         return {};
     }
 
@@ -610,31 +661,52 @@ struct Renderer::State {
 
     auto submit(FrameContext& slot, bool present, FrameTimings& sample, ApplicationErrors& errors)
         -> ApplicationResult {
+        SANDBOX_PROFILE_SCOPE("Renderer::submit");
         FrameTimer timer;
-        slot.commands->ResolveQueryData(timestamps.Get(),
-                                        D3D12_QUERY_TYPE_TIMESTAMP,
-                                        slot.first_query,
-                                        slot.timestamp_count,
-                                        timestamp_readback.Get(),
-                                        slot.first_query * sizeof(UINT64));
-        auto const hr{slot.commands->Close()};
-        if (FAILED(hr)) {
-            return render_error(errors, "Closing graphics command list", hr);
+        {
+            SANDBOX_PROFILE_SCOPE("Resolve monitor queries");
+            slot.commands->ResolveQueryData(timestamps.Get(),
+                                            D3D12_QUERY_TYPE_TIMESTAMP,
+                                            slot.first_query,
+                                            slot.timestamp_count,
+                                            timestamp_readback.Get(),
+                                            slot.first_query * sizeof(UINT64));
+        }
+        {
+            SANDBOX_PROFILE_SCOPE("Close command list");
+            auto const hr{slot.commands->Close()};
+            if (FAILED(hr)) {
+                return render_error(errors, "Closing graphics command list", hr);
+            }
         }
         sample.recording_ms += timer.take_ms();
 
         ID3D12CommandList* lists[]{slot.commands.Get()};
-        queue->ExecuteCommandLists(1, lists);
+        {
+            SANDBOX_PROFILE_SCOPE("ExecuteCommandLists");
+            queue->ExecuteCommandLists(1, lists);
+        }
         sample.submission = ++submitted;
         slot.completion_value = submitted;
         slot.instance_count = static_cast<UINT>(instances.size());
         sample.submission_ms = timer.take_ms();
 
-        auto const presentation{present ? swapchain->Present(0, present_flags) : S_OK};
+        HRESULT presentation{S_OK};
+        if (present) {
+            SANDBOX_PROFILE_SCOPE("Present");
+            presentation = swapchain->Present(0, present_flags);
+        }
         sample.present_ms = timer.take_ms();
 
-        auto const signal{queue->Signal(fence.Get(), submitted)};
+        HRESULT signal{};
+        {
+            SANDBOX_PROFILE_SCOPE("Queue Signal");
+            signal = queue->Signal(fence.Get(), submitted);
+        }
         sample.submission_ms += timer.take_ms();
+#ifdef IOJ_WITH_TRACY
+        ZoneTextF("submission=%llu present=%d", submitted, static_cast<int>(present));
+#endif
 
         ApplicationResult result;
         if (FAILED(presentation)) {
@@ -647,17 +719,42 @@ struct Renderer::State {
     }
 
     auto wait_gpu(FrameContext const& slot, ApplicationErrors& errors) -> ApplicationResult {
-        if (fence->GetCompletedValue() < slot.completion_value) {
-            auto const hr{fence->SetEventOnCompletion(slot.completion_value, completion)};
-            if (FAILED(hr)) {
-                return render_error(errors, "Scheduling GPU completion event", hr);
+        SANDBOX_PROFILE_SCOPE("Renderer::wait_gpu");
+        UINT64 initial{};
+        {
+            SANDBOX_PROFILE_SCOPE("GetCompletedValue initial");
+            initial = fence->GetCompletedValue();
+        }
+        if (initial < slot.completion_value) {
+            {
+                SANDBOX_PROFILE_SCOPE("SetEventOnCompletion");
+                auto const hr{fence->SetEventOnCompletion(slot.completion_value, completion)};
+                if (FAILED(hr)) {
+                    return render_error(errors, "Scheduling GPU completion event", hr);
+                }
             }
-            if (auto result{wait_for(completion, "Waiting for GPU completion", errors)}; !result) {
-                return result;
+            {
+                SANDBOX_PROFILE_SCOPE("Fence WaitForSingleObject");
+                if (auto result{wait_for(completion, "Waiting for GPU completion", errors)};
+                    !result) {
+                    return result;
+                }
             }
         }
 
-        if (fence->GetCompletedValue() == UINT64_MAX) {
+        UINT64 final_value{};
+        {
+            SANDBOX_PROFILE_SCOPE("GetCompletedValue final");
+            final_value = fence->GetCompletedValue();
+        }
+#ifdef IOJ_WITH_TRACY
+        ZoneTextF("slot=%u target=%llu initial=%llu final=%llu",
+                  slot.first_query / timestamp_capacity,
+                  slot.completion_value,
+                  initial,
+                  final_value);
+#endif
+        if (final_value == UINT64_MAX) {
             return render_error(
                 errors, "Graphics device removed", device->GetDeviceRemovedReason());
         }
@@ -672,25 +769,34 @@ struct Renderer::State {
                        ComPtr<ID3D12Resource>& destination,
                        ApplicationErrors& errors) -> ApplicationResult {
         D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO sizes{};
-        device->GetRaytracingAccelerationStructurePrebuildInfo(&inputs, &sizes);
-        if (!sizes.ResultDataMaxSizeInBytes) {
-            return std::unexpected{errors.add(ApplicationError::Render,
-                                              "Invalid ray tracing acceleration structure inputs")};
+        {
+            SANDBOX_PROFILE_SCOPE("Get prebuild info");
+            device->GetRaytracingAccelerationStructurePrebuildInfo(&inputs, &sizes);
+            if (!sizes.ResultDataMaxSizeInBytes) {
+                return std::unexpected{errors.add(
+                    ApplicationError::Render, "Invalid ray tracing acceleration structure inputs")};
+            }
         }
 
-        if (auto result{ensure_buffer(*device.Get(),
-                                      destination,
-                                      sizes.ResultDataMaxSizeInBytes,
-                                      D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE,
-                                      errors)};
-            !result) {
-            return result;
+        {
+            SANDBOX_PROFILE_SCOPE("Prepare destination");
+            if (auto result{ensure_buffer(*device.Get(),
+                                          destination,
+                                          sizes.ResultDataMaxSizeInBytes,
+                                          D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE,
+                                          errors)};
+                !result) {
+                return result;
+            }
         }
-        return ensure_buffer(*device.Get(),
-                             slot.scratch,
-                             sizes.ScratchDataSizeInBytes,
-                             D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
-                             errors);
+        {
+            SANDBOX_PROFILE_SCOPE("Prepare scratch");
+            return ensure_buffer(*device.Get(),
+                                 slot.scratch,
+                                 sizes.ScratchDataSizeInBytes,
+                                 D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+                                 errors);
+        }
     }
 
     void record_build(FrameContext& slot,
@@ -703,17 +809,24 @@ struct Renderer::State {
             .ScratchAccelerationStructureData = slot.scratch->GetGPUVirtualAddress(),
         };
         timestamp(slot);
-        slot.commands->BuildRaytracingAccelerationStructure(&desc, 0, nullptr);
-        D3D12_RESOURCE_BARRIER const barrier{
-            .Type = D3D12_RESOURCE_BARRIER_TYPE_UAV,
-            .Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE,
-            .UAV = {&destination},
-        };
-        slot.commands->ResourceBarrier(1, &barrier);
+        {
+            SANDBOX_PROFILE_SCOPE("BuildRaytracingAccelerationStructure");
+            slot.commands->BuildRaytracingAccelerationStructure(&desc, 0, nullptr);
+        }
+        {
+            SANDBOX_PROFILE_SCOPE("Acceleration structure barrier");
+            D3D12_RESOURCE_BARRIER const barrier{
+                .Type = D3D12_RESOURCE_BARRIER_TYPE_UAV,
+                .Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE,
+                .UAV = {&destination},
+            };
+            slot.commands->ResourceBarrier(1, &barrier);
+        }
         timestamp(slot);
     }
 
     auto build_cube(ApplicationErrors& errors) -> ApplicationResult {
+        SANDBOX_PROFILE_SCOPE("Startup cube");
         static constexpr Vector3f vertices[]{
             {-0.5f, -0.5f, -0.5f},
             {0.5f, -0.5f, -0.5f},
@@ -769,7 +882,13 @@ struct Renderer::State {
         if (auto result{prepare_build(slot, inputs, cube, errors)}; !result) {
             return result;
         }
-        record_build(slot, inputs, *cube.Get());
+        {
+            SANDBOX_PROFILE_SCOPE("Record BLAS");
+#ifdef IOJ_WITH_TRACY
+            TracyD3D12Zone(gpu_context, slot.commands.Get(), "BLAS");
+#endif
+            record_build(slot, inputs, *cube.Get());
+        }
 
         FrameTimings startup{};
         if (auto result{submit(slot, false, startup, errors)}; !result) {
@@ -829,41 +948,62 @@ struct Renderer::State {
                            team_colour(teams[ids[row]]) * brightness);
             }
         };
-        add_ships(PlayerShip, 1.4f);
-        add_ships(Fighter, 0.8f);
-        add_ships(CapitalShip, 0.45f);
-        add_ships(Turret, 1.f);
-
-        auto const missiles{tables.locations(Missile)};
-        auto const headings{tables.orientations(Missile)};
-        auto const missile_centre{bounds.centre(Missile)};
-        auto const missile_size{bounds.half_extents(Missile) * Vector3f{6.f, 2.f, 2.f}};
-        auto const missile_count{missiles.size()};
-        for (std::uint32_t row{}; row < missile_count; ++row) {
-            auto const rotation{headings[row]};
-            add_cuboid(missiles[row] + rotate_vector(rotation, missile_centre),
-                       rotation,
-                       missile_size,
-                       {1.f, 0.32f, 0.04f, 0});
+        {
+            SANDBOX_PROFILE_SCOPE("Extract Player ship");
+            add_ships(PlayerShip, 1.4f);
+        }
+        {
+            SANDBOX_PROFILE_SCOPE("Extract Fighters");
+            add_ships(Fighter, 0.8f);
+        }
+        {
+            SANDBOX_PROFILE_SCOPE("Extract Capital ships");
+            add_ships(CapitalShip, 0.45f);
+        }
+        {
+            SANDBOX_PROFILE_SCOPE("Extract Turrets");
+            add_ships(Turret, 1.f);
         }
 
-        auto const mines{tables.locations(Mine)};
-        auto const mine_centre{bounds.centre(Mine)};
-        auto const mine_size{bounds.half_extents(Mine) * 2.f};
-        auto const mine_count{mines.size()};
-        for (std::uint32_t row{}; row < mine_count; ++row) {
-            add_cuboid(mines[row] + mine_centre, {}, mine_size, {1.f, 0.9f, 0.05f, 0});
+        {
+            SANDBOX_PROFILE_SCOPE("Extract Missiles");
+            auto const missiles{tables.locations(Missile)};
+            auto const headings{tables.orientations(Missile)};
+            auto const missile_centre{bounds.centre(Missile)};
+            auto const missile_size{bounds.half_extents(Missile) * Vector3f{6.f, 2.f, 2.f}};
+            auto const missile_count{missiles.size()};
+            for (std::uint32_t row{}; row < missile_count; ++row) {
+                auto const rotation{headings[row]};
+                add_cuboid(missiles[row] + rotate_vector(rotation, missile_centre),
+                           rotation,
+                           missile_size,
+                           {1.f, 0.32f, 0.04f, 0});
+            }
         }
 
-        auto const& lasers{simulation->lasers().instances()};
-        auto const positions{sim::locations(lasers)};
-        auto const rotations{sim::rotations(lasers)};
-        auto const instigators{lasers.instigator_ids()};
-        auto const laser_count{lasers.size()};
-        for (std::uint32_t row{}; row < laser_count; ++row) {
-            auto colour{team_colour(teams[instigators[row]])};
-            colour.w() = 1.f;
-            add_cuboid(positions[row], rotations[row], {240.f, 10.f, 10.f}, colour);
+        {
+            SANDBOX_PROFILE_SCOPE("Extract Mines");
+            auto const mines{tables.locations(Mine)};
+            auto const mine_centre{bounds.centre(Mine)};
+            auto const mine_size{bounds.half_extents(Mine) * 2.f};
+            auto const mine_count{mines.size()};
+            for (std::uint32_t row{}; row < mine_count; ++row) {
+                add_cuboid(mines[row] + mine_centre, {}, mine_size, {1.f, 0.9f, 0.05f, 0});
+            }
+        }
+
+        {
+            SANDBOX_PROFILE_SCOPE("Extract Lasers");
+            auto const& lasers{simulation->lasers().instances()};
+            auto const positions{sim::locations(lasers)};
+            auto const rotations{sim::rotations(lasers)};
+            auto const instigators{lasers.instigator_ids()};
+            auto const laser_count{lasers.size()};
+            for (std::uint32_t row{}; row < laser_count; ++row) {
+                auto colour{team_colour(teams[instigators[row]])};
+                colour.w() = 1.f;
+                add_cuboid(positions[row], rotations[row], {240.f, 10.f, 10.f}, colour);
+            }
         }
     }
 
@@ -877,15 +1017,23 @@ struct Renderer::State {
                 errors.add(ApplicationError::Render, "Scene exceeds the DXR instance limit")};
         }
 
-        if (auto result{upload(
-                *device.Get(), slot.instance_buffer, std::as_bytes(std::span{instances}), errors)};
-            !result) {
-            return result;
+        {
+            SANDBOX_PROFILE_SCOPE("Upload instances");
+            if (auto result{upload(*device.Get(),
+                                   slot.instance_buffer,
+                                   std::as_bytes(std::span{instances}),
+                                   errors)};
+                !result) {
+                return result;
+            }
         }
-        if (auto result{upload(
-                *device.Get(), slot.colour_buffer, std::as_bytes(std::span{colours}), errors)};
-            !result) {
-            return result;
+        {
+            SANDBOX_PROFILE_SCOPE("Upload colours");
+            if (auto result{upload(
+                    *device.Get(), slot.colour_buffer, std::as_bytes(std::span{colours}), errors)};
+                !result) {
+                return result;
+            }
         }
         sample.upload_ms = timer.take_ms();
 
@@ -896,12 +1044,21 @@ struct Renderer::State {
             .DescsLayout = D3D12_ELEMENTS_LAYOUT_ARRAY,
             .InstanceDescs = slot.instance_buffer->GetGPUVirtualAddress(),
         };
-        if (auto result{prepare_build(slot, inputs, slot.tlas, errors)}; !result) {
-            return result;
+        {
+            SANDBOX_PROFILE_SCOPE("Prepare TLAS");
+            if (auto result{prepare_build(slot, inputs, slot.tlas, errors)}; !result) {
+                return result;
+            }
         }
         sample.tlas_prep_ms = timer.take_ms();
 
-        record_build(slot, inputs, *slot.tlas.Get());
+        {
+            SANDBOX_PROFILE_SCOPE("Record TLAS");
+#ifdef IOJ_WITH_TRACY
+            TracyD3D12Zone(gpu_context, slot.commands.Get(), "TLAS");
+#endif
+            record_build(slot, inputs, *slot.tlas.Get());
+        }
         return {};
     }
 
@@ -909,17 +1066,26 @@ struct Renderer::State {
     // Frame recording
 
     auto begin_frame(FrameContext& slot, ApplicationErrors& errors) -> ApplicationResult {
-        auto hr{slot.allocator->Reset()};
-        if (FAILED(hr)) {
-            return render_error(errors, "Resetting command allocator", hr);
+        {
+            SANDBOX_PROFILE_SCOPE("Reset allocator");
+            auto const hr{slot.allocator->Reset()};
+            if (FAILED(hr)) {
+                return render_error(errors, "Resetting command allocator", hr);
+            }
         }
 
-        hr = slot.commands->Reset(slot.allocator.Get(), pipeline.Get());
-        if (FAILED(hr)) {
-            return render_error(errors, "Resetting graphics command list", hr);
+        {
+            SANDBOX_PROFILE_SCOPE("Reset command list");
+            auto const hr{slot.commands->Reset(slot.allocator.Get(), pipeline.Get())};
+            if (FAILED(hr)) {
+                return render_error(errors, "Resetting graphics command list", hr);
+            }
         }
-        ID3D12DescriptorHeap* heaps[]{view_heap.Get()};
-        slot.commands->SetDescriptorHeaps(1, heaps);
+        {
+            SANDBOX_PROFILE_SCOPE("Set descriptor heaps");
+            ID3D12DescriptorHeap* heaps[]{view_heap.Get()};
+            slot.commands->SetDescriptorHeaps(1, heaps);
+        }
         return {};
     }
 
@@ -934,38 +1100,69 @@ struct Renderer::State {
             .up = padded(camera.transform_vector({0, 0, 1})),
         };
         auto& commands{slot.commands};
-        commands->SetComputeRootSignature(root.Get());
-        commands->SetComputeRoot32BitConstants(0, 16, &frame, 0);
-        commands->SetComputeRootShaderResourceView(1, slot.tlas->GetGPUVirtualAddress());
-        commands->SetComputeRootShaderResourceView(2, slot.colour_buffer->GetGPUVirtualAddress());
-        commands->SetComputeRootDescriptorTable(3, view_heap->GetGPUDescriptorHandleForHeapStart());
+        {
+            SANDBOX_PROFILE_SCOPE("Set compute roots");
+            commands->SetComputeRootSignature(root.Get());
+            commands->SetComputeRoot32BitConstants(0, 16, &frame, 0);
+            commands->SetComputeRootShaderResourceView(1, slot.tlas->GetGPUVirtualAddress());
+            commands->SetComputeRootShaderResourceView(2,
+                                                       slot.colour_buffer->GetGPUVirtualAddress());
+            commands->SetComputeRootDescriptorTable(
+                3, view_heap->GetGPUDescriptorHandleForHeapStart());
+        }
 
-        constexpr UINT group_size{8};
-        commands->Dispatch((window_size.width + group_size - 1) / group_size,
-                           (window_size.height + group_size - 1) / group_size,
-                           1);
+        {
+            SANDBOX_PROFILE_SCOPE("Record Dispatch");
+#ifdef IOJ_WITH_TRACY
+            TracyD3D12Zone(gpu_context, slot.commands.Get(), "Dispatch");
+#endif
+            constexpr UINT group_size{8};
+            commands->Dispatch((window_size.width + group_size - 1) / group_size,
+                               (window_size.height + group_size - 1) / group_size,
+                               1);
+        }
         timestamp(slot);
 
-        transition(*commands.Get(),
-                   *output.Get(),
-                   D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
-                   D3D12_RESOURCE_STATE_COPY_SOURCE);
-        transition(
-            *commands.Get(), target, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_COPY_DEST);
-        commands->CopyResource(&target, output.Get());
-        transition(*commands.Get(),
-                   *output.Get(),
-                   D3D12_RESOURCE_STATE_COPY_SOURCE,
-                   D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-        transition(*commands.Get(),
-                   target,
-                   D3D12_RESOURCE_STATE_COPY_DEST,
-                   D3D12_RESOURCE_STATE_RENDER_TARGET);
+        {
+            SANDBOX_PROFILE_SCOPE("Record Copy and transitions");
+#ifdef IOJ_WITH_TRACY
+            TracyD3D12Zone(gpu_context, slot.commands.Get(), "Copy and transitions");
+#endif
+            {
+                SANDBOX_PROFILE_SCOPE("Copy source and destination barriers");
+                transition(*commands.Get(),
+                           *output.Get(),
+                           D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
+                           D3D12_RESOURCE_STATE_COPY_SOURCE);
+                transition(*commands.Get(),
+                           target,
+                           D3D12_RESOURCE_STATE_PRESENT,
+                           D3D12_RESOURCE_STATE_COPY_DEST);
+            }
+            {
+                SANDBOX_PROFILE_SCOPE("CopyResource");
+                commands->CopyResource(&target, output.Get());
+            }
+            {
+                SANDBOX_PROFILE_SCOPE("Restore output and target barriers");
+                transition(*commands.Get(),
+                           *output.Get(),
+                           D3D12_RESOURCE_STATE_COPY_SOURCE,
+                           D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+                transition(*commands.Get(),
+                           target,
+                           D3D12_RESOURCE_STATE_COPY_DEST,
+                           D3D12_RESOURCE_STATE_RENDER_TARGET);
+            }
+        }
         timestamp(slot);
     }
 
     ComPtr<ID3D12Device5> device;
     ComPtr<ID3D12CommandQueue> queue;
+#ifdef IOJ_WITH_TRACY
+    TracyD3D12Ctx gpu_context{};
+#endif
     std::array<FrameContext, frame_count> contexts;
     ComPtr<ID3D12Fence> fence;
     UINT64 submitted{};
@@ -1052,6 +1249,7 @@ auto Renderer::render(SDL_Window& window,
                       ImDrawData* draw_data,
                       FrameTimings& sample,
                       ApplicationErrors& errors) -> FrameResult {
+    SANDBOX_PROFILE_SCOPE("Renderer::render");
     if (SDL_GetWindowFlags(&window) & SDL_WINDOW_MINIMIZED) {
         SDL_Delay(16);
         return FrameStatus::Skipped;
@@ -1059,16 +1257,24 @@ auto Renderer::render(SDL_Window& window,
 
     auto& state{*state_};
     // Submission one built the cube synchronously in the first context.
-    auto& slot{state.contexts[(state.submitted - 1) % State::frame_count]};
+    auto const slot_index{(state.submitted - 1) % State::frame_count};
+    auto& slot{state.contexts[slot_index]};
+#ifdef IOJ_WITH_TRACY
+    ZoneTextF("slot=%llu target=%llu", slot_index, slot.completion_value);
+#endif
     FrameTimer timer;
     if (auto result{state.wait_gpu(slot, errors)}; !result) {
         return std::unexpected{result.error()};
     }
     sample.fence_wait_ms = timer.take_ms();
 
-    if (auto result{wait_for(state.frame_available, "Waiting for swapchain availability", errors)};
-        !result) {
-        return std::unexpected{result.error()};
+    {
+        SANDBOX_PROFILE_SCOPE("DXGI frame availability");
+        if (auto result{
+                wait_for(state.frame_available, "Waiting for swapchain availability", errors)};
+            !result) {
+            return std::unexpected{result.error()};
+        }
     }
     sample.dxgi_wait_ms = timer.take_ms();
 
@@ -1076,8 +1282,21 @@ auto Renderer::render(SDL_Window& window,
         return std::unexpected{result.error()};
     }
 
+#ifdef IOJ_WITH_TRACY
+    {
+        SANDBOX_PROFILE_SCOPE("Tracy GPU collection");
+        TracyD3D12Collect(state.gpu_context);
+    }
+#endif
+
     timer = {};
-    state.populate(simulation);
+    {
+        SANDBOX_PROFILE_SCOPE("Extract scene");
+        state.populate(simulation);
+#ifdef IOJ_WITH_TRACY
+        ZoneTextF("instances=%zu", state.instances.size());
+#endif
+    }
     sample.extraction_ms = timer.take_ms();
 
     if (auto result{state.begin_frame(slot, errors)}; !result) {
@@ -1091,9 +1310,15 @@ auto Renderer::render(SDL_Window& window,
     if (state.instances.empty()) {
         constexpr float background[]{0.006f, 0.009f, 0.02f, 1.f};
         state.timestamp(slot);
-        transition(
-            commands, target, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
-        commands.ClearRenderTargetView(rtv, background, 0, nullptr);
+        {
+            SANDBOX_PROFILE_SCOPE("Record Clear");
+#ifdef IOJ_WITH_TRACY
+            TracyD3D12Zone(state.gpu_context, slot.commands.Get(), "Clear");
+#endif
+            transition(
+                commands, target, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
+            commands.ClearRenderTargetView(rtv, background, 0, nullptr);
+        }
         state.timestamp(slot);
     } else {
         sample.recording_ms = timer.take_ms();
@@ -1106,12 +1331,25 @@ auto Renderer::render(SDL_Window& window,
     slot.frame = GpuFrame::WithoutUi;
     if (draw_data && draw_data->TotalVtxCount > 0) {
         slot.frame = GpuFrame::WithUi;
-        commands.OMSetRenderTargets(1, &rtv, FALSE, nullptr);
-        ImGui_ImplDX12_RenderDrawData(draw_data, &commands);
+        {
+            SANDBOX_PROFILE_SCOPE("Record ImGui");
+#ifdef IOJ_WITH_TRACY
+            TracyD3D12Zone(state.gpu_context, slot.commands.Get(), "ImGui");
+#endif
+            commands.OMSetRenderTargets(1, &rtv, FALSE, nullptr);
+            ImGui_ImplDX12_RenderDrawData(draw_data, &commands);
+        }
         state.timestamp(slot);
     }
 
-    transition(commands, target, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+    {
+        SANDBOX_PROFILE_SCOPE("Record Final transition");
+#ifdef IOJ_WITH_TRACY
+        TracyD3D12Zone(state.gpu_context, slot.commands.Get(), "Final transition");
+#endif
+        transition(
+            commands, target, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+    }
     state.timestamp(slot);
     sample.recording_ms += timer.take_ms();
 
