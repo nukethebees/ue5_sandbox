@@ -365,6 +365,10 @@ struct Renderer::State {
 
     auto create_swapchain(IDXGIFactory6& factory, HWND window, ApplicationErrors& errors)
         -> ApplicationResult {
+        if (trial.order == Order::Offscreen) {
+            return {};
+        }
+
         BOOL tearing{};
         auto hr{factory.CheckFeatureSupport(
             DXGI_FEATURE_PRESENT_ALLOW_TEARING, &tearing, sizeof(tearing))};
@@ -431,13 +435,42 @@ struct Renderer::State {
             return render_error(errors, "Creating render target descriptor heap", hr);
         }
 
+        D3D12_HEAP_PROPERTIES heap{};
+        heap.Type = D3D12_HEAP_TYPE_DEFAULT;
+        D3D12_RESOURCE_DESC texture{
+            .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+            .Alignment = 0,
+            .Width = window_size.width,
+            .Height = window_size.height,
+            .DepthOrArraySize = 1,
+            .MipLevels = 1,
+            .Format = format,
+            .SampleDesc = {1, 0},
+            .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
+            .Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET,
+        };
         auto rtv{rtv_heap->GetCPUDescriptorHandleForHeapStart()};
         auto const stride{device->GetDescriptorHandleIncrementSize(rtv_desc.Type)};
         for (UINT i{}; i < trial.buffers; ++i) {
-            hr = swapchain->GetBuffer(i, IID_ID3D12Resource, &targets[i]);
-            if (FAILED(hr)) {
-                return render_error(errors, "Getting swapchain back buffer", hr);
+            if (swapchain) {
+                hr = swapchain->GetBuffer(i, IID_ID3D12Resource, &targets[i]);
+                if (FAILED(hr)) {
+                    return render_error(errors, "Getting swapchain back buffer", hr);
+                }
+            } else {
+                // COMMON aliases PRESENT, so both paths restore the same state on the direct queue.
+                hr = device->CreateCommittedResource(&heap,
+                                                     D3D12_HEAP_FLAG_NONE,
+                                                     &texture,
+                                                     D3D12_RESOURCE_STATE_COMMON,
+                                                     nullptr,
+                                                     IID_ID3D12Resource,
+                                                     &targets[i]);
+                if (FAILED(hr)) {
+                    return render_error(errors, "Creating offscreen target", hr);
+                }
             }
+
             device->CreateRenderTargetView(targets[i].Get(), nullptr, rtv);
             rtvs[i] = rtv;
             rtv.ptr += stride;
@@ -454,20 +487,7 @@ struct Renderer::State {
             return render_error(errors, "Creating shader descriptor heap", hr);
         }
 
-        D3D12_HEAP_PROPERTIES heap{};
-        heap.Type = D3D12_HEAP_TYPE_DEFAULT;
-        D3D12_RESOURCE_DESC const texture{
-            .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
-            .Alignment = 0,
-            .Width = window_size.width,
-            .Height = window_size.height,
-            .DepthOrArraySize = 1,
-            .MipLevels = 1,
-            .Format = format,
-            .SampleDesc = {1, 0},
-            .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
-            .Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
-        };
+        texture.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
         hr = device->CreateCommittedResource(&heap,
                                              D3D12_HEAP_FLAG_NONE,
                                              &texture,
@@ -1151,7 +1171,7 @@ auto Renderer::render(SDL_Window& window,
     }
     sample.fence_wait_ms = timer.take_ms();
 
-    if (!dxgi_first) {
+    if (state.swapchain && !dxgi_first) {
         if (auto result{wait_dxgi()}; !result) {
             return std::unexpected{result.error()};
         }
@@ -1184,7 +1204,9 @@ auto Renderer::render(SDL_Window& window,
         return std::unexpected{result.error()};
     }
 
-    auto const index{state.swapchain->GetCurrentBackBufferIndex()};
+    auto const index{state.swapchain
+                         ? state.swapchain->GetCurrentBackBufferIndex()
+                         : static_cast<UINT>((state.submitted - 1) % state.trial.buffers)};
     auto& target{*state.targets[index].Get()};
     auto const rtv{state.rtvs[index]};
     auto& commands{*slot.commands.Get()};
@@ -1213,7 +1235,8 @@ auto Renderer::render(SDL_Window& window,
     state.timestamp(slot);
     sample.recording_ms += timer.take_ms();
 
-    if (auto result{state.submit(slot, true, sample, errors)}; !result) {
+    if (auto result{state.submit(slot, state.swapchain.Get() != nullptr, sample, errors)};
+        !result) {
         return std::unexpected{result.error()};
     }
     return FrameStatus::Submitted;
