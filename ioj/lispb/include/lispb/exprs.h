@@ -76,6 +76,12 @@ class Exprs {
         return append(ExprKind::BooleanLiteral, form, TypeId::make_boolean(), booleans_.size() - 1);
     }
 
+    auto add_enumeration(FormId form, TypeId type, std::uint32_t enumerator) -> ExprId {
+        assert(type.kind() == TypeKind::Enumeration);
+        enumerators_.push_back(enumerator);
+        return append(ExprKind::Enumeration, form, type, enumerators_.size() - 1);
+    }
+
     auto add_string(FormId form, StringId value) -> ExprId {
         strings_.push_back(value);
         return append(ExprKind::StringLiteral, form, TypeId::make_nil(), strings_.size() - 1);
@@ -134,6 +140,11 @@ class Exprs {
         return booleans_[id.index()] != 0;
     }
 
+    auto enumerator(ExprId id) const -> std::uint32_t {
+        assert(id.kind() == ExprKind::Enumeration);
+        return enumerators_[id.index()];
+    }
+
     auto string(ExprId id) const -> StringId {
         assert(id.kind() == ExprKind::StringLiteral);
         return strings_[id.index()];
@@ -178,6 +189,7 @@ class Exprs {
     std::vector<float> float32_values_;
     std::vector<double> float64_values_;
     std::vector<std::uint8_t> booleans_;
+    std::vector<std::uint32_t> enumerators_;
     std::vector<StringId> strings_;
     std::vector<FormId> quoted_forms_;
     std::vector<TypeId> type_values_;

@@ -50,6 +50,8 @@ class Constants {
                 return exprs.add_typed_float64(form, types_[row], float64_values_[index]);
             case ExprKind::BooleanLiteral:
                 return exprs.add_boolean(form, booleans_[index]);
+            case ExprKind::Enumeration:
+                return exprs.add_enumeration(form, types_[row], index);
             case ExprKind::StringLiteral:
                 return exprs.add_string(form, strings_[index]);
             case ExprKind::Syntax:
@@ -84,6 +86,8 @@ class Constants {
                 return append(float64_values_, exprs.float64(expression));
             case ExprKind::BooleanLiteral:
                 return append(booleans_, exprs.boolean(expression));
+            case ExprKind::Enumeration:
+                return exprs.enumerator(expression);
             case ExprKind::StringLiteral:
                 return append(strings_, exprs.string(expression));
             case ExprKind::Syntax:

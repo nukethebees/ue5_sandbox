@@ -9,6 +9,7 @@
   (value float32-literal)
   (value float64-literal)
   (value boolean-literal)
+  (value enumeration)
   (value string-literal)
   (value syntax)
   (value type)

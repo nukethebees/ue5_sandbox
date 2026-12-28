@@ -141,6 +141,7 @@
   (diagnostic diagnostic-string unterminated-raw-string "{}: unterminated raw string")
   (diagnostic diagnostic-string missing-or-unsupported-input "missing or unsupported input: {}")
   (diagnostic diagnostic-string expected-type-got "expected type, got {}")
+  (diagnostic diagnostic-string expected-enumerator-symbol "'{}' expects a quoted enumerator symbol")
   (diagnostic diagnostic-string conflicting-scalar-descriptions-for-cpp-type
     "Conflicting scalar descriptions for C++ type '{}'")
   (diagnostic diagnostic-string must-not-be-empty "{} must not be empty")
@@ -216,6 +217,7 @@
 
   (diagnostic diagnostic-string-string incompatible-operand "incompatible operand {1} for {0}")
   (diagnostic diagnostic-string-string expected-known-value "expected a known '{}' value, got {}")
+  (diagnostic diagnostic-string-string unknown-enumerator "enum '{}' has no enumerator '{}'")
   (diagnostic diagnostic-string-string invalid-export "Invalid {} export '{}'")
   (diagnostic diagnostic-string-string invalid-mapped-alignment "Invalid alignment for '{}' ({})")
   (diagnostic diagnostic-string-string unsupported-physical-layout

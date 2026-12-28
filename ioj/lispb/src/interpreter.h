@@ -115,6 +115,8 @@ class Interpreter {
         -> ErrorOr<ExprId>;
     auto apply_scalar(EvalContext& context, FormId form, TypeId type, ExprId argument)
         -> ErrorOr<ExprId>;
+    auto apply_enum(EvalContext& context, FormId form, TypeId type, ExprId argument)
+        -> ErrorOr<ExprId>;
     auto apply_arithmetic(EvalContext& context,
                           FormId form,
                           BuiltinFunction op,

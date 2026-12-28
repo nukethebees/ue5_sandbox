@@ -288,14 +288,22 @@ auto Interpreter::apply(EvalContext& context,
 
     if (head.kind() == ExprKind::Type) {
         auto const type{context.exprs.type_value(head)};
-        if (type.kind() == TypeKind::IntegerScalar ||
-            type.kind() == TypeKind::FloatingPointScalar) {
-            if (arguments.size() != 1) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::TypeExpectsOneArgument>(
-                    forms_.span(form), graph.name(type), arguments.size()));
-            }
+        switch (type.kind()) {
+            case TypeKind::IntegerScalar:
+            case TypeKind::FloatingPointScalar:
+            case TypeKind::Enumeration:
+                if (arguments.size() != 1) {
+                    return err<Result>(diagnostics_.add<DiagnosticKind::TypeExpectsOneArgument>(
+                        forms_.span(form), graph.name(type), arguments.size()));
+                }
 
-            return apply_scalar(context, form, type, arguments.front());
+                if (type.kind() == TypeKind::Enumeration) {
+                    return apply_enum(context, form, type, arguments.front());
+                }
+
+                return apply_scalar(context, form, type, arguments.front());
+            default:
+                break;
         }
     }
 
@@ -374,6 +382,29 @@ auto Interpreter::apply_scalar(EvalContext& context, FormId form, TypeId type, E
     }
 
     return ok<Result>(exprs.add_typed_float64(form, type, exprs.float64(argument)));
+}
+
+auto Interpreter::apply_enum(EvalContext& context, FormId form, TypeId type, ExprId argument)
+    -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+
+    auto& exprs{context.exprs};
+    auto const source{forms_.children(form)[1]};
+    if (argument.kind() != ExprKind::Syntax || exprs.quoted(argument).kind() != FormKind::Symbol) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedEnumeratorSymbol>(
+            forms_.span(source), graph.name(type)));
+    }
+
+    auto const name{tokens_.text_id(forms_.token(exprs.quoted(argument)))};
+    auto const& enums{graph.enums()};
+    for (auto const row : enums.values(type)) {
+        if (enums.enumerator_name[row] == name) {
+            return ok<Result>(exprs.add_enumeration(form, type, row));
+        }
+    }
+
+    return err<Result>(diagnostics_.add<DiagnosticKind::UnknownEnumerator>(
+        forms_.span(source), graph.name(type), name));
 }
 
 auto Interpreter::apply_arithmetic(EvalContext& context,
@@ -718,6 +749,12 @@ auto Interpreter::spelling(EvalContext const& context, ExprId id) const -> std::
             return std::string{to_serialized_string(context.exprs.export_config(id).operation)};
         case ExprKind::BooleanLiteral:
             return context.exprs.boolean(id) ? "true" : "false";
+        case ExprKind::Enumeration: {
+            auto const row{context.exprs.enumerator(id)};
+            return std::format("({} '{})",
+                               strings_.view(graph.name(type)),
+                               strings_.view(graph.enums().enumerator_name[row]));
+        }
         case ExprKind::StringLiteral:
             return "string";
         case ExprKind::Syntax:
