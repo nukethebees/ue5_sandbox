@@ -168,7 +168,7 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
     graph.register_type(TypeKind::ExportCpp, "export-cpp");
     graph.register_type(TypeKind::ExportS7, "export-s7");
 
-    // Visit even unreferenced declarations before binding exports.
+    // Resolve even unreferenced declarations before evaluating the remaining roots.
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
         ModuleId const module{module_index};
         auto const& declarations{module_lookups_.declarations(module)};
@@ -181,48 +181,15 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
         }
     }
 
-    // Bind exports in module order.
     for (auto const roots : root_form_spans) {
-        // Process S7 and C++ exports in source order.
         for (auto form : forms_.ids(roots)) {
             auto const word{forms_.head_keyword(form)};
-            assert(word);
-            switch (*word) {
-                case LanguageKeyword::ExportS7: {
-                    EvalContext context;
-                    RETURN_IF_ERROR(analyze_s7(context, form));
-                    break;
-                }
-                case LanguageKeyword::ExportCpp: {
-                    EvalContext context;
-
-                    // Analyze C++ maps, headers and posts.
-                    for (auto child : forms_.children(form).subspan(1)) {
-                        auto const head{forms_.head_keyword(child)};
-                        if (!head) {
-                            return unexpected_child(diagnostics_, tokens_, forms_, child);
-                        }
-
-                        switch (*head) {
-                            case LanguageKeyword::Map:
-                                RETURN_IF_ERROR(analyze_map(context, child));
-                                break;
-                            case LanguageKeyword::Header:
-                                RETURN_IF_ERROR(analyze_header(context, child));
-                                break;
-                            case LanguageKeyword::Post:
-                                RETURN_IF_ERROR(analyze_post(context, child));
-                                break;
-                            default:
-                                return unexpected_child(diagnostics_, tokens_, forms_, child);
-                        }
-                    }
-
-                    break;
-                }
-                default:
-                    break;
+            if (word && (*word == P::Definition || is_type_declaration(*word))) {
+                continue;
             }
+
+            EvalContext context;
+            RETURN_IF_ERROR(eval(context, form));
         }
     }
 
@@ -258,8 +225,7 @@ auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
         case FormKind::Symbol:
             return lookup_value(context, form);
         case FormKind::RawLiteral:
-            return err<Result>(
-                diagnostics_.add<DiagnosticKind::ExpectedANumericLiteral>(forms_.span(form)));
+            return ok<Result>(exprs.add_syntax(form, form));
         case FormKind::List:
             break;
     }
@@ -326,7 +292,17 @@ auto Interpreter::apply(EvalContext& context,
             forms_.span(forms_.children(form).front()), spelling(context, head)));
     }
 
-    return apply_arithmetic(context, form, context.exprs.builtin_function(head), arguments);
+    auto const op{context.exprs.builtin_function(head)};
+    switch (op) {
+        case BuiltinFunction::Add:
+        case BuiltinFunction::Subtract:
+        case BuiltinFunction::Multiply:
+        case BuiltinFunction::Divide:
+            return apply_arithmetic(context, form, op, arguments);
+        default:
+            return err<Result>(
+                diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(forms_.span(form)));
+    }
 }
 
 auto Interpreter::apply_arithmetic(EvalContext& context,
@@ -393,6 +369,8 @@ auto Interpreter::apply_arithmetic(EvalContext& context,
 
                         result /= value;
                         break;
+                    default:
+                        std::unreachable();
                 }
 
                 ioj::require(std::isfinite(result), "floating arithmetic overflow");
@@ -442,6 +420,8 @@ auto Interpreter::apply_arithmetic(EvalContext& context,
 
                 result = SignedMagnitude::from_parts(result.negative != value.negative, a / b);
                 break;
+            default:
+                std::unreachable();
         }
 
         ioj::require(result >= range.min && result <= range.max, "integer arithmetic overflow");
@@ -621,6 +601,14 @@ auto Interpreter::integer(EvalContext& context, FormId form, std::string_view pu
 
     ExprId id;
     ASSIGN_OR_RETURN(id, eval(context, form));
+    return integer_value(context, id, form, purpose);
+}
+
+auto Interpreter::integer_value(EvalContext const& context,
+                                ExprId id,
+                                FormId form,
+                                std::string_view purpose) -> ErrorOr<SignedMagnitude> {
+    using Result = ErrorOr<SignedMagnitude>;
 
     if (id.kind() == ExprKind::Float32Literal) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedIntegerGotFloat32>(
@@ -643,9 +631,13 @@ auto Interpreter::integer(EvalContext& context, FormId form, std::string_view pu
 auto Interpreter::spelling(EvalContext const& context, ExprId id) const -> std::string {
     switch (id.kind()) {
         case ExprKind::Macro:
-        case ExprKind::ExportCpp:
-        case ExprKind::ExportS7:
             std::unreachable();
+        case ExprKind::ExportCpp:
+            return std::string{to_serialized_string(BuiltinFunction::ExportCpp)};
+        case ExprKind::ExportS7:
+            return std::string{to_serialized_string(BuiltinFunction::ExportS7)};
+        case ExprKind::ExportConfig:
+            return std::string{to_serialized_string(context.exprs.export_config(id).operation)};
         case ExprKind::BooleanLiteral:
             return context.exprs.boolean(id) ? "true" : "false";
         case ExprKind::StringLiteral:
@@ -680,6 +672,14 @@ auto Interpreter::boolean(EvalContext& context, FormId const form, std::string_v
 
     ExprId id;
     ASSIGN_OR_RETURN(id, eval(context, form));
+    return boolean_value(context, id, form, purpose);
+}
+
+auto Interpreter::boolean_value(EvalContext const& context,
+                                ExprId id,
+                                FormId form,
+                                std::string_view purpose) -> ErrorOr<bool> {
+    using Result = ErrorOr<bool>;
 
     if (id.kind() != ExprKind::BooleanLiteral) {
         return err<Result>(
@@ -694,7 +694,18 @@ auto Interpreter::bounded_integer(EvalContext& context,
                                   std::string_view const purpose) -> ErrorOr<int> {
     using Result = ErrorOr<int>;
 
-    auto n_result{integer(context, form, purpose)};
+    ExprId id;
+    ASSIGN_OR_RETURN(id, eval(context, form));
+    return bounded_integer_value(context, id, form, purpose);
+}
+
+auto Interpreter::bounded_integer_value(EvalContext const& context,
+                                        ExprId id,
+                                        FormId form,
+                                        std::string_view purpose) -> ErrorOr<int> {
+    using Result = ErrorOr<int>;
+
+    auto const n_result{integer_value(context, id, form, purpose)};
     RETURN_IF_ERROR(n_result);
     auto const n{*n_result};
     auto const max{static_cast<std::uint64_t>(std::numeric_limits<int>::max())};
@@ -805,6 +816,12 @@ auto Interpreter::evaluate_type(EvalContext& context, FormId form) -> ErrorOr<Ty
 
     ExprId id;
     ASSIGN_OR_RETURN(id, eval(context, form));
+    return type_value(context, id, form);
+}
+
+auto Interpreter::type_value(EvalContext const& context, ExprId id, FormId form)
+    -> ErrorOr<TypeId> {
+    using Result = ErrorOr<TypeId>;
 
     if (id.kind() == ExprKind::Type) {
         return ok<Result>(context.exprs.type_value(id));

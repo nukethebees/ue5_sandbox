@@ -160,33 +160,23 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
         ModuleId const owner{module_index};
         auto& table{declarations_[module_index]};
         for (auto form : forms.ids(root_form_spans[module_index])) {
-            auto const children{form.kind() == FormKind::List ? forms.children(form)
-                                                              : std::span<FormId const>{}};
-            auto const has_head{!children.empty() && children.front().kind() == FormKind::Symbol};
-            auto const word{has_head ? tokens.keyword(forms.token(children.front()))
-                                     : std::nullopt};
-            if (macros_only && word != LanguageKeyword::Macro) {
+            auto const word{forms.head_keyword(form)};
+            if (!word || (macros_only && *word != LanguageKeyword::Macro)) {
                 continue;
             }
 
-            auto const binding{macros_only || word == LanguageKeyword::Definition};
-            if (binding) {
+            auto const children{forms.children(form)};
+            if (macros_only || *word == LanguageKeyword::Definition) {
                 auto const expected{macros_only ? 4u : 3u};
                 if (children.size() != expected || children[1].kind() != FormKind::Symbol) {
                     return diagnostics.add<DiagnosticKind::InvalidBindingDeclaration>(
                         forms.token_span(form));
                 }
-            } else {
-                if (!word || !is_declaration_form(*word) || children.size() < 2) {
-                    auto const head{has_head ? tokens.text_id(forms.token(children.front()))
-                                             : StringId{}};
-                    return diagnostics.add<DiagnosticKind::UnknownTopLevelLispbDeclaration>(
-                        forms.token_span(form), head);
-                }
-
-                if (!is_type_declaration(*word)) {
-                    continue;
-                }
+            } else if (!is_type_declaration(*word)) {
+                continue;
+            } else if (children.size() < 2) {
+                return diagnostics.add<DiagnosticKind::UnknownTopLevelLispbDeclaration>(
+                    forms.token_span(form), tokens.text_id(forms.token(children.front())));
             }
 
             StringId name;

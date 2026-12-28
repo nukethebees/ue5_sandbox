@@ -90,10 +90,18 @@ class Interpreter {
     auto eval_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ExprId>;
     auto integer(EvalContext& context, FormId form, std::string_view purpose)
         -> ErrorOr<SignedMagnitude>;
+    auto integer_value(EvalContext const& context, ExprId id, FormId form, std::string_view purpose)
+        -> ErrorOr<SignedMagnitude>;
     auto spelling(EvalContext const& context, ExprId id) const -> std::string;
     auto boolean(EvalContext& context, FormId form, std::string_view purpose) -> ErrorOr<bool>;
+    auto boolean_value(EvalContext const& context, ExprId id, FormId form, std::string_view purpose)
+        -> ErrorOr<bool>;
     auto bounded_integer(EvalContext& context, FormId form, std::string_view purpose)
         -> ErrorOr<int>;
+    auto bounded_integer_value(EvalContext const& context,
+                               ExprId id,
+                               FormId form,
+                               std::string_view purpose) -> ErrorOr<int>;
 
     auto operands(FormId form, LanguageKeyword kind, std::size_t required)
         -> ErrorOr<std::span<FormId const>>;
@@ -103,6 +111,7 @@ class Interpreter {
     auto width(EvalContext& context, FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
     auto string_list(FormId form, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto evaluate_type(EvalContext& context, FormId form) -> ErrorOr<TypeId>;
+    auto type_value(EvalContext const& context, ExprId id, FormId form) -> ErrorOr<TypeId>;
 
     auto analyze_type(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
     auto analyze_initializer(EvalContext& context, FormId form, TypeId type)
