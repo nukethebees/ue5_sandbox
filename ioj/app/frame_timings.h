@@ -23,6 +23,10 @@ struct GpuTimings {
 };
 
 struct FrameCapture {
+    std::uint64_t simulation_tick{};
+    std::uint32_t camera_moved{};
+    float monitor_frame_ms{};
+    float monitor_gpu_ms{};
     std::uint64_t cpu_frequency{};
     std::uint64_t gpu_frequency{};
     std::uint64_t submitted{};

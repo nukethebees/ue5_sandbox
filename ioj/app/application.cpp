@@ -40,6 +40,7 @@
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_outcome.h>
+#include <ioj/sim/time/sim_clock.h>
 
 #include <sandbox/profiling/scope.h>
 
@@ -71,6 +72,7 @@ namespace {
 auto save_frame_capture(std::vector<FrameTimings> const& frames, ApplicationErrors& errors)
     -> ApplicationResult {
     std::string csv{
+        "simulation_tick,camera_moved,monitor_frame_ms,monitor_gpu_ms,"
         "submitted,waited,completed_at_entry,cpu_frequency,gpu_frequency,focused,"
         "wait_start,registration_start,block_start,wait_return,execute_start,execute_end,"
         "present_start,present_end,signal_start,signal_end,calibration_start,calibration_gpu,"
@@ -82,6 +84,12 @@ auto save_frame_capture(std::vector<FrameTimings> const& frames, ApplicationErro
     for (auto const& frame : frames) {
         auto const& c{frame.capture};
         auto const& gpu{frame.gpu};
+        std::format_to(std::back_inserter(csv),
+                       "{},{},{},{},",
+                       c.simulation_tick,
+                       c.camera_moved,
+                       c.monitor_frame_ms,
+                       c.monitor_gpu_ms);
         std::format_to(std::back_inserter(csv),
                        "{},{},{},{},{},{},",
                        c.submitted,
@@ -465,6 +473,7 @@ auto Application::run_level_turns(ActiveLevel& level,
 
     auto const* duration{SDL_getenv("IOJ_CAPTURE_SECONDS")};
     auto const seconds_to_capture{duration ? SDL_atoi(duration) : 0};
+    auto const initial_camera{level.camera.transform};
     std::vector<FrameTimings> frames;
     if (seconds_to_capture > 0) {
         frames.reserve(500000);
@@ -520,6 +529,10 @@ auto Application::run_level_turns(ActiveLevel& level,
         sample.simulation_ms = FrameMilliseconds{Clock::now() - simulation_start}.count();
 
         level.follow_player();
+        if (seconds_to_capture > 0) {
+            sample.capture.simulation_tick = level.simulation.clock().get_completed_ticks().value();
+            sample.capture.camera_moved = level.camera.transform != initial_camera;
+        }
 
         auto const rendered{draw_frame(&level, sample)};
         if (!rendered) {
@@ -532,6 +545,8 @@ auto Application::run_level_turns(ActiveLevel& level,
                     return std::unexpected{
                         errors_.add(ApplicationError::Render, "Frame capture full")};
                 }
+                sample.capture.monitor_frame_ms = average_timings_.frame_ms;
+                sample.capture.monitor_gpu_ms = average_timings_.gpu.total_ms;
                 frames.push_back(sample);
             }
             if (Clock::now() >= capture_end) {
