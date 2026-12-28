@@ -24,8 +24,8 @@ target_include_directories(ioj-soa-tests
 )
 target_link_libraries(ioj-soa-tests
   PRIVATE
-    ioj-core-headers
-    ioj_defaults
+    ioj::core_headers
+    ioj::defaults
     GTest::gtest_main
     onecore
 )

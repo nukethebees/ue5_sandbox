@@ -17,4 +17,7 @@ set_tests_properties(ioj-app-input-tests PROPERTIES
   ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0xf00d/0x1234"
 )
 target_include_directories(ioj-app-input-tests PRIVATE ../..)
-target_compile_definitions(ioj-app-input-tests PRIVATE SDL_MAIN_HANDLED)
+target_compile_definitions(ioj-app-input-tests
+  PRIVATE
+    ${sdl_main_definitions}
+)

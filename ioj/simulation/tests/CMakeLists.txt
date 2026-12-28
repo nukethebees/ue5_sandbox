@@ -1,6 +1,7 @@
 add_executable(ioj-simulation-tests)
 target_link_libraries(ioj-simulation-tests
   PRIVATE
+    ioj::level_scripts
     ioj::test_pch
 )
 target_sources(ioj-simulation-tests PRIVATE
@@ -34,8 +35,3 @@ target_sources(ioj-simulation-tests PRIVATE
   step_response_tests.cpp
 )
 ioj_test(ioj-simulation-tests ioj-simulation)
-
-target_compile_definitions(ioj-simulation-tests
-  PRIVATE
-    IOJ_LEVEL_SCRIPTS="${PROJECT_SOURCE_DIR}/LevelScripts"
-)

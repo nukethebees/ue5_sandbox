@@ -198,6 +198,13 @@ add_custom_target(ioj-tests
 )
 set_property(TARGET ioj-tests PROPERTY FOLDER "Ioj/Tests")
 
+add_library(ioj_level_scripts INTERFACE)
+add_library(ioj::level_scripts ALIAS ioj_level_scripts)
+target_compile_definitions(ioj_level_scripts
+  INTERFACE
+    IOJ_LEVEL_SCRIPTS="${PROJECT_SOURCE_DIR}/LevelScripts"
+)
+
 function(ioj_test target label)
   target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/core/tests/include")
   target_link_libraries(${target}

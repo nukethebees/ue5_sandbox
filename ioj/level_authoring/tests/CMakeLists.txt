@@ -5,12 +5,9 @@ target_sources(ioj-level-authoring-tests
     definition_decoding_tests.cpp
     record_serialization_tests.cpp
 )
-target_compile_definitions(ioj-level-authoring-tests
-  PRIVATE
-    IOJ_LEVEL_SCRIPTS="${PROJECT_SOURCE_DIR}/LevelScripts"
-)
 target_link_libraries(ioj-level-authoring-tests
   PRIVATE
+    ioj::level_scripts
     ioj::test_pch
 )
 

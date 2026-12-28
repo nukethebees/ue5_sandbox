@@ -18,8 +18,8 @@ target_include_directories(codegen-generated-compile-fixture
 )
 target_link_libraries(codegen-generated-compile-fixture
   INTERFACE
-    ioj-core-headers
-    ioj_defaults
+    ioj::core_headers
+    ioj::defaults
 )
 
 add_executable(lispb-tests)
@@ -34,7 +34,7 @@ target_sources(lispb-tests
 )
 target_compile_definitions(lispb-tests
   PRIVATE
-    IOJ_PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+    ${project_source_definitions}
 )
 set_target_properties(lispb-tests PROPERTIES UNITY_BUILD OFF)
 target_link_libraries(lispb-tests
