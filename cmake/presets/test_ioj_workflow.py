@@ -55,8 +55,7 @@ class IojWorkflowTests(unittest.TestCase):
                 'set(UE_RUN_UAT_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/Engine Root/RunUAT.bat")\n'
                 'set(UE_PLATFORM Win64)\nset(UE_CONFIGURATION Development)\n'
                 'add_unreal_automation_test(Ordinary FILTERS Sandbox.UnitTests LABELS unit)\n'
-                'sandbox_make_unreal_cook_arguments(cook_arguments "UnrealEditor-Cmd.exe" "cook output")\n'
-                'add_unreal_build_cook_run_target(cook COMMENT "Cooking" ARGUMENTS ${cook_arguments})\n'
+                'add_unreal_build_cook_run_target(cook COMMENT "Cooking" ARGUMENTS -cook)\n'
                 f'configure_file("{self.source_dir.as_posix()}/cmake/unreal-paths.json.in" '
                 '"${CMAKE_BINARY_DIR}/unreal-paths.json" @ONLY)\n', encoding="utf-8",
             )
