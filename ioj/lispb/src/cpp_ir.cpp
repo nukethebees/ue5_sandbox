@@ -106,13 +106,11 @@ auto CppIR::line_comment(std::string_view text) -> NodeId {
 
 auto CppIR::if_stmt(Expr condition,
                     ioj::IndexSpan then_block,
-                    bool is_constexpr,
                     std::optional<ioj::IndexSpan> else_block) -> NodeId {
     auto const index{if_stmt_nodes_.condition.size()};
     if_stmt_nodes_.condition.push_back(condition);
     if_stmt_nodes_.then_children.push_back(then_block);
     if_stmt_nodes_.else_children.push_back(else_block);
-    if_stmt_nodes_.is_constexpr.push_back(is_constexpr);
 
     return ir_detail::node(NodeKind::IfStmt, index);
 }
@@ -600,13 +598,6 @@ auto CppIR::size_of(CppTypeId type) -> Expr {
     return finish_expression(result, types.std.size_t);
 }
 
-auto CppIR::size_of(Expr operand) -> Expr {
-    auto const result{expr_detail::handle(ExprKind::SizeOfExpr, size_of_operands_.size())};
-    size_of_operands_.push_back(operand);
-
-    return finish_expression(result, types.std.size_t);
-}
-
 auto CppIR::align_of(CppTypeId type) -> Expr {
     auto const result{expr_detail::handle(ExprKind::AlignOfType, align_of_types_.size())};
     align_of_types_.push_back(type);
@@ -835,9 +826,6 @@ void CppIR::collect_dependencies(Expr expr, std::vector<StringId>& result) const
             break;
         case ExprKind::SizeOfType:
             append(types.dependencies(size_of_types_[index]));
-            break;
-        case ExprKind::SizeOfExpr:
-            collect_dependencies(size_of_operands_[index], result);
             break;
         case ExprKind::AlignOfType:
             append(types.dependencies(align_of_types_[index]));

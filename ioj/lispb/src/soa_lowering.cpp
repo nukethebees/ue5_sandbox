@@ -580,7 +580,6 @@ class SoaLowering : public CppIRBuilder {
         body.add(blank_line());
         body.add(if_stmt(binary(BinaryOperator::Equal, old_capacity, literal(0u)),
                          save_nodes({expr_stmt(call(name("initialise_storage")))}),
-                         false,
                          save_nodes(reconstruct.build())));
         body.add(blank_line());
         body.add(variable("auto* const", "base", named("base_")));

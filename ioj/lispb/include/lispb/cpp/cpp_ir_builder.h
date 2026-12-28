@@ -149,9 +149,8 @@ class CppIRBuilder {
 
     NodeId if_stmt(Expr condition,
                    ioj::IndexSpan then_block,
-                   bool is_constexpr = false,
                    std::optional<ioj::IndexSpan> else_block = {}) {
-        return ir_.if_stmt(condition, then_block, is_constexpr, else_block);
+        return ir_.if_stmt(condition, then_block, else_block);
     }
 
     NodeId switch_stmt(Expr condition, std::span<SwitchCase const> cases) {
@@ -354,8 +353,6 @@ class CppIRBuilder {
     }
 
     Expr size_of(CppTypeId type) { return ir_.size_of(type); }
-
-    Expr size_of(Expr operand) { return ir_.size_of(operand); }
 
     Expr align_of(CppTypeId type) { return ir_.align_of(type); }
 

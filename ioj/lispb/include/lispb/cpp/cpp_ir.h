@@ -98,7 +98,6 @@ class CppIR {
 
     auto if_stmt(Expr condition,
                  ioj::IndexSpan then_block,
-                 bool is_constexpr = false,
                  std::optional<ioj::IndexSpan> else_block = {}) -> NodeId;
     auto switch_stmt(Expr condition, std::span<SwitchCase const> cases) -> NodeId;
 
@@ -288,7 +287,6 @@ class CppIR {
     auto subscript(Expr object, Expr index) -> Expr;
     auto binary(BinaryOperator operation, Expr left, Expr right) -> Expr;
     auto size_of(CppTypeId type) -> Expr;
-    auto size_of(Expr operand) -> Expr;
     auto align_of(CppTypeId type) -> Expr;
 
     auto type_reference(CppTypeId type) -> Syntax;
@@ -394,7 +392,6 @@ class CppIR {
     ir::BinaryExprs binary_exprs_;
     ir::UnaryExprs unary_exprs_;
     std::vector<CppTypeId> size_of_types_;
-    std::vector<Expr> size_of_operands_;
     std::vector<CppTypeId> align_of_types_;
     ir::Casts cast_exprs_;
     ir::InitializerExprs initializer_exprs_;

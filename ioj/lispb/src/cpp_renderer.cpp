@@ -88,11 +88,6 @@ void append_floating_literal(std::string& output, Value const value) {
 auto binary_precedence(BinaryOperator operation) -> int {
     switch (operation) {
         case BinaryOperator::Assign:
-        case BinaryOperator::AddAssign:
-        case BinaryOperator::SubtractAssign:
-        case BinaryOperator::MultiplyAssign:
-        case BinaryOperator::DivideAssign:
-        case BinaryOperator::ModuloAssign:
             return 1;
         case BinaryOperator::LogicalOr:
             return 2;
@@ -120,11 +115,6 @@ auto binary_precedence(BinaryOperator operation) -> int {
     }
 
     std::unreachable();
-}
-
-auto is_postfix(UnaryOperator operation) -> bool {
-    return operation == UnaryOperator::PostfixIncrement ||
-           operation == UnaryOperator::PostfixDecrement;
 }
 }
 
@@ -733,9 +723,7 @@ auto CppRenderer::expr_precedence(Expr expr) -> int {
         case ExprKind::Binary:
             return expr_detail::binary_precedence(ir_.binary_exprs_.operation[expr.index()]);
         case ExprKind::Unary:
-            return expr_detail::is_postfix(ir_.unary_exprs_.operation[expr.index()]) ? 12 : 11;
         case ExprKind::SizeOfType:
-        case ExprKind::SizeOfExpr:
         case ExprKind::AlignOfType:
             return 11;
         default:
@@ -1281,27 +1269,14 @@ auto CppRenderer::append_expr(std::string& output,
 
             break;
         }
-        case ExprKind::Unary: {
-            auto const operation{ir_.unary_exprs_.operation[index]};
-            auto const operand{ir_.unary_exprs_.operand[index]};
-            if (expr_detail::is_postfix(operation)) {
-                RETURN_IF_ERROR(append_expr(output, operand, ctx, precedence));
-                output += to_display_string(operation);
-            } else {
-                output += to_display_string(operation);
-                RETURN_IF_ERROR(append_expr(output, operand, ctx, precedence, true));
-            }
-
+        case ExprKind::Unary:
+            output += to_display_string(ir_.unary_exprs_.operation[index]);
+            RETURN_IF_ERROR(
+                append_expr(output, ir_.unary_exprs_.operand[index], ctx, precedence, true));
             break;
-        }
         case ExprKind::SizeOfType:
             output += "sizeof(";
             RETURN_IF_ERROR(append_type(output, ir_.size_of_types_[index], ctx));
-            output += ')';
-            break;
-        case ExprKind::SizeOfExpr:
-            output += "sizeof(";
-            RETURN_IF_ERROR(append_expr(output, ir_.size_of_operands_[index], ctx));
             output += ')';
             break;
         case ExprKind::AlignOfType:
@@ -1564,7 +1539,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             output += "// " + std::string{ir_.strings.view(ir_.line_comment_nodes_.text[i])};
             break;
         case NodeKind::IfStmt:
-            output += ir_.if_stmt_nodes_.is_constexpr[i] ? "if constexpr (" : "if (";
+            output += "if (";
             RETURN_IF_ERROR(expr(ir_.if_stmt_nodes_.condition[i]));
             output += ") {\n";
             RETURN_IF_ERROR(scoped_nodes(ir_.if_stmt_nodes_.then_children[i]));
