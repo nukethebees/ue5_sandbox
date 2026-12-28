@@ -338,7 +338,7 @@ TEST(Validation, RejectsInvalidTableColumnsAndNestedCycles) {
 TEST(Validation, ReportsUnsupportedPhysicalMemberAtFlattenedColumn) {
     expect_rejected(R"(
         (table values (column flags bool))
-        (record item (member storage values))
+        (record item (member storage values :default 'uninitialised))
         (table group (column items item))
         (table rows (column nested group))
         (export-cpp (header "Rows.h" rows item values)))",
