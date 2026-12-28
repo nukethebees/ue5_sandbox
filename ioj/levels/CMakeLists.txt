@@ -17,6 +17,7 @@ target_sources(ioj-exceptions
     src/logic_payload_store.cpp
     src/camera_validation.cpp
     src/collision_grid_validation.cpp
+    src/configuration_validation.cpp
     src/campaign_definition.cpp
     src/diagnostics.cpp
     src/game_settings_edit_state.cpp

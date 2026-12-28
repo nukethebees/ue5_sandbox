@@ -1,9 +1,11 @@
 #include <ioj/levels/authoring/game_configuration.h>
 
 #include "reader_diagnostics.h"
+#include <ioj/constrained_numbers.h>
 #include <ioj/expected.h>
 #include <ioj/files.h>
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/configuration_validation.h>
 #include <ioj/levels/diagnostics.h>
 #include <ioj/paths.h>
 #include <ioj/s7/record_reader.h>
@@ -13,12 +15,16 @@
 #include <ioj/settings/audio_settings_reader.h>
 #include <ioj/settings/controls_settings_reader.h>
 #include <ioj/settings/entity_definitions_reader.h>
+#include <ioj/settings/game_settings.h>
 #include <ioj/settings/game_settings_state.h>
 #include <ioj/settings/screen_resolution.h>
+#include <ioj/settings/setting_control_kind.h>
 #include <ioj/settings/video_settings_reader.h>
 
 #include <lispb/sexpr_renderer.h>
 
+#include <cmath>
+#include <concepts>
 #include <expected>
 #include <filesystem>
 #include <format>
@@ -52,13 +58,77 @@ auto read_config(s7::S7Sources& sources,
     return ok<ConfigResult>(std::move(*result));
 }
 
+auto preference_field(GameSetting id) -> std::string_view {
+    switch (id) {
+        case GameSetting::ResolutionScale:
+            return "video.resolution-scale";
+        case GameSetting::MasterVolume:
+            return "audio.master-volume";
+        case GameSetting::MusicVolume:
+            return "audio.music-volume";
+        case GameSetting::SfxVolume:
+            return "audio.sfx-volume";
+        case GameSetting::UIVolume:
+            return "audio.ui-volume";
+        case GameSetting::MouseTurnSensitivity:
+            return "controls.mouse-turn-sensitivity";
+        case GameSetting::GamepadTurnSensitivity:
+            return "controls.gamepad-turn-sensitivity";
+        case GameSetting::GamepadTurnDeadZone:
+            return "controls.gamepad-turn-dead-zone";
+        default:
+            return game_setting_descriptor(id).label;
+    }
+}
+
 auto read_preferences(s7::S7Sources& sources,
                       DefinitionReader const& reader,
                       std::filesystem::path const& path,
-                      ScreenResolution desktop) {
+                      ScreenResolution desktop) -> std::expected<GameSettingsState, std::string> {
     auto state{read_config<GameSettingsState>(sources, reader, path, "preferences")};
-    if (state && state->video.resolution == ScreenResolution{}) {
-        state->video.resolution = desktop;
+    if (!state) {
+        return state;
+    }
+
+    auto& resolution{state->video.resolution};
+    if (resolution == ScreenResolution{}) {
+        resolution = desktop;
+    } else if (resolution.width <= 0 || resolution.height <= 0) {
+        return std::unexpected{std::format("{}: preferences.video.resolution.{} must be positive",
+                                           path_to_utf8(path),
+                                           resolution.width <= 0 ? "width" : "height")};
+    }
+
+    if (!NonNegativeFinite<float>::valid(state->video.frame_rate_limit)) {
+        return std::unexpected{
+            std::format("{}: preferences.video.frame-rate-limit must be finite and nonnegative",
+                        path_to_utf8(path))};
+    }
+
+    for (auto const& descriptor : game_setting_descriptors()) {
+        if (descriptor.control_kind != SettingControlKind::FloatRange) {
+            continue;
+        }
+
+        auto const minimum{static_cast<float>(descriptor.minimum)};
+        auto const maximum{static_cast<float>(descriptor.maximum)};
+        auto const valid{visit_game_setting(
+            descriptor.id,
+            [&](auto value) {
+                if constexpr (std::same_as<decltype(value), float>) {
+                    return std::isfinite(value) && value >= minimum && value <= maximum;
+                } else {
+                    return false;
+                }
+            },
+            *state)};
+        if (!valid) {
+            return std::unexpected{std::format("{}: preferences.{} must be finite and in [{}, {}]",
+                                               path_to_utf8(path),
+                                               preference_field(descriptor.id),
+                                               minimum,
+                                               maximum)};
+        }
     }
 
     return state;
@@ -69,10 +139,21 @@ auto read_preferences(s7::S7Sources& sources,
 auto read_entity_definitions(std::filesystem::path const& script_root)
     -> std::expected<settings::EntityDefinitions, std::string> {
     s7::S7Sources sources;
-    return read_config<settings::EntityDefinitions>(sources,
-                                                    DefinitionReader{script_root},
-                                                    paths::entity_definitions(script_root),
-                                                    "shared-entity-definitions");
+    auto const path{paths::entity_definitions(script_root)};
+    auto definitions{read_config<settings::EntityDefinitions>(
+        sources, DefinitionReader{script_root}, path, "shared-entity-definitions")};
+    if (!definitions) {
+        return definitions;
+    }
+
+    Diagnostics errors;
+    validate_entity_definitions(*definitions, "shared-entity-definitions", errors);
+    if (!errors.empty()) {
+        return std::unexpected{
+            std::format("{}: {}", path_to_utf8(path), format_diagnostics(errors))};
+    }
+
+    return definitions;
 }
 
 auto read_application_settings(s7::S7Sources& sources, std::filesystem::path const& script_root)
