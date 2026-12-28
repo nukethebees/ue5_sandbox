@@ -58,7 +58,7 @@ auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
                                     rows.generate_member_names,
                                     rows.accessor_enum,
                                     rows.member_ranges,
-                                    rows.constructor_members);
+                                    rows.constructor_subset);
             return types_.emplace_back(TypeId::make_record(index));
         }
         case TypeKind::TaggedUnion:

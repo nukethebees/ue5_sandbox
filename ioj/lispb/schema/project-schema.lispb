@@ -181,7 +181,6 @@
     (column "column" ())
     (cpp "cpp" ())
     (allow-none "allow-none" ())
-    (all "all" ())
     (constructor "constructor" ())
     (positional "positional" (s7-form))
     (reader-includes "reader-includes" ())

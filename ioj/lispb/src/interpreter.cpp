@@ -988,7 +988,7 @@ auto Interpreter::analyze_initializer(EvalContext& context, FormId form, TypeId 
         }
         case TypeKind::Record: {
             auto const row{type.record().value()};
-            if (use_default && !records.packed[row] && records.constructor_members[row].empty()) {
+            if (use_default && !records.packed[row]) {
                 return ok<Result>(Initializer{InitializerKind::type_default});
             }
             break;
@@ -1455,7 +1455,7 @@ auto Interpreter::analyze_record(EvalContext& context, ModuleSymbolId symbol) ->
     }
 
     records.member_ranges[row] = declaration_range(start, records.member_name.size());
-    if (!packed) {
+    if (constructor.is_valid()) {
         RETURN_IF_ERROR(analyze_constructor(record_id, constructor));
     }
 
@@ -1855,51 +1855,38 @@ auto Interpreter::resolve_record(TypeId record) -> DiagnosticId {
 
 auto Interpreter::analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId {
     using Result = DiagnosticId;
+
     auto& records{graph.records_};
-    auto const inferred{!constructor.is_valid()};
-    auto const arguments{inferred ? std::span<FormId const>{}
-                                  : forms_.children(constructor).subspan(1)};
-    bool all{};
-    if (arguments.size() == 1 && forms_.head_keyword(arguments.front()) == LanguageKeyword::Quote) {
-        auto const quoted{forms_.children(arguments.front())};
-        all = quoted.size() == 2 && quoted[1].kind() == FormKind::Symbol &&
-              tokens_.keyword(forms_.token(quoted[1])) == LanguageKeyword::All;
+    auto const row{record.record().value()};
+    auto const members{records.member_ranges[row]};
+    auto const arguments{forms_.children(constructor).subspan(1)};
+    if (arguments.empty() || arguments.size() >= members.count) {
+        return diagnostics_.add<DiagnosticKind::InvalidConstructorSubsetSize>(
+            forms_.token_span(constructor));
     }
 
-    auto const members{records.members(record)};
     std::vector<std::uint32_t> selected;
-    if (!inferred && !all) {
-        for (auto const form : arguments) {
-            auto const span{forms_.token_span(form)};
-            auto const key{forms_.identifier(diagnostics_, form, "constructor argument")};
-            RETURN_IF_ERROR(key);
+    selected.reserve(arguments.size());
+    auto member{members.start()};
+    auto const end{members.end()};
+    for (auto const form : arguments) {
+        auto const name{forms_.identifier(diagnostics_, form, "constructor argument")};
+        RETURN_IF_ERROR(name);
 
-            auto const member{std::ranges::find(
-                members, *key, [&](std::uint32_t id) { return records.member_name[id]; })};
-            if (member == members.end()) {
-                return diagnostics_.add<DiagnosticKind::UnknownConstructorMember>(
-                    span, graph.name(record), *key);
-            }
-
-            if (std::ranges::contains(selected, *member)) {
-                return diagnostics_.add<DiagnosticKind::DuplicateConstructorArgument>(span);
-            }
-
-            selected.push_back(*member);
+        while (member != end && records.member_name[member] != *name) {
+            ++member;
         }
+
+        if (member == end) {
+            return diagnostics_.add<DiagnosticKind::UnmatchedConstructorMember>(
+                forms_.token_span(form), graph.name(record), *name);
+        }
+
+        selected.push_back(member);
+        ++member;
     }
 
-    for (auto const member : members) {
-        auto const absent{records.member_initializer[member].kind == InitializerKind::absent};
-        if (all || (inferred && absent)) {
-            selected.push_back(member);
-        } else if (absent && !std::ranges::contains(selected, member)) {
-            return diagnostics_.add<DiagnosticKind::OmittedMemberRequiresInitializer>(
-                forms_.token_span(constructor), graph.name(record), records.member_name[member]);
-        }
-    }
-
-    records.constructor_members.set(record.record().value(), selected);
+    records.constructor_subset.set(row, selected);
     return {};
 }
 

@@ -29,7 +29,7 @@ struct Records {
     std::vector<std::uint8_t> packed;
     std::vector<lispb::LanguageKeyword> comparison;
     std::vector<ioj::IndexSpan> member_ranges;
-    ListColumn<std::uint32_t> constructor_members;
+    ListColumn<std::uint32_t> constructor_subset;
 
     std::vector<StringId> member_name;
     std::vector<TypeId> member_type;

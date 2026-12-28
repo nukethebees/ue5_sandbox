@@ -36,8 +36,8 @@
   (diagnostic diagnostic-no-arguments expected-equality-or-three-way
     "expected equality or three-way")
   (diagnostic diagnostic-no-arguments duplicate-record-constructor "duplicate record constructor")
-  (diagnostic diagnostic-no-arguments duplicate-constructor-argument
-    "duplicate constructor argument")
+  (diagnostic diagnostic-no-arguments invalid-constructor-subset-size
+    "constructor must name at least one but fewer than all members")
   (diagnostic diagnostic-no-arguments tagged-union-has-more-than-one-tag
     "tagged union has more than one tag")
   (diagnostic diagnostic-no-arguments tagged-union-requires-at-least-one-case
@@ -245,10 +245,8 @@
     "Failed while writing generated file: {} ({})")
   (diagnostic diagnostic-string-string record-has-ambiguous-field
     "Record '{}' has ambiguous field '{}'")
-  (diagnostic diagnostic-string-string unknown-constructor-member
-    "Record '{}' has unknown constructor member '{}'")
-  (diagnostic diagnostic-string-string omitted-member-requires-initializer
-    "Record '{}' omitted member '{}' requires an initializer")
+  (diagnostic diagnostic-string-string unmatched-constructor-member
+    "Record '{}' constructor member '{}' is unknown or out of order")
   (diagnostic diagnostic-string-string cannot-open "cannot open {} ({})")
   (diagnostic diagnostic-string-string cannot-write "cannot write {} ({})")
   (diagnostic diagnostic-string-string missing-cpp-owner
