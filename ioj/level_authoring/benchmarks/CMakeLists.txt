@@ -10,10 +10,10 @@ target_include_directories(fighter-swarm-load
 target_link_libraries(fighter-swarm-load
   PRIVATE
     ioj
+    ioj::warnings
     psapi
 )
 ioj_apply_abi(fighter-swarm-load)
-ioj_enable_warnings(fighter-swarm-load)
 ioj_stage_runtime_dependencies(fighter-swarm-load)
 
 add_custom_target(benchmark-fighter-swarm-load

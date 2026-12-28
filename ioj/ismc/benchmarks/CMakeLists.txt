@@ -7,9 +7,9 @@ target_sources(ioj-ismc-benchmarks
 target_link_libraries(ioj-ismc-benchmarks
   PRIVATE
     ioj
+    ioj::warnings
     benchmark::benchmark_main
 )
-ioj_enable_warnings(ioj-ismc-benchmarks)
 include("${PROJECT_SOURCE_DIR}/cmake/benchmark_report.cmake")
 ioj_add_benchmark_report(ioj-ismc-benchmark-report ioj-ismc-benchmarks
   "^ismc/[^/]+/(scalar|production)/"

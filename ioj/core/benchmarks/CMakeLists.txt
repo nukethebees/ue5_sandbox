@@ -8,9 +8,9 @@ target_sources(ioj-core-benchmarks
 target_link_libraries(ioj-core-benchmarks
   PRIVATE
     ioj
+    ioj::warnings
     benchmark::benchmark_main
 )
-ioj_enable_warnings(ioj-core-benchmarks)
 
 if(IOJ_IS_CLANG_CL AND NOT IOJ_WITH_UNREAL)
   function(ioj_add_virtual_array_benchmark target)
@@ -24,9 +24,9 @@ if(IOJ_IS_CLANG_CL AND NOT IOJ_WITH_UNREAL)
     target_link_libraries(${target}
       PRIVATE
         ioj
+        ioj::warnings
         benchmark::benchmark_main
     )
-    ioj_enable_warnings(${target})
   endfunction()
 
   ioj_add_virtual_array_benchmark(ioj-virtual-array-eh-on)

@@ -36,6 +36,7 @@ target_link_libraries(ioj-ismc-highway-avx2
     hwy
     ioj::defaults
     ioj::fp_precise
+    ioj::warnings
 )
 if(IOJ_IS_CLANG_CL)
   target_compile_options(ioj-ismc-highway-avx2
@@ -49,7 +50,6 @@ else()
   )
 endif()
 ioj_apply_abi(ioj-ismc-highway-avx2)
-ioj_enable_warnings(ioj-ismc-highway-avx2)
 
 add_subdirectory(tests)
 add_subdirectory(benchmarks)

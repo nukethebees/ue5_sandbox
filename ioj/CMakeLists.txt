@@ -148,8 +148,8 @@ foreach(target IN ITEMS ioj ioj-exceptions)
   target_link_libraries(${target}
     PRIVATE
       ioj::core_pch
+      ioj::warnings
   )
-  ioj_enable_warnings(${target})
   ioj_apply_abi(${target})
 endforeach()
 
@@ -211,10 +211,10 @@ function(ioj_test target label)
   target_link_libraries(${target}
     PRIVATE
       ioj
+      ioj::warnings
       GTest::gtest_main
   )
   ioj_stage_runtime_dependencies(${target})
-  ioj_enable_warnings(${target})
   ioj_apply_abi(${target})
   add_test(NAME ${target} COMMAND ${target})
   set_tests_properties(${target} PROPERTIES LABELS "unit;all;ioj;${label}")

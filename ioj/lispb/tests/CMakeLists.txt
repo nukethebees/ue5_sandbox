@@ -43,8 +43,9 @@ target_link_libraries(lispb-tests
     GTest::gtest_main
     ioj::test_pch
     ioj::codegen_pch
+    ioj::warnings
+    ioj::codegen_warnings
 )
-ioj_enable_warnings(lispb-tests CODEGEN)
 
 add_executable(lispb-generated-cpp-tests)
 ioj_stage_runtime_dependencies(lispb-generated-cpp-tests)
@@ -68,8 +69,9 @@ target_link_libraries(lispb-generated-cpp-tests
     codegen-generated-compile-fixture
     GTest::gtest_main
     ioj::test_pch
+    ioj::warnings
+    ioj::codegen_warnings
 )
-ioj_enable_warnings(lispb-generated-cpp-tests CODEGEN)
 
 add_test(NAME lispb-tests COMMAND lispb-tests)
 add_test(NAME lispb-generated-cpp-tests COMMAND lispb-generated-cpp-tests)

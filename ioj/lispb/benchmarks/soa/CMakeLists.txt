@@ -6,10 +6,10 @@ target_sources(ioj-soa-benchmarks
     storage_benchmarks.cpp
 )
 set_target_properties(ioj-soa-benchmarks PROPERTIES UNITY_BUILD OFF)
-ioj_enable_warnings(ioj-soa-benchmarks)
 target_link_libraries(ioj-soa-benchmarks
   PRIVATE
     ioj
+    ioj::warnings
     benchmark::benchmark_main
     ioj::debug_symbols
     ioj::fp_precise

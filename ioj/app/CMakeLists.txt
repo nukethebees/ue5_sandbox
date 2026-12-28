@@ -6,9 +6,9 @@ target_sources(ioj-headless
 target_link_libraries(ioj-headless
   PRIVATE
     ioj
+    ioj::warnings
 )
 ioj_copy_runtime_dependencies(ioj-headless)
-ioj_enable_warnings(ioj-headless)
 ioj_apply_abi(ioj-headless)
 set_target_properties(ioj-headless PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 

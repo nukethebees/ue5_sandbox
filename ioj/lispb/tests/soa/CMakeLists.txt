@@ -26,11 +26,11 @@ target_link_libraries(ioj-soa-tests
   PRIVATE
     ioj::core_headers
     ioj::defaults
+    ioj::warnings
     GTest::gtest_main
     onecore
 )
 ioj_stage_runtime_dependencies(ioj-soa-tests)
-ioj_enable_warnings(ioj-soa-tests)
 ioj_apply_abi(ioj-soa-tests)
 add_test(NAME ioj-soa-tests COMMAND ioj-soa-tests)
 set_tests_properties(ioj-soa-tests PROPERTIES LABELS "unit;all;ioj;ioj-soa")

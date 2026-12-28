@@ -6,9 +6,10 @@ target_sources(lispb-executable
 target_link_libraries(lispb-executable
   PRIVATE
     lispb
+    ioj::warnings
+    ioj::codegen_warnings
 )
 set_target_properties(lispb-executable PROPERTIES
   OUTPUT_NAME lispb
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/$<0:>"
 )
-ioj_enable_warnings(lispb-executable CODEGEN)

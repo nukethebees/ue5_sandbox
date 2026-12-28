@@ -97,8 +97,9 @@ target_link_libraries(lispb
     ioj::core_headers
   PRIVATE
     ioj::codegen_pch
+    ioj::warnings
+    ioj::codegen_warnings
 )
-ioj_enable_warnings(lispb CODEGEN)
 
 if(IOJ_LISPB_HOST_BUILD)
   add_subdirectory(cli)
@@ -122,8 +123,9 @@ target_link_libraries(lispb-form-output
     ioj::core_headers
   PRIVATE
     ioj::codegen_pch
+    ioj::warnings
+    ioj::codegen_warnings
 )
-ioj_enable_warnings(lispb-form-output CODEGEN)
 target_link_libraries(ioj PUBLIC lispb-form-output)
 target_link_libraries(ioj-exceptions
   PRIVATE
