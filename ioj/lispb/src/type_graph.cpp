@@ -1,5 +1,6 @@
 #include <lispb/type_graph.h>
 
+#include <lispb/builtin_function.h>
 #include <lispb/indices.h>
 #include <lispb/strings.h>
 #include <lispb/type_id.h>
@@ -16,7 +17,8 @@ TypeGraph::TypeGraph(Strings& strings)
 
 auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
     assert(!is_fundamental_integer(kind) && kind != TypeKind::FloatingPoint);
-    assert(kind != TypeKind::Nil);
+    assert(kind != TypeKind::Boolean && kind != TypeKind::ExportCpp && kind != TypeKind::ExportS7 &&
+           kind != TypeKind::Nil);
 
     auto& names{names_[kind]};
     auto const size{names.size()};
@@ -29,13 +31,6 @@ auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
     }
 
     switch (kind) {
-        case TypeKind::Boolean:
-            bit_widths_[kind].back() = 1;
-            return types_.emplace_back(TypeId::make_boolean());
-        case TypeKind::ExportCpp:
-            return types_.emplace_back(TypeId::make_export_cpp());
-        case TypeKind::ExportS7:
-            return types_.emplace_back(TypeId::make_export_s7());
         case TypeKind::Enumeration:
             return types_.emplace_back(TypeId::make_enumeration(index));
         case TypeKind::Record:
@@ -50,6 +45,9 @@ auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
             return types_.emplace_back(TypeId::make_integer_scalar(index));
         case TypeKind::EnumArray:
             return types_.emplace_back(TypeId::make_enum_array(index));
+        case TypeKind::Boolean:
+        case TypeKind::ExportCpp:
+        case TypeKind::ExportS7:
         case TypeKind::SignedInteger:
         case TypeKind::UnsignedInteger:
         case TypeKind::FloatingPoint:
@@ -58,10 +56,6 @@ auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
     }
 
     std::unreachable();
-}
-
-auto TypeGraph::register_type(TypeKind kind, std::string_view name) -> TypeId {
-    return register_type(kind, strings_.intern(name));
 }
 
 auto TypeGraph::integer_base_type(TypeId id) const -> TypeId {
@@ -75,6 +69,16 @@ auto TypeGraph::integer_base_type(TypeId id) const -> TypeId {
 }
 
 auto TypeGraph::bit_width(TypeId const id) const -> TypeBitWidth {
+    switch (id.kind()) {
+        case TypeKind::Boolean:
+            return 1;
+        case TypeKind::ExportCpp:
+        case TypeKind::ExportS7:
+            return 0;
+        default:
+            break;
+    }
+
     if (is_floating_point(id.kind())) {
         return floating_point_format(id) == FloatingPointFormat::Ieee754Binary32 ? 32 : 64;
     }
@@ -105,14 +109,23 @@ auto TypeGraph::floating_point_format(TypeId id) const -> FloatingPointFormat {
 }
 
 auto TypeGraph::name(TypeId const id) const -> StringId {
+    switch (id.kind()) {
+        case TypeKind::Boolean:
+            return strings_.intern("bool");
+        case TypeKind::ExportCpp:
+            return strings_.intern(to_serialized_string(BuiltinFunction::ExportCpp));
+        case TypeKind::ExportS7:
+            return strings_.intern(to_serialized_string(BuiltinFunction::ExportS7));
+        case TypeKind::FloatingPoint:
+            return strings_.intern(
+                floating_point_format(id) == FloatingPointFormat::Ieee754Binary32 ? "f32" : "f64");
+        default:
+            break;
+    }
+
     if (is_fundamental_integer(id.kind())) {
         return strings_.intern(
             std::format("{}{}", is_signed_integer(id) ? 'i' : 'u', bit_width(id)));
-    }
-
-    if (id.kind() == TypeKind::FloatingPoint) {
-        return strings_.intern(
-            floating_point_format(id) == FloatingPointFormat::Ieee754Binary32 ? "f32" : "f64");
     }
 
     auto const row{id.metadata_row()};

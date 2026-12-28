@@ -199,10 +199,6 @@
     #cpp{
     [[nodiscard]] constexpr auto metadata_row() const noexcept -> std::uint32_t {
         switch (kind()) {
-            case TypeKind::Boolean:
-            case TypeKind::ExportCpp:
-            case TypeKind::ExportS7:
-                return 0;
             case TypeKind::FloatingPointScalar:
                 return floating_point_scalar().value();
             case TypeKind::Enumeration:
@@ -217,6 +213,9 @@
                 return tagged_union().value();
             case TypeKind::EnumArray:
                 return enum_array().value();
+            case TypeKind::Boolean:
+            case TypeKind::ExportCpp:
+            case TypeKind::ExportS7:
             case TypeKind::SignedInteger:
             case TypeKind::UnsignedInteger:
             case TypeKind::FloatingPoint:

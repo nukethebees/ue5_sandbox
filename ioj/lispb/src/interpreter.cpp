@@ -162,10 +162,6 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
 
     auto const module_count{root_form_spans.size()};
 
-    graph.register_type(TypeKind::Boolean, "bool");
-    graph.register_type(TypeKind::ExportCpp, "export-cpp");
-    graph.register_type(TypeKind::ExportS7, "export-s7");
-
     // Resolve even unreferenced declarations before evaluating the remaining roots.
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
         ModuleId const module{module_index};

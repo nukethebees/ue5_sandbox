@@ -14,7 +14,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
-#include <string_view>
 #include <vector>
 
 namespace lispb {
@@ -28,7 +27,6 @@ class TypeGraph {
     explicit TypeGraph(Strings& strings);
 
     auto register_type(TypeKind kind, StringId name) -> TypeId;
-    auto register_type(TypeKind kind, std::string_view name) -> TypeId;
 
     auto bit_width(TypeId id) const -> TypeBitWidth;
     auto is_signed_integer(TypeId id) const -> bool;
