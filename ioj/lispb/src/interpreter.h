@@ -152,7 +152,7 @@ class Interpreter {
         -> ErrorOr<LanguageKeyword>;
     auto enum_helpers(FormId list) -> ErrorOr<std::vector<LanguageKeyword>>;
     auto width(EvalContext& context, FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
-    auto string_list(FormId form, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
+    auto identifier_list(FormId form, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto evaluate_type(EvalContext& context, FormId form) -> ErrorOr<TypeId>;
     auto type_value(EvalContext const& context, ExprId id, FormId form) -> ErrorOr<TypeId>;
 
@@ -238,9 +238,10 @@ class Interpreter {
                         FormId form,
                         BuiltinFunction op,
                         std::span<ExprId const> arguments) -> ErrorOr<ExprId>;
-    auto bind_s7_field(EvalContext& context, FormId form, std::size_t start) -> DiagnosticId;
-    auto bind_s7_type(EvalContext& context, FormId form) -> DiagnosticId;
-    auto analyze_s7(EvalContext& context, FormId form) -> DiagnosticId;
+    auto append_s7_bound(Exprs& exprs, Index<ConstantId> bound) -> ErrorOr<Initializer>;
+    auto append_s7_type(Exprs& exprs, S7Type const& type) -> DiagnosticId;
+    auto apply_export_s7(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
 
     Diagnostics& diagnostics_;
     Strings& strings_;

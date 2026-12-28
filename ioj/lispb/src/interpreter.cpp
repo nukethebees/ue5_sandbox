@@ -2,8 +2,6 @@
 
 #include "cpp_requests.h"
 #include "property.h"
-#include "s7_exports.h"
-#include "semantic_columns.h"
 #include <ioj/enum_traits.h>
 #include <ioj/min_max.h>
 #include <ioj/require.h>
@@ -330,10 +328,11 @@ auto Interpreter::apply(EvalContext& context,
         case BuiltinFunction::Constructors:
         case BuiltinFunction::Readers:
             return apply_s7_group(context, form, op, arguments);
-        default:
-            return err<Result>(
-                diagnostics_.add<DiagnosticKind::UnknownEvaluationForm>(forms_.span(form)));
+        case BuiltinFunction::ExportS7:
+            return apply_export_s7(context, form, arguments);
     }
+
+    std::unreachable();
 }
 
 auto Interpreter::apply_arithmetic(EvalContext& context,
@@ -819,7 +818,8 @@ auto Interpreter::width(EvalContext& context, FormId form, std::string_view purp
     return ok<Result>(BitWidth{static_cast<std::uint8_t>(*value)});
 }
 
-auto Interpreter::string_list(FormId form, LanguageKeyword key) -> ErrorOr<std::vector<StringId>> {
+auto Interpreter::identifier_list(FormId form, LanguageKeyword key)
+    -> ErrorOr<std::vector<StringId>> {
     using Result = ErrorOr<std::vector<StringId>>;
 
     auto const purpose{to_serialized_string(key)};
@@ -832,11 +832,8 @@ auto Interpreter::string_list(FormId form, LanguageKeyword key) -> ErrorOr<std::
     std::vector<StringId> result;
     result.reserve(children.size());
 
-    auto const identifiers{key == P::Groups || key == P::ContiguousGroups};
     for (auto const child : children) {
-        ASSIGN_OR_RETURN(result.emplace_back(),
-                         identifiers ? forms_.identifier(diagnostics_, child, purpose)
-                                     : forms_.text_id(diagnostics_, child, purpose));
+        ASSIGN_OR_RETURN(result.emplace_back(), forms_.identifier(diagnostics_, child, purpose));
     }
 
     return ok<Result>(std::move(result));
@@ -1118,7 +1115,7 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
                 break;
             }
             case P::Groups:
-                ASSIGN_OR_RETURN(enumerator.groups, string_list(value, *key));
+                ASSIGN_OR_RETURN(enumerator.groups, identifier_list(value, *key));
                 break;
             default:
                 return unexpected_child(diagnostics_, tokens_, forms_, child);
@@ -1259,7 +1256,7 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> E
                 break;
             }
             case P::ContiguousGroups:
-                ASSIGN_OR_RETURN(contiguous_groups, string_list(value, *key));
+                ASSIGN_OR_RETURN(contiguous_groups, identifier_list(value, *key));
                 break;
             case P::BitWidth: {
                 auto bits{width(context, value, "enum bit width")};
@@ -2553,9 +2550,10 @@ auto Interpreter::apply_s7_type(EvalContext& context,
     RETURN_IF_ERROR(require_operands(form, op, count, 1));
 
     auto const sources{forms_.children(form).subspan(1)};
-    S7Type type;
-    ASSIGN_OR_RETURN(type.target, s7_target(context, arguments[0], sources[0]));
+    auto const target{s7_target(context, arguments[0], sources[0])};
+    RETURN_IF_ERROR(target);
 
+    S7Type type{*target, {}, {}, {}};
     ExportOptions seen;
     for (std::size_t i{1}; i < count; ++i) {
         auto const argument{arguments[i]};
@@ -2616,9 +2614,9 @@ auto Interpreter::apply_s7_group(EvalContext& context,
             continue;
         }
 
-        S7Type type;
-        ASSIGN_OR_RETURN(type.target, s7_target(context, argument, sources[i]));
-        group.types.push_back(append_config(s7_types_, std::move(type)));
+        auto const target{s7_target(context, argument, sources[i])};
+        RETURN_IF_ERROR(target);
+        group.types.push_back(append_config(s7_types_, S7Type{*target, {}, {}, {}}));
     }
 
     return ok<Result>(store_config(context.exprs, form, op, s7_groups_, std::move(group)));
@@ -2658,230 +2656,98 @@ static auto bound_exceeds(InitializerValues const& bounds, Initializer minimum, 
              : compare_integer_to_float(bounds.integers[maximum.index], value) < 0;
 }
 
-auto Interpreter::bind_s7_field(EvalContext& context, FormId form, std::size_t start)
-    -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    auto args{operands(form, P::Field, 1)};
-    RETURN_IF_ERROR(args);
-    auto name{forms_.identifier(diagnostics_, args->front(), "S7 field")};
-    RETURN_IF_ERROR(name);
-
-    auto const& records{graph.records_};
-    auto const members{records.members(exports.types.back())};
-    auto const member{std::ranges::find(
-        members, *name, [&](std::uint32_t id) { return records.member_name[id]; })};
-    if (member == members.end()) {
-        return diagnostics_.add<DiagnosticKind::InvalidS7FieldName>(forms_.token_span(form), *name);
+auto Interpreter::append_s7_bound(Exprs& exprs, Index<ConstantId> bound) -> ErrorOr<Initializer> {
+    using Result = ErrorOr<Initializer>;
+    if (bound == Index<ConstantId>{}) {
+        return ok<Result>(Initializer{});
     }
 
-    auto bound = [&](FormId operand) -> ErrorOr<Initializer> {
-        using Result = ErrorOr<Initializer>;
-
-        ExprId id;
-        ASSIGN_OR_RETURN(id, eval(context, operand));
-
-        if (context.exprs.is_float(id)) {
-            auto& values{exports.bounds.float64_values};
-            auto const index{static_cast<std::uint32_t>(values.size())};
-            values.push_back(context.exprs.float_as_double(id));
-            return ok<Result>(Initializer{InitializerKind::float64, index});
-        }
-
-        if (id.kind() != ExprKind::IntegerLiteral) {
-            return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedANumericBound>(
-                forms_.token_span(operand)));
-        }
-
-        auto const integer{context.exprs.integer(id)};
-        if (integer.negative && !packed_integer_fits(integer, 64, true)) {
-            return err<Result>(
-                diagnostics_.add<DiagnosticKind::S7IntegerBoundIsBelowTheSigned64BitRange>(
-                    forms_.token_span(operand)));
-        }
-
-        auto& values{exports.bounds.integers};
+    auto const id{constants_.materialize(ConstantId{bound.value}, exprs)};
+    if (exprs.is_float(id)) {
+        auto& values{exports.bounds.float64_values};
         auto const index{static_cast<std::uint32_t>(values.size())};
-        values.push_back(integer);
-        return ok<Result>(Initializer{InitializerKind::integer, index});
-    };
-
-    S7FieldFlags flags{};
-    Initializer minimum;
-    Initializer maximum;
-    KeywordMask seen;
-    for (auto child : args->subspan(1)) {
-        auto key{unique_property(diagnostics_, tokens_, forms_, child, seen)};
-        RETURN_IF_ERROR(key);
-        auto const value{forms_.children(child)[1]};
-        bool flag{};
-        switch (*key) {
-            case P::Minimum:
-                ASSIGN_OR_RETURN(minimum, bound(value));
-                break;
-            case P::Maximum:
-                ASSIGN_OR_RETURN(maximum, bound(value));
-                break;
-            case P::Positive:
-                ASSIGN_OR_RETURN(flag, boolean(context, value, "positive"));
-                flags.set_positive(flag);
-                break;
-            case P::Nonnegative:
-                ASSIGN_OR_RETURN(flag, boolean(context, value, "nonnegative"));
-                flags.set_nonnegative(flag);
-                break;
-            case P::Finite:
-                ASSIGN_OR_RETURN(flag, boolean(context, value, "finite"));
-                flags.set_finite(flag);
-                break;
-            case P::AllowNone:
-                ASSIGN_OR_RETURN(flag, boolean(context, value, "allow-none"));
-                flags.set_allow_none(flag);
-                break;
-            default:
-                return unexpected_child(diagnostics_, tokens_, forms_, child);
-        }
+        values.push_back(exprs.float_as_double(id));
+        return ok<Result>(Initializer{InitializerKind::float64, index});
     }
 
-    auto const has_minimum{minimum.kind != InitializerKind::absent};
-    auto const has_maximum{maximum.kind != InitializerKind::absent};
-    if (!has_minimum && !has_maximum && flags == S7FieldFlags{}) {
-        return {};
-    }
-    if (has_minimum && has_maximum && bound_exceeds(exports.bounds, minimum, maximum)) {
-        return diagnostics_.add<DiagnosticKind::S7FieldMinimumExceedsMaximum>(
-            forms_.token_span(form));
+    auto const integer{exprs.integer(id)};
+    if (integer.negative && !packed_integer_fits(integer, 64, true)) {
+        return err<Result>(
+            diagnostics_.add<DiagnosticKind::S7IntegerBoundIsBelowTheSigned64BitRange>(
+                forms_.span(exprs.origin(id))));
     }
 
-    if (std::ranges::contains(std::span{exports.field_member}.subspan(start), *member)) {
-        return diagnostics_.add<DiagnosticKind::DuplicateS7FieldName>(forms_.token_span(form),
-                                                                      *name);
-    }
-
-    exports.field_member.push_back(*member);
-    exports.field_flags.push_back(flags);
-    exports.field_minimum.push_back(minimum);
-    exports.field_maximum.push_back(maximum);
-    return {};
+    auto& values{exports.bounds.integers};
+    auto const index{static_cast<std::uint32_t>(values.size())};
+    values.push_back(integer);
+    return ok<Result>(Initializer{InitializerKind::integer, index});
 }
 
-auto Interpreter::bind_s7_type(EvalContext& context, FormId form) -> DiagnosticId {
+auto Interpreter::append_s7_type(Exprs& exprs, S7Type const& type) -> DiagnosticId {
     using Result = DiagnosticId;
-    auto const list{form.kind() == FormKind::List};
-    auto const children{list ? forms_.children(form) : std::span<FormId const>{}};
-    if (list && children.empty()) {
-        return diagnostics_.add<DiagnosticKind::NestedDeclarationMustBeginWithASymbol>(
-            forms_.token_span(form));
-    }
-
-    auto const wrapper{children.size() == 1 ||
-                       (children.size() > 1 && children[1].kind() == FormKind::List &&
-                        (forms_.head_keyword(children[1]) == P::Field ||
-                         property_key(tokens_, forms_, forms_.children(children[1]))))};
-    auto type{evaluate_type(context, wrapper ? children.front() : form)};
-    RETURN_IF_ERROR(type);
-
-    auto const array{type->kind() == TypeKind::EnumArray};
-    if (!array &&
-        (type->kind() != TypeKind::Record || graph.records_.packed[type->record().value()])) {
-        return diagnostics_.add<DiagnosticKind::InvalidExport>(
-            forms_.token_span(form), "S7", graph.name(*type));
-    }
-    if (exports.find(*type)) {
-        return diagnostics_.add<DiagnosticKind::DuplicateExport>(
-            forms_.token_span(form), "S7", graph.name(*type));
-    }
-    if (array) {
-        RETURN_IF_ERROR(
-            validate_enum_array_keys(graph.enum_arrays_.index_type[type->enum_array().value()]));
-    }
+    auto const row{static_cast<std::uint32_t>(exports.types.size())};
+    exports.types.push_back(type.target);
+    exports.flags.push_back(type.flags);
+    exports.reader_includes.emplace_back();
+    exports.reader_includes.set(row, type.includes);
 
     auto const start{exports.field_member.size()};
-    auto const row{static_cast<std::uint32_t>(exports.types.size())};
-    exports.types.push_back(*type);
-    detail::append_defaults(exports.flags, exports.reader_includes);
-    if (wrapper) {
-        KeywordMask seen;
-        for (auto child : children.subspan(1)) {
-            if (array) {
-                return unexpected_child(diagnostics_, tokens_, forms_, child);
-            }
-            if (forms_.head_keyword(child) == P::Field) {
-                RETURN_IF_ERROR(bind_s7_field(context, child, start));
-                continue;
-            }
-
-            auto key{unique_property(diagnostics_, tokens_, forms_, child, seen)};
-            RETURN_IF_ERROR(key);
-            auto const operand{forms_.children(child)[1]};
-            switch (*key) {
-                case P::Form: {
-                    ExprId value;
-                    ASSIGN_OR_RETURN(value, eval(context, operand));
-
-                    if (value.kind() != ExprKind::Syntax) {
-                        return diagnostics_.add<DiagnosticKind::UnknownKeyword>(
-                            forms_.token_span(operand),
-                            "S7 form",
-                            tokens_.text_id(forms_.token(operand)));
-                    }
-
-                    auto style{keyword(context.exprs.quoted(value), "S7 form", is_s7_form)};
-                    RETURN_IF_ERROR(style);
-                    exports.flags[row].set_positional(*style == P::Positional);
-                    break;
-                }
-                case P::ReaderIncludes: {
-                    auto includes{string_list(operand, *key)};
-                    RETURN_IF_ERROR(includes);
-                    exports.reader_includes.set(row, *includes);
-                    break;
-                }
-                default:
-                    return unexpected_child(diagnostics_, tokens_, forms_, child);
-            }
+    for (auto const resolved : type.fields) {
+        auto const& field{s7_fields_[resolved.field.value]};
+        auto const minimum{append_s7_bound(exprs, field.minimum)};
+        RETURN_IF_ERROR(minimum);
+        auto const maximum{append_s7_bound(exprs, field.maximum)};
+        RETURN_IF_ERROR(maximum);
+        if (minimum->kind != InitializerKind::absent && maximum->kind != InitializerKind::absent &&
+            bound_exceeds(exports.bounds, *minimum, *maximum)) {
+            return diagnostics_.add<DiagnosticKind::S7FieldMinimumExceedsMaximum>(
+                forms_.token_span(field.form));
         }
+
+        exports.field_member.push_back(resolved.member);
+        exports.field_flags.push_back(field.flags);
+        exports.field_minimum.push_back(*minimum);
+        exports.field_maximum.push_back(*maximum);
     }
 
     exports.field_ranges.push_back(declaration_range(start, exports.field_member.size()));
     return {};
 }
 
-auto Interpreter::analyze_s7(EvalContext& context, FormId form) -> DiagnosticId {
-    using Result = DiagnosticId;
+auto Interpreter::apply_export_s7(EvalContext& context,
+                                  FormId form,
+                                  std::span<ExprId const> arguments) -> ErrorOr<ExprId> {
+    using Result = ErrorOr<ExprId>;
+    constexpr auto op{BuiltinFunction::ExportS7};
+    auto const count{arguments.size()};
+    RETURN_IF_ERROR(require_operands(form, op, count, 1));
 
-    for (auto request : forms_.children(form).subspan(1)) {
-        auto const head{forms_.head_keyword(request)};
-        if (head != P::Constructors && head != P::Readers) {
-            return unexpected_child(diagnostics_, tokens_, forms_, request);
+    auto const sources{forms_.children(form).subspan(1)};
+    for (std::size_t i{}; i < count; ++i) {
+        auto const argument{arguments[i]};
+        if (argument.kind() != ExprKind::ExportConfig) {
+            return err<Result>(incompatible_operand(context, op, argument, sources[i]));
         }
 
-        auto const constructors{head == P::Constructors};
-        auto args{operands(request, *head, constructors ? 2u : 1u)};
-        RETURN_IF_ERROR(args);
-        auto entries{*args};
-        if (constructors) {
-            auto path{forms_.text_id(diagnostics_, entries.front(), "constructors path")};
-            RETURN_IF_ERROR(path);
-            if (!path->value) {
-                return diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(
-                    forms_.token_span(entries.front()), "constructors path");
-            }
-
-            exports.constructor_paths.push_back(*path);
-            entries = entries.subspan(1);
+        auto const config{context.exprs.export_config(argument)};
+        if (config.operation != BuiltinFunction::Constructors &&
+            config.operation != BuiltinFunction::Readers) {
+            return err<Result>(incompatible_operand(context, op, argument, sources[i]));
         }
 
+        auto const& group{s7_groups_[config.row]};
         auto const start{exports.types.size()};
-        for (auto entry : entries) {
-            RETURN_IF_ERROR(bind_s7_type(context, entry));
+        for (auto const index : group.types) {
+            RETURN_IF_ERROR(append_s7_type(context.exprs, s7_types_[index.value]));
         }
 
-        if (constructors) {
+        if (config.operation == BuiltinFunction::Constructors) {
+            exports.constructor_paths.push_back(group.path);
             exports.constructor_ranges.push_back(declaration_range(start, exports.types.size()));
         }
     }
-    return {};
+
+    return ok<Result>(context.exprs.add_export_s7(form));
 }
 
 }
