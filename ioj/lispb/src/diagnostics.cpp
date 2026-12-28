@@ -50,17 +50,6 @@ void Diagnostics::clear() {
     characters_.clear();
 }
 
-auto Diagnostics::message(DiagnosticId id) const -> std::string {
-    DiagnosticReader reader{*this};
-    auto const count{index(id)};
-
-    for (std::size_t i{}; i < count; ++i) {
-        reader.next_message();
-    }
-
-    return reader.next_message();
-}
-
 auto Diagnostics::render(Sources const& sources, MacroExpansions const& expansions) const
     -> std::vector<std::string> {
     DiagnosticReader reader{*this};

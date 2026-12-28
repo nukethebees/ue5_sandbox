@@ -89,7 +89,6 @@ class Diagnostics {
         spans_[index(id)].expansion = expansion;
     }
 
-    auto message(DiagnosticId id) const -> std::string;
     auto render(Sources const& sources, MacroExpansions const& expansions) const
         -> std::vector<std::string>;
     void clear();
