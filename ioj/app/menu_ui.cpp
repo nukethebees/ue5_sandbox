@@ -152,30 +152,61 @@ void pause_menu(ImVec2 display) {
 }
 
 void timing_overlay(ImVec2 display, MenuScreen screen, FrameTimings const& timings) {
-    constexpr auto labels{"FPS\nFrame\nSimulation\nFrame prep\nFence wait\nDXGI wait\nExtraction\n"
-                          "Upload\nTLAS prep\nRecording\nSubmission\nPresent"};
+    constexpr auto labels{
+        "FPS\nFrame\n\n"
+        "CPU\nSimulation\nFrame prep\nFence wait\nDXGI wait\nExtraction\n"
+        "Upload\nTLAS prep\nRecording\nSubmission\nPresent\n\n"
+        "GPU (completed)\nInstances\nGPU total\nTLAS + UAV\nRay dispatch\nCopy + transitions\n"
+        "Clear + transition\nImGui\nPresent transition\n\nBLAS startup"};
     auto const ready{timings.frame_ms > 0.f};
-    std::string values{ready ? std::format("{:7.0f}", 1000.f / timings.frame_ms) : "     --"};
-    values.reserve(160);
-    auto const duration = [&](float ms) {
-        if (ready) {
+    std::string values;
+    values.reserve(288);
+    auto const duration = [&](float ms, bool available) {
+        if (available) {
             std::format_to(std::back_inserter(values), "\n{:7.3f} ms", ms);
         } else {
             values += "\n     -- ms";
         }
     };
 
-    duration(timings.frame_ms);
-    duration(timings.simulation_ms);
-    duration(timings.frame_prep_ms);
-    duration(timings.fence_wait_ms);
-    duration(timings.dxgi_wait_ms);
-    duration(timings.extraction_ms);
-    duration(timings.upload_ms);
-    duration(timings.tlas_prep_ms);
-    duration(timings.recording_ms);
-    duration(timings.submission_ms);
-    duration(timings.present_ms);
+    if (ready) {
+        std::format_to(std::back_inserter(values), "{:7.0f}", 1000.f / timings.frame_ms);
+    } else {
+        values += "     --";
+    }
+    duration(timings.frame_ms, ready);
+
+    values += "\n\n";
+    duration(timings.simulation_ms, ready);
+    duration(timings.frame_prep_ms, ready);
+    duration(timings.fence_wait_ms, ready);
+    duration(timings.dxgi_wait_ms, ready);
+    duration(timings.extraction_ms, ready);
+    duration(timings.upload_ms, ready);
+    duration(timings.tlas_prep_ms, ready);
+    duration(timings.recording_ms, ready);
+    duration(timings.submission_ms, ready);
+    duration(timings.present_ms, ready);
+
+    auto const& gpu{timings.gpu};
+    auto const completed{gpu.frame != GpuFrame::Unavailable};
+    auto const populated{gpu.instance_count != 0};
+    values += "\n\n";
+    if (completed) {
+        std::format_to(std::back_inserter(values), "\n{:7}", gpu.instance_count);
+    } else {
+        values += "\n     --";
+    }
+    duration(gpu.total_ms, completed);
+    duration(gpu.tlas_ms, populated);
+    duration(gpu.dispatch_ms, populated);
+    duration(gpu.copy_ms, populated);
+    duration(gpu.clear_ms, completed && !populated);
+    duration(gpu.imgui_ms, gpu.frame == GpuFrame::WithUi);
+    duration(gpu.transition_ms, completed);
+
+    values += "\n";
+    duration(timings.blas_startup_ms, completed);
 
     constexpr float margin{12.f};
     constexpr float padding{8.f};

@@ -42,23 +42,27 @@ sequenceDiagram
         A->>L: Route player or observer input
         L->>S: Advance fixed ticks
         L->>L: Update camera
-        A->>A: Prepare ImGui menu, HUD and previous CPU timing averages
+        A->>A: Prepare ImGui menu, HUD and timing overlay
         A->>R: Borrow live columns, camera and draw data
         alt Minimized
             R-->>A: Delay and skip
         else Visible
             R->>G: Wait for prior fence
             R->>D: Wait for frame availability
+            R->>R: Read completed GPU timestamps before reusing resources
             R->>R: Extract instances and colours
             alt Populated
                 R->>R: Upload and record TLAS build, trace and copy
             else Empty
                 R->>R: Record background clear
             end
-            R->>G: Execute scene and ImGui commands
+            R->>G: Execute timed scene and ImGui commands and resolve timestamps
             R->>D: Present immediately
             R->>G: Signal fence
             R-->>A: Submitted or failed
+            opt Submitted
+                A->>A: Smooth CPU intervals and completed GPU timings over 250 ms
+            end
         end
     end
 ```
