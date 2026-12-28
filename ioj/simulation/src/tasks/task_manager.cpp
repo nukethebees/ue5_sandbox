@@ -183,131 +183,140 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
             }
         }};
 
-    auto const active_triggers{ctx.events.active_triggers()};
-    auto const triggers{ctx.events.triggers()};
-    auto const trigger_events{ctx.events.trigger_events()};
-    auto const first_new{std::ranges::lower_bound(active_triggers, next_trigger_definition_)};
-    auto const active_end{active_triggers.end()};
-    for (auto current{first_new}; current != active_end; ++current) {
-        auto const index{*current};
-        auto const trigger{triggers[index]};
-        std::size_t const begin{trigger.events.offset};
-        auto const end{begin + trigger.events.count};
-        for (auto event_index{begin}; event_index < end; ++event_index) {
-            auto const event{trigger_events[event_index]};
-            switch (event.kind()) {
-                case EventKind::ChangePoints: {
-                    auto const change{ctx.events.change_points_event(event)};
-                    add_value(trigger.condition, change.team, change.delta);
-                    continue;
+    {
+        SANDBOX_PROFILE_SCOPE("Trigger contributions");
+        auto const active_triggers{ctx.events.active_triggers()};
+        auto const triggers{ctx.events.triggers()};
+        auto const trigger_events{ctx.events.trigger_events()};
+        auto const first_new{std::ranges::lower_bound(active_triggers, next_trigger_definition_)};
+        auto const active_end{active_triggers.end()};
+        for (auto current{first_new}; current != active_end; ++current) {
+            auto const index{*current};
+            auto const trigger{triggers[index]};
+            std::size_t const begin{trigger.events.offset};
+            auto const end{begin + trigger.events.count};
+            for (auto event_index{begin}; event_index < end; ++event_index) {
+                auto const event{trigger_events[event_index]};
+                switch (event.kind()) {
+                    case EventKind::ChangePoints: {
+                        auto const change{ctx.events.change_points_event(event)};
+                        add_value(trigger.condition, change.team, change.delta);
+                        continue;
+                    }
+                    case EventKind::StopRun:
+                        break;
+                    default:
+                        continue;
                 }
-                case EventKind::StopRun:
-                    break;
-                default:
-                    continue;
-            }
 
-            auto const outcome{event.stop_run()};
-            if (outcome.kind() == RunOutcomeKind::Won) {
-                constexpr TaskValue win_value{1000};
-                add_value(trigger.condition, outcome.won(), win_value);
-            }
+                auto const outcome{event.stop_run()};
+                if (outcome.kind() == RunOutcomeKind::Won) {
+                    constexpr TaskValue win_value{1000};
+                    add_value(trigger.condition, outcome.won(), win_value);
+                }
 
-            break;
+                break;
+            }
         }
-    }
 
-    next_trigger_definition_ = triggers.size();
+        next_trigger_definition_ = triggers.size();
+    }
 
     // Merge contributions by team and target.
     std::pmr::vector<ExprHandle> pending_exprs{scratch};
     LinearSet<ExprHandle> visited_exprs{scratch};
     std::pmr::vector<EntityId> targets{scratch};
-    if (!roots.empty()) {
-        constexpr std::size_t initial_capacity{8};
-        pending_exprs.reserve(initial_capacity);
-        // A shared expression can be revisited after all expressions have been seen.
-        visited_exprs.reserve(ctx.conditions.num_expressions() + 1);
-        targets.reserve(initial_capacity);
-    }
-
-    for (auto const& root : roots) {
-        task_manager_detail::collect_live_targets(
-            root.condition, ctx, pending_exprs, visited_exprs, targets);
-        // Apply each team's nonzero contribution once per target.
-        for (auto const target : targets) {
-            for (auto const team : EnumTraits<Team>::values) {
-                auto const contribution{root.task_values[team]};
-                if (contribution == 0) {
-                    continue;
-                }
-
-                auto& team_tasks{active_tasks_[team]};
-                TaskId matching_task{};
-                for (auto const candidate_task : team_tasks) {
-                    if (instruction(first_instruction(candidate_task)).kill() == target) {
-                        matching_task = candidate_task;
-                        break;
-                    }
-                }
-
-                if (!matching_task.is_valid()) {
-                    matching_task = add_task({Instruction::make_kill(target), jump_to_idle});
-                    team_tasks.push_back(matching_task);
-                }
-
-                task_values_[matching_task.index()] += contribution;
-            }
-        }
-    }
-
-    // Assign free entities by team.
-    for (auto const team : EnumTraits<Team>::values) {
-        auto& team_tasks{active_tasks_[team]};
-
-        // Retire tasks whose targets died since discovery.
-        std::erase_if(team_tasks, [&](TaskId const task) {
-            auto const target{instruction(first_instruction(task)).kill()};
-            return ctx.ledger.life_state(target) != LifeState::Alive;
-        });
-
-        if (team_tasks.empty()) {
-            continue;
+    {
+        SANDBOX_PROFILE_SCOPE("Discover and merge targets");
+        if (!roots.empty()) {
+            constexpr std::size_t initial_capacity{8};
+            pending_exprs.reserve(initial_capacity);
+            // A shared expression can be revisited after all expressions have been seen.
+            visited_exprs.reserve(ctx.conditions.num_expressions() + 1);
+            targets.reserve(initial_capacity);
         }
 
-        // Assign each entity type independently in round-robin order.
-        for (auto const entity_type : EnumTraits<EntityType>::values) {
-            auto& free_entities{free_entities_[team, entity_type]};
-            if (free_entities.empty()) {
-                continue;
-            }
-
-            auto const pending_tasks{ctx.executors.view(entity_type).pending_tasks};
-
-            auto const free_entity_count{free_entities.size()};
-            std::size_t entities_assigned{};
-            while (entities_assigned < free_entity_count) {
-                auto const entities_assigned_before_lap{entities_assigned};
-                for (auto const task : team_tasks) {
-                    if (task_value(task) <= 0) {
+        for (auto const& root : roots) {
+            task_manager_detail::collect_live_targets(
+                root.condition, ctx, pending_exprs, visited_exprs, targets);
+            // Apply each team's nonzero contribution once per target.
+            for (auto const target : targets) {
+                for (auto const team : EnumTraits<Team>::values) {
+                    auto const contribution{root.task_values[team]};
+                    if (contribution == 0) {
                         continue;
                     }
 
-                    auto const entity{free_entities[entities_assigned]};
-                    pending_tasks[entity.index()] = task;
-                    ++entities_assigned;
-                    if (entities_assigned == free_entity_count) {
+                    auto& team_tasks{active_tasks_[team]};
+                    TaskId matching_task{};
+                    for (auto const candidate_task : team_tasks) {
+                        if (instruction(first_instruction(candidate_task)).kill() == target) {
+                            matching_task = candidate_task;
+                            break;
+                        }
+                    }
+
+                    if (!matching_task.is_valid()) {
+                        matching_task = add_task({Instruction::make_kill(target), jump_to_idle});
+                        team_tasks.push_back(matching_task);
+                    }
+
+                    task_values_[matching_task.index()] += contribution;
+                }
+            }
+        }
+    }
+
+    {
+        SANDBOX_PROFILE_SCOPE("Retire and assign tasks");
+        // Assign free entities by team.
+        for (auto const team : EnumTraits<Team>::values) {
+            auto& team_tasks{active_tasks_[team]};
+
+            // Retire tasks whose targets died since discovery.
+            std::erase_if(team_tasks, [&](TaskId const task) {
+                auto const target{instruction(first_instruction(task)).kill()};
+                return ctx.ledger.life_state(target) != LifeState::Alive;
+            });
+
+            if (team_tasks.empty()) {
+                continue;
+            }
+
+            // Assign each entity type independently in round-robin order.
+            for (auto const entity_type : EnumTraits<EntityType>::values) {
+                auto& free_entities{free_entities_[team, entity_type]};
+                if (free_entities.empty()) {
+                    continue;
+                }
+
+                auto const pending_tasks{ctx.executors.view(entity_type).pending_tasks};
+
+                auto const free_entity_count{free_entities.size()};
+                std::size_t entities_assigned{};
+                while (entities_assigned < free_entity_count) {
+                    auto const entities_assigned_before_lap{entities_assigned};
+                    for (auto const task : team_tasks) {
+                        if (task_value(task) <= 0) {
+                            continue;
+                        }
+
+                        auto const entity{free_entities[entities_assigned]};
+                        pending_tasks[entity.index()] = task;
+                        ++entities_assigned;
+                        if (entities_assigned == free_entity_count) {
+                            break;
+                        }
+                    }
+
+                    if (entities_assigned == entities_assigned_before_lap) {
                         break;
                     }
                 }
 
-                if (entities_assigned == entities_assigned_before_lap) {
-                    break;
+                if (entities_assigned == free_entity_count) {
+                    free_entities.clear();
                 }
-            }
-
-            if (entities_assigned == free_entity_count) {
-                free_entities.clear();
             }
         }
     }

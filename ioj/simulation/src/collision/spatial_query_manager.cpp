@@ -644,36 +644,39 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
         entity_cell_data_.reset();
     }
 
-    constexpr std::span<Health const> no_health{};
+    {
+        SANDBOX_PROFILE_SCOPE("Build bounds and populate grid");
+        constexpr std::span<Health const> no_health{};
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-loop-view-accessor-call"
 #endif
-    for (auto const type : types) {
-        auto const ids{tables.ids(type)};
-        auto const has_health{is_health_bearing(type)};
-        auto const healths{has_health ? tables.healths().values(type) : no_health};
-        auto const locations{tables.locations(type)};
-        auto const orientations{is_turning(type) || is_fixed_orientation(type)
-                                    ? tables.orientations(type)
-                                    : Quat4fView<true>{}};
-        auto const count{ids.size()};
-        assert(count == locations.size());
-        for (std::uint32_t i{}; i < count; ++i) {
-            auto const id{ids[i]};
-            if (has_health && is_dead(healths[id.index()])) {
-                continue;
-            }
+        for (auto const type : types) {
+            auto const ids{tables.ids(type)};
+            auto const has_health{is_health_bearing(type)};
+            auto const healths{has_health ? tables.healths().values(type) : no_health};
+            auto const locations{tables.locations(type)};
+            auto const orientations{is_turning(type) || is_fixed_orientation(type)
+                                        ? tables.orientations(type)
+                                        : Quat4fView<true>{}};
+            auto const count{ids.size()};
+            assert(count == locations.size());
+            for (std::uint32_t i{}; i < count; ++i) {
+                auto const id{ids[i]};
+                if (has_health && is_dead(healths[id.index()])) {
+                    continue;
+                }
 
-            auto const orientation{type == Mine ? Quaternion4f{} : orientations[i]};
-            write_entity_bounds(
-                id, make_entity_world_bounds(entity_aabbs_, type, locations[i], orientation));
+                auto const orientation{type == Mine ? Quaternion4f{} : orientations[i]};
+                write_entity_bounds(
+                    id, make_entity_world_bounds(entity_aabbs_, type, locations[i], orientation));
+            }
         }
-    }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
+    }
 
     auto const spec{grid_spec()};
     auto const row_stride{spec.dimensions.x()};
@@ -862,14 +865,17 @@ void SpatialQueryManager::detect_overlaps(FrameArray<OverlapEntryCount>& counts)
 
     constexpr std::uint32_t grain_size{64};
     auto const range{oneapi::tbb::blocked_range<std::uint32_t>{0, entity_count, grain_size}};
-    oneapi::tbb::parallel_for(range, [&](auto const& chunk) {
-        SANDBOX_PROFILE_SCOPE("overlap_count_chunk");
-        auto const end{chunk.end()};
-        for (auto row{chunk.begin()}; row < end; ++row) {
-            counts[row] = count_overlaps(
-                {min_points[row], max_points[row]}, {min_cells[row], max_cells[row]}, ids[row]);
-        }
-    });
+    {
+        SANDBOX_PROFILE_SCOPE("Parallel overlap count");
+        oneapi::tbb::parallel_for(range, [&](auto const& chunk) {
+            SANDBOX_PROFILE_SCOPE("overlap_count_chunk");
+            auto const end{chunk.end()};
+            for (auto row{chunk.begin()}; row < end; ++row) {
+                counts[row] = count_overlaps(
+                    {min_points[row], max_points[row]}, {min_cells[row], max_cells[row]}, ids[row]);
+            }
+        });
+    }
 }
 
 auto SpatialQueryManager::entity_collision_bounds() const -> EntityCellData const& {

@@ -220,11 +220,15 @@ void Sim::perform_search(EntityTables const& tables, SpatialQueryManager const& 
 
     auto const radius{config_.detection_radius};
 
-    parallel_for(n_turrets,
-                 [this, radius, &tables, &spatial_queries](std::uint32_t const begin,
-                                                           std::uint32_t const end) {
-                     perform_search_on_slice(begin, end, radius, tables, spatial_queries);
-                 });
+    {
+        SANDBOX_PROFILE_SCOPE("Parallel turret search");
+        parallel_for(n_turrets,
+                     [this, radius, &tables, &spatial_queries](std::uint32_t const begin,
+                                                               std::uint32_t const end) {
+                         SANDBOX_PROFILE_SCOPE("turret_search_chunk");
+                         perform_search_on_slice(begin, end, radius, tables, spatial_queries);
+                     });
+    }
 }
 void Sim::perform_search_on_slice(std::uint32_t const begin,
                                   std::uint32_t const end,

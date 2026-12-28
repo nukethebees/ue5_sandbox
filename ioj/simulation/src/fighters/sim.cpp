@@ -320,29 +320,35 @@ void Sim::plan_movement(ThinkingInputs const inputs) {
     auto const locations{inputs.locations};
     auto const destinations{sim::desired_move_locations(entities_)};
     auto const movement_directions{sim::movement_directions(entities_)};
-    native_math::direction_and_distance(movement_directions.xs(),
-                                        movement_directions.ys(),
-                                        movement_directions.zs(),
-                                        entities_.move_distances(),
-                                        locations.xs(),
-                                        locations.ys(),
-                                        locations.zs(),
-                                        destinations.xs(),
-                                        destinations.ys(),
-                                        destinations.zs(),
-                                        count);
+    {
+        SANDBOX_PROFILE_SCOPE("Fighter movement directions");
+        native_math::direction_and_distance(movement_directions.xs(),
+                                            movement_directions.ys(),
+                                            movement_directions.zs(),
+                                            entities_.move_distances(),
+                                            locations.xs(),
+                                            locations.ys(),
+                                            locations.zs(),
+                                            destinations.xs(),
+                                            destinations.ys(),
+                                            destinations.zs(),
+                                            count);
+    }
     update_navigation_steering(inputs);
 
     auto const& targets{entities_};
     auto const target_locations{sim::target_locations(targets)};
     auto const target_velocities{sim::target_velocities(targets)};
     auto const intercept_times{entities_.intercept_times()};
-    ::ioj::detail::solve_intercept_times_soa_loop::solve_intercept_times(
-        intercept_times,
-        locations,
-        target_locations,
-        target_velocities,
-        config_.settings.laser.projectile_speed);
+    {
+        SANDBOX_PROFILE_SCOPE("Fighter intercept times");
+        ::ioj::detail::solve_intercept_times_soa_loop::solve_intercept_times(
+            intercept_times,
+            locations,
+            target_locations,
+            target_velocities,
+            config_.settings.laser.projectile_speed);
+    }
 
     auto const dt{static_cast<float>(inputs.clock.tick_period())};
 
@@ -358,32 +364,35 @@ void Sim::plan_movement(ThinkingInputs const inputs) {
     auto const target_distance_sq{entities_.target_distance_sq()};
     auto const ids{entities_.entity_ids()};
     auto const rows{inputs.entity_tables.rows(EntityType::Fighter)};
-    for (std::uint32_t index{}; index < count; ++index) {
-        auto const shared_row{rows[ids[index].index()]};
-        auto const orientation{current[shared_row]};
-        auto const current_aim{rotate_vector(orientation, Vector3f{1.f, 0.f, 0.f})};
-        auto desired_direction{current_aim};
-        if (target_ids[index].is_valid()) {
-            auto const intercept{target_locations[index] +
-                                 target_velocities[index] * intercept_times[index]};
-            desired_direction = safe_normal(intercept - locations[index]);
-        } else if (move_distances[index] > 0.f) {
-            desired_direction = movement_directions[index];
+    {
+        SANDBOX_PROFILE_SCOPE("Fighter aim and velocity");
+        for (std::uint32_t index{}; index < count; ++index) {
+            auto const shared_row{rows[ids[index].index()]};
+            auto const orientation{current[shared_row]};
+            auto const current_aim{rotate_vector(orientation, Vector3f{1.f, 0.f, 0.f})};
+            auto desired_direction{current_aim};
+            if (target_ids[index].is_valid()) {
+                auto const intercept{target_locations[index] +
+                                     target_velocities[index] * intercept_times[index]};
+                desired_direction = safe_normal(intercept - locations[index]);
+            } else if (move_distances[index] > 0.f) {
+                desired_direction = movement_directions[index];
+            }
+            desired_aim.set(index, desired_direction);
+            if (is_avoidance_direction_choice(choices[index].value())) {
+                desired_direction = movement_directions[index];
+            }
+            auto const desired_orientation{desired_direction == Vector3f{} ||
+                                                   desired_direction == current_aim
+                                               ? orientation
+                                               : quaternion_from_forward(desired_direction)};
+            desired.set(shared_row, desired_orientation);
+            move_distances[index] = std::min(move_distances[index], max_move_distance);
+            velocities.set(shared_row, movement_directions[index] * (move_distances[index] / dt));
+            auto const next_location{locations[index] +
+                                     movement_directions[index] * move_distances[index]};
+            target_distance_sq[index] = size_squared(next_location - target_locations[index]);
         }
-        desired_aim.set(index, desired_direction);
-        if (is_avoidance_direction_choice(choices[index].value())) {
-            desired_direction = movement_directions[index];
-        }
-        auto const desired_orientation{desired_direction == Vector3f{} ||
-                                               desired_direction == current_aim
-                                           ? orientation
-                                           : quaternion_from_forward(desired_direction)};
-        desired.set(shared_row, desired_orientation);
-        move_distances[index] = std::min(move_distances[index], max_move_distance);
-        velocities.set(shared_row, movement_directions[index] * (move_distances[index] / dt));
-        auto const next_location{locations[index] +
-                                 movement_directions[index] * move_distances[index]};
-        target_distance_sq[index] = size_squared(next_location - target_locations[index]);
     }
 }
 void Sim::generate_fire_commands(ThinkingInputs const inputs) {
