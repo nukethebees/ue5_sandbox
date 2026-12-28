@@ -120,7 +120,7 @@ TEST_F(OutputTest, FormatsHeadersBeforeWritingAndChecking) {
 
     auto const destination{directory_ / "Generated/Value.h"};
     auto const formatted{project_.read(destination)};
-    EXPECT_TRUE(formatted.contains("\n    bool active;"));
+    EXPECT_TRUE(formatted.contains("\n    bool active{};"));
     EXPECT_EQ(formatted.find('\r'), std::string::npos);
     auto const timestamp{std::filesystem::last_write_time(destination)};
     EXPECT_TRUE(check_files(output_diagnostics_, *files, directory_).value().empty());

@@ -202,13 +202,16 @@ class ModuleTests(unittest.TestCase):
             (define * -)
             (define publish export-cpp)
             (define payload detail)
-            (record detail)
-            (export-cpp (header "Detail.h" detail))
+            (enum mode (value idle) (value ready :serialized-name "enabled"))
+            (define initial (mode 'ready))
+            (record detail (member state mode) (member count i32))
+            (define defaults (payload initial 7i32))
+            (export-cpp (header "Detail.h" detail mode))
         """)
         self.write("consumer", """
-            (import provider bad_name * payload publish)
+            (import provider bad_name * payload defaults publish)
             (record values
-              (member data (let ((u8 payload)) u8))
+              (member data (let ((u8 payload)) u8) :default defaults)
               (member alias i32 :default (bad_name 8i32 4i32))
               (member imported i32 :default (* 8i32 4i32))
               (member local i32 :default (let ((* bad_name)) (* 8i32 4i32))))
@@ -217,7 +220,7 @@ class ModuleTests(unittest.TestCase):
         sources = ["consumer", "provider", COMMON_SCALARS]
         self.invoke("--compile", *sources)
         values = (self.root / "Values.h").read_text()
-        self.assertIn("Detail data;", values)
+        self.assertIn("Detail data{Mode::Ready, 7};", values)
         self.assertIn("std::int32_t alias{12};", values)
         self.assertIn("std::int32_t imported{4};", values)
         self.assertIn("std::int32_t local{12};", values)
@@ -252,7 +255,7 @@ class ModuleTests(unittest.TestCase):
         self.invoke("--compile", "entry")
         item = (self.root / "Item.h").read_text()
         self.assertIn("#include <cstdint>", item)
-        self.assertIn("std::uint32_t value;", item)
+        self.assertIn("std::uint32_t value{};", item)
 
     def test_lazy_definition_ignores_caller_let_bindings(self):
         self.write("caller", """

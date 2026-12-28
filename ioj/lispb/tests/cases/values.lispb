@@ -35,8 +35,8 @@
   (member exponential f64 :default +1e3f64)
   (member narrow-zero f32 :default -0.0f32)
   (member wide-zero f64 :default -0f64)
-  (member narrow-default f32 :default 'default)
-  (member wide-default f64 :default 'default)
+  (member narrow-default f32)
+  (member wide-default f64)
   (fields outer i32 3i32 (first 1i32) (second 2i32))
   (fields standalone u16 3u16))
 

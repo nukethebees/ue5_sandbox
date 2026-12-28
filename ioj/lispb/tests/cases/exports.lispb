@@ -2,18 +2,17 @@
 (integer-scalar engine-integer :signed true :bit-width 32u32)
 
 (define inner-type inner)
-(record outer (member inner inner-type :default 'default))
-(record inner
-  (member count count :default 'default)
-  (member sentinel count :default 0u4)
-  (member active bool :default 'default))
+(define quantity count)
+(define selected ((let ((type quantity)) type) (+ 2u4 3u4)))
+(record outer (member inner inner-type))
+(record inner (member count count) (member selected count :default selected) (member active bool))
 (record node (member engine-value engine-integer) (member unsigned-value u16))
 (record alpha)
 (record beta)
 (record unused)
 
-(record point (member x i32) (member y i32))
-(record settings (constructor 'all) (member active bool :default 'default))
+(record point (constructor y) (member x i32) (member y i32))
+(record settings (member active bool))
 (record copy-with (member enabled bool :default true))
 (enum mapping
   :enum-array true

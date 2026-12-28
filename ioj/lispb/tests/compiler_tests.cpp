@@ -442,8 +442,8 @@ TEST(Compiler, EmitsEvaluatedDefaultsAndSplicedMembers) {
                                           "double exponential{1000.0};",
                                           "float narrow_zero{-0.0f};",
                                           "double wide_zero{-0.0};",
-                                          "float narrow_default{0.0f};",
-                                          "double wide_default{0.0};",
+                                          "float narrow_default{};",
+                                          "double wide_default{};",
                                           "std::int32_t first{1};",
                                           "std::int32_t second{2};",
                                           "std::int32_t outer{3};",
@@ -648,11 +648,11 @@ TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
                                           "class Forward;",
                                           "#include <cstdint>",
                                           "#include \"EngineInteger.h\"",
-                                          "int32 engine_value;",
-                                          "std::uint16_t unsigned_value;",
-                                          "count{3};",
-                                          "sentinel{0};",
-                                          "active{false};",
+                                          "int32 engine_value{};",
+                                          "std::uint16_t unsigned_value{};",
+                                          "count{};",
+                                          "selected{5};",
+                                          "active{};",
                                           "inner{};",
                                           "struct Alpha {\n    int first;\n    int last;\n};",
                                           "struct Beta {\n    int middle;\n};",
@@ -699,32 +699,6 @@ TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
     EXPECT_FALSE(input_constructors.contains("point"));
     EXPECT_FALSE(input_constructors.contains("settings"));
     EXPECT_FALSE(input_constructors.contains("copy-with"));
-}
-
-TEST(Compiler, RestrictsSignaturesOnlyWhenGeneratingSchemeConstructors) {
-    test_support::TemporaryProject files{"compiler", "signatures"};
-    std::filesystem::path const sources[]{"config.lispb"};
-    Compiler compiler;
-    for (auto members : {"(member x bool) (member y bool) (constructor y x)",
-                         "(member x bool :default true) (constructor)"}) {
-        SCOPED_TRACE(members);
-        auto const source{std::format(R"(
-            (record config {})
-            (export-cpp (header "Config.h" config)))",
-                                      members)};
-        files.write("config.lispb", source + "(export-s7 (readers config))");
-        auto const native{compiler.compile(sources, files.path({}))};
-        ASSERT_TRUE(native) << compiler.diagnostics().message(native.error());
-        ASSERT_EQ(native->paths.size(), 1u);
-        EXPECT_EQ(native->paths.front(), "Config.h");
-
-        files.write("config.lispb", source + R"((export-s7 (constructors "config.scm" config)))");
-        auto const result{compiler.compile(sources, files.path({}))};
-        ASSERT_FALSE(result);
-        EXPECT_EQ(compiler.diagnostics().kind(result.error()),
-                  DiagnosticKind::UnsupportedS7Constructor);
-        EXPECT_TRUE(compiler.diagnostics().message(result.error()).contains("config"));
-    }
 }
 
 TEST(Compiler, RejectsReservedSchemeConstructorNames) {

@@ -120,56 +120,113 @@ TEST(Validation, RejectsInvalidMappedAlignment) {
 TEST(Validation, RejectsInvalidMembersAndConstructors) {
     expect_rejected("(record config (member x bool) (member x bool))", K::RecordHasAmbiguousField);
     expect_rejected("(record config (constructor) (constructor))", K::DuplicateRecordConstructor);
-    expect_rejected("(record config (constructor missing))", K::UnknownConstructorMember);
-    expect_rejected("(record config (member x bool) (constructor x x))",
-                    K::DuplicateConstructorArgument);
-    expect_rejected("(record config (member x bool) (constructor))",
-                    K::OmittedMemberRequiresInitializer);
+    auto const subset = [](std::string_view names) {
+        return std::format("(record config (member x bool) (member y bool) (member z bool) "
+                           "(constructor {}))",
+                           names);
+    };
+    expect_rejected(subset(""), K::InvalidConstructorSubsetSize);
+    expect_rejected(subset("x y z"), K::InvalidConstructorSubsetSize);
+    expect_rejected(subset("missing"), K::UnmatchedConstructorMember, "missing");
+    expect_rejected(subset("x x"), K::UnmatchedConstructorMember, "'x'");
+    expect_rejected(subset("z y"), K::UnmatchedConstructorMember, "'y'");
+    expect_rejected(subset("'all"), K::MustBeTextOrASymbol);
+}
+
+TEST(Validation, RejectsInvalidTypeApplications) {
+    for (auto call : {"(count)", "(count 1u4 2u4)"}) {
+        expect_rejected(std::format("(integer-scalar count :bit-width 4u32) {}", call),
+                        K::TypeExpectsOneArgument);
+    }
+    expect_rejected(
+        "(integer-scalar count :bit-width 4u32) (count 1u8)", K::ExpectedKnownValue, "'u4'");
+    expect_rejected("(integer-scalar count :minimum 3u32 :maximum 10u32) (count 1u4)",
+                    K::IsOutOfRange,
+                    "count");
+    expect_rejected("(floating-point rate :format ieee754-binary32) (rate 1f64)",
+                    K::ExpectedKnownValue,
+                    "'f32'");
+    expect_rejected("(enum mode (value idle)) (mode 0u8)", K::ExpectedEnumeratorSymbol);
+    expect_rejected(R"((enum mode (value idle :serialized-name "off")) (mode 'off))",
+                    K::UnknownEnumerator,
+                    "off");
+
+    expect_rejected("(record empty) (empty true)", K::InvalidRecordArity);
+    expect_rejected(R"(
+        (record point (member x i32) (member y i32) (member z i32) (constructor y))
+        (point 1i32 2i32))",
+                    K::InvalidRecordArity);
+    expect_rejected(R"(
+        (enum first (value a)) (enum second (value a))
+        (record item (member x bool) (member y first) (constructor y))
+        (item (second 'a)))",
+                    K::ExpectedKnownValue,
+                    "'first'");
+    expect_rejected("(record inner) (record outer (member x inner)) (outer (inner))",
+                    K::IncompatibleOperand);
+}
+
+TEST(Validation, ChecksInheritedDefaultsEvenInUnusedRecords) {
+    expect_rejected(R"(
+        (integer-scalar positive :minimum 1u32 :maximum 15u32)
+        (record unused (member x positive)))",
+                    K::UnsupportedTypeDefault,
+                    "positive");
+    expect_rejected(R"(
+        (enum mode (value ready :value 1u32))
+        (record unused (member x mode)))",
+                    K::UnsupportedTypeDefault,
+                    "mode");
+
+    test_support::TemporaryProject project{"validation", "overrides"};
+    project.write("input.lispb", R"(
+        (integer-scalar positive :minimum 1u32 :maximum 15u32)
+        (enum mode (value ready :value 1u32))
+        (record valid (member x positive :default (positive 1u4))
+                      (member y positive :default 'uninitialised)
+                      (member state mode :default (mode 'ready))))");
+    std::filesystem::path const sources[]{"input.lispb"};
+    Compiler compiler;
+    auto const result{compiler.compile(sources, project.path({}))};
+    ASSERT_TRUE(result) << compiler.diagnostics().message(result.error());
 }
 
 TEST(Validation, RejectsInvalidDefaults) {
     expect_rejected("(record outer (member x bool :default (record inner)))",
                     K::UnboundSymbol,
                     "unbound symbol 'record'");
-    expect_rejected("(define add +) (record values (member x bool :default add))",
-                    K::ExpectedAScalarInitializerOrCppExpression);
-    expect_rejected(R"(
-        (record outer (member inner inner :default 'default))
-        (record inner (member x bool :default false) (constructor x)))",
-                    K::UnsupportedTypeDefault);
+    for (auto value : {"+", "'default", "\"true\"", "#s7{1}s7#", "#cpp{true}cpp#"}) {
+        expect_rejected(std::format("(record values (member x bool :default {}))", value),
+                        K::ExpectedKnownValue,
+                        "'bool'");
+    }
+    expect_rejected("(define raw #cpp{}cpp#) (record values (member x bool :default raw))",
+                    K::ExpectedKnownValue);
 
     for (auto value : {"1i8", "1u32", "1f32"}) {
         expect_rejected(std::format("(record values (member x i32 :default {}))", value),
-                        K::IncompatibleScalarInitializer,
+                        K::ExpectedKnownValue,
                         "'i32'");
     }
 
     expect_rejected(R"(
         (define one (+ 1i64 0i64))
         (record values (member x i32 :default one)))",
-                    K::IncompatibleScalarInitializer,
+                    K::ExpectedKnownValue,
                     "'i32'");
 
     for (auto value : {"1i32", "1f64"}) {
         expect_rejected(std::format("(record values (member x f32 :default {}))", value),
-                        K::IncompatibleScalarInitializer,
+                        K::ExpectedKnownValue,
                         "'f32'");
     }
 
-    expect_rejected(
-        "(record values (member x f64 :default 1f32))", K::IncompatibleScalarInitializer, "'f64'");
+    expect_rejected("(record values (member x f64 :default 1f32))", K::ExpectedKnownValue, "'f64'");
     expect_rejected(R"(
         (integer-scalar count :minimum 3u32 (code missing :value 0u32) :maximum 10u32)
-        (record values (member x count :default 1u4)))",
-                    K::IntegerInitializerIsOutOfRange,
+        (record values (member x count :default 3u4)))",
+                    K::ExpectedKnownValue,
                     "count");
-    expect_rejected(R"((record values (member x bool :default "true")))",
-                    K::ExpectedAScalarInitializerOrCppExpression);
-    expect_rejected("(record values (member x bool :default #s7{1}s7#))", K::ExpectedAInitializer);
-    expect_rejected(R"(
-        (record values (member x bool :default #cpp{0; int injected}cpp#))
-        (export-cpp (header "Values.h" values)))",
-                    K::RecordInitializerMustBeABraceInitializerExpressionList);
 }
 
 TEST(Validation, RejectsUnknownTypesDuplicateBindingsAndByValueRecursion) {
@@ -434,18 +491,12 @@ TEST(Validation, RequiresS7ExportGroups) {
                     "incompatible operand form for export-s7");
 }
 
-TEST(Validation, RejectsInvalidS7FieldsAndBounds) {
+TEST(Validation, RejectsInvalidS7Fields) {
     expect_rejected(R"(
         (record config (member x bool))
         (export-cpp (header "Config.h" config))
         (export-s7 (readers (s7-type config (field 'missing (allow-none true))))))",
                     K::InvalidS7FieldName);
-    expect_rejected(R"(
-        (record config (member x f64))
-        (export-cpp (header "Config.h" config))
-        (export-s7 (readers (s7-type config
-            (field 'x (minimum 9007199254740993u64) (maximum 9007199254740992.0f64))))))",
-                    K::S7FieldMinimumExceedsMaximum);
     expect_rejected(R"(
         (enum mapping :enum-array true (value first :serialized-name "second") (value second))
         (enum-array bindings :index mapping :value bool)
