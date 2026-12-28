@@ -202,6 +202,7 @@
   (diagnostic diagnostic-string is-out-of-range "{} is out of range")
   (diagnostic diagnostic-string property-requires-a-value "property ':{}' requires a value")
   (diagnostic diagnostic-string duplicate-property "duplicate property ':{}'")
+  (diagnostic diagnostic-string duplicate-export-option "duplicate export option '{}'")
   (diagnostic diagnostic-string unknown-property "unknown property ':{}'")
   (diagnostic diagnostic-string unexpected-nested-declaration "unexpected nested declaration '{}'")
   (diagnostic diagnostic-string must-be-text-or-a-symbol "{} must be text or a symbol")
@@ -222,11 +223,10 @@
 
   (diagnostic diagnostic-string-string incompatible-operand "incompatible operand {1} for {0}")
   (diagnostic diagnostic-string-string invalid-export "Invalid {} export '{}'")
-  (diagnostic diagnostic-string-string invalid-mapped-alignment "Invalid :alignment for '{}' ({})")
+  (diagnostic diagnostic-string-string invalid-mapped-alignment "Invalid alignment for '{}' ({})")
   (diagnostic diagnostic-string-string unsupported-physical-layout
     "Unsupported physical layout for {} ({})")
   (diagnostic diagnostic-string-string invalid-table-layout "Invalid layout for {} ({})")
-  (diagnostic diagnostic-string-string duplicate-export "Duplicate {} export for '{}'")
   (diagnostic diagnostic-string-string tagged-union-payload-has-no-fixed-width-encoding
     "Tagged union payload '{}' has no fixed-width encoding: {}")
   (diagnostic diagnostic-string-string module-does-not-define "module '{}' does not define '{}'")
