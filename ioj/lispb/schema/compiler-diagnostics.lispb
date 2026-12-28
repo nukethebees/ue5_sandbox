@@ -311,4 +311,4 @@
   (diagnostic diagnostic-uint64 evaluation-depth-limit-exceeded
     "evaluation depth limit of {} exceeded"))
 
-(export-cpp (header "diagnostic_kind.h" (namespace lispb diagnostic-kind)))
+(export-cpp (header "diagnostic_kind.h" (namespace "lispb" diagnostic-kind)))

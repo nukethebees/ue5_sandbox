@@ -201,9 +201,9 @@
     (let "let" (reserved-macro-name))))
 
 (export-cpp
-  (header "expr_id.h" (namespace lispb expr-kind expr-local-idx expr-id))
-  (header "constant_id.h" (namespace lispb constant-id))
-  (header "builtin_function.h" (namespace lispb builtin-function))
+  (header "expr_id.h" (namespace "lispb" expr-kind expr-local-idx expr-id))
+  (header "constant_id.h" (namespace "lispb" constant-id))
+  (header "builtin_function.h" (namespace "lispb" builtin-function))
   (post type-id
     #cpp{
     [[nodiscard]] constexpr auto metadata_row() const noexcept -> std::uint32_t {
@@ -238,9 +238,9 @@
     }
   }cpp#)
   (header "type_id.h"
-    :prelude ("#include <utility>")
-    (namespace lispb type-local-idx bit-width floating-point-format type-id))
-  (header "form_id.h" (namespace lispb form-kind form-local-index form-id))
-  (header "token_kind.h" (namespace lispb token-kind))
-  (header "word_spelling.h" (namespace lispb word-spelling))
-  (header "language_keyword.h" (namespace lispb language-keyword)))
+    (prelude "#include <utility>")
+    (namespace "lispb" type-local-idx bit-width floating-point-format type-id))
+  (header "form_id.h" (namespace "lispb" form-kind form-local-index form-id))
+  (header "token_kind.h" (namespace "lispb" token-kind))
+  (header "word_spelling.h" (namespace "lispb" word-spelling))
+  (header "language_keyword.h" (namespace "lispb" language-keyword)))
