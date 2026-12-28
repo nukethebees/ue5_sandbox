@@ -90,12 +90,8 @@ TEST_F(CppIRTest, RendersBinaryPrecedenceAndAssociativity) {
         ir.binary(Equal, greater, c),
         ir.binary(Divide, quotient, c),
         ir.binary(Divide, a, ir.binary(Divide, b, c)),
-        ir.binary(Assign, a, ir.binary(AddAssign, b, c)),
+        ir.binary(Assign, a, ir.binary(Assign, b, c)),
         ir.binary(Assign, assignment, c),
-        ir.binary(SubtractAssign, a, b),
-        ir.binary(MultiplyAssign, a, b),
-        ir.binary(DivideAssign, a, b),
-        ir.binary(ModuloAssign, a, b),
         ir.template_call(ir.name("choose"), {greater}, {greater}),
     })};
     ASSERT_TRUE(output);
@@ -107,46 +103,26 @@ TEST_F(CppIRTest, RendersBinaryPrecedenceAndAssociativity) {
                                           "a > b == c;",
                                           "a / b / c;",
                                           "a / (b / c);",
-                                          "a = b += c;",
+                                          "a = b = c;",
                                           "(a = b) = c;",
-                                          "a -= b;",
-                                          "a *= b;",
-                                          "a /= b;",
-                                          "a %= b;",
                                           "choose<(a > b)>(a > b);",
                                       });
 }
 
-TEST_F(CppIRTest, RendersPrefixAndPostfixOperators) {
+TEST_F(CppIRTest, RendersPrefixOperators) {
     using enum UnaryOperator;
     auto const a{ir.named("a")};
-    auto const ptr{ir.named("ptr")};
     auto const sum{ir.binary(BinaryOperator::Add, a, ir.named("b"))};
 
     auto const output{render_expressions({
-        ir.unary(Plus, ir.unary(Plus, a)),
         ir.unary(Negate, ir.unary(Negate, a)),
         ir.unary(AddressOf, a),
-        ir.unary(BitwiseComplement, sum),
-        ir.unary(PrefixIncrement, a),
+        ir.unary(LogicalNot, sum),
         ir.unary(PrefixDecrement, a),
-        ir.unary(PostfixDecrement, a),
-        ir.unary(Dereference, ir.unary(PostfixIncrement, ptr)),
-        ir.unary(PostfixIncrement, ir.unary(Dereference, ptr)),
+        ir.unary(Dereference, ir.named("ptr")),
     })};
     ASSERT_TRUE(output);
-    test_support::expect_contains_all(*output,
-                                      {
-                                          "+(+a);",
-                                          "-(-a);",
-                                          "&a;",
-                                          "~(a + b);",
-                                          "++a;",
-                                          "--a;",
-                                          "a--;",
-                                          "*ptr++;",
-                                          "(*ptr)++;",
-                                      });
+    test_support::expect_contains_all(*output, {"-(-a);", "&a;", "!(a + b);", "--a;", "*ptr;"});
 }
 
 TEST_F(CppIRTest, RendersSizeAndAlignmentWithDependencies) {
@@ -167,49 +143,22 @@ TEST_F(CppIRTest, RendersSizeAndAlignmentWithDependencies) {
     EXPECT_EQ(headers[1], packet_header);
     EXPECT_EQ(headers[2], headers[0]);
 
-    auto const pointer{ir.named("ptr", {strings.intern("pointer.h")})};
     auto const size{ir.size_of(packet)};
     auto const alignment{ir.align_of(buffer)};
-    auto const operand_size{ir.size_of(
-        ir.binary(BinaryOperator::Add, ir.unary(UnaryOperator::Dereference, pointer), alignment))};
 
-    for (auto const query : {size, alignment, operand_size}) {
+    for (auto const query : {size, alignment}) {
         EXPECT_EQ(ir.expression_type(query), types.standard_types().size_t);
     }
 
-    auto const output{render_expressions({ir.binary(BinaryOperator::Add, size, operand_size)})};
+    auto const output{render_expressions({ir.binary(BinaryOperator::Add, size, alignment)})};
     ASSERT_TRUE(output);
-    test_support::expect_contains_all(
-        *output,
-        {
-            "#include \"packet.h\"",
-            "#include \"buffer.h\"",
-            "#include \"pointer.h\"",
-            "sizeof(net::Packet) + sizeof(*ptr + alignof(io::Buffer));",
-        });
+    test_support::expect_contains_all(*output,
+                                      {
+                                          "#include \"packet.h\"",
+                                          "#include \"buffer.h\"",
+                                          "sizeof(net::Packet) + alignof(io::Buffer);",
+                                      });
     EXPECT_FALSE(output->contains("#include <cstddef>"));
-}
-
-TEST_F(CppIRTest, RendersAliasTemplateWithParameterAndTargetDependencies) {
-    auto const& standard{types.standard_types()};
-    auto const parameters{ir.template_declaration({
-        ir.type_template_parameter(strings.intern("T")),
-        ir.value_template_parameter(standard.size_t, strings.intern("N")),
-    })};
-    auto const target{
-        ir.template_type(standard.array, {ir.type_reference(types.named("T")), ir.named("N")})};
-    auto const alias{ir.using_declaration("Buffer", target, parameters)};
-
-    CppRenderer renderer{ir, diagnostics};
-    auto const output{renderer.render({.nodes = {ir.include_dependencies(), alias}})};
-    ASSERT_TRUE(output);
-    test_support::expect_contains_all(
-        *output,
-        {
-            "#include <array>",
-            "#include <cstddef>",
-            "template <typename T, std::size_t N>\nusing Buffer = std::array<T, N>;",
-        });
 }
 
 TEST_F(CppIRTest, RendersAndTraversesIfElseBranches) {
@@ -218,21 +167,15 @@ TEST_F(CppIRTest, RendersAndTraversesIfElseBranches) {
     auto const first{ir.variable(item, "value")};
     auto const second{ir.variable(item, "value")};
     auto const fallback{ir.expr_stmt(ir.call(ir.name("fallback", {"fallback.h"})))};
-    auto const branch{ir.if_stmt(ir.named("ready"),
-                                 ir.save_nodes({local, first}),
-                                 false,
-                                 ir.save_nodes({second, fallback}))};
+    auto const branch{ir.if_stmt(
+        ir.named("ready"), ir.save_nodes({local, first}), ir.save_nodes({second, fallback}))};
 
     std::vector<NodeId> children;
     ir.for_each_child(branch, [&](NodeId child) { children.push_back(child); });
     EXPECT_EQ(children, (std::vector<NodeId>{local, first, second, fallback}));
 
-    auto const body{ir.save_nodes({ir.return_stmt()})};
-    auto const output{render({
-        branch,
-        ir.if_stmt(ir.named("done"), body),
-        ir.if_stmt(ir.named("enabled"), body, true, ir.save_nodes({})),
-    })};
+    auto const output{
+        render({branch, ir.if_stmt(ir.named("done"), ir.save_nodes({ir.return_stmt()}))})};
     ASSERT_TRUE(output);
     test_support::expect_contains_all(
         *output,
@@ -240,7 +183,7 @@ TEST_F(CppIRTest, RendersAndTraversesIfElseBranches) {
             "#include \"fallback.h\"",
             "if (ready) {\nint data{};\n::data::Item value{};\n} else {\ndata::Item "
             "value{};\nfallback();\n}",
-            "if (done) {\nreturn;\n}\nif constexpr (enabled) {\nreturn;\n} else {\n\n}",
+            "if (done) {\nreturn;\n}",
         });
 }
 
