@@ -34,8 +34,7 @@
 (record screen-resolution
   :comparison equality
   (member width i32 :default 0i32)
-  (member height i32 :default 0i32)
-  (constructor 'all))
+  (member height i32 :default 0i32))
 
 (record video-settings
   :comparison equality
@@ -56,8 +55,7 @@
   (member post-processing-quality game-quality-level :default #cpp{}cpp#)
   (member texture-quality game-quality-level :default #cpp{}cpp#)
   (member effects-quality game-quality-level :default #cpp{}cpp#)
-  (member shading-quality game-quality-level :default #cpp{}cpp#)
-  (constructor 'all))
+  (member shading-quality game-quality-level :default #cpp{}cpp#))
 
 (settings-record audio-settings
   (member master-volume f32 :default 0f32)

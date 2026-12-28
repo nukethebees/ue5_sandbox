@@ -75,12 +75,7 @@ auto scheme_constructors(Diagnostics& diagnostics,
                 append_key(text(graph.enums().spelling(value)));
             }
         } else {
-            auto const parameters{records.constructor_members[type.record().value()]};
-            if (!std::ranges::equal(parameters, records.members(type))) {
-                return err<Result>(diagnostics.add<DiagnosticKind::UnsupportedS7Constructor>(
-                    {}, text(graph.name(type))));
-            }
-            for (auto member : parameters) {
+            for (auto member : records.members(type)) {
                 append_key(text(records.member_name[member]));
             }
         }

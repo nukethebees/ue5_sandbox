@@ -52,8 +52,7 @@
   :comparison equality
   (member minimum-ratio f32 :default 0.4f32)
   (member desired-ratio f32 :default 0.5f32)
-  (member maximum-ratio f32 :default 0.6f32)
-  (constructor 'all))
+  (member maximum-ratio f32 :default 0.6f32))
 
 (settings-record laser-sim-config
   (member n-preallocated-instances settings-nonnegative-int :default 5000i32))

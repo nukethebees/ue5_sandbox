@@ -125,8 +125,6 @@
   (diagnostic diagnostic-string duplicate-s7-field-name "Duplicate S7 field name: {}")
   (diagnostic diagnostic-string no-clang-format-found-for-generated-file
     "No .clang-format found for generated file: {}")
-  (diagnostic diagnostic-string unsupported-s7-constructor
-    "Record '{}' S7 constructor must take every member in declaration order")
   (diagnostic diagnostic-string invalid-logical-identifier "Invalid logical identifier '{}'")
   (diagnostic diagnostic-string duplicate-s7-record-tag "Duplicate S7 record tag '{}'")
   (diagnostic diagnostic-string duplicate-s7-record-function "Duplicate S7 record function '{}'")
