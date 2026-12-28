@@ -5,7 +5,11 @@ outputs use the same validated types.
 
 ## Language design principles
 
-- Everything is an expression. The interpreter evaluates all forms and they will be evaluated into an expression. All expressions have types however the `Nil` type (analogous to NaN) is used in places.
+- Everything in lispb is an expression. The interpreter evaluates all forms and they will be evaluated into an expression. All expressions have types however the `Nil` type (analogous to NaN) is used in places.
+- The language also provides special forms. Special forms define their own syntax and evaluation semantics, including which operands are evaluated, when they are evaluated, and the lexical environments in which evaluation occurs.
+- Constituent syntax within a special form need not constitute independently evaluable expressions. Examples include parameter declarations, member declarations and binding names.
+- Where a special form requires an evaluated value, it must use the ordinary expression evaluator and environment. Special forms must not introduce parallel evaluation or symbol resolution mechanisms.
+- A special form may constrain the kinds of values accepted in particular positions, but should not unnecessarily constrain the expressions used to produce those values.
 - **Aliases preserve identity.** Only a new type declaration introduces a
   distinct logical type. The suffix in `1u32` and the fundamental binding
   `u32` denote the same canonical `TypeId`.
