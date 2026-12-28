@@ -434,7 +434,7 @@ TEST(Validation, RequiresS7ExportGroups) {
                     "incompatible operand form for export-s7");
 }
 
-TEST(Validation, RejectsInvalidS7FieldsAndBounds) {
+TEST(Validation, RejectsInvalidS7FieldsAndUnsupportedBounds) {
     expect_rejected(R"(
         (record config (member x bool))
         (export-cpp (header "Config.h" config))
@@ -444,8 +444,9 @@ TEST(Validation, RejectsInvalidS7FieldsAndBounds) {
         (record config (member x f64))
         (export-cpp (header "Config.h" config))
         (export-s7 (readers (s7-type config
-            (field 'x (minimum 9007199254740993u64) (maximum 9007199254740992.0f64))))))",
-                    K::S7FieldMinimumExceedsMaximum);
+            (field 'x (minimum 0f64))))))",
+                    K::UnboundSymbol,
+                    "minimum");
     expect_rejected(R"(
         (enum mapping :enum-array true (value first :serialized-name "second") (value second))
         (enum-array bindings :index mapping :value bool)

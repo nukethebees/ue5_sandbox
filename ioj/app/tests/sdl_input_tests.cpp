@@ -7,7 +7,6 @@
 #include <ioj/menu/main_menu.h>
 #include <ioj/settings/application_settings.h>
 #include <ioj/settings/game_settings_edit_state.h>
-#include <ioj/settings/player_settings_view.h>
 #include <ioj/testing/flight_bindings.h>
 
 #include <gtest/gtest.h>
@@ -80,8 +79,6 @@ class SdlPlayerInput : public ::testing::Test {
         input.map_pending_events();
         for (auto const& command : input.commands()) {
             switch (command.kind()) {
-                case InputCommandKind::ToggleFullscreen:
-                    break;
                 case InputCommandKind::Action: {
                     auto const action{command.action()};
                     view.actions.push_back(action);
@@ -151,17 +148,11 @@ class SdlPlayerInput : public ::testing::Test {
     SDL_Window* window_{};
 };
 
-TEST_F(SdlPlayerInput, AltEnterConsumesEnter) {
-    constexpr std::array toggle{InputCommand::make_toggle_fullscreen()};
+TEST_F(SdlPlayerInput, AltEnterUsesMenuAndFlightBindings) {
     ioj::testing::set_bindings(settings_.bindings,
                                {{FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::Enter}});
     InputSystem input{*window_, settings_, {}};
     key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_LALT);
-    key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_NONE, false);
-    frame(input);
-    EXPECT_TRUE(std::ranges::equal(input.commands(), toggle));
-
-    key_event(SDLK_RETURN, SDL_SCANCODE_RETURN);
     key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_NONE, false);
     frame(input);
     EXPECT_TRUE(std::ranges::equal(input.commands(),
@@ -171,11 +162,13 @@ TEST_F(SdlPlayerInput, AltEnterConsumesEnter) {
     key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_RALT);
     key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_NONE, false);
     frame(input);
-    EXPECT_TRUE(std::ranges::equal(input.commands(), toggle));
-    EXPECT_TRUE(input.ship_input().events.empty());
+    EXPECT_TRUE(input.commands().empty());
+    using enum sim::player::PlayerInputKind;
+    EXPECT_TRUE(
+        std::ranges::equal(input.ship_input().events, std::array{BoostPressed, BoostReleased}));
 }
 
-TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
+TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightAndViewer) {
     ioj::testing::set_bindings(
         settings_.bindings,
         {
@@ -217,20 +210,6 @@ TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
     EXPECT_EQ(input.ship_input().accelerator, 0.f);
     ASSERT_EQ(input.ship_input().events.size(), 1u);
     EXPECT_EQ(input.ship_input().events.front(), sim::player::PlayerInputKind::BoostReleased);
-
-    key_event(SDLK_DOWN, SDL_SCANCODE_DOWN, SDL_KMOD_NONE, false);
-    view.route = {InputContext::Benchmark};
-    view.motion.reset();
-    key_event(SDLK_DOWN, SDL_SCANCODE_DOWN);
-    key_event(SDLK_RETURN, SDL_SCANCODE_RETURN);
-    key_event(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
-    frame(input);
-    EXPECT_EQ(view.actions,
-              (std::vector{host::PlayerAction::BenchmarkNext,
-                           host::PlayerAction::BenchmarkActivate,
-                           host::PlayerAction::EndBenchmark}));
-    EXPECT_FALSE(view.motion);
-    EXPECT_TRUE(view.keys.empty());
 
     view.route = {InputContext::Menu};
     key_event(SDLK_DOWN, SDL_SCANCODE_DOWN, SDL_KMOD_NONE, false);

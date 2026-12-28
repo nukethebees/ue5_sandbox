@@ -36,7 +36,6 @@ TEST(SimulationSettingsReader, AppliesSharedCarrierAndTurretGeometry) {
     auto source{levels::authoring::tests::read_test_settings(R"(
       (copy-with base
         (:entity-definitions
-          (:capital-ship (:launch-point-pattern "launch_point_%d"))
           (:turret (:fire-point #(20 0 30))))
         (:entity-geometry (:fighter-launch-points (list
           (fighter-launch-point :position #(100 200 300) :direction #(0 1 0)))))))")};
@@ -50,11 +49,10 @@ TEST(SimulationSettingsReader, AppliesSharedCarrierAndTurretGeometry) {
     EXPECT_EQ(data.column_launch_count, 0u);
 
     source->entity_geometry.fighter_launch_points.clear();
-    EXPECT_FALSE(validate_settings(*source));
-    source->entity_definitions.capital_ship.launch_point_pattern.clear();
     ASSERT_TRUE(validate_settings(*source));
     apply_settings(*source, data.collision.grid_spec, data);
     EXPECT_TRUE(data.fighter_launch_points.empty());
+    EXPECT_EQ(data.column_launch_count, 6u);
 }
 
 TEST(SimulationSettingsReader, InheritsAuthoredSettingsAndComposesLogic) {

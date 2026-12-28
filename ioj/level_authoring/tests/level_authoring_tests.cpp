@@ -2,10 +2,8 @@
 #include "settings_diff.h" // IWYU pragma: keep
 #include <ioj/constrained_numbers.h>
 #include <ioj/files.h>
-#include <ioj/gfx/starfield_settings.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/game_configuration.h>
-#include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/levels/authoring/level_inputs.h>
 #include <ioj/levels/authoring/level_inputs_reader.h> // IWYU pragma: keep
 #include <ioj/levels/authoring/level_parser.h>
@@ -24,17 +22,11 @@
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/reader.h>
 #include <ioj/s7/sources.h>
-#include <ioj/settings/game_graphics_preset.h>
 #include <ioj/settings/game_setting.h>
 #include <ioj/settings/game_settings.h>
 #include <ioj/settings/game_settings_state.h>
-#include <ioj/settings/game_window_mode.h>
-#include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/player_settings.h>
-#include <ioj/settings/screen_resolution.h>
-#include <ioj/settings/setting_control_kind.h>
 #include <ioj/settings/settings.h>
-#include <ioj/settings/window_display_settings.h>
 #include <ioj/testing/files.h>
 #include <ioj/testing/flight_bindings.h>
 #include <ioj/testing/structural_diff.h>
@@ -127,29 +119,21 @@ static_assert(!std::is_default_constructible_v<LevelDefinition>);
 static_assert(std::is_same_v<decltype(std::declval<LevelDefinition&>().entities()),
                              std::span<EntitySpawnDefinition const>>);
 
-TEST(IojSettings, WindowedLaunchPreservesSavedDisplayAcrossAnAudioSave) {
+TEST(IojSettings, AudioSavePreservesControlsAndCanRetryAfterWriteFailure) {
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "Config/preferences.scm"};
-    ScreenResolution const desktop{2560, 1440};
-    auto config{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop)};
+    auto config{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path)};
     ASSERT_TRUE(config) << config.error();
 
     auto saved{config->applied};
-    saved.video.window_mode = GameWindowMode::Borderless;
-    saved.video.resolution = {960, 540};
+    saved.controls.invert_mouse_pitch = !saved.controls.invert_mouse_pitch;
     ASSERT_TRUE(save_user_settings(path, saved, config->defaults));
 
     PlayerSettings first;
     PlayerSettings second;
-    ASSERT_TRUE(first.load(sources, IOJ_LEVEL_SCRIPTS, path, desktop, LaunchDisplayMode::Windowed));
-    ASSERT_TRUE(second.load(sources, IOJ_LEVEL_SCRIPTS, path, desktop, std::nullopt));
-    first.set_running_display({GameWindowMode::Windowed, {800, 500}});
-    EXPECT_TRUE(first.view().is_available(first.applied(), GameSetting::WindowMode));
-    EXPECT_TRUE(first.view().is_available(first.applied(), GameSetting::Resolution));
-    EXPECT_EQ(second.launch_display_mode(), LaunchDisplayMode::Borderless);
-    EXPECT_TRUE(second.view().is_available(second.applied(), GameSetting::WindowMode));
-    EXPECT_FALSE(second.view().is_available(second.applied(), GameSetting::Resolution));
+    ASSERT_TRUE(first.load(sources, IOJ_LEVEL_SCRIPTS, path));
+    ASSERT_TRUE(second.load(sources, IOJ_LEVEL_SCRIPTS, path));
 
     auto edited{first.applied()};
     edited.audio.master_volume = saved.audio.master_volume == 0.25f ? 0.75f : 0.25f;
@@ -166,7 +150,7 @@ TEST(IojSettings, WindowedLaunchPreservesSavedDisplayAcrossAnAudioSave) {
     ASSERT_TRUE(first.save_category(GameSettingCategory::Audio, edited, before));
     EXPECT_EQ(second.applied(), saved);
     saved.audio.master_volume = edited.audio.master_volume;
-    auto persisted{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop)};
+    auto persisted{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path)};
     ASSERT_TRUE(persisted) << persisted.error();
     EXPECT_EQ(persisted->applied, saved);
 }
@@ -175,10 +159,8 @@ TEST(IojSettings, ReboundClearedAndResetKeysSurviveReload) {
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "Config/preferences.scm"};
-    ScreenResolution const desktop{1920, 1080};
     PlayerSettings settings;
-    ASSERT_TRUE(
-        settings.load(sources, IOJ_LEVEL_SCRIPTS, path, desktop, LaunchDisplayMode::Windowed));
+    ASSERT_TRUE(settings.load(sources, IOJ_LEVEL_SCRIPTS, path));
     auto edited{settings.applied()};
     ioj::testing::set_bindings(edited.controls.bindings,
                                {
@@ -187,7 +169,7 @@ TEST(IojSettings, ReboundClearedAndResetKeysSurviveReload) {
                                });
     auto saved{settings.save_category(GameSettingCategory::Controls, edited, settings.applied())};
     ASSERT_TRUE(saved) << saved.error();
-    auto loaded{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop)};
+    auto loaded{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path)};
     ASSERT_TRUE(loaded) << loaded.error();
     EXPECT_EQ(loaded->applied.controls.bindings, edited.controls.bindings);
 
@@ -195,7 +177,7 @@ TEST(IojSettings, ReboundClearedAndResetKeysSurviveReload) {
     edited.controls.bindings = settings.defaults().controls.bindings;
     saved = settings.save_category(GameSettingCategory::Controls, edited, settings.applied());
     ASSERT_TRUE(saved) << saved.error();
-    loaded = read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop);
+    loaded = read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path);
     ASSERT_TRUE(loaded) << loaded.error();
     EXPECT_EQ(loaded->applied.controls.bindings, edited.controls.bindings);
 }
@@ -205,20 +187,14 @@ TEST(IojSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
     TemporaryLevelDirectory directory;
     std::filesystem::path const scripts{IOJ_LEVEL_SCRIPTS};
     auto const path{directory.path() / "Settings/preferences.scm"};
-    ScreenResolution const desktop{2560, 1440};
-    auto const config{read_user_settings(sources, scripts, path, desktop)};
+    auto const config{read_user_settings(sources, scripts, path)};
     ASSERT_TRUE(config) << config.error();
     ASSERT_EQ(config->applied, config->defaults);
-    EXPECT_EQ(config->defaults.video.resolution, desktop);
     auto const app{read_application_settings(sources, scripts)};
     ASSERT_TRUE(app) << app.error();
 
     auto changed{config->defaults};
     for (auto const& descriptor : game_setting_descriptors()) {
-        if (descriptor.id == GameSetting::OverallQuality) {
-            continue;
-        }
-
         SCOPED_TRACE(descriptor.label);
         visit_game_setting(
             descriptor.id,
@@ -226,20 +202,9 @@ TEST(IojSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
                 auto replacement{original};
                 if constexpr (std::same_as<T, bool>) {
                     replacement = !original;
-                } else if constexpr (std::same_as<T, ScreenResolution>) {
-                    replacement = {1280, 720};
                 } else {
-                    if (descriptor.control_kind == SettingControlKind::Choice) {
-                        auto const choices{game_setting_choices<T>(descriptor.options_provider)};
-                        auto const alternative{std::ranges::find_if(
-                            choices, [&](auto const& option) { return option.value != original; })};
-                        ASSERT_NE(alternative, choices.end());
-                        replacement = alternative->value;
-                    } else if constexpr (std::same_as<T, float>) {
-                        replacement =
-                            static_cast<float>(original == descriptor.minimum ? descriptor.maximum
-                                                                              : descriptor.minimum);
-                    }
+                    replacement = static_cast<float>(
+                        original == descriptor.minimum ? descriptor.maximum : descriptor.minimum);
                 }
 
                 ASSERT_NE(original, replacement);
@@ -250,20 +215,18 @@ TEST(IojSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
 
     auto const saved{save_user_settings(path, changed, config->defaults)};
     ASSERT_TRUE(saved) << saved.error();
-    auto const loaded{read_user_settings(sources, scripts, path, desktop)};
+    auto const loaded{read_user_settings(sources, scripts, path)};
     ASSERT_TRUE(loaded) << loaded.error();
     EXPECT_EQ(loaded->applied, changed);
     ASSERT_TRUE(save_user_settings(path, config->defaults, config->defaults));
-    EXPECT_EQ(read_user_settings(sources, scripts, path, desktop)->applied, config->defaults);
+    EXPECT_EQ(read_user_settings(sources, scripts, path)->applied, config->defaults);
 }
 
-TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalidValues) {
+TEST(IojSettings, ReadsHandEditedPreferencesAndReportsInvalidValues) {
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "Settings/preferences.scm"};
-    auto const ini{directory.path() / "Saved/Config/GameUserSettings.ini"};
     std::filesystem::create_directories(path.parent_path());
-    std::filesystem::create_directories(ini.parent_path());
     auto const personal_source{[](std::string_view overrides) {
         return std::format(
             "(import \"Libraries/records.scm\" copy-with)\n"
@@ -271,16 +234,11 @@ TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalid
             "(export preferences)\n(define preferences (copy-with base (:controls ({}))))",
             overrides);
     }};
-    ASSERT_TRUE(write_files({{path, personal_source(":mouse-turn-sensitivity 2")},
-                             {ini, "[GameUserSettings]\nMouseTurnSensitivity=0.5"}}));
-    auto read = [&] { return read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, {1920, 1080}); };
+    ASSERT_TRUE(write_files({{path, personal_source(":mouse-turn-sensitivity 2")}}));
+    auto read = [&] { return read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path); };
     auto const loaded{read()};
     ASSERT_TRUE(loaded) << loaded.error();
     EXPECT_EQ(loaded->applied.controls.mouse_turn_sensitivity, 2.f);
-    std::filesystem::remove_all(directory.path() / "Saved");
-    auto const reloaded{read()};
-    ASSERT_TRUE(reloaded) << reloaded.error();
-    EXPECT_EQ(reloaded->applied, loaded->applied);
 
     auto const invalid_source{personal_source(":mouse-turn-sensitivity -1")};
     ASSERT_TRUE(write_files({{path, invalid_source}}));
@@ -307,8 +265,7 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     auto const settings{directory.path() / "Settings"};
     auto const defaults{settings / "user-defaults.scm"};
     auto const path{settings / "preferences.scm"};
-    auto const read{
-        [&] { return read_user_settings(sources, directory.path(), path, {1920, 1080}); }};
+    auto const read{[&] { return read_user_settings(sources, directory.path(), path); }};
     auto const initial{read()};
     ASSERT_TRUE(initial) << initial.error();
     auto personal{initial->applied};
@@ -351,63 +308,6 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     EXPECT_EQ(reset->applied, updated->defaults);
 }
 
-TEST(IojSettings, DerivesStarfieldBindingsAfterNestedOverride) {
-    TemporaryLevelDirectory directory;
-    auto const path{directory.path() / "settings.scm"};
-    ASSERT_TRUE(write_files({{path, module_source("game-settings", R"((copy-with
-      (copy-with base (:starfield
-        (:generation (:star-count 42) (:random-seed -7))
-        (:star (:scale 2) (:size-multiplier 3) (:global-brightness 4)
-               (:colour-variation-strength 5) (:parallax-strength 6))
-        (:galactic-band (:strength 7) (:width-degrees 8))
-        (:stellar-cluster (:strength 9) (:width-degrees 10))
-        (:dust-lane (:strength 11) (:width-degrees 12) (:irregularity 13))
-        (:bright-star (:fraction 14) (:size-multiplier 15)
-                      (:brightness-multiplier 16) (:shape-strength 17))
-        (:twinkle (:strength 18) (:speed 19))
-        (:galactic-haze (:strength 20) (:width-degrees 21))
-        (:galactic-core (:strength 22) (:width-degrees 23))
-        (:nebular-knot (:strength 24) (:size-degrees 25))))
-      (:starfield (:star (:scale 1)))))")}}));
-    auto const result{load_settings(path)};
-    ASSERT_TRUE(result) << format_diagnostics(result.error());
-    starfield::StarfieldSettings const expected{
-        .generation = {42, -7},
-        .star = {starfield::StarfieldSettings{}.star.scale, 3, 4, 5, 6},
-        .galactic_band = {7, 8},
-        .stellar_cluster = {9, 10},
-        .dust_lane = {11, 12, 13},
-        .bright_star = {14, 15, 16, 17},
-        .twinkle = {18, 19},
-        .galactic_haze = {20, 21},
-        .galactic_core = {22, 23},
-        .nebular_knot = {24, 25}};
-    EXPECT_PRED_FORMAT2(structurally_equal, expected, result->starfield);
-}
-
-TEST(IojSettings, DecodesPresentationLayersIntoExistingNativeValues) {
-    auto initial{load_settings().value()};
-    initial.presentation.entity_overlay.maximum_range = 4000;
-    auto const source{read_test_settings(R"(
-      (copy-with base (:presentation
-        (:player-ship (:boost-effect-colour-intensity 75))
-        (:entity-overlay (:maximum-range 4000) (:bar-size-pixels #(32 6))
-          (:inset-pixels 0.5) (:maximum-inset-height-ratio 0.3)
-          (:soft-target (:opacity 0.5) (:pulse-duration 0.3)))
-        (:fighter-debug-locations #t))))")};
-    ASSERT_TRUE(source) << format_diagnostics(source.error());
-    auto expected{initial};
-    auto& presentation{expected.presentation};
-    presentation.player_ship.boost_effect_colour_intensity = 75;
-    presentation.entity_overlay.bar_size_pixels = {32, 6};
-    presentation.entity_overlay.inset_pixels = 0.5f;
-    presentation.entity_overlay.maximum_inset_height_ratio = 0.3f;
-    presentation.entity_overlay.soft_target.opacity = 0.5f;
-    presentation.entity_overlay.soft_target.pulse_duration = ioj::NonNegativeFinite<float>{0.3f};
-    presentation.fighter_debug_locations = true;
-    EXPECT_PRED_FORMAT2(structurally_equal, expected, *source);
-}
-
 TEST(IojSettings, RequiresExplicitImportsAndCompleteSettings) {
     s7::S7Sources sources;
     ModuleFixture missing{"value", "(catalog)"};
@@ -425,96 +325,9 @@ TEST(IojSettings, RequiresExplicitImportsAndCompleteSettings) {
 TEST(IojSettings, AccumulatesStructuralAndNestedErrorsWithoutChangingTheBase) {
     auto const result{read_test_settings(R"(
         (copy-with base (:fighters (:health #t))
-                              (:presentation (:entity-overlay (:maximum-range #t)))))")};
+                        (:turrets (:laser (:damage #t)))))")};
     ASSERT_FALSE(result);
     EXPECT_EQ(result.error().size(), 2u) << format_diagnostics(result.error());
-}
-
-TEST(IojSettings, RejectsMalformedPresentationAtTheTypedDecodingBoundary) {
-    for (auto const value : {"3", "#f", "'(1 2)", "'( :entity-overlay )"}) {
-        EXPECT_FALSE(read_test_settings(std::format("(copy-with base (:presentation {}))", value)))
-            << value;
-    }
-
-    struct Case {
-        std::string_view fields;
-        DiagnosticCode code;
-        std::string_view path;
-    };
-    for (auto const& test :
-         {Case{"(:entity-overlay (:unknown 3))", DiagnosticCode::ScriptEvaluationFailed, "$"},
-          Case{"(:entity-overlay (:maximum-range #t))",
-               DiagnosticCode::InvalidType,
-               "presentation.entity-overlay.maximum-range"},
-          Case{"(:entity-overlay (:maximum-range 1) (:maximum-range 2))",
-               DiagnosticCode::ScriptEvaluationFailed,
-               "$"},
-          Case{"(:gpu-sparks (:capacity 1.5))",
-               DiagnosticCode::InvalidNumber,
-               "presentation.gpu-sparks.capacity"},
-          Case{"(:turrets (:debug-status-text-offset #(1 2 1e100)))",
-               DiagnosticCode::InvalidNumber,
-               "presentation.turrets.debug-status-text-offset[2]"},
-          Case{"(:entity-overlay (:bar-size-pixels #(1 +inf.0)))",
-               DiagnosticCode::InvalidNumber,
-               "presentation.entity-overlay.bar-size-pixels"}}) {
-        SCOPED_TRACE(test.fields);
-        auto const result{
-            read_test_settings(std::format("(copy-with base (:presentation {}))", test.fields))};
-        ASSERT_FALSE(result);
-        ASSERT_FALSE(result.error().empty());
-        EXPECT_EQ(result.error().front().code, test.code);
-        EXPECT_EQ(result.error().front().node_path, test.path);
-    }
-}
-
-TEST(IojSettings, RetainsStarfieldConversionAndDomainDiagnostics) {
-    TemporaryLevelDirectory directory;
-    auto const path{directory.path() / "settings.scm"};
-    struct Case {
-        std::string_view section;
-        DiagnosticCode code;
-        std::string_view field;
-    };
-    for (auto const& test : {Case{"(:missing 1)", DiagnosticCode::ScriptEvaluationFailed, "$"},
-                             Case{"(:scale 1e100)", DiagnosticCode::InvalidNumber, "star.scale"},
-                             Case{"(:scale 0)", DiagnosticCode::InvalidNumber, "star.scale"}}) {
-        SCOPED_TRACE(test.section);
-        ASSERT_TRUE(
-            write_files({{path,
-                          module_source("game-settings",
-                                        std::format("(copy-with base (:starfield (:star {})))",
-                                                    test.section))}}));
-        auto const result{load_settings(path)};
-        ASSERT_FALSE(result);
-        ASSERT_EQ(result.error().size(), 1u);
-        EXPECT_EQ(result.error().front().code, test.code);
-        EXPECT_EQ(result.error().front().node_path,
-                  test.field == "$" ? "$" : std::format("starfield.{}", test.field));
-        EXPECT_EQ(result.error().front().source_path, path);
-    }
-}
-
-TEST(IojSettings, RejectsMalformedStarfieldRecordsAndInvalidEffectiveValues) {
-    TemporaryLevelDirectory directory;
-    auto const path{directory.path() / "settings.scm"};
-    for (auto source :
-         {"(copy-with base (:starfield (:star (:scale 1) (:scale 2))))",
-          "(copy-with base (:starfield (:star (:scale 1 2))))",
-          "(copy-with base (:starfield (:star (twinkle-settings :strength 1 :speed 1))))",
-          "(copy-with base (:starfield (:star (:global-brightness +inf.0))))",
-          "(copy-with base (:starfield (:generation (:star-count 0))))",
-          "(copy-with base (:starfield (:generation (:star-count 1000001))))",
-          "(copy-with base (:starfield (:bright-star (:size-multiplier -1))))",
-          "(copy-with base (:starfield (:galactic-band (:width-degrees 91))))",
-          "(copy-with base (:starfield (:nebular-knot (:size-degrees 0))))"}) {
-        SCOPED_TRACE(source);
-        ASSERT_TRUE(write_files({{path, module_source("game-settings", source)}}));
-        auto result{load_settings(path)};
-        ASSERT_FALSE(result);
-        EXPECT_FALSE(result.error().empty());
-        EXPECT_EQ(result.error().front().source_path, path);
-    }
 }
 
 TEST(IojLevelDefinition, VerifiesComponentsBeforeConstructionAndOwnsThem) {

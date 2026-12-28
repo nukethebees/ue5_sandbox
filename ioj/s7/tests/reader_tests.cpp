@@ -1,7 +1,6 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/constrained_strings.h>
 #include <ioj/expected.h>
-#include <ioj/s7/field_constraints.h>
 #include <ioj/s7/field_reader.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/reader.h>
@@ -226,26 +225,22 @@ TEST(SchemeReader, ComposesContainersAndDistinguishesAbsence) {
 }
 
 TEST(SchemeReader, AppliesConstraintsToValuesAndPresentOptionals) {
-    EXPECT_FALSE(constraints::positive(0.f));
-    EXPECT_TRUE(constraints::nonnegative(0.f));
-    EXPECT_FALSE(constraints::finite(std::numeric_limits<double>::infinity()));
-    EXPECT_TRUE(constraints::finite(3));
-    EXPECT_TRUE(constraints::minimum(5)(std::optional<int>{}));
-    EXPECT_FALSE(constraints::minimum(5)(std::optional{4}));
-    EXPECT_TRUE(constraints::minimum(5)(5));
-    EXPECT_TRUE(constraints::maximum(5)(5));
-    EXPECT_FALSE(constraints::maximum(5)(6));
-    EXPECT_FALSE(constraints::maximum(INT64_MAX)(std::numeric_limits<std::uint64_t>::max()));
-    EXPECT_FALSE(constraints::minimum(0u)(-1));
-    EXPECT_FALSE(constraints::minimum(std::ldexp(1.0, 63))(INT64_MAX));
-    EXPECT_FALSE(constraints::maximum(UINT64_MAX)(std::ldexp(1.0, 64)));
-    EXPECT_TRUE(constraints::maximum(std::ldexp(1.0, 63))(INT64_MAX));
-    EXPECT_TRUE(constraints::minimum(UINT64_MAX)(std::ldexp(1.0, 64)));
-    EXPECT_FALSE(constraints::minimum(127.1)(std::int8_t{127}));
-    EXPECT_FALSE(constraints::maximum(-128.1)(std::int8_t{-128}));
-    EXPECT_TRUE(constraints::maximum(4.5)(4));
-    EXPECT_FALSE(constraints::minimum(4.5)(4));
-    EXPECT_FALSE(constraints::maximum(std::numeric_limits<double>::quiet_NaN())(0));
+    EXPECT_FALSE(read_source<Positive<float>>("0"));
+    EXPECT_TRUE(read_source<NonNegative<float>>("0"));
+    EXPECT_FALSE(read_source<NonNegativeFinite<double>>(literals::positive_infinity));
+    EXPECT_FALSE(read_source<NonNegativeFinite<double>>(literals::nan));
+
+    auto const absent{read_source<std::optional<NonNegative<int>>>(":none")};
+    ASSERT_TRUE(absent);
+    EXPECT_FALSE(absent->has_value());
+
+    auto const present{read_source<std::optional<NonNegative<int>>>("0")};
+    ASSERT_TRUE(present);
+    ASSERT_TRUE(present->has_value());
+    EXPECT_EQ((*present)->get(), 0);
+    EXPECT_FALSE(read_source<std::optional<NonNegative<int>>>("-1"));
+    EXPECT_FALSE(read_source<std::optional<NonNegative<int>>>("4.5"));
+    EXPECT_FALSE(read_source<std::optional<NonNegative<int>>>("2147483648"));
 }
 
 TEST(SchemeReader, SnapshotIntegersRequireExactSchemeValues) {

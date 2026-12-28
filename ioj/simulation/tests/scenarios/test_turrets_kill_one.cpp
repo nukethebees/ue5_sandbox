@@ -1,5 +1,5 @@
 #include "../support/simulation_test_support.h"
-#include <ioj/sim/entities/entity_frame_change.h>
+#include <ioj/sim/entities/entity_life_state.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/testing/entity_observations.h>
@@ -82,10 +82,7 @@ TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
     simulation.start();
     simulation.advance(3.0);
 
-    auto const& events{simulation.frame_events()};
-    ASSERT_EQ(events.turret_changes.size(), 1U);
-    EXPECT_EQ(events.turret_changes.kinds()[0], EntityFrameChangeKind::Remove);
-    EXPECT_EQ(events.turret_changes.ids()[0], red);
+    EXPECT_EQ(simulation.entity_ledger().life_state(red), LifeState::Combat);
 
     auto const& survivors{simulation.turrets().get_entities()};
     ASSERT_EQ(survivors.size(), 1);

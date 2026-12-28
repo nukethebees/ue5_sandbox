@@ -19,7 +19,6 @@ ioj_test(ioj-level-authoring-tests ioj-level-authoring)
 add_executable(ioj-level-parser-tests)
 target_sources(ioj-level-parser-tests
   PRIVATE
-    editor_tests.cpp
     level_validation_tests.cpp
 )
 ioj_test(ioj-level-parser-tests ioj-level-authoring)

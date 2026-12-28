@@ -20,75 +20,11 @@ class IojWorkflowTests(unittest.TestCase):
     cmake: str
     llvm_root: str
 
-    def test_unreal_build_invocation_uses_coj(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="sandbox unreal invocation ") as directory:
-            fixture = Path(directory)
-            (fixture / "CMakeLists.txt").write_text(
-                'cmake_minimum_required(VERSION 4.4.2)\n'
-                'project(UnrealInvocation NONE)\n'
-                f'include("{self.source_dir.as_posix()}/cmake/unreal.cmake")\n'
-                'set(UE_BUILD_SCRIPT "${CMAKE_SOURCE_DIR}/Engine Root/Build.bat")\n'
-                'set(IOJ_UPROJECT "${CMAKE_SOURCE_DIR}/Game Root/Game.uproject")\n'
-                'set(UE_PLATFORM Win64)\n'
-                'set(UE_CONFIGURATION DebugGame)\n'
-                'add_unreal_target(editor SandboxEditor)\n', encoding="utf-8",
-            )
-            build = fixture / "build"
-            self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja")
-            commands = self.run_cmake("--build", str(build), "--target", "editor", "--", "-t", "commands")
-            self.assertIn("coj unreal-build", commands)
-            for argument in ("--target SandboxEditor", "--platform Win64", "--configuration DebugGame"):
-                self.assertIn(argument, commands)
-            self.assertRegex(commands, r'--build-script "[^"\n]*Engine Root[/\\]Build.bat"')
-            self.assertRegex(commands, r'--project "[^"\n]*Game Root[/\\]Game.uproject"')
-
-    def test_unreal_launches_inherit_engine_cache_configuration(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="sandbox unreal cache ") as directory:
-            fixture = Path(directory)
-            (fixture / "CMakeLists.txt").write_text(
-                'cmake_minimum_required(VERSION 4.4.2)\n'
-                'project(UnrealCache NONE)\nenable_testing()\n'
-                f'include("{self.source_dir.as_posix()}/cmake/unreal.cmake")\n'
-                f'include("{self.source_dir.as_posix()}/cmake/unreal_packaging.cmake")\n'
-                'set(UE_EDITOR_CMD_EXE "UnrealEditor-Cmd.exe")\n'
-                'set(IOJ_UPROJECT "Game Root/Game.uproject")\n'
-                'set(UE_RUN_UAT_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/Engine Root/RunUAT.bat")\n'
-                'set(UE_PLATFORM Win64)\nset(UE_CONFIGURATION Development)\n'
-                'add_unreal_automation_test(Ordinary FILTERS Sandbox.UnitTests LABELS unit)\n'
-                'sandbox_make_unreal_cook_arguments(cook_arguments "UnrealEditor-Cmd.exe" "cook output")\n'
-                'add_unreal_build_cook_run_target(cook COMMENT "Cooking" ARGUMENTS ${cook_arguments})\n'
-                f'configure_file("{self.source_dir.as_posix()}/cmake/unreal-paths.json.in" '
-                '"${CMAKE_BINARY_DIR}/unreal-paths.json" @ONLY)\n', encoding="utf-8",
-            )
-            build = fixture / "build"
-            self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja")
-            tests = (build / "CTestTestfile.cmake").read_text()
-            commands = self.run_cmake("--build", str(build), "--target", "cook",
-                                      "--", "-t", "commands")
-            paths = json.loads((build / "unreal-paths.json").read_text())
-            self.assertEqual(set(paths), {"project", "editor_cmd"})
-            for text in (tests, commands):
-                self.assertNotRegex(text, r"(?i)-ddc|LocalDataCachePath|ZenDataPath")
-            self.assertIn("-nullrhi", tests)
-            self.assertIn("-unattended", tests)
-            self.assertIn("StartsWith:Sandbox.UnitTests", tests)
-            self.assertIn("TEST COMPLETE", tests)
-            self.assertIn("BuildCookRun", commands)
-            if os.name == "nt":
-                engine = fixture / "Engine Root"
-                engine.mkdir()
-                (engine / "RunUAT.bat").write_text(
-                    '@echo off\nif not "%~1"=="BuildCookRun" exit /b 1\n'
-                    'if not "%~2"=="-project=Game Root/Game.uproject" exit /b 2\n',
-                    encoding="ascii",
-                )
-                self.run_cmake("--build", str(build), "--target", "cook")
-
     def test_lean_non_unity_configuration_and_required_generators(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sandbox lean ioj ") as directory:
             build = Path(directory) / "build"
             self.run_cmake("--preset", "ioj-lean", "-S", str(self.source_dir), "-B", str(build),
-                           "-DUE_CONFIGURATION=Shipping", "-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF",
+                           "-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF",
                            "-DCMAKE_UNITY_BUILD=OFF", "-DIOJ_POLICY=OFF")
             cache = (build / "CMakeCache.txt").read_text()
             self.assertRegex(cache, r"IOJ_ENABLE_PROFILING:BOOL=(ON|TRUE)")
@@ -114,7 +50,6 @@ class IojWorkflowTests(unittest.TestCase):
                 'set(WIN32 TRUE)\n'
                 'set(CMAKE_SIZEOF_VOID_P 8)\n'
                 'set(IOJ_IS_CLANG_CL TRUE)\n'
-                'set(IOJ_WITH_UNREAL FALSE)\n'
                 'set(resource_directory "${CMAKE_BINARY_DIR}/resource")\n'
                 'foreach(artifact IN ITEMS clang_rt.asan_dynamic-x86_64.dll\n'
                 '    clang_rt.asan_dynamic-x86_64.lib clang_rt.asan_dynamic_runtime_thunk-x86_64.lib)\n'
@@ -267,7 +202,7 @@ class IojWorkflowTests(unittest.TestCase):
             [directory for group in scopes.values() for directory in group], directories
         )
 
-    def test_ioj_target_dry_run_has_no_unreal_dependency(self) -> None:
+    def test_native_target_policies_and_build_graph(self) -> None:
         with tempfile.TemporaryDirectory(
             prefix="sandbox ioj workflow "
         ) as temporary_root:
@@ -275,7 +210,7 @@ class IojWorkflowTests(unittest.TestCase):
             policy_check = Path(temporary_root) / "check_simulation_policy.cmake"
             policy_check.write_text('''
 function(check_simulation_policy)
-  foreach(target IN ITEMS ioj ioj-simulation-tests)
+  foreach(target IN ITEMS ioj ioj-game ioj-headless ioj-simulation-tests)
     get_target_property(runtime ${target} MSVC_RUNTIME_LIBRARY)
     get_target_property(warnings ${target} COMPILE_WARNING_AS_ERROR)
     if(NOT runtime STREQUAL "MultiThreadedDLL" OR
@@ -307,12 +242,10 @@ cmake_language(DEFER CALL check_simulation_policy)
                 "-DCMAKE_BUILD_TYPE=Debug",
                 "-DCMAKE_UNITY_BUILD=ON",
                 "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
-                "-DIOJ_WITH_UNREAL=OFF",
                 f"-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES={policy_check.as_posix()}",
             )
 
             cache = (build_directory / "CMakeCache.txt").read_text(encoding="utf-8")
-            self.assertIn("IOJ_WITH_UNREAL:BOOL=OFF", cache)
             compiler = re.search(r"^CMAKE_CXX_COMPILER:[^=]+=(.+)$", cache, re.MULTILINE)
             assert compiler is not None
             expected_compiler = (Path(self.llvm_root) / "bin/clang-cl.exe" if self.llvm_root
@@ -335,12 +268,13 @@ cmake_language(DEFER CALL check_simulation_policy)
             entries = json.loads((build_directory / "compile_commands.json").read_text())
             for target, first_party_cpp in (
                 ("ioj", True), ("ioj-app-input-tests", True),
-                ("ioj-ismc-highway-avx2", True),
+                ("ioj-game", True), ("ioj-headless", True),
                 ("sandbox-s7-third-party", True), ("gtest", False),
                 ("policy-c-consumer", False), ("policy-consumer", False),
             ):
                 commands = [entry["command"] for entry in entries
-                            if f"CMakeFiles/{target}.dir/" in entry["output"].replace("\\", "/")]
+                            if f"CMakeFiles/{target}.dir/" in entry["output"].replace("\\", "/")
+                            and Path(entry["file"]).suffix.lower() != ".rc"]
                 with self.subTest(target=target):
                     self.assertTrue(commands, target)
                     for command in commands:
@@ -352,12 +286,14 @@ cmake_language(DEFER CALL check_simulation_policy)
                 str(build_directory),
                 "--target",
                 "ioj-tests",
+                "ioj-game",
+                "ioj-headless",
                 "--",
                 "-t",
                 "commands",
             )
-            self.assertNotRegex(dry_run, r"coj unreal-build|UnrealEditor|RunUBT")
-            self.assertNotRegex(dry_run, r"(?i)(?:^|[\\/\s])unreal(?:[\\/\s]|$)")
+            self.assertIn("bin/ioj.exe", dry_run.replace("\\", "/"))
+            self.assertIn("bin/ioj-headless.exe", dry_run.replace("\\", "/"))
             self.assertIn("ioj-simulation-tests", dry_run)
             self.check_test_inventory(build_directory)
 
@@ -408,7 +344,7 @@ cmake_language(DEFER CALL check_simulation_policy)
         self.assertTrue({"ioj-simulation-tests"} <= ioj.keys())
         self.assertFalse(ioj.keys() & tools.keys())
         self.assertFalse(inventory("-L", "^all$").keys() & tools.keys())
-        self.assertEqual(tools.keys(), {"benchmark-tools", "coj", "game-package-tools"})
+        self.assertEqual(tools.keys(), {"benchmark-tools", "coj"})
         self.assertEqual(inventory("-L", "^ioj-simulation$", "-LE", "soak").keys(),
                          {"ioj-simulation-tests"})
         self.assertEqual(inventory("-L", "^ioj-simulation$").keys(),

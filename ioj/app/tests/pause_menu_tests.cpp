@@ -1,21 +1,17 @@
 #include "app/active_level.h"
-#include "app/native_endpoint.h"
-#include <ioj/bridge/level_frame.h>
-#include <ioj/host/messages.h>
+#include <ioj/enum_traits.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/menu/main_menu.h>
-#include <ioj/presentation/level_init.h>
+#include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/levels/level_result.h>
-#include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/levels/level_sim_init_data.h>
+#include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_outcome.h>
 
 #include <gtest/gtest.h>
 
 #include <memory_resource>
 #include <optional>
-#include <string>
-#include <type_traits>
-#include <utility>
 
 namespace ioj::tests {
 namespace {
@@ -59,58 +55,6 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
 }
 
-TEST(LevelFrame, EmptyLevelExposesEmptyViewsWithoutAllocatingColumns) {
-    auto data{level_data()};
-    data.lasers.n_preallocated_instances = {};
-    std::optional<sim::LevelResult> initial_result;
-    sim::LevelSim simulation{std::move(data), *std::pmr::new_delete_resource(), initial_result};
-    bridge::LevelFrameStorage storage;
-    auto const frame{bridge::level_frame(simulation, storage)};
-
-    EXPECT_FALSE(frame.player);
-    for (auto const& batch : frame.agents) {
-        EXPECT_TRUE(batch.ids.empty());
-        EXPECT_EQ(batch.num(), 0u);
-        EXPECT_TRUE(batch.healths.empty());
-        EXPECT_EQ(batch.healths.data(), nullptr);
-        EXPECT_TRUE(batch.teams.empty());
-        EXPECT_EQ(batch.teams.data(), nullptr);
-    }
-
-    EXPECT_EQ(frame.fighter_aim.size(), 0u);
-    EXPECT_EQ(frame.fighter_aim.xs(), nullptr);
-    EXPECT_EQ(frame.missile_directions.size(), 0u);
-    EXPECT_EQ(frame.missile_directions.xs(), nullptr);
-    EXPECT_TRUE(frame.lasers.sources.empty());
-    EXPECT_EQ(frame.lasers.sources.data(), nullptr);
-    EXPECT_TRUE(frame.events.victims.empty());
-}
-
-TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
-    static_assert(!std::is_reference_v<decltype(presentation::LevelInit::setup)>);
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    bridge::LevelFrameStorage frame_storage;
-    sim::LevelSim simulation{
-        level_data(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
-    std::string const source_path{"LevelScripts/Étoile/level.scm"};
-    host::NativeEndpoint endpoint;
-    auto const publish = [&] {
-        presentation::LevelPresentationSetup setup{};
-        setup.source_path = source_path;
-        setup.laser_reserve = 42;
-        endpoint.initialize_level({bridge::level_init(setup, simulation),
-                                   bridge::level_frame(simulation, frame_storage)});
-    };
-    publish();
-
-    auto const messages{endpoint.messages()};
-    ASSERT_EQ(messages.initializations.size(), 1u);
-    auto const& setup{messages.initializations.front().level.setup};
-    EXPECT_EQ(setup.laser_reserve, 42);
-    EXPECT_EQ(setup.source_path, source_path);
-    EXPECT_EQ(setup.source_path.data(), source_path.data());
-}
-
 TEST(PauseMenu, PausedLaunchPointerSelectionAndOptionsLeaveConfirmation) {
     MainMenu menu;
     using enum host::PauseMenuItem;
@@ -118,7 +62,7 @@ TEST(PauseMenu, PausedLaunchPointerSelectionAndOptionsLeaveConfirmation) {
     EXPECT_TRUE(menu.select_pause_item(Controls));
     EXPECT_EQ(menu.navigate_pause(MenuCommand::Accept), Controls);
     menu.select_page(MainMenuItem::Controls);
-    menu.select(menu.primary_target({}));
+    menu.select(menu.primary_target());
     EXPECT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
     EXPECT_TRUE(menu.select_pause_item(Quit));
     auto const destination{MenuDestination::make_pause_item(Quit)};

@@ -113,12 +113,9 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnce) {
     ASSERT_EQ(simulation.capital_ships().num_instances(), 2);
     ASSERT_EQ(simulation.turrets().num_instances(), 1);
 
-    auto const& events{simulation.frame_events()};
     auto const& tables{simulation.entity_tables()};
-    ASSERT_EQ(events.capital_changes.size(), 1U);
-    EXPECT_EQ(events.capital_changes.ids()[0], tables.ids(EntityType::CapitalShip)[1]);
-    ASSERT_EQ(events.turret_changes.size(), 1U);
-    EXPECT_EQ(events.turret_changes.ids()[0], tables.ids(EntityType::Turret)[0]);
+    EXPECT_EQ(tables.locations(EntityType::CapitalShip)[1], (Vector3f{20000, 0, 0}));
+    EXPECT_EQ(tables.locations(EntityType::Turret)[0], (Vector3f{0, 20000, 0}));
 }
 
 TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverrides) {
