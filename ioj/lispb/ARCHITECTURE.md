@@ -92,7 +92,7 @@ flowchart TD
     Type -->|Authored scalar| Scalar["One exact fundamental value in the scalar domain"]
     Type -->|Enum| Enum["One quoted declared name → enumerator identity"]
     Type -->|Ordinary record| Record["Zero, full or explicit subset arity → check supplied member types"]
-    Scalar --> Constructed["Known value of the represented type"]
+    Scalar --> Constructed["Value of the represented type"]
     Enum --> Constructed
     Record --> Constructed
     Apply -->|Configuration call| Config["Return a configuration value"]
@@ -102,21 +102,22 @@ flowchart TD
     S7 --> Completed
     Apply -->|Arithmetic call| Check{"At least two operands of the same fundamental numeric type?"}
     Check -->|No| Error["Source diagnostic"]
-    Check -->|Yes| Known{"All values known?"}
-    Known -->|No| Unknown["Return Unknown without folding"]
-    Known -->|Yes| Fold["Fold left and check each step"]
+    Check -->|Yes| Fold["Fold left and check each step"]
     Fold -->|Division by zero| Error
     Fold -->|Overflow| Fail["Fail fast via ioj::require"]
     Fold -->|Success| Result["Exact operand type and call origin"]
-    Unknown --> Result
 ```
 
 ```mermaid
 flowchart LR
-    Exprs["Exprs indexed by kind and local index"] --> Type["Semantic TypeId"]
+    Exprs["Exprs · local values"] --> Type["Semantic TypeId"]
+    Type --> Fixed["Fundamental numbers, Boolean and completed exports · no graph rows"]
+    Type --> Graph["Authored types and implicit tags · TypeGraph rows"]
     Exprs --> Origin["Producing FormId"]
     Exprs --> Payload["Kind-specific payload when present"]
     Payload -->|"ExprKind::Type"| Represented["Represented TypeId"]
+    Represented --> Fixed
+    Represented --> Graph
     Payload -->|"ExprKind::ExportConfig"| Config["Built-in operation and storage index"]
     Payload -->|"ExprKind::Record"| Local["Contiguous range of supplied ExprIds"]
     Local -->|Publish| Persistent["Constants · range of constituent ConstantIds"]
@@ -136,11 +137,10 @@ representation and cannot serve as a member initializer or an exported type.
 `Nil` marks the absence of a semantic type for strings, syntax, type values,
 built-in functions and export configurations. Equality of two `Nil` IDs never
 establishes language compatibility. A type operand must have kind `ExprKind::Type` before the
-consumer reads its represented `TypeId` from the payload. `Unknown` has a
-valid non-Nil type and no value payload.
+consumer reads its represented `TypeId` from the payload.
 
 Arithmetic preserves integer width and signedness or floating-point format
-at every step. A concrete zero divisor produces a source diagnostic during
+at every step. A zero divisor produces a source diagnostic during
 folding. An out-of-range integer or non-finite floating result fails immediately.
 
 ## Declaration evaluation
@@ -155,18 +155,18 @@ without replaying those effects.
 
 ```mermaid
 flowchart TD
-    Resolve["Resolve a declaration"] --> Known{"Already published?"}
-    Known -->|Yes| Return["Return the cached ConstantId"]
-    Known -->|No| Active{"On the active stack?"}
+    Resolve["Resolve a declaration"] --> Cached{"Already published?"}
+    Cached -->|Yes| Return["Return the cached ConstantId"]
+    Cached -->|No| Active{"On the active stack?"}
     Active -->|Yes| Cycle["Report the dependency cycle (a → b → a)"]
     Active -->|No| Full{"Depth at 128?"}
     Full -->|Yes| Limit["Report depth limit at declaration"]
     Full -->|No| Build["Increment depth, push declaration and evaluate in a parentless frame"]
     Build -->|Each dependency| Resolve
-    Build -->|Definition| Value["Exprs · local value"]
-    Build -->|Authored type| Type["Add the declaration to TypeGraph"]
+    Build -->|Definition| Value["Exprs · local value, including completed exports"]
+    Build -->|Authored type| Type["Append to TypeGraph after all dependencies"]
     Type -->|Wrap the TypeId as a type value| Value
-    Value -->|Copy value and origin| Publish["Constants · published value"]
+    Value -->|Preserve kind, type and origin| Publish["Constants · published value"]
     Publish -->|ConstantId| Cache["ModuleLookups · cache completed declaration"]
     Cache --> Return
     Build -->|Failure| Error["Propagate diagnostic without publishing"]
@@ -186,7 +186,7 @@ flowchart TD
     Inherit -->|Yes| Inherited["Inherited"]
     Default -->|Yes| Eval["Evaluate in the current environment"]
     Eval -->|Quoted uninitialised symbol| Omit["Uninitialised"]
-    Eval -->|Other| Exact{"Known value of the member type?"}
+    Eval -->|Other| Exact{"Exact member type?"}
     Exact -->|No| Error
     Exact -->|Yes| Publish["Explicit · publish and store ConstantId"]
 ```
@@ -216,18 +216,13 @@ Each top-level declaration visit and remaining root gets a fresh `EvalContext`.
 Recursive calls share it by reference. Expressions and unresolved declarations
 share a limit of 128 active evaluations. Scope guards restore depth, lexical
 frames and the active stack on every exit. Constants retain their source
-forms for diagnostics. Numeric fundamentals encode their type in the ID and
-need no metadata rows in `TypeGraph`.
+forms for diagnostics.
 
 Published configurations and completed export results remain available
 across contexts for the compilation. Completed results retain their kind,
 semantic type and origin. The interpreter discards each remaining root's result.
 
 ## Code generation
-
-Authored types enter the graph as their dependencies complete. After evaluation,
-the compiler consumes the registered requests. Each C++ definition follows
-its dependencies in its owning header.
 
 ```mermaid
 flowchart TD
@@ -236,21 +231,22 @@ flowchart TD
     Validate -->|Integer storage and record alignment| Layouts["TypeLayouts · sizes, alignments and alignment kinds"]
     Graph --> Layouts
     Layouts --> Checks["Check record alignment, packed storage and SOA column layouts"]
-    Checks --> Lower["Lower C++ headers"]
+    Checks --> Walk["Visit types in graph order"]
+    Cpp --> Walk
+    Graph --> Walk
+    Walk -->|Owned types| Lower["Append definition and reader inputs to the owning header"]
     Constants["Constants · explicit member values"] --> Lower
     Lower -->|Record constant| Init{"Supplied members"}
     Init -->|Zero, full or prefix| Braces["Positional braces"]
     Init -->|Subset with gaps| Designated["Designated initializers in member order"]
-    Cpp --> Lower
-    Graph --> Lower
-    Cpp --> Readers["Lower native S7 readers"]
-    Graph --> Readers
-    S7["S7 exports"] -->|Form, reader dependencies and allow-none| Readers
+    Lower --> Readers["Lower native S7 readers with transitive includes"]
+    Option["(allow-none 'resolution)"] -->|Look up member ordinal| S7["S7 exports"]
+    S7 -->|Reader metadata and dependencies| Readers
     Readers --> Render["Render C++ headers"]
     Lower --> Render
     Braces --> Render
     Designated --> Render
-    S7 --> Scheme["Scheme constructors"]
+    S7 --> Scheme["Scheme constructors in request order"]
     Graph --> Scheme
 ```
 
