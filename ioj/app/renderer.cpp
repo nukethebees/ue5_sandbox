@@ -23,7 +23,6 @@
 #include <imgui.h>
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_properties.h>
-#include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_video.h>
 #include <synchapi.h>
@@ -218,16 +217,9 @@ static_assert(sizeof(Vector<float, 4>) == 16);
 }
 
 struct Renderer::State {
-    enum class Order { Original, SignalFirst, DxgiFirst, Offscreen };
-    struct Trial {
-        UINT depth{1};
-        UINT buffers{2};
-        UINT latency{1};
-        Order order{};
-    };
-
     static constexpr auto format{DXGI_FORMAT_R8G8B8A8_UNORM};
-    static constexpr UINT max_buffers{3};
+    static constexpr UINT frame_count{2};
+    static constexpr UINT buffer_count{3};
     static constexpr UINT ui_slots{16};
     static constexpr UINT timestamp_capacity{FrameCapture{}.ticks.size()};
 
@@ -248,7 +240,7 @@ struct Renderer::State {
 
     ~State() {
         if (submitted) {
-            // Cover Present after an early signal and execution without a successful signal.
+            // Drain even if execution succeeded but signalling the submission failed.
             auto const drain{submitted + 1};
             if (FAILED(queue->Signal(fence.Get(), drain)) ||
                 FAILED(fence->SetEventOnCompletion(drain, nullptr))) {
@@ -271,34 +263,6 @@ struct Renderer::State {
     /* **************************************** */
     // Device and presentation
 
-    auto select_trial(ApplicationErrors& errors) -> ApplicationResult {
-        auto const* value{SDL_getenv("IOJ_DXR_TRIAL")};
-        std::string_view const name{value ? value : "A"};
-        constexpr Trial trials[]{
-            {},
-            {.order = Order::SignalFirst},
-            {.order = Order::DxgiFirst},
-            {.depth = 1, .order = Order::Offscreen},
-            {.depth = 2, .order = Order::Offscreen},
-            {.depth = 4, .order = Order::Offscreen},
-            {.depth = 2},
-            {.depth = 2, .latency = 2},
-            {.depth = 2, .buffers = 3, .latency = 2},
-        };
-        // G–I optionally take the winning single-context order as a suffix.
-        constexpr std::string_view names{"ABCDEFGHI"};
-        auto const index{name.empty() ? names.npos : names.find(name.front())};
-        if (index == names.npos || (name.size() != 1 && (name.front() < 'G' || name.size() != 2 ||
-                                                         name.back() < 'A' || name.back() > 'C'))) {
-            return std::unexpected{errors.add(ApplicationError::Render, "Invalid IOJ_DXR_TRIAL")};
-        }
-        trial = trials[index];
-        if (name.size() == 2) {
-            trial.order = trials[names.find(name.back())].order;
-        }
-        return {};
-    }
-
     auto create_queue(ApplicationErrors& errors) -> ApplicationResult {
         D3D12_COMMAND_QUEUE_DESC desc{};
         desc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
@@ -307,7 +271,7 @@ struct Renderer::State {
             return render_error(errors, "Creating direct command queue", hr);
         }
 
-        for (UINT i{}; i < trial.depth; ++i) {
+        for (UINT i{}; i < frame_count; ++i) {
             auto& slot{contexts[i]};
             slot.first_query = i * timestamp_capacity;
             hr = device->CreateCommandAllocator(
@@ -367,10 +331,6 @@ struct Renderer::State {
 
     auto create_swapchain(IDXGIFactory6& factory, HWND window, ApplicationErrors& errors)
         -> ApplicationResult {
-        if (trial.order == Order::Offscreen) {
-            return {};
-        }
-
         BOOL tearing{};
         auto hr{factory.CheckFeatureSupport(
             DXGI_FEATURE_PRESENT_ALLOW_TEARING, &tearing, sizeof(tearing))};
@@ -385,7 +345,7 @@ struct Renderer::State {
             .Stereo = FALSE,
             .SampleDesc = {1, 0},
             .BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT,
-            .BufferCount = trial.buffers,
+            .BufferCount = buffer_count,
             .Scaling = DXGI_SCALING_STRETCH,
             .SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD,
             .AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED,
@@ -412,7 +372,7 @@ struct Renderer::State {
             return render_error(errors, "Querying IDXGISwapChain3", hr);
         }
 
-        hr = swapchain->SetMaximumFrameLatency(trial.latency);
+        hr = swapchain->SetMaximumFrameLatency(frame_count);
         if (FAILED(hr)) {
             return render_error(errors, "Setting maximum frame latency", hr);
         }
@@ -428,7 +388,7 @@ struct Renderer::State {
     auto create_targets(ApplicationErrors& errors) -> ApplicationResult {
         D3D12_DESCRIPTOR_HEAP_DESC const rtv_desc{
             .Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
-            .NumDescriptors = trial.buffers,
+            .NumDescriptors = buffer_count,
             .Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
             .NodeMask = 0,
         };
@@ -437,40 +397,12 @@ struct Renderer::State {
             return render_error(errors, "Creating render target descriptor heap", hr);
         }
 
-        D3D12_HEAP_PROPERTIES heap{};
-        heap.Type = D3D12_HEAP_TYPE_DEFAULT;
-        D3D12_RESOURCE_DESC texture{
-            .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
-            .Alignment = 0,
-            .Width = window_size.width,
-            .Height = window_size.height,
-            .DepthOrArraySize = 1,
-            .MipLevels = 1,
-            .Format = format,
-            .SampleDesc = {1, 0},
-            .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
-            .Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET,
-        };
         auto rtv{rtv_heap->GetCPUDescriptorHandleForHeapStart()};
         auto const stride{device->GetDescriptorHandleIncrementSize(rtv_desc.Type)};
-        for (UINT i{}; i < trial.buffers; ++i) {
-            if (swapchain) {
-                hr = swapchain->GetBuffer(i, IID_ID3D12Resource, &targets[i]);
-                if (FAILED(hr)) {
-                    return render_error(errors, "Getting swapchain back buffer", hr);
-                }
-            } else {
-                // COMMON aliases PRESENT, so both paths restore the same state on the direct queue.
-                hr = device->CreateCommittedResource(&heap,
-                                                     D3D12_HEAP_FLAG_NONE,
-                                                     &texture,
-                                                     D3D12_RESOURCE_STATE_COMMON,
-                                                     nullptr,
-                                                     IID_ID3D12Resource,
-                                                     &targets[i]);
-                if (FAILED(hr)) {
-                    return render_error(errors, "Creating offscreen target", hr);
-                }
+        for (UINT i{}; i < buffer_count; ++i) {
+            hr = swapchain->GetBuffer(i, IID_ID3D12Resource, &targets[i]);
+            if (FAILED(hr)) {
+                return render_error(errors, "Getting swapchain back buffer", hr);
             }
 
             device->CreateRenderTargetView(targets[i].Get(), nullptr, rtv);
@@ -489,7 +421,20 @@ struct Renderer::State {
             return render_error(errors, "Creating shader descriptor heap", hr);
         }
 
-        texture.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+        D3D12_HEAP_PROPERTIES heap{};
+        heap.Type = D3D12_HEAP_TYPE_DEFAULT;
+        D3D12_RESOURCE_DESC const texture{
+            .Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+            .Alignment = 0,
+            .Width = window_size.width,
+            .Height = window_size.height,
+            .DepthOrArraySize = 1,
+            .MipLevels = 1,
+            .Format = format,
+            .SampleDesc = {1, 0},
+            .Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN,
+            .Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
+        };
         hr = device->CreateCommittedResource(&heap,
                                              D3D12_HEAP_FLAG_NONE,
                                              &texture,
@@ -509,7 +454,7 @@ struct Renderer::State {
         ImGui_ImplDX12_InitInfo ui{};
         ui.Device = device.Get();
         ui.CommandQueue = queue.Get();
-        ui.NumFramesInFlight = static_cast<int>(trial.depth);
+        ui.NumFramesInFlight = frame_count;
         ui.RTVFormat = format;
         ui.SrvDescriptorHeap = view_heap.Get();
         ui.UserData = this;
@@ -565,7 +510,7 @@ struct Renderer::State {
 
         D3D12_QUERY_HEAP_DESC const queries{
             .Type = D3D12_QUERY_HEAP_TYPE_TIMESTAMP,
-            .Count = trial.depth * timestamp_capacity,
+            .Count = frame_count * timestamp_capacity,
             .NodeMask = 0,
         };
         hr = device->CreateQueryHeap(&queries, IID_ID3D12QueryHeap, &timestamps);
@@ -697,28 +642,18 @@ struct Renderer::State {
         capture.submitted_frame = slot.frame;
         sample.submission_ms = timer.take_ms();
 
-        auto const signal_gpu = [&] {
-            capture.signal_start = stamp();
-            auto const status{queue->Signal(fence.Get(), submitted)};
-            capture.signal_end = stamp();
-            sample.submission_ms += timer.take_ms();
-            return status;
-        };
-        HRESULT signal{S_OK};
-        if (trial.order == Order::SignalFirst) {
-            signal = signal_gpu();
-        }
-
         HRESULT presentation{S_OK};
-        if (present && SUCCEEDED(signal)) {
+        if (present) {
             capture.present_start = stamp();
             presentation = swapchain->Present(0, present_flags);
             capture.present_end = stamp();
             sample.present_ms = timer.take_ms();
         }
-        if (trial.order != Order::SignalFirst) {
-            signal = signal_gpu();
-        }
+
+        capture.signal_start = stamp();
+        auto const signal{queue->Signal(fence.Get(), submitted)};
+        capture.signal_end = stamp();
+        sample.submission_ms += timer.take_ms();
 
         ApplicationResult result;
         if (FAILED(presentation)) {
@@ -1058,10 +993,9 @@ struct Renderer::State {
         timestamp(slot);
     }
 
-    Trial trial{};
     ComPtr<ID3D12Device5> device;
     ComPtr<ID3D12CommandQueue> queue;
-    std::array<FrameContext, 4> contexts;
+    std::array<FrameContext, frame_count> contexts;
     ComPtr<ID3D12Fence> fence;
     UINT64 submitted{};
     HANDLE completion{};
@@ -1075,8 +1009,8 @@ struct Renderer::State {
     UINT present_flags{};
     HANDLE frame_available{};
     ComPtr<ID3D12DescriptorHeap> rtv_heap;
-    std::array<ComPtr<ID3D12Resource>, max_buffers> targets;
-    std::array<D3D12_CPU_DESCRIPTOR_HANDLE, max_buffers> rtvs{};
+    std::array<ComPtr<ID3D12Resource>, buffer_count> targets;
+    std::array<D3D12_CPU_DESCRIPTOR_HANDLE, buffer_count> rtvs{};
 
     ComPtr<ID3D12RootSignature> root;
     ComPtr<ID3D12PipelineState> pipeline;
@@ -1111,9 +1045,6 @@ auto Renderer::initialize(SDL_Window& window,
     }
 
     auto state{std::make_unique<State>()};
-    if (auto result{state->select_trial(errors)}; !result) {
-        return result;
-    }
     if (auto result{select_device(*factory.Get(), state->device, errors)}; !result) {
         return result;
     }
@@ -1156,31 +1087,20 @@ auto Renderer::render(SDL_Window& window,
     }
 
     auto& state{*state_};
-    auto& slot{state.contexts[(state.submitted - 1) % state.trial.depth]};
+    // Submission one built the cube synchronously in the first context.
+    auto& slot{state.contexts[(state.submitted - 1) % State::frame_count]};
     FrameTimer timer;
     auto& capture{sample.capture};
-    auto const wait_dxgi = [&] {
-        auto result{wait_for(state.frame_available, "Waiting for swapchain availability", errors)};
-        sample.dxgi_wait_ms = timer.take_ms();
-        return result;
-    };
-    auto const dxgi_first{state.trial.order == State::Order::DxgiFirst};
-    if (dxgi_first) {
-        if (auto result{wait_dxgi()}; !result) {
-            return std::unexpected{result.error()};
-        }
-    }
-
     if (auto result{state.wait_gpu(slot, capture, errors)}; !result) {
         return std::unexpected{result.error()};
     }
     sample.fence_wait_ms = timer.take_ms();
 
-    if (state.swapchain && !dxgi_first) {
-        if (auto result{wait_dxgi()}; !result) {
-            return std::unexpected{result.error()};
-        }
+    if (auto result{wait_for(state.frame_available, "Waiting for swapchain availability", errors)};
+        !result) {
+        return std::unexpected{result.error()};
     }
+    sample.dxgi_wait_ms = timer.take_ms();
 
     if (auto result{state.collect_timestamps(slot, sample, errors)}; !result) {
         return std::unexpected{result.error()};
@@ -1209,9 +1129,7 @@ auto Renderer::render(SDL_Window& window,
         return std::unexpected{result.error()};
     }
 
-    auto const index{state.swapchain
-                         ? state.swapchain->GetCurrentBackBufferIndex()
-                         : static_cast<UINT>((state.submitted - 1) % state.trial.buffers)};
+    auto const index{state.swapchain->GetCurrentBackBufferIndex()};
     auto& target{*state.targets[index].Get()};
     auto const rtv{state.rtvs[index]};
     auto& commands{*slot.commands.Get()};
@@ -1242,8 +1160,7 @@ auto Renderer::render(SDL_Window& window,
     state.timestamp(slot);
     sample.recording_ms += timer.take_ms();
 
-    if (auto result{state.submit(slot, state.swapchain.Get() != nullptr, sample, errors)};
-        !result) {
+    if (auto result{state.submit(slot, true, sample, errors)}; !result) {
         return std::unexpected{result.error()};
     }
     return FrameStatus::Submitted;
