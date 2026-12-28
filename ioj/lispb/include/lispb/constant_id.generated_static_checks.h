@@ -3,9 +3,8 @@
 
 #pragma once
 
+#include "constant_id.h"
 #include "ioj/packed_value.h"
-#include "resolved_symbol.h"
 namespace lispb {
 static_assert(ioj::valid_packed_value_layout<ConstantId>());
-static_assert(ioj::valid_packed_value_layout<ResolvedSymbol>());
 } // namespace lispb
