@@ -6,6 +6,7 @@
 #include <lispb/signed_magnitude.h>
 #include <lispb/source_span.h>
 
+#include <algorithm>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -39,13 +40,11 @@ struct Signature {};
     X(diagnostic_char, char)
 template <DiagnosticKind kind>
 consteval auto signature() {
-#define LISPB_MATCH(group, ...) \
-    +int {                      \
-        is_##group(kind)        \
-    }
-
-    static_assert(0 LISPB_DIAGNOSTIC_SIGNATURES(LISPB_MATCH) == 1);
+#define LISPB_MATCH(group, ...) is_##group(kind),
+    constexpr bool matches[]{LISPB_DIAGNOSTIC_SIGNATURES(LISPB_MATCH)};
 #undef LISPB_MATCH
+    static_assert(std::ranges::count(matches, true) == 1);
+
 #define LISPB_SELECT(group, ...)         \
     if constexpr (is_##group(kind)) {    \
         return Signature<__VA_ARGS__>{}; \

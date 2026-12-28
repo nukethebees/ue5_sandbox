@@ -37,7 +37,7 @@ class ModuleLookups;
 struct Enumerators;
 struct RecordMember;
 
-enum class TypeUse { operand, export_target };
+enum class TypeUse : std::uint8_t { operand, export_target };
 
 struct LexicalFrame {
     Index<LexicalFrame> parent;

@@ -1,10 +1,16 @@
 #pragma once
 #include <ioj/index_span.h>
 
+#include <lispb/expr.h>
+#include <lispb/serialized.h>
 #include <lispb/sexpr_ir.h>
 
+#include <concepts>
 #include <functional>
+#include <initializer_list>
 #include <optional>
+#include <string_view>
+#include <vector>
 
 namespace lispb {
 
@@ -45,6 +51,9 @@ class FormBuilder {
     std::vector<Expr> children_;
     std::vector<ioj::IndexSpan> rows_;
 };
-}
 
-#include <lispb/sexpr_ir.hpp>
+template <Serialized T>
+auto SExprIR::form(T head, std::initializer_list<Expr> positional) -> FormBuilder {
+    return form(to_serialized_string(head), positional);
+}
+}

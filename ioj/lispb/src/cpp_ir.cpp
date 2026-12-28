@@ -63,8 +63,8 @@ auto CppIR::store_text(std::string_view value) -> StringId {
     return strings.intern(value);
 }
 
-auto CppIR::save_nodes(std::span<NodeId const> values) -> ioj::IndexSpan {
-    return ir::save_range(children_, values);
+auto CppIR::save_nodes(std::span<NodeId const> children) -> ioj::IndexSpan {
+    return ir::save_range(children_, children);
 }
 
 auto CppIR::nodes(ioj::IndexSpan range) const -> std::span<NodeId const> {
@@ -361,12 +361,11 @@ auto CppIR::get_view(FunctionId function) const -> FunctionView {
         .return_type = functions_.return_type[index],
         .kind = functions_.kind[index],
         .parameters = ir::range_values(parameter_references_, functions_.parameters[index]),
-        .implementation = {.kind = functions_.implementation[index],
-                           .body = nodes(functions_.body[index]),
-                           .initializer_members =
-                               ir::range_values(functions_.initializer_members, initializers),
-                           .initializer_values =
-                               ir::range_values(functions_.initializer_values, initializers)},
+        .implementation = {
+            .kind = functions_.implementation[index],
+            .body = nodes(functions_.body[index]),
+            .initializer_members = ir::range_values(functions_.initializer_members, initializers),
+            .initializer_values = ir::range_values(functions_.initializer_values, initializers)},
         .exception_kind = functions_.exception_kind[index],
         .receiver = functions_.receiver[index],
         .flags = functions_.flags[index],
