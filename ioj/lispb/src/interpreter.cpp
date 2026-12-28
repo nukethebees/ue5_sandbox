@@ -141,6 +141,21 @@ Interpreter::Interpreter(Diagnostics& diagnostics,
     for (auto const function : ioj::EnumTraits<BuiltinFunction>::values) {
         builtin_names_[function] = strings_.intern(to_serialized_string(function));
     }
+
+    constexpr auto widths{BitWidth::value_layout.range};
+    for (auto width{widths.min}; width <= widths.max; ++width) {
+        BitWidth const bits{width};
+        builtin_types_.emplace(strings_.intern(std::format("i{}", width)),
+                               TypeId::make_signed_integer(bits));
+        builtin_types_.emplace(strings_.intern(std::format("u{}", width)),
+                               TypeId::make_unsigned_integer(bits));
+    }
+
+    builtin_types_.emplace(strings_.intern("f32"),
+                           TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary32));
+    builtin_types_.emplace(strings_.intern("f64"),
+                           TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary64));
+    builtin_types_.emplace(strings_.intern("bool"), TypeId::make_boolean());
 }
 
 auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId {
@@ -465,10 +480,14 @@ auto Interpreter::lookup_value(EvalContext& context, FormId form) -> ErrorOr<Exp
 
     ModuleId const module{tokens_.span(token).file};
     if (auto const id{module_lookups_.try_lookup(tokens_, module, name)}) {
-        if (module_lookups_.keyword(*id) == LanguageKeyword::Definition) {
+        if (module_lookups_.keyword(*id) != LanguageKeyword::Macro) {
             return eval_symbol(context, *id);
         }
     } else {
+        if (auto const type{builtin_types_.find(name)}; type != builtin_types_.end()) {
+            return ok<Result>(context.exprs.add_type(form, type->second));
+        }
+
         for (auto const function : ioj::EnumTraits<BuiltinFunction>::values) {
             if (builtin_names_[function] == name) {
                 return ok<Result>(context.exprs.add_builtin_function(form, function));

@@ -25,6 +25,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <set>
 #include <span>
@@ -157,6 +158,7 @@ class Interpreter {
     ModuleLookups& module_lookups_;
 
     ioj::EnumArray<StringId, BuiltinFunction> builtin_names_;
+    std::map<StringId, TypeId> builtin_types_;
     Constants constants_;
     std::set<TypeId> assigned_;
 };
