@@ -16,10 +16,6 @@ auto LoweringContext::spelling(TypeId type) const -> std::string {
 }
 
 auto LoweringContext::resolve(TypeId type) -> CppTypeId {
-    if (output.owner(type) != HeaderId{}) {
-        required.push_back(type);
-    }
-
     return output.lower_type(ir.types, type, header);
 }
 

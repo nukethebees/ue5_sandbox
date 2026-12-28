@@ -4,7 +4,6 @@
 #include "lowering_context.h"
 #include "s7_exports.h"
 #include "type_layouts.h"
-#include <ioj/enum_array.h>
 
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -15,13 +14,11 @@
 #include <lispb/enum_arrays.h>
 #include <lispb/error_or.h>
 #include <lispb/generator.h>
-#include <lispb/indices.h>
 #include <lispb/records.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
 
-#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -49,24 +46,23 @@ class ModuleLowering : public CppIRBuilder {
             case TypeKind::IntegerScalar:
             case TypeKind::TaggedUnion:
                 return detail::lower_packed_value(ctx, type);
-            case TypeKind::EnumArray:
-                return enum_array(ctx, type);
+            case TypeKind::EnumArray: {
+                auto const& arrays{ctx.graph.enum_arrays()};
+                auto const row{type.enum_array().value()};
+                auto const index{ctx.resolve(arrays.index_type[row])};
+                auto const value{ctx.resolve(arrays.value_type[row])};
+                auto const alias{template_type(
+                    named_type("ioj::EnumArray", NameOrigin::global, {"ioj/enum_array.h"}),
+                    {value, index})};
+                return detail::DeclarationEmission{
+                    .header = {
+                        using_declaration(pascal_case(ctx.text(ctx.graph.name(type))), alias)}};
+            }
             case TypeKind::Enumeration:
                 return detail::lower_enum(ctx, type);
             default:
                 std::unreachable();
         }
-    }
-
-    auto enum_array(detail::LoweringContext& ctx, TypeId array) -> detail::DeclarationEmission {
-        auto const& arrays{ctx.graph.enum_arrays()};
-        auto const row{array.enum_array().value()};
-        auto const index{ctx.resolve(arrays.index_type[row])};
-        auto const value{ctx.resolve(arrays.value_type[row])};
-        auto const alias{
-            template_type(named_type("ioj::EnumArray", NameOrigin::global, {"ioj/enum_array.h"}),
-                          {value, index})};
-        return {.header = {using_declaration(pascal_case(ctx.text(ctx.graph.name(array))), alias)}};
     }
 };
 
@@ -86,64 +82,34 @@ auto ModuleLowerer::lower_modules(CppExport output,
     }
 
     ModuleLowering emitter{ir};
-    detail::LoweringContext ctx{
-        ir, diagnostics, graph, {}, std::move(output), std::move(layouts), {}};
+    detail::LoweringContext ctx{ir, diagnostics, graph, {}, std::move(output), std::move(layouts)};
     auto& headers{ctx.output.headers};
     auto const header_count{headers.size()};
     std::vector<std::vector<detail::DeclarationEmission>> emissions(header_count);
-    std::vector<TypeId> requested;
     for (std::size_t row{}; row < header_count; ++row) {
         auto& declarations{headers[row].declarations};
-        requested.append_range(declarations);
         emissions[row].reserve(declarations.size());
         declarations.clear();
     }
 
-    ioj::EnumArray<std::vector<std::uint8_t>, TypeKind> completed;
-    auto const kind_count{completed.size()};
-    for (std::size_t i{}; i < kind_count; ++i) {
-        auto const kind{static_cast<TypeKind>(i)};
-        completed[kind].resize(graph.count(kind));
-    }
-
-    auto visit = [&](auto&& self, TypeId type) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        auto& rows{completed[type.kind()]};
-        auto const row{type.metadata_row()};
-        assert(row < rows.size());
-        if (rows[row]) {
-            return {};
+    for (auto const type : graph.types()) {
+        auto const owner{ctx.output.owner(type)};
+        if (owner == HeaderId{}) {
+            continue;
         }
 
-        auto const owner{ctx.output.owner(type)};
         ctx.header = owner;
         detail::DeclarationEmission emission;
-        std::vector<detail::PhysicalColumn> columns;
         if (type.kind() == TypeKind::Table) {
-            ASSIGN_OR_RETURN(columns, detail::resolve_soa_columns(ctx, type));
+            auto columns{detail::resolve_soa_columns(ctx, type)};
+            RETURN_IF_ERROR(columns);
+            ASSIGN_OR_RETURN(emission, detail::lower_soa_declaration(ctx, type, *columns));
         } else {
             ASSIGN_OR_RETURN(emission, emitter.lower_declaration(ctx, constants, type));
         }
 
-        auto const required{std::exchange(ctx.required, {})};
-        for (auto dependency : required) {
-            RETURN_IF_ERROR(self(self, dependency));
-        }
-
-        if (type.kind() == TypeKind::Table) {
-            ctx.header = owner;
-            ASSIGN_OR_RETURN(emission, detail::lower_soa_declaration(ctx, type, columns));
-        }
-
         emissions[owner.value].push_back(std::move(emission));
         headers[owner.value].declarations.push_back(type);
-        rows[row] = 1;
-        return {};
-    };
-
-    for (auto type : requested) {
-        RETURN_IF_ERROR(visit(visit, type));
     }
 
     // Check explicit alignment even on mappings unused by physical columns.

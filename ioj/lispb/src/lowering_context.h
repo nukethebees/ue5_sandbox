@@ -7,7 +7,6 @@
 #include <lispb/type_id.h>
 
 #include <string>
-#include <vector>
 
 namespace lispb {
 class TypeGraph;
@@ -26,7 +25,6 @@ struct LoweringContext {
     HeaderId header;
     CppExport output;
     TypeLayouts layouts;
-    std::vector<TypeId> required;
 
     auto spelling(TypeId type) const -> std::string;
     auto resolve(TypeId type) -> CppTypeId;

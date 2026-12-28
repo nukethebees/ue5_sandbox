@@ -11,7 +11,6 @@
 #include <lispb/tagged_unions.h>
 #include <lispb/type_id.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <vector>
@@ -33,7 +32,6 @@ class TypeGraph {
     auto floating_point_format(TypeId id) const -> FloatingPointFormat;
     auto name(TypeId id) const -> StringId;
     auto types() const -> std::span<TypeId const> { return types_; }
-    auto count(TypeKind kind) const -> std::size_t { return names_[kind].size(); }
 
     auto enums() const -> Enums const& { return enums_; }
     auto enum_arrays() const -> EnumArrays const& { return enum_arrays_; }
