@@ -4,6 +4,7 @@
 #include "s7_exports.h"
 #include <ioj/enum_array.h>
 #include <ioj/index_span.h>
+#include <ioj/linear_map.h>
 
 #include <lispb/builtin_function.h>
 #include <lispb/constant_id.h>
@@ -27,7 +28,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -250,7 +250,7 @@ class Interpreter {
     ModuleLookups& module_lookups_;
 
     ioj::EnumArray<StringId, BuiltinFunction> builtin_names_;
-    std::map<StringId, TypeId> builtin_types_;
+    ioj::LinearMap<StringId, TypeId> builtin_types_;
     Constants constants_;
     std::vector<std::vector<StringId>> export_lines_;
     std::vector<CppNamespace> cpp_namespaces_;

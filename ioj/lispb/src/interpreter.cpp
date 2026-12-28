@@ -3,6 +3,7 @@
 #include "cpp_requests.h"
 #include "property.h"
 #include <ioj/enum_traits.h>
+#include <ioj/linear_set.h>
 #include <ioj/min_max.h>
 #include <ioj/require.h>
 
@@ -142,19 +143,21 @@ Interpreter::Interpreter(Diagnostics& diagnostics,
     }
 
     constexpr auto widths{BitWidth::value_layout.range};
+    constexpr auto width_count{widths.max - widths.min + 1};
+    builtin_types_.reserve(2 * width_count + 3);
     for (auto width{widths.min}; width <= widths.max; ++width) {
         BitWidth const bits{width};
-        builtin_types_.emplace(strings_.intern(std::format("i{}", width)),
-                               TypeId::make_signed_integer(bits));
-        builtin_types_.emplace(strings_.intern(std::format("u{}", width)),
-                               TypeId::make_unsigned_integer(bits));
+        builtin_types_.unchecked_insert(strings_.intern(std::format("i{}", width)),
+                                        TypeId::make_signed_integer(bits));
+        builtin_types_.unchecked_insert(strings_.intern(std::format("u{}", width)),
+                                        TypeId::make_unsigned_integer(bits));
     }
 
-    builtin_types_.emplace(strings_.intern("f32"),
-                           TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary32));
-    builtin_types_.emplace(strings_.intern("f64"),
-                           TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary64));
-    builtin_types_.emplace(strings_.intern("bool"), TypeId::make_boolean());
+    builtin_types_.unchecked_insert(
+        strings_.intern("f32"), TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary32));
+    builtin_types_.unchecked_insert(
+        strings_.intern("f64"), TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary64));
+    builtin_types_.unchecked_insert(strings_.intern("bool"), TypeId::make_boolean());
 }
 
 auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId {
@@ -492,8 +495,8 @@ auto Interpreter::lookup_value(EvalContext& context, FormId form) -> ErrorOr<Exp
             return eval_symbol(context, *id);
         }
     } else {
-        if (auto const type{builtin_types_.find(name)}; type != builtin_types_.end()) {
-            return ok<Result>(context.exprs.add_type(form, type->second));
+        if (auto const* type{builtin_types_.find(name)}) {
+            return ok<Result>(context.exprs.add_type(form, *type));
         }
 
         for (auto const function : ioj::EnumTraits<BuiltinFunction>::values) {
@@ -1556,13 +1559,14 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, ModuleSymbolId sy
 
     auto required_minimum{minimum_value};
     auto required_maximum{maximum_value};
-    std::set<StringId> code_names;
     std::set<PackedIntegerValue> code_values;
 
-    for (auto const& [name, value] : named_codes) {
+    auto const code_count{named_codes.size()};
+    for (std::size_t index{}; index < code_count; ++index) {
+        auto const& [name, value]{named_codes[index]};
         auto const code_context{std::format("{} code '{}'", ctx, strings_.view(name))};
 
-        if (!code_names.insert(name).second) {
+        if (std::ranges::contains(std::span{named_codes}.first(index), name, &NamedCode::name)) {
             return err<Result>(diagnostics_.add<DiagnosticKind::HasDuplicateCode>(span, ctx, name));
         }
 
@@ -1816,7 +1820,10 @@ auto Interpreter::resolve_record(TypeId record) -> DiagnosticId {
     auto const row{record.record().value()};
     auto const record_name{graph.name(record)};
 
-    std::set<SignedMagnitude> keys;
+    ioj::LinearSet<SignedMagnitude> keys;
+    if (records.accessor_enum[row]) {
+        keys.reserve(records.member_ranges[row].count);
+    }
 
     auto const start{records.member_ranges[row].start()};
     for (auto const member : records.members(record)) {
@@ -1844,7 +1851,7 @@ auto Interpreter::resolve_record(TypeId record) -> DiagnosticId {
             }
 
             auto const enumerator{*it};
-            if (!keys.insert(enums.enumerator_code[enumerator]).second) {
+            if (!keys.insert(enums.enumerator_code[enumerator])) {
                 return diagnostics_.add<DiagnosticKind::DuplicateEnumAccessorKey>({}, ctx, key);
             }
         }
@@ -1926,8 +1933,9 @@ auto Interpreter::validate_enum_array(TypeId array) -> DiagnosticId {
 
 auto Interpreter::resolve_table(TypeId type) -> DiagnosticId {
     auto const& soas{graph.soas_};
+    auto const members{soas.members(type)};
     auto const start{soas.member_ranges[type.table().value()].start()};
-    for (auto member : soas.members(type)) {
+    for (auto member : members) {
         auto const name{soas.column_name[member]};
         auto const previous{std::span{soas.column_name}.subspan(start, member - start)};
         if (std::ranges::contains(previous, name)) {
@@ -1936,9 +1944,17 @@ auto Interpreter::resolve_table(TypeId type) -> DiagnosticId {
         }
     }
 
-    std::set<std::string> paths;
-    return soas.visit_names(strings_, type, [&](std::string const& name) -> DiagnosticId {
-        if (!paths.insert(name).second) {
+    ioj::LinearSet<std::string> paths;
+    std::size_t capacity{members.size()};
+    paths.reserve(capacity);
+    return soas.visit_names(strings_, type, [&](std::string&& name) -> DiagnosticId {
+        // Nested tables can contribute their columns under multiple prefixes.
+        if (paths.size() == capacity) {
+            capacity *= 2;
+            paths.reserve(capacity);
+        }
+
+        if (!paths.insert(std::move(name))) {
             return diagnostics_.add<DiagnosticKind::SingleAllocationFlattenedLeafNameCollision>(
                 {}, name);
         }

@@ -10,6 +10,7 @@
 #include <cassert>
 #include <ranges>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace lispb {
@@ -34,11 +35,13 @@ struct Soas {
         for (auto member : members(table)) {
             auto name{prefix};
             name += strings.view(column_name[member]);
-            RETURN_IF_ERROR(visit(name));
-
             auto const type{column_type[member]};
             if (type.kind() == TypeKind::Table) {
-                RETURN_IF_ERROR(visit_names(strings, type, visit, name + "-"));
+                auto const child_prefix{name + "-"};
+                RETURN_IF_ERROR(visit(std::move(name)));
+                RETURN_IF_ERROR(visit_names(strings, type, visit, child_prefix));
+            } else {
+                RETURN_IF_ERROR(visit(std::move(name)));
             }
         }
         return {};
