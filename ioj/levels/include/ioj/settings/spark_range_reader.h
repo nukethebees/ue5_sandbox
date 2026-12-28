@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/s7/reader.h>
 #include <ioj/settings/spark_range_endpoints_reader.h>
 #include <ioj/settings/spark_scalar_range.h>
 
@@ -16,6 +17,14 @@ struct TypeReader<presentation::SparkScalarRange> {
         if (!endpoints) {
             return std::unexpected{std::move(endpoints.error())};
         }
+
+        auto const valid_min{presentation::SparkScalarRange::valid_endpoint(endpoints->min)};
+        if (!valid_min || !presentation::SparkScalarRange::valid_endpoint(endpoints->max)) {
+            return read_error(AstErrorCode::InvalidNumber,
+                              field_path(path, valid_min ? "max" : "min"),
+                              "Expected a finite nonnegative spark range endpoint");
+        }
+
         return presentation::SparkScalarRange{endpoints->min, endpoints->max};
     }
 };
