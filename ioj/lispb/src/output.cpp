@@ -1,6 +1,7 @@
 #include <lispb/output.h>
 
 #include "read_contents.h"
+#include <ioj/linear_set.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -14,7 +15,6 @@
 #include <filesystem>
 #include <fstream>
 #include <optional>
-#include <set>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -222,15 +222,16 @@ auto compare_files(Diagnostics& diagnostics,
     using Result = ErrorOr<std::vector<OutdatedFile>>;
 
     std::vector<OutdatedFile> outdated;
-    std::set<std::string> selected;
-
     auto const count{files.paths.size()};
+    ioj::LinearSet<std::string> selected;
+    selected.reserve(count);
+
     for (std::size_t index{}; index < count; ++index) {
         auto relative{
             safe_relative_output_path(diagnostics, files.paths[index], options.path_base)};
         RETURN_IF_ERROR(relative);
 
-        if (!selected.insert(output_path_key(*relative)).second) {
+        if (!selected.insert(output_path_key(*relative))) {
             return err<Result>(diagnostics.add<DiagnosticKind::DuplicateGeneratedOutputPath>(
                 {}, relative->generic_string()));
         }

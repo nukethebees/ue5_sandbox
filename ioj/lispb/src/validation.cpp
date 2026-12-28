@@ -1,5 +1,7 @@
 #include "validation.h"
 
+#include <ioj/linear_set.h>
+
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/identifiers.h>
 #include <lispb/declaration_names.h>
@@ -252,11 +254,14 @@ class Validator {
 
             if (declaration.kind() == TypeKind::Enumeration) {
                 auto const& enums{graph_.enums()};
-                std::set<std::string> enumerators;
-                for (auto item : enums.values(declaration)) {
-                    auto const enumerator{pascal_case(view(enums.enumerator_name[item]))};
+                auto const values{enums.values(declaration)};
+                ioj::LinearSet<std::string> enumerators;
+                enumerators.reserve(values.size());
+
+                for (auto item : values) {
+                    auto enumerator{pascal_case(view(enums.enumerator_name[item]))};
                     RETURN_IF_ERROR(require_identifier(enumerator, "enumerator name"));
-                    if (!enumerators.insert(enumerator).second) {
+                    if (!enumerators.insert(std::move(enumerator))) {
                         return diagnostics_.add<DiagnosticKind::GeneratedCppNameCollisionInModule>(
                             {}, text(settings.header), enumerator);
                     }
@@ -318,16 +323,18 @@ class Validator {
     auto run(cpp::Requests requests, cpp::CppTypes& types, TypeLayouts& layouts) -> DiagnosticId {
         using Result = DiagnosticId;
 
-        std::set<std::string> output_paths;
-        std::set<std::string> generated_names;
         RETURN_IF_ERROR(
             output.resolve(diagnostics_, strings_, graph_, std::move(requests), types, layouts));
+
+        std::set<std::string> generated_names;
+        ioj::LinearSet<std::string> output_paths;
+        output_paths.reserve(output.headers.size());
 
         for (auto const& header : output.headers) {
             auto const& file{header.file};
             RETURN_IF_ERROR(validate_settings(file));
             auto const path{text(file.header)};
-            if (!output_paths.insert(output_path_key(std::filesystem::path{path})).second) {
+            if (!output_paths.insert(output_path_key(std::filesystem::path{path}))) {
                 return diagnostics_.add<DiagnosticKind::DuplicateGeneratedOutputPath>({}, path);
             }
             RETURN_IF_ERROR(validate_output(header, generated_names));

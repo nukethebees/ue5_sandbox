@@ -4,6 +4,7 @@
 #include "s7_exports.h"
 #include "type_layouts.h"
 #include "validation.h"
+#include <ioj/linear_set.h>
 
 #include <lispb/compilation_modules.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -29,7 +30,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <limits>
-#include <set>
 #include <span>
 #include <string>
 #include <utility>
@@ -177,7 +177,9 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     cpp::FileFormatter formatter{diagnostics_, path_base};
     RETURN_IF_ERROR(formatter.format_files(*rendered));
 
-    std::set<StringId> tags;
+    ioj::LinearSet<StringId> tags;
+    tags.reserve(interpreter.exports.types.size());
+
     auto const constructor_count{interpreter.exports.constructor_paths.size()};
     for (std::uint32_t row{}; row < constructor_count; ++row) {
         auto constructors{scheme_constructors(diagnostics_,

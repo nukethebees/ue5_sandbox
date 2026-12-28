@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/index_span.h>
+#include <ioj/linear_set.h>
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -13,7 +14,6 @@
 #include <cstdint>
 #include <optional>
 #include <ranges>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -48,5 +48,5 @@ auto scheme_constructors(Diagnostics& diagnostics,
                          TypeGraph const& graph,
                          S7Exports const& exports,
                          ioj::IndexSpan range,
-                         std::set<StringId>& tags) -> ErrorOr<std::string>;
+                         ioj::LinearSet<StringId>& tags) -> ErrorOr<std::string>;
 }

@@ -1,6 +1,7 @@
 #include "s7_exports.h"
 
 #include <ioj/index_span.h>
+#include <ioj/linear_set.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -14,7 +15,6 @@
 #include <format>
 #include <iterator>
 #include <optional>
-#include <set>
 #include <string>
 #include <string_view>
 
@@ -32,7 +32,7 @@ auto scheme_constructors(Diagnostics& diagnostics,
                          TypeGraph const& graph,
                          S7Exports const& exports,
                          ioj::IndexSpan range,
-                         std::set<StringId>& tags) -> ErrorOr<std::string> {
+                         ioj::LinearSet<StringId>& tags) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
     auto const text{[&](StringId id) { return std::string{strings.view(id)}; }};
@@ -56,7 +56,7 @@ auto scheme_constructors(Diagnostics& diagnostics,
         auto const type{exports.types[row]};
         auto const name{graph.name(type)};
         auto const tag{text(name)};
-        if (!tags.insert(name).second) {
+        if (!tags.insert(name)) {
             return err<Result>(diagnostics.add<DiagnosticKind::DuplicateS7RecordTag>({}, tag));
         }
 

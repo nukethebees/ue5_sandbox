@@ -1,3 +1,5 @@
+#include <ioj/linear_set.h>
+
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_renderer.h>
@@ -9,7 +11,6 @@
 #include <lispb/strings.h>
 
 #include <filesystem>
-#include <set>
 #include <span>
 #include <string>
 #include <utility>
@@ -24,12 +25,14 @@ auto ModuleRenderer::render_files(std::span<CppFileDefinition const> files)
     result.paths.reserve(files.size());
     result.contents.reserve(files.size());
 
-    std::set<std::string> paths;
+    ioj::LinearSet<std::string> paths;
+    paths.reserve(files.size());
+
     CppRenderer renderer{ir, diagnostics};
 
     for (auto const& file : files) {
         auto path{std::filesystem::path{ir.strings.view(file.path)}.lexically_normal()};
-        if (!paths.insert(output_path_key(path)).second) {
+        if (!paths.insert(output_path_key(path))) {
             return err<Result>(
                 diagnostics.add<DiagnosticKind::DuplicateGeneratedOutputPath>({}, path.string()));
         }
