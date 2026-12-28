@@ -69,11 +69,6 @@ class CppTypes {
     // Structure a simple qualified identifier at an authored type boundary; otherwise retain it
     // raw.
     auto reference(CppTypeId type) -> CppTypeId;
-    // Require at most one of text/type in each part. Empty text is permitted.
-    auto compose(std::span<CppTypePart const> parts) -> CppTypeId;
-    auto compose(std::initializer_list<CppTypePart> parts) -> CppTypeId {
-        return compose(std::span<CppTypePart const>{parts});
-    }
 
     auto decorate(CppTypeId base, std::string_view prefix, std::string_view suffix) -> CppTypeId;
     auto nested_type(CppTypeId owner, std::string_view member) -> CppTypeId;

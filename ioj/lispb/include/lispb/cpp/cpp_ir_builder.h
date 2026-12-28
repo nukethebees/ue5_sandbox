@@ -69,12 +69,6 @@ class CppIRBuilder {
         return ir_.types.named(spelling, origin, std::span<StringId const>{dependencies});
     }
 
-    CppTypeId compose_type(std::span<CppTypePart const> parts) { return ir_.types.compose(parts); }
-
-    CppTypeId compose_type(std::initializer_list<CppTypePart> parts) {
-        return ir_.types.compose(parts);
-    }
-
     CppTypeId decorate_type(CppTypeId base, std::string_view prefix, std::string_view suffix) {
         return ir_.types.decorate(base, prefix, suffix);
     }
@@ -281,10 +275,6 @@ class CppIRBuilder {
 
     Syntax name(std::string_view value, std::initializer_list<StringId> dependencies) {
         return ir_.name(value, dependencies);
-    }
-
-    Syntax member_name(Expr object, std::string_view member) {
-        return ir_.member_name(object, member);
     }
 
     Syntax scope_name(CppTypeId owner, std::string_view member) {

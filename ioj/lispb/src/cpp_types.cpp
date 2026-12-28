@@ -227,10 +227,6 @@ auto CppTypes::named(std::string_view spelling,
     return named(name, origin, ids);
 }
 
-auto CppTypes::compose(std::span<CppTypePart const> const parts) -> CppTypeId {
-    return compose(parts, {});
-}
-
 auto CppTypes::compose(std::span<CppTypePart const> const parts,
                        CppTypeId const initializer_element_type,
                        CppTypeId const unqualified_type) -> CppTypeId {
