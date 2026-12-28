@@ -8,13 +8,6 @@ target_compile_options(ioj_no_rtti INTERFACE
   "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>>:-fno-rtti>"
 )
 
-add_library(ioj_no_exceptions INTERFACE)
-target_compile_options(ioj_no_exceptions
-  INTERFACE
-    "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>:/EHs-c->"
-    "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>>:-fno-exceptions>"
-)
-
 add_library(ioj_defaults INTERFACE)
 target_link_libraries(ioj_defaults INTERFACE
   ioj_no_rtti
@@ -110,12 +103,16 @@ target_link_libraries(ioj
   PUBLIC
     ioj-common
   PRIVATE
-    ioj_no_exceptions
     ioj-exceptions
 )
 target_link_libraries(ioj-exceptions
   PRIVATE
     ioj-common
+)
+target_compile_options(ioj
+  PRIVATE
+    "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>:/EHs-c->"
+    "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>>:-fno-exceptions>"
 )
 target_compile_options(ioj-exceptions
   PRIVATE
