@@ -86,9 +86,9 @@ class ModuleTests(unittest.TestCase):
     def test_selective_imports_and_lexical_macro_scope(self):
         self.write("records", """
             (record player)
-            (define max-players (+ base 1u32))
-            (define base 3u32)
-            (defmacro increment (value) `(splice (+ ,value 1u32)))
+            (define max-players (+ base 1u8))
+            (define base 3u8)
+            (defmacro increment (value) `(splice (+ ,value 1u8)))
             (defmacro publish () '(record example))
             (defmacro helper () '(record private))
             (defmacro records (caller) `(splice (helper) ,caller))
@@ -184,12 +184,12 @@ class ModuleTests(unittest.TestCase):
     def test_caller_definition_resolves_private_value_from_imported_macro(self):
         self.write("provider", """
             (defmacro default-size () 'size)
-            (define size 7u32)
+            (define size 7u8)
         """)
         self.write("caller", """
             (import provider default-size)
             (import common-scalars uint8)
-            (define size 3u32)
+            (define size 3u8)
             (define capacity (default-size))
             (record limits (member count uint8 :default capacity))
             (export-cpp (header "Limits.h" limits))
@@ -224,13 +224,13 @@ class ModuleTests(unittest.TestCase):
         self.write("caller", """
             (import provider delayed)
             (import common-scalars uint8)
-            (define total (let ((x 9u32)) (+ delayed x)))
+            (define total (let ((x 9u8)) (+ delayed x)))
             (record values
               (member combined uint8 :default total)
               (member cached uint8 :default delayed))
             (export-cpp (header "Values.h" values))
         """)
-        self.write("provider", "(define delayed x) (define x 4u32)")
+        self.write("provider", "(define delayed x) (define x 4u8)")
 
         self.invoke("--compile", "caller", "provider", COMMON_SCALARS)
         values = (self.root / "Values.h").read_text()

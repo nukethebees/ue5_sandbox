@@ -129,14 +129,42 @@ TEST(Validation, RejectsInvalidDefaults) {
         (record outer (member inner inner :default 'default))
         (record inner (member x bool :default false) (constructor x)))",
                     K::UnsupportedTypeDefault);
-    expect_rejected(R"(
-        (import common-scalars float32)
-        (record values (member x float32 :default -1e39f64)))",
-                    K::InitializerExceedsFloatRange);
+
+    for (auto value : {"1i8", "1u32", "1f32"}) {
+        expect_rejected(std::format(R"(
+            (import common-scalars int32)
+            (record values (member x int32 :default {})))",
+                                    value),
+                        K::IncompatibleScalarInitializer,
+                        "'int32'");
+    }
+
     expect_rejected(R"(
         (import common-scalars int32)
-        (record values (member x int32 :default 2147483648i64)))",
-                    K::IntegerInitializerIsOutOfRange);
+        (define one (+ 1i64 0i64))
+        (record values (member x int32 :default one)))",
+                    K::IncompatibleScalarInitializer,
+                    "'int32'");
+
+    for (auto value : {"1i32", "1f64"}) {
+        expect_rejected(std::format(R"(
+            (import common-scalars float32)
+            (record values (member x float32 :default {})))",
+                                    value),
+                        K::IncompatibleScalarInitializer,
+                        "'float32'");
+    }
+
+    expect_rejected(R"(
+        (import common-scalars float64)
+        (record values (member x float64 :default 1f32)))",
+                    K::IncompatibleScalarInitializer,
+                    "'float64'");
+    expect_rejected(R"(
+        (integer-scalar count :minimum 3u32 (code missing :value 0u32) :maximum 10u32)
+        (record values (member x count :default 1u4)))",
+                    K::IntegerInitializerIsOutOfRange,
+                    "count");
     expect_rejected(R"((record values (member x bool :default "true")))",
                     K::ExpectedAScalarInitializerOrCppExpression);
     expect_rejected("(record values (member x bool :default #s7{1}s7#))", K::ExpectedAInitializer);

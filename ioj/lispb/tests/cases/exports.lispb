@@ -6,7 +6,7 @@
 (record outer (member inner inner :default 'default))
 (record inner
   (member count count :default 'default)
-  (member sentinel count :default 0u32)
+  (member sentinel count :default 0u4)
   (member active bool :default 'default))
 (record node (member engine-value engine-integer) (member unsigned-value uint16))
 (record alpha)

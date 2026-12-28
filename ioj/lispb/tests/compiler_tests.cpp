@@ -435,6 +435,8 @@ TEST(Compiler, EmitsEvaluatedDefaultsAndSplicedMembers) {
                                           "double exponential{1000.0};",
                                           "float narrow_zero{-0.0f};",
                                           "double wide_zero{-0.0};",
+                                          "float narrow_default{0.0f};",
+                                          "double wide_default{0.0};",
                                           "std::int32_t first{1};",
                                           "std::int32_t second{2};",
                                           "std::int32_t outer{3};",

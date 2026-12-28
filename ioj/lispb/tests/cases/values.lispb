@@ -6,10 +6,10 @@
 (define add +)
 
 (defmacro fields
-  (name type &rest items)
+  (name type fallback &rest items)
   `(splice
     ,@(for/list ((name value) items) `(member ,name ,type :default ,value))
-    (member ,name ,type :default 3i32)))
+    (member ,name ,type :default ,fallback)))
 
 (record values
   (member decimal-count int32 :default 010i32)
@@ -34,9 +34,11 @@
   (member per-step float32 :default (+ 16777216f32 1f32 -16777216f32))
   (member wide float64 :default 16777217f64)
   (member exponential float64 :default +1e3f64)
-  (member narrow-zero float32 :default -0.0f64)
-  (member wide-zero float64 :default -0f32)
-  (fields outer int32 (first 1i32) (second 2i32))
-  (fields standalone uint16))
+  (member narrow-zero float32 :default -0.0f32)
+  (member wide-zero float64 :default -0f64)
+  (member narrow-default float32 :default 'default)
+  (member wide-default float64 :default 'default)
+  (fields outer int32 3i32 (first 1i32) (second 2i32))
+  (fields standalone uint16 3u16))
 
 (export-cpp (header "Values.h" values))
