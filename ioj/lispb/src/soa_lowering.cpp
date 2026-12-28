@@ -44,6 +44,15 @@
 namespace lispb::cpp::detail {
 namespace {
 
+struct PhysicalColumn {
+    std::string field;
+    CppTypeId type;
+    TypeId logical;
+    TypeLayout layout;
+    std::size_t region_offset;
+    std::size_t padding;
+};
+
 class SoaLowering : public CppIRBuilder {
     static constexpr std::size_t column_reservation{2ull << 30};
     static constexpr std::size_t commitment_granularity{64ull << 10};
@@ -159,15 +168,17 @@ class SoaLowering : public CppIRBuilder {
         return static_cast<std::uint32_t>(maximum);
     }
 
-    auto lower(LoweringContext& ctx, TypeId schema, std::span<PhysicalColumn> columns)
-        -> ErrorOr<DeclarationEmission> {
+    auto lower(LoweringContext& ctx, TypeId schema) -> ErrorOr<DeclarationEmission> {
         using Result = ErrorOr<DeclarationEmission>;
         auto const table{ctx.text(ctx.graph.name(schema))};
-        auto const owner{pascal_case(table)};
+        std::vector<PhysicalColumn> columns;
+        RETURN_IF_ERROR(flatten(ctx, schema, table, {}, columns));
+
         std::vector<CommitmentGroup> groups;
         auto const maximum{resolve_storage(ctx, table, columns, groups)};
         RETURN_IF_ERROR(maximum);
 
+        auto const owner{pascal_case(table)};
         auto const& standard{ctx.ir.types.standard_types()};
         NodeListBuilder members;
         members.add(add_function({.name = name(owner),
@@ -667,18 +678,8 @@ class SoaLowering : public CppIRBuilder {
 
 } // namespace
 
-auto resolve_soa_columns(LoweringContext& ctx, TypeId schema)
-    -> ErrorOr<std::vector<PhysicalColumn>> {
-    using Result = ErrorOr<std::vector<PhysicalColumn>>;
-    std::vector<PhysicalColumn> columns;
-    RETURN_IF_ERROR(
-        SoaLowering::flatten(ctx, schema, ctx.text(ctx.graph.name(schema)), {}, columns));
-    return columns;
-}
-
-auto lower_soa_declaration(LoweringContext& ctx, TypeId schema, std::span<PhysicalColumn> columns)
-    -> ErrorOr<DeclarationEmission> {
-    return SoaLowering{ctx.ir}.lower(ctx, schema, columns);
+auto lower_soa_declaration(LoweringContext& ctx, TypeId schema) -> ErrorOr<DeclarationEmission> {
+    return SoaLowering{ctx.ir}.lower(ctx, schema);
 }
 
 } // namespace lispb::cpp::detail

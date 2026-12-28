@@ -60,6 +60,8 @@ class ModuleLowering : public CppIRBuilder {
             }
             case TypeKind::Enumeration:
                 return detail::lower_enum(ctx, type);
+            case TypeKind::Table:
+                return detail::lower_soa_declaration(ctx, type);
             default:
                 std::unreachable();
         }
@@ -99,16 +101,10 @@ auto ModuleLowerer::lower_modules(CppExport output,
         }
 
         ctx.header = owner;
-        detail::DeclarationEmission emission;
-        if (type.kind() == TypeKind::Table) {
-            auto columns{detail::resolve_soa_columns(ctx, type)};
-            RETURN_IF_ERROR(columns);
-            ASSIGN_OR_RETURN(emission, detail::lower_soa_declaration(ctx, type, *columns));
-        } else {
-            ASSIGN_OR_RETURN(emission, emitter.lower_declaration(ctx, constants, type));
-        }
+        auto emission{emitter.lower_declaration(ctx, constants, type)};
+        RETURN_IF_ERROR(emission);
 
-        emissions[owner.value].push_back(std::move(emission));
+        emissions[owner.value].push_back(std::move(*emission));
         headers[owner.value].declarations.push_back(type);
     }
 
