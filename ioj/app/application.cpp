@@ -40,13 +40,10 @@
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_outcome.h>
-#include <ioj/sim/time/sim_clock.h>
 
 #include <sandbox/profiling/scope.h>
 
 #include <backends/imgui_impl_dx12.h>
-#include <SDL3/SDL_stdinc.h>
-#include <SDL3/SDL_timer.h>
 
 #include <algorithm>
 #include <cassert>
@@ -58,7 +55,6 @@
 #include <expected>
 #include <filesystem>
 #include <format>
-#include <iterator>
 #include <memory_resource>
 #include <optional>
 #include <print>
@@ -69,96 +65,6 @@
 
 namespace ioj {
 namespace {
-auto save_frame_capture(std::vector<FrameTimings> const& frames, ApplicationErrors& errors)
-    -> ApplicationResult {
-    std::string csv{
-        "simulation_tick,waited_tick,submitted_instances,submitted_ui,waited_ui,"
-        "camera_moved,monitor_frame_ms,monitor_gpu_ms,"
-        "submitted,waited,completed_at_entry,cpu_frequency,gpu_frequency,focused,"
-        "wait_start,registration_start,block_start,wait_return,execute_start,execute_end,"
-        "present_start,present_end,signal_start,signal_end,calibration_start,calibration_gpu,"
-        "calibration_cpu,calibration_end,frame_ms,simulation_ms,prep_ms,fence_ms,dxgi_ms,"
-        "readback_ms,extraction_ms,upload_ms,tlas_prep_ms,recording_ms,submission_ms,present_ms,"
-        "instances,gpu_ms,tlas_ms,dispatch_ms,copy_ms,imgui_ms,transition_ms,tick_count,"
-        "tick0,tick1,tick2,tick3,tick4,tick5\n"};
-    csv.reserve(frames.size() * 500);
-    for (auto const& frame : frames) {
-        auto const& c{frame.capture};
-        auto const& gpu{frame.gpu};
-        std::format_to(std::back_inserter(csv),
-                       "{},{},{},{},{},{},{},{},",
-                       c.simulation_tick,
-                       c.waited_tick,
-                       c.submitted_instances,
-                       static_cast<int>(c.submitted_frame == GpuFrame::WithUi),
-                       static_cast<int>(gpu.frame == GpuFrame::WithUi),
-                       c.camera_moved,
-                       c.monitor_frame_ms,
-                       c.monitor_gpu_ms);
-        std::format_to(std::back_inserter(csv),
-                       "{},{},{},{},{},{},",
-                       c.submitted,
-                       c.waited,
-                       c.completed_at_entry,
-                       c.cpu_frequency,
-                       c.gpu_frequency,
-                       c.focused);
-        std::format_to(std::back_inserter(csv),
-                       "{},{},{},{},{},{},{},{},{},{},",
-                       c.wait_start,
-                       c.registration_start,
-                       c.block_start,
-                       c.wait_return,
-                       c.execute_start,
-                       c.execute_end,
-                       c.present_start,
-                       c.present_end,
-                       c.signal_start,
-                       c.signal_end);
-        std::format_to(std::back_inserter(csv),
-                       "{},{},{},{},",
-                       c.calibration_start,
-                       c.calibration_gpu,
-                       c.calibration_cpu,
-                       c.calibration_end);
-        std::format_to(std::back_inserter(csv),
-                       "{},{},{},{},{},{},{},{},{},{},{},{},",
-                       frame.frame_ms,
-                       frame.simulation_ms,
-                       frame.frame_prep_ms,
-                       frame.fence_wait_ms,
-                       frame.dxgi_wait_ms,
-                       c.readback_ms,
-                       frame.extraction_ms,
-                       frame.upload_ms,
-                       frame.tlas_prep_ms,
-                       frame.recording_ms,
-                       frame.submission_ms,
-                       frame.present_ms);
-        std::format_to(std::back_inserter(csv),
-                       "{},{},{},{},{},{},{},{}",
-                       gpu.instance_count,
-                       gpu.total_ms,
-                       gpu.tlas_ms,
-                       gpu.dispatch_ms,
-                       gpu.copy_ms,
-                       gpu.imgui_ms,
-                       gpu.transition_ms,
-                       c.tick_count);
-        for (auto const tick : c.ticks) {
-            std::format_to(std::back_inserter(csv), ",{}", tick);
-        }
-        csv.push_back('\n');
-    }
-
-    auto result{
-        write_text_file_atomically(".local/benchmarks/dxr-frame-throughput/capture.csv", csv)};
-    if (!result) {
-        return std::unexpected{errors.add(ApplicationError::Render, std::move(result.error()))};
-    }
-    return {};
-}
-
 auto capture_exceptions(ApplicationErrors& errors, auto operation) -> ApplicationResult {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -309,7 +215,7 @@ void Application::record_submission(FrameTimings& sample) {
     auto const now{Clock::now()};
     auto const previous{std::exchange(previous_submission_, now)};
     if (previous == Clock::time_point{}) {
-        first_submission_ = sample.capture.submitted;
+        first_submission_ = sample.submission;
         return;
     }
 
@@ -330,7 +236,7 @@ void Application::record_submission(FrameTimings& sample) {
 
     auto& gpu{total.gpu};
     auto const& completed{sample.gpu};
-    if (completed.frame != GpuFrame::Unavailable && sample.capture.waited >= first_submission_) {
+    if (completed.frame != GpuFrame::Unavailable && completed.submission >= first_submission_) {
         if (gpu.frame != completed.frame ||
             (gpu.instance_count == 0) != (completed.instance_count == 0)) {
             gpu = {};
@@ -476,16 +382,7 @@ auto Application::run_level_turns(ActiveLevel& level,
         level.resume();
     }
 
-    auto const* duration{SDL_getenv("IOJ_CAPTURE_SECONDS")};
-    auto const seconds_to_capture{duration ? SDL_atoi(duration) : 0};
-    auto const initial_camera{level.camera.transform};
-    std::vector<FrameTimings> frames;
-    if (seconds_to_capture > 0) {
-        frames.reserve(500000);
-    }
-
     auto previous_input{Clock::now()};
-    auto const capture_end{previous_input + std::chrono::seconds{seconds_to_capture}};
     for (;;) {
         SANDBOX_PROFILE_SCOPE("Application::run_level_turns::frame");
         process_input(previous_input, &level);
@@ -526,37 +423,15 @@ auto Application::run_level_turns(ActiveLevel& level,
         }
 
         FrameTimings sample{};
-        if (seconds_to_capture > 0) {
-            sample.capture.cpu_frequency = SDL_GetPerformanceFrequency();
-        }
         auto const simulation_start{Clock::now()};
         result = level.simulation.advance(seconds);
         sample.simulation_ms = FrameMilliseconds{Clock::now() - simulation_start}.count();
 
         level.follow_player();
-        if (seconds_to_capture > 0) {
-            sample.capture.simulation_tick = level.simulation.clock().get_completed_ticks().value();
-            sample.capture.camera_moved = level.camera.transform != initial_camera;
-        }
 
         auto const rendered{draw_frame(&level, sample)};
         if (!rendered) {
             return std::unexpected{rendered.error()};
-        }
-
-        if (seconds_to_capture > 0) {
-            if (*rendered == FrameStatus::Submitted) {
-                if (frames.size() == frames.capacity()) {
-                    return std::unexpected{
-                        errors_.add(ApplicationError::Render, "Frame capture full")};
-                }
-                sample.capture.monitor_frame_ms = average_timings_.frame_ms;
-                sample.capture.monitor_gpu_ms = average_timings_.gpu.total_ms;
-                frames.push_back(sample);
-            }
-            if (Clock::now() >= capture_end) {
-                return save_frame_capture(frames, errors_);
-            }
         }
 
         if (mode == RunMode::ExitWhenReady && *rendered == FrameStatus::Submitted) {
