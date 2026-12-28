@@ -239,9 +239,11 @@ struct Renderer::State {
         ComPtr<ID3D12Resource> instance_buffer;
         ComPtr<ID3D12Resource> colour_buffer;
         UINT64 completion_value{};
+        UINT64 simulation_tick{};
         UINT first_query{};
         UINT timestamp_count{};
         UINT instance_count{};
+        GpuFrame frame{};
     };
 
     ~State() {
@@ -638,6 +640,7 @@ struct Renderer::State {
 
         sample.capture.ticks = ticks;
         sample.capture.tick_count = count;
+        sample.capture.waited_tick = slot.simulation_tick;
         sample.blas_startup_ms = blas_startup_ms;
         auto& gpu{sample.gpu};
         gpu.instance_count = slot.instance_count;
@@ -652,9 +655,8 @@ struct Renderer::State {
 
         UINT const scene_end{slot.instance_count ? 3u : 1u};
         auto const transition_start{count - 2};
-        gpu.frame = GpuFrame::WithoutUi;
-        if (transition_start > scene_end) {
-            gpu.frame = GpuFrame::WithUi;
+        gpu.frame = slot.frame;
+        if (gpu.frame == GpuFrame::WithUi) {
             gpu.imgui_ms = ms(scene_end, transition_start);
         }
         gpu.transition_ms = ms(transition_start, count - 1);
@@ -689,15 +691,18 @@ struct Renderer::State {
         capture.execute_end = stamp();
         capture.submitted = ++submitted;
         slot.completion_value = submitted;
+        slot.simulation_tick = capture.simulation_tick;
         slot.instance_count = static_cast<UINT>(instances.size());
+        capture.submitted_instances = slot.instance_count;
+        capture.submitted_frame = slot.frame;
         sample.submission_ms = timer.take_ms();
 
         auto const signal_gpu = [&] {
             capture.signal_start = stamp();
-            auto const hr{queue->Signal(fence.Get(), submitted)};
+            auto const status{queue->Signal(fence.Get(), submitted)};
             capture.signal_end = stamp();
             sample.submission_ms += timer.take_ms();
-            return hr;
+            return status;
         };
         HRESULT signal{S_OK};
         if (trial.order == Order::SignalFirst) {
@@ -1185,7 +1190,7 @@ auto Renderer::render(SDL_Window& window,
     if (capture.cpu_frequency) {
         capture.focused = (SDL_GetWindowFlags(&window) & SDL_WINDOW_INPUT_FOCUS) != 0;
         capture.gpu_frequency = state.timestamp_frequency;
-        if (state.submitted % 64 == 1) {
+        if (state.submitted % 16 == 1) {
             capture.calibration_start = SDL_GetPerformanceCounter();
             auto const hr{state.queue->GetClockCalibration(&capture.calibration_gpu,
                                                            &capture.calibration_cpu)};
@@ -1225,7 +1230,9 @@ auto Renderer::render(SDL_Window& window,
         state.trace(slot, camera, target);
     }
 
+    slot.frame = GpuFrame::WithoutUi;
     if (draw_data && draw_data->TotalVtxCount > 0) {
+        slot.frame = GpuFrame::WithUi;
         commands.OMSetRenderTargets(1, &rtv, FALSE, nullptr);
         ImGui_ImplDX12_RenderDrawData(draw_data, &commands);
         state.timestamp(slot);

@@ -72,7 +72,8 @@ namespace {
 auto save_frame_capture(std::vector<FrameTimings> const& frames, ApplicationErrors& errors)
     -> ApplicationResult {
     std::string csv{
-        "simulation_tick,camera_moved,monitor_frame_ms,monitor_gpu_ms,"
+        "simulation_tick,waited_tick,submitted_instances,submitted_ui,waited_ui,"
+        "camera_moved,monitor_frame_ms,monitor_gpu_ms,"
         "submitted,waited,completed_at_entry,cpu_frequency,gpu_frequency,focused,"
         "wait_start,registration_start,block_start,wait_return,execute_start,execute_end,"
         "present_start,present_end,signal_start,signal_end,calibration_start,calibration_gpu,"
@@ -85,8 +86,12 @@ auto save_frame_capture(std::vector<FrameTimings> const& frames, ApplicationErro
         auto const& c{frame.capture};
         auto const& gpu{frame.gpu};
         std::format_to(std::back_inserter(csv),
-                       "{},{},{},{},",
+                       "{},{},{},{},{},{},{},{},",
                        c.simulation_tick,
+                       c.waited_tick,
+                       c.submitted_instances,
+                       static_cast<int>(c.submitted_frame == GpuFrame::WithUi),
+                       static_cast<int>(gpu.frame == GpuFrame::WithUi),
                        c.camera_moved,
                        c.monitor_frame_ms,
                        c.monitor_gpu_ms);
@@ -304,7 +309,7 @@ void Application::record_submission(FrameTimings& sample) {
     auto const now{Clock::now()};
     auto const previous{std::exchange(previous_submission_, now)};
     if (previous == Clock::time_point{}) {
-        // Any GPU result collected on the first submission predates the timing reset.
+        first_submission_ = sample.capture.submitted;
         return;
     }
 
@@ -325,7 +330,7 @@ void Application::record_submission(FrameTimings& sample) {
 
     auto& gpu{total.gpu};
     auto const& completed{sample.gpu};
-    if (completed.frame != GpuFrame::Unavailable) {
+    if (completed.frame != GpuFrame::Unavailable && sample.capture.waited >= first_submission_) {
         if (gpu.frame != completed.frame ||
             (gpu.instance_count == 0) != (completed.instance_count == 0)) {
             gpu = {};

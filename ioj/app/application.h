@@ -112,5 +112,6 @@ class Application {
     FrameTimingWindow timing_window_{};
     FrameTimings average_timings_{};
     Clock::time_point previous_submission_{};
+    std::uint64_t first_submission_{};
 };
 }
