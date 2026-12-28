@@ -34,8 +34,8 @@
 
 (record screen-resolution
   :comparison equality
-  (member width int32 :default 0)
-  (member height int32 :default 0)
+  (member width int32 :default 0i32)
+  (member height int32 :default 0i32)
   (constructor 'all))
 
 (record video-settings
@@ -86,18 +86,18 @@
     (screen-resolution :form 'positional (field width :positive true) (field height :positive true))
     (video-settings
       (field resolution :allow-none true)
-      (field frame-rate-limit :finite true :minimum 0)
-      (field resolution-scale :finite true :minimum 50 :maximum 100))
+      (field frame-rate-limit :finite true :minimum 0u32)
+      (field resolution-scale :finite true :minimum 50u32 :maximum 100u32))
     (audio-settings
-      (field master-volume :finite true :minimum 0 :maximum 1)
-      (field music-volume :finite true :minimum 0 :maximum 1)
-      (field sfx-volume :finite true :minimum 0 :maximum 1)
-      (field ui-volume :finite true :minimum 0 :maximum 1))
+      (field master-volume :finite true :minimum 0u32 :maximum 1u32)
+      (field music-volume :finite true :minimum 0u32 :maximum 1u32)
+      (field sfx-volume :finite true :minimum 0u32 :maximum 1u32)
+      (field ui-volume :finite true :minimum 0u32 :maximum 1u32))
     (controls-settings
       :reader-includes ("ioj/settings/binding_value_reader.h")
-      (field mouse-turn-sensitivity :finite true :minimum 0.01 :maximum 2.0)
-      (field gamepad-turn-sensitivity :finite true :minimum 0.25 :maximum 2.0)
-      (field gamepad-turn-dead-zone :finite true :minimum 0.0 :maximum 0.5))
+      (field mouse-turn-sensitivity :finite true :minimum 0.01f64 :maximum 2.0f64)
+      (field gamepad-turn-sensitivity :finite true :minimum 0.25f64 :maximum 2.0f64)
+      (field gamepad-turn-dead-zone :finite true :minimum 0.0f64 :maximum 0.5f64))
     (game-settings-state)))
 
 (export-cpp

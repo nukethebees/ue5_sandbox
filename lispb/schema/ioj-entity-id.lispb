@@ -1,11 +1,11 @@
 (import ioj-entity-type entity-type)
 
-(define entity-id-bits 32)
-(define entity-type-bits 8)
+(define entity-id-bits 32u32)
+(define entity-type-bits 8u32)
 
 (integer-scalar entity-index :bit-width (- entity-id-bits entity-type-bits))
 (packed-record entity-id
-  :invalid-value 0xffffffff
+  :invalid-value 0xffffffffu32
   (member index entity-index)
   (member entity-type entity-type))
 

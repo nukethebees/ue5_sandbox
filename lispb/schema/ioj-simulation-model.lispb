@@ -59,10 +59,10 @@
   (constructor 'all))
 
 (settings-record laser-sim-config
-  (member n-preallocated-instances settings-nonnegative-int :default 5000))
+  (member n-preallocated-instances settings-nonnegative-int :default 5000i32))
 
 (settings-record overlap-response-config
-  (member damage-per-overlap-detection settings-positive-int :default 50)
+  (member damage-per-overlap-detection settings-positive-int :default 50i32)
   (member level-size ioj-vector-3f :default #cpp{2000000.f, 2000000.f, 100000.f}cpp#)
   (member cell-size ioj-vector-3f :default #cpp{5000.f, 5000.f, 20000.f}cpp#))
 
@@ -80,16 +80,16 @@
   (member type entity-type :default #cpp{EntityType::Turret}cpp#))
 
 (record navigation-counters
-  (member separating-fighter-count int32 :default 0)
-  (member avoiding-fighter-count int32 :default 0)
-  (member clear-risk-count int32 :default 0)
-  (member nearby-risk-count int32 :default 0)
-  (member active-risk-count int32 :default 0)
-  (member immediate-risk-count int32 :default 0)
-  (member separation-query-count int32 :default 0)
-  (member separation-candidate-count int32 :default 0)
-  (member dense-direction-selection-count int32 :default 0)
-  (member hard-trace-count int32 :default 0))
+  (member separating-fighter-count int32 :default 0i32)
+  (member avoiding-fighter-count int32 :default 0i32)
+  (member clear-risk-count int32 :default 0i32)
+  (member nearby-risk-count int32 :default 0i32)
+  (member active-risk-count int32 :default 0i32)
+  (member immediate-risk-count int32 :default 0i32)
+  (member separation-query-count int32 :default 0i32)
+  (member separation-candidate-count int32 :default 0i32)
+  (member dense-direction-selection-count int32 :default 0i32)
+  (member hard-trace-count int32 :default 0i32))
 
 (enum player-input-kind
   (value boost-pressed)

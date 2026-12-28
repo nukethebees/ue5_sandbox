@@ -2,10 +2,10 @@
 (import packed-flags packed-flags)
 (import project-schema form-id language-keyword type-id)
 
-(integer-scalar string-id :bit-width 32)
-(integer-scalar module-id :bit-width 32)
+(integer-scalar string-id :bit-width 32u32)
+(integer-scalar module-id :bit-width 32u32)
 (record module-symbol-id (member owner module-id) (member index uint32))
-(integer-scalar constant-id :bit-width 32)
+(integer-scalar constant-id :bit-width 32u32)
 
 (tagged-union resolved-symbol
   (tag resolved-symbol-kind)

@@ -8,11 +8,11 @@
   (case page main-menu-item)
   (case pause-item pause-menu-item))
 
-(define invalid-level-index 0xffff)
-(define level-index-bits 16)
+(define invalid-level-index 0xffffu32)
+(define level-index-bits 16u32)
 
-(define application-work-bits 32)
-(define loop-control-bits 3)
+(define application-work-bits 32u32)
+(define loop-control-bits 3u32)
 (define work-payload-bits (- application-work-bits loop-control-bits))
 
 (packed-record player-resets (member preferences bool) (member profiles bool))
@@ -40,7 +40,7 @@
   (value save-score)
   (value unexpected-exception))
 (integer-scalar level-index
-  :maximum (- invalid-level-index 1)
+  :maximum (- invalid-level-index 1u32)
   :bit-width level-index-bits
   (code invalid :value invalid-level-index))
 (packed-record level-handle (member index level-index) (member generation uint16))

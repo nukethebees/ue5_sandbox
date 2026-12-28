@@ -1,11 +1,11 @@
 (import expression-types expr-kind expr-kind-bits)
 (import sandbox-types leaf-data-index)
 
-(define handle-bits 32)
+(define handle-bits 32u32)
 
 (integer-scalar expr-index :bit-width (- handle-bits expr-kind-bits))
 (packed-record expr-handle
-  :invalid-value 0xffffffff
+  :invalid-value 0xffffffffu32
   (member index expr-index)
   (member kind expr-kind))
 

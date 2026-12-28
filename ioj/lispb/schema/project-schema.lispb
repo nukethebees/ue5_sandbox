@@ -14,7 +14,7 @@
   (value type)
   (value builtin-function)
   (value unknown))
-(integer-scalar expr-local-idx :bit-width 32)
+(integer-scalar expr-local-idx :bit-width 32u32)
 (packed-record expr-id (member index expr-local-idx) (member kind expr-kind))
 
 (enum builtin-function
@@ -25,11 +25,11 @@
   (value multiply :serialized-name "*")
   (value divide :serialized-name "/"))
 
-(integer-scalar type-local-idx :bit-width 24)
-(integer-scalar bit-width :minimum 1 :maximum 64)
+(integer-scalar type-local-idx :bit-width 24u32)
+(integer-scalar bit-width :minimum 1u32 :maximum 64u32)
 (enum floating-point-format (value ieee754-binary32) (value ieee754-binary64))
 (tagged-union type-id
-  (tag type-kind :bit-width 8 :enum-array true)
+  (tag type-kind :bit-width 8u32 :enum-array true)
   (case boolean)
   (case macro)
   (case export-cpp)
@@ -55,9 +55,9 @@
   (value string :groups (leaf))
   (value raw-literal :groups (leaf))
   (value list))
-(integer-scalar form-local-index :bit-width 24)
+(integer-scalar form-local-index :bit-width 24u32)
 (packed-record form-id
-  :invalid-value 0xffffffff
+  :invalid-value 0xffffffffu32
   (member index form-local-index)
   (member kind form-kind))
 

@@ -1,8 +1,8 @@
 (import expression-types expr-kind expr-kind-bits)
 (import serialized-values serialized-values)
 
-(define reference-bits 32)
-(define effect-kind-bits 3)
+(define reference-bits 32u32)
+(define effect-kind-bits 3u32)
 
 (enum effect-kind
   :bit-width effect-kind-bits
@@ -16,11 +16,11 @@
 (integer-scalar expression-payload-index :bit-width (- reference-bits expr-kind-bits))
 (integer-scalar effect-payload-index :bit-width (- reference-bits effect-kind-bits))
 (packed-record expression-ref
-  :invalid-value 0xffffffff
+  :invalid-value 0xffffffffu32
   (member index expression-payload-index)
   (member kind expr-kind))
 (packed-record effect-ref
-  :invalid-value 0xffffffff
+  :invalid-value 0xffffffffu32
   (member index effect-payload-index)
   (member kind effect-kind))
 

@@ -4,10 +4,10 @@
 
 (packed-index-handle level-entity-ref)
 
-(integer-scalar level-event-count :bit-width 8)
+(integer-scalar level-event-count :bit-width 8u32)
 
-(define event-handle-bits 32)
-(define event-kind-bits 3)
+(define event-handle-bits 32u32)
+(define event-kind-bits 3u32)
 
 (integer-scalar event-index :bit-width (- event-handle-bits event-kind-bits))
 

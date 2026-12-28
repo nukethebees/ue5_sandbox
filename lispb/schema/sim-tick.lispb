@@ -1,6 +1,6 @@
-(integer-scalar sim-tick :bit-width 64)
+(integer-scalar sim-tick :bit-width 64u32)
 
-(integer-scalar tick-count :bit-width 64)
+(integer-scalar tick-count :bit-width 64u32)
 
 (export-cpp
   (post tick-count

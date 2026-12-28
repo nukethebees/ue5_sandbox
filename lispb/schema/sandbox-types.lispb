@@ -1,11 +1,11 @@
 (import common-scalars float32 int32 uint8)
 
-(integer-scalar leaf-data-index :bit-width 24)
-(integer-scalar settings-positive-int :bit-width 32 :signed true :minimum 1)
-(integer-scalar settings-nonnegative-int :bit-width 32 :signed true :minimum 0)
-(integer-scalar settings-positive-health :bit-width 32 :signed true :minimum 1)
+(integer-scalar leaf-data-index :bit-width 24u32)
+(integer-scalar settings-positive-int :bit-width 32u32 :signed true :minimum 1u32)
+(integer-scalar settings-nonnegative-int :bit-width 32u32 :signed true :minimum 0u32)
+(integer-scalar settings-positive-health :bit-width 32u32 :signed true :minimum 1u32)
 
-(enum ioj-frame-change-kind (value spawn :value 0) (value remove :value 1))
+(enum ioj-frame-change-kind (value spawn :value 0u32) (value remove :value 1u32))
 
 (record input-point (member x float32 :default 0f32) (member y float32 :default 0f32))
 
@@ -31,22 +31,22 @@
   (member location ioj-vector-3f :default 'default))
 
 (record ioj-cell-coord
-  (member x int32 :default 0)
-  (member y int32 :default 0)
-  (member z int32 :default 0))
+  (member x int32 :default 0i32)
+  (member y int32 :default 0i32)
+  (member z int32 :default 0i32))
 
 (record srgb-colour
-  (member r uint8 :default 0)
-  (member g uint8 :default 0)
-  (member b uint8 :default 0)
-  (member a uint8 :default 255))
+  (member r uint8 :default 0u8)
+  (member g uint8 :default 0u8)
+  (member b uint8 :default 0u8)
+  (member a uint8 :default 255u8))
 
 (export-cpp
   (map leaf-data-index "ioj::sim::LeafDataIndex" :header "ioj/sim/expressions/leaf_data_index.h")
   (map ioj-frame-change-kind "EntityFrameChangeKind"
     :header "ioj/sim/entities/entity_frame_change.h")
   (map ioj-vector-3f "Vector3f" :header "ioj/math_types.h")
-  (map ioj-quaternion-4f "ioj::Quaternion4f" :header "ioj/quaternion.h" :alignment 16)
+  (map ioj-quaternion-4f "ioj::Quaternion4f" :header "ioj/quaternion.h" :alignment 16u32)
   (map ioj-rigid-transform3f "ioj::RigidTransform3f" :header "ioj/rigid_transform3f.h")
   (map srgb-colour "ioj::SrgbColour" :header "ioj/srgb_colour.h")
   (map ioj-cell-coord "ioj::sim::CellCoord" :header "ioj/sim/collision/cell_coord.h")

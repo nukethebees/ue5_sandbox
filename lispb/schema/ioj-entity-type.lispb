@@ -1,5 +1,5 @@
 (enum entity-type
-  :bit-width 8
+  :bit-width 8u32
   :helpers (to-string traits to-serialized-string)
   :enum-array true
   :contiguous-groups (team-agent health-bearing)

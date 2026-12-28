@@ -5,10 +5,10 @@
 (packed-record move-to (member location-index uint32))
 (tagged-union instruction
   (tag instruction-kind :helpers (to-serialized-string))
-  (case kill entity-id :value 0 :serialized-name "kill")
-  (case idle :value 1 :serialized-name "idle")
-  (case move-to move-to :value 2 :serialized-name "move-to")
-  (case jump instruction-handle :value 3 :serialized-name "jump"))
+  (case kill entity-id :value 0u32 :serialized-name "kill")
+  (case idle :value 1u32 :serialized-name "idle")
+  (case move-to move-to :value 2u32 :serialized-name "move-to")
+  (case jump instruction-handle :value 3u32 :serialized-name "jump"))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/tasks/instruction.h"

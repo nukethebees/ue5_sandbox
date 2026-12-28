@@ -94,17 +94,17 @@
   (value declaration-macro)
   (value blank-line))
 
-(define integer-type-bits 8)
-(define signed-flag-bits 1)
+(define integer-type-bits 8u32)
+(define signed-flag-bits 1u32)
 
 (enum integer-width
   :bit-width (- integer-type-bits signed-flag-bits)
-  (value bits-8 :value 3)
-  (value bits-16 :value 4)
-  (value bits-32 :value 5)
-  (value bits-64 :value 6))
+  (value bits-8 :value 3u32)
+  (value bits-16 :value 4u32)
+  (value bits-32 :value 5u32)
+  (value bits-64 :value 6u32))
 (packed-record integer-type
-  :invalid-value 0xff
+  :invalid-value 0xffu32
   (member width integer-width)
   (member is-signed bool))
 

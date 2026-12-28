@@ -3,7 +3,7 @@
 
 (packed-index-handle timer-handle)
 
-(enum timer-state :bit-width 2 (value not-started) (value started) (value finished))
+(enum timer-state :bit-width 2u32 (value not-started) (value started) (value finished))
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/expressions/timer_handle.h"

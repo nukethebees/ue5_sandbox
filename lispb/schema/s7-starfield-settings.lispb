@@ -2,8 +2,8 @@
 (import settings-records settings-record)
 
 (settings-record generation-settings
-  (member star-count int32 :default 10000)
-  (member random-seed int32 :default 1337))
+  (member star-count int32 :default 10000i32)
+  (member random-seed int32 :default 1337i32))
 (settings-record star-settings
   (member scale float32 :default 1.0f32)
   (member size-multiplier float32 :default 1.0f32)
@@ -51,7 +51,7 @@
 
 (export-s7
   (constructors "LevelScripts/Libraries/s7-starfield-settings.scm"
-    (generation-settings (field star-count :minimum 1 :maximum 1000000))
+    (generation-settings (field star-count :minimum 1u32 :maximum 1000000u32))
     (star-settings
       (field scale :finite true :positive true)
       (field size-multiplier :finite true :nonnegative true)
@@ -60,7 +60,7 @@
       (field parallax-strength :finite true))
     (galactic-band-settings
       (field strength :finite true)
-      (field width-degrees :finite true :positive true :maximum 90))
+      (field width-degrees :finite true :positive true :maximum 90u32))
     (stellar-cluster-settings
       (field strength :finite true)
       (field width-degrees :finite true :positive true))

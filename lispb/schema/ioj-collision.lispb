@@ -3,15 +3,15 @@
 (import ioj-vectors vectors3f)
 (import sandbox-types ioj-cell-coord)
 
-(define invalid-index 0xffffffff)
-(define maximum-valid-index (- invalid-index 1))
+(define invalid-index 0xffffffffu32)
+(define maximum-valid-index (- invalid-index 1u32))
 
 (integer-scalar cell-index
   :maximum maximum-valid-index
-  :bit-width 32
+  :bit-width 32u32
   (code invalid :value invalid-index))
-(integer-scalar grid-cell-count :bit-width 32)
-(integer-scalar sphere-in-bounds-result :bit-width 1)
+(integer-scalar grid-cell-count :bit-width 32u32)
+(integer-scalar sphere-in-bounds-result :bit-width 1u32)
 
 (record cell-coord-bounds (member min ioj-cell-coord) (member max ioj-cell-coord))
 

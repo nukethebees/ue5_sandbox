@@ -2,7 +2,7 @@
 
 (enum diagnostic-kind
   :helpers (to-display-string)
-  (value success :value 0 :display-name "Success")
+  (value success :value 0u32 :display-name "Success")
 
   (diagnostic diagnostic-char unexpected-character "unexpected character '{}'")
 

@@ -4,7 +4,7 @@
   :helpers (traits to-serialized-string)
   (serialized-values (victory "victory") (defeat "defeat") (stopped "stopped")))
 
-(define expr-kind-bits 4)
+(define expr-kind-bits 4u32)
 
 (enum expr-kind
   :bit-width expr-kind-bits
