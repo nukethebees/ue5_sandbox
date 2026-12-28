@@ -200,18 +200,19 @@ class ModuleTests(unittest.TestCase):
         self.write("provider", """
             (define bad_name +)
             (define * -)
+            (define publish export-cpp)
             (define payload detail)
             (record detail)
             (export-cpp (header "Detail.h" detail))
         """)
         self.write("consumer", """
-            (import provider bad_name * payload)
+            (import provider bad_name * payload publish)
             (record values
               (member data (let ((u8 payload)) u8))
               (member alias i32 :default (bad_name 8i32 4i32))
               (member imported i32 :default (* 8i32 4i32))
               (member local i32 :default (let ((* bad_name)) (* 8i32 4i32))))
-            (export-cpp (header "Values.h" values))
+            (publish (header "Values.h" values))
         """)
         sources = ["consumer", "provider", COMMON_SCALARS]
         self.invoke("--compile", *sources)
@@ -224,6 +225,12 @@ class ModuleTests(unittest.TestCase):
         self.invoke("--compile", *reversed(sources))
         self.assertEqual((self.root / "Values.h").read_text(), values)
         self.invoke("--check", *sources)
+
+        self.write("consumer", """
+            (record values)
+            (let ((export-cpp 1u8)) (export-cpp (header "Values.h" values)))
+        """)
+        self.invoke("--compile", "consumer", error="expected callable, got 1u8")
 
         self.write("consumer", "(define u8 (+ 1u8 2u8)) (record values (member data u8))")
         self.invoke("--compile", "consumer", error="expected type, got 3u8")

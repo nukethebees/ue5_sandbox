@@ -630,6 +630,8 @@ TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
     auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
     ASSERT_TRUE(result) << compiler.diagnostics().message(result.error());
     ASSERT_EQ(result->paths.size(), 6u);
+    EXPECT_FALSE(std::ranges::contains(result->paths, std::filesystem::path{"Unused.h"}));
+
     auto const output = [&](std::filesystem::path const& path) -> std::string_view {
         auto const file{std::ranges::find(result->paths, path)};
         if (file == result->paths.end()) {
@@ -655,6 +657,8 @@ TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
                                           "struct Alpha {\n    int first;\n    int last;\n};",
                                           "struct Beta {\n    int middle;\n};",
                                       });
+    EXPECT_EQ(records.find("int first;"), records.rfind("int first;"));
+    EXPECT_EQ(records.find("int last;"), records.rfind("int last;"));
 
     test_support::expect_contains_all(output("Inputs.h"),
                                       {

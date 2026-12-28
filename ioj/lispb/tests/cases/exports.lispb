@@ -10,6 +10,7 @@
 (record node (member engine-value engine-integer) (member unsigned-value u16))
 (record alpha)
 (record beta)
+(record unused)
 
 (record point (member x i32) (member y i32))
 (record settings (constructor 'all) (member active bool :default 'default))
@@ -22,17 +23,24 @@
 (packed-record flags (member ready bool :enum-accessor (mapping pause)))
 
 (define engine-type engine-integer)
-(export-cpp
+(define fields-header (header "Fields.h" (let ((target flags)) target)))
+(define unused-header (header "Unused.h" unused))
+
+(define last-post (let ((first first-post)) (export-cpp (post alpha #cpp{int last;}cpp#))))
+(define first-post (export-cpp (post alpha #cpp{int first;}cpp#)))
+(define cached-post first-post)
+
+((let ((publish export-cpp)) publish)
   (map count "unsigned")
   (map engine-type "int32" (map-header "EngineInteger.h"))
-  (post alpha #cpp{int first;}cpp#)
   (post beta #cpp{int middle;}cpp#)
   (header "Records.h" outer inner (prelude "class Forward;") node alpha beta)
-  (post alpha #cpp{int last;}cpp#)
-  (header "Inputs.h" (namespace "ioj" point settings copy-with mapping bindings))
-  (header "Fields.h" (let ((target flags)) target)))
+  (header "Inputs.h" (namespace "ioj" point settings copy-with mapping bindings)) fields-header)
 
-(export-s7
-  (constructors "records.scm" (s7-type (let ((target point)) target) (form 'positional)) settings)
-  (readers copy-with)
-  (constructors "inputs.scm" bindings))
+(define positional-form (form 'positional))
+(let
+  ((entry s7-type))
+  (export-s7
+    (constructors "records.scm" (entry (let ((target point)) target) positional-form) settings)
+    (readers copy-with)
+    (constructors "inputs.scm" bindings)))
