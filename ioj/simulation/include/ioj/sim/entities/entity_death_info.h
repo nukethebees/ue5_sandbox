@@ -181,7 +181,7 @@ struct EntityDeathInfo {
         }
 
         capacity_ = static_cast<std::uint32_t>(
-            std::min(std::min(next_1, (next_4 - 128ULL) / 4ULL), (next_12 - 192ULL) / 12ULL));
+            std::min({next_1, (next_4 - 128ULL) / 4ULL, (next_12 - 192ULL) / 12ULL}));
     }
 
     std::byte* base_{nullptr};

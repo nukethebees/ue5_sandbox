@@ -349,7 +349,7 @@ struct PhysicalPointerButtonsRows {
         }
 
         capacity_ = static_cast<std::uint32_t>(
-            std::min(std::min(next_8 / 8ULL, (next_2 - 64ULL) / 2ULL), next_1 - 192ULL));
+            std::min({next_8 / 8ULL, (next_2 - 64ULL) / 2ULL, next_1 - 192ULL}));
     }
 
     std::byte* base_{nullptr};

@@ -203,10 +203,10 @@ struct EntityFrameChanges {
             memory::commit_bytes(start_4 + 4ULL * column_stride, additional_4);
         }
 
-        capacity_ = static_cast<std::uint32_t>(
-            std::min(std::min(std::min(next_1 - 192ULL, (next_12 - 64ULL) / 12ULL),
-                              (next_16 - 128ULL) / 16ULL),
-                     (next_4 - 256ULL) / 4ULL));
+        capacity_ = static_cast<std::uint32_t>(std::min({next_1 - 192ULL,
+                                                         (next_12 - 64ULL) / 12ULL,
+                                                         (next_16 - 128ULL) / 16ULL,
+                                                         (next_4 - 256ULL) / 4ULL}));
     }
 
     std::byte* base_{nullptr};

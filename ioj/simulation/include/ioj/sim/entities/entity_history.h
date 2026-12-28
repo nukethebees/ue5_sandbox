@@ -192,9 +192,8 @@ struct EntityHistory {
             memory::commit_bytes(start_12 + 3ULL * column_stride, additional_12);
         }
 
-        capacity_ = static_cast<std::uint32_t>(
-            std::min(std::min(std::min(next_4 / 4ULL, next_1 - 64ULL), (next_8 - 128ULL) / 8ULL),
-                     (next_12 - 192ULL) / 12ULL));
+        capacity_ = static_cast<std::uint32_t>(std::min(
+            {next_4 / 4ULL, next_1 - 64ULL, (next_8 - 128ULL) / 8ULL, (next_12 - 192ULL) / 12ULL}));
     }
 
     std::byte* base_{nullptr};

@@ -357,9 +357,10 @@ struct PairRows {
             memory::commit_bytes(start_4 + 4ULL * column_stride, additional_4);
         }
 
-        capacity_ = static_cast<std::uint32_t>(std::min(
-            std::min(std::min(next_8 / 8ULL, (next_96 - 64ULL) / 96ULL), (next_2 - 128ULL) / 2ULL),
-            (next_4 - 256ULL) / 4ULL));
+        capacity_ = static_cast<std::uint32_t>(std::min({next_8 / 8ULL,
+                                                         (next_96 - 64ULL) / 96ULL,
+                                                         (next_2 - 128ULL) / 2ULL,
+                                                         (next_4 - 256ULL) / 4ULL}));
     }
 
     std::byte* base_{nullptr};
@@ -1135,11 +1136,11 @@ struct SingleAlignmentRows {
             memory::commit_bytes(start_64 + 10ULL * column_stride, additional_64);
         }
 
-        capacity_ = static_cast<std::uint32_t>(
-            std::min(std::min(std::min(std::min(next_1, (next_3 - 128ULL) / 3ULL),
-                                       (next_32 - 192ULL) / 32ULL),
-                              (next_4 - 576ULL) / 4ULL),
-                     (next_64 - 640ULL) / 64ULL));
+        capacity_ = static_cast<std::uint32_t>(std::min({next_1,
+                                                         (next_3 - 128ULL) / 3ULL,
+                                                         (next_32 - 192ULL) / 32ULL,
+                                                         (next_4 - 576ULL) / 4ULL,
+                                                         (next_64 - 640ULL) / 64ULL}));
     }
 
     std::byte* base_{nullptr};

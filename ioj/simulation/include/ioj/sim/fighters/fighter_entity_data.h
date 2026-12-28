@@ -554,8 +554,8 @@ struct FighterEntityData {
             memory::commit_bytes(start_1 + 33ULL * column_stride, additional_1);
         }
 
-        capacity_ = static_cast<std::uint32_t>(std::min(
-            std::min((next_4 - 2048ULL) / 4ULL, (next_2 - 1408ULL) / 2ULL), next_1 - 2112ULL));
+        capacity_ = static_cast<std::uint32_t>(
+            std::min({(next_4 - 2048ULL) / 4ULL, (next_2 - 1408ULL) / 2ULL, next_1 - 2112ULL}));
     }
 
     std::byte* base_{nullptr};

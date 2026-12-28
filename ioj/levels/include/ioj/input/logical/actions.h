@@ -609,59 +609,86 @@ struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint3
     constexpr void set(DigitalAction key, bool value) noexcept {
         switch (key) {
             case DigitalAction::Pause:
-                return set_pause(value);
+                set_pause(value);
+                return;
             case DigitalAction::Boost:
-                return set_boost(value);
+                set_boost(value);
+                return;
             case DigitalAction::Brake:
-                return set_brake(value);
+                set_brake(value);
+                return;
             case DigitalAction::EmergencyBrake:
-                return set_emergency_brake(value);
+                set_emergency_brake(value);
+                return;
             case DigitalAction::Fire:
-                return set_fire(value);
+                set_fire(value);
+                return;
             case DigitalAction::FireSecondary:
-                return set_fire_secondary(value);
+                set_fire_secondary(value);
+                return;
             case DigitalAction::HoldToSteer:
-                return set_hold_to_steer(value);
+                set_hold_to_steer(value);
+                return;
             case DigitalAction::ObserverRight:
-                return set_observer_right(value);
+                set_observer_right(value);
+                return;
             case DigitalAction::ObserverLeft:
-                return set_observer_left(value);
+                set_observer_left(value);
+                return;
             case DigitalAction::ObserverForward:
-                return set_observer_forward(value);
+                set_observer_forward(value);
+                return;
             case DigitalAction::ObserverBackward:
-                return set_observer_backward(value);
+                set_observer_backward(value);
+                return;
             case DigitalAction::ObserverUp:
-                return set_observer_up(value);
+                set_observer_up(value);
+                return;
             case DigitalAction::ObserverDown:
-                return set_observer_down(value);
+                set_observer_down(value);
+                return;
             case DigitalAction::ObserverFast:
-                return set_observer_fast(value);
+                set_observer_fast(value);
+                return;
             case DigitalAction::ObserverToggleLook:
-                return set_observer_toggle_look(value);
+                set_observer_toggle_look(value);
+                return;
             case DigitalAction::MenuUp:
-                return set_menu_up(value);
+                set_menu_up(value);
+                return;
             case DigitalAction::MenuDown:
-                return set_menu_down(value);
+                set_menu_down(value);
+                return;
             case DigitalAction::MenuLeft:
-                return set_menu_left(value);
+                set_menu_left(value);
+                return;
             case DigitalAction::MenuRight:
-                return set_menu_right(value);
+                set_menu_right(value);
+                return;
             case DigitalAction::MenuNext:
-                return set_menu_next(value);
+                set_menu_next(value);
+                return;
             case DigitalAction::MenuPrevious:
-                return set_menu_previous(value);
+                set_menu_previous(value);
+                return;
             case DigitalAction::MenuAccept:
-                return set_menu_accept(value);
+                set_menu_accept(value);
+                return;
             case DigitalAction::MenuBack:
-                return set_menu_back(value);
+                set_menu_back(value);
+                return;
             case DigitalAction::BenchmarkNext:
-                return set_benchmark_next(value);
+                set_benchmark_next(value);
+                return;
             case DigitalAction::BenchmarkActivate:
-                return set_benchmark_activate(value);
+                set_benchmark_activate(value);
+                return;
             case DigitalAction::BenchmarkToggle:
-                return set_benchmark_toggle(value);
+                set_benchmark_toggle(value);
+                return;
             case DigitalAction::BenchmarkEnd:
-                return set_benchmark_end(value);
+                set_benchmark_end(value);
+                return;
             default:
                 assert((false && "Unmapped enum accessor key"));
                 std::unreachable();

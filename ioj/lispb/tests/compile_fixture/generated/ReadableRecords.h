@@ -46,9 +46,11 @@ struct KeyedBits : ioj::PackedValueBase<KeyedBits, ioj::PackedStorage<std::uint8
     constexpr void set(groups::Action key, bool value) noexcept {
         switch (key) {
             case groups::Action::Move:
-                return set_move(value);
+                set_move(value);
+                return;
             case groups::Action::Kill:
-                return set_kill(value);
+                set_kill(value);
+                return;
             default:
                 assert((false && "Unmapped enum accessor key"));
                 std::unreachable();
