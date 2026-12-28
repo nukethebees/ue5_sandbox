@@ -49,7 +49,7 @@ set_target_properties(ioj-game PROPERTIES OUTPUT_NAME ioj)
 target_include_directories(ioj-game
   PRIVATE
     ..
-    "$<$<COMPILE_LANGUAGE:RC>:${CMAKE_C_STANDARD_INCLUDE_DIRECTORIES}>"
+    "$<${genex_rc}:${CMAKE_C_STANDARD_INCLUDE_DIRECTORIES}>"
 )
 target_sources(ioj-game
   PRIVATE

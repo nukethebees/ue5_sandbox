@@ -38,7 +38,7 @@ target_link_libraries(ioj-ismc-highway-avx2
     ioj::fp_precise
     ioj::march
 )
-if(MSVC)
+if(IOJ_IS_CLANG_CL)
   target_compile_options(ioj-ismc-highway-avx2
     PRIVATE
       /clang:-maes /clang:-mpclmul /clang:-mbmi2 /clang:-mfma /clang:-mf16c

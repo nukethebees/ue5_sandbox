@@ -21,8 +21,13 @@ target_link_libraries(sandbox-s7-third-party
     ioj::asan
     ioj::cxx_conformance
     ioj::march
-    "$<$<BOOL:${IOJ_WITH_UNREAL}>:ioj::release_optimization>"
 )
+if(IOJ_WITH_UNREAL)
+  target_link_libraries(sandbox-s7-third-party
+    PRIVATE
+      ioj::release_optimization
+  )
+endif()
 target_compile_definitions(sandbox-s7-third-party
   PUBLIC
     ${IOJ_S7_DEFINITIONS}
@@ -31,14 +36,12 @@ target_include_directories(sandbox-s7-third-party SYSTEM
   PUBLIC
     s7
 )
-if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  target_compile_options(sandbox-s7-third-party
-    PRIVATE
-      "-Wno-#pragma-messages"
-      -Wno-constant-logical-operand
-      -Wno-inconsistent-dllimport
-  )
-endif()
+target_compile_options(sandbox-s7-third-party
+  PRIVATE
+    "-Wno-#pragma-messages"
+    -Wno-constant-logical-operand
+    -Wno-inconsistent-dllimport
+)
 ioj_apply_abi(sandbox-s7-third-party)
 
 target_include_directories(sandbox-s7-third-party

@@ -27,6 +27,6 @@ if(WIN32)
   # Give the resource compiler the SDK paths when building from a plain shell.
   target_include_directories(tbb
     PRIVATE
-      "$<$<COMPILE_LANGUAGE:RC>:${CMAKE_CXX_STANDARD_INCLUDE_DIRECTORIES}>"
+      "$<${genex_rc}:${CMAKE_CXX_STANDARD_INCLUDE_DIRECTORIES}>"
   )
 endif()

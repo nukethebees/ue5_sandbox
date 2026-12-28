@@ -3,10 +3,6 @@ if(WIN32 AND NOT CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
 endif()
 
 add_library(ioj_no_rtti INTERFACE)
-target_compile_options(ioj_no_rtti INTERFACE
-  "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>:/GR->"
-  "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>>:-fno-rtti>"
-)
 
 add_library(ioj_defaults INTERFACE)
 target_link_libraries(ioj_defaults INTERFACE
@@ -19,9 +15,18 @@ target_link_libraries(ioj_defaults INTERFACE
 )
 
 if(IOJ_IS_CLANG_CL)
+  target_compile_options(ioj_no_rtti
+    INTERFACE
+      "$<${genex_cxx}:/GR->"
+  )
   target_compile_options(ioj_defaults
     INTERFACE
-      "$<$<COMPILE_LANGUAGE:CXX>:-fstrict-aliasing>"
+      "$<${genex_cxx}:-fstrict-aliasing>"
+  )
+else()
+  target_compile_options(ioj_no_rtti
+    INTERFACE
+      "$<${genex_cxx}:-fno-rtti>"
   )
 endif()
 
@@ -92,10 +97,17 @@ target_link_libraries(ioj-common
     ioj-core-headers
     TBB::tbb
 )
-target_compile_definitions(ioj-common
-  INTERFACE
-    IOJ_SHIPPING=$<STREQUAL:${UE_CONFIGURATION},Shipping>
-)
+if(UE_CONFIGURATION STREQUAL "Shipping")
+  target_compile_definitions(ioj-common
+    INTERFACE
+      IOJ_SHIPPING=1
+  )
+else()
+  target_compile_definitions(ioj-common
+    INTERFACE
+      IOJ_SHIPPING=0
+  )
+endif()
 
 add_library(ioj STATIC)
 add_library(ioj-exceptions OBJECT)
@@ -109,16 +121,26 @@ target_link_libraries(ioj-exceptions
   PRIVATE
     ioj-common
 )
-target_compile_options(ioj
-  PRIVATE
-    "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>:/EHs-c->"
-    "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>>:-fno-exceptions>"
-)
-target_compile_options(ioj-exceptions
-  PRIVATE
-    "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>:/EHsc>"
-    "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>>:-fexceptions>"
-)
+
+if(IOJ_IS_CLANG_CL)
+  target_compile_options(ioj
+    PRIVATE
+      /EHs-c-
+  )
+  target_compile_options(ioj-exceptions
+    PRIVATE
+      /EHsc
+  )
+else()
+  target_compile_options(ioj
+    PRIVATE
+      -fno-exceptions
+  )
+  target_compile_options(ioj-exceptions
+    PRIVATE
+      -fexceptions
+  )
+endif()
 
 foreach(target IN ITEMS ioj ioj-exceptions)
   target_link_libraries(${target}

@@ -16,7 +16,10 @@ endfunction()
 add_library(ioj_cxx_conformance INTERFACE)
 add_library(ioj::cxx_conformance ALIAS ioj_cxx_conformance)
 if(IOJ_IS_CLANG_CL)
-  target_compile_options(ioj_cxx_conformance INTERFACE "$<$<COMPILE_LANGUAGE:CXX>:/permissive->")
+  target_compile_options(ioj_cxx_conformance
+    INTERFACE
+      "$<${genex_cxx}:/permissive->"
+  )
 endif()
 
 add_library(ioj_march INTERFACE)
