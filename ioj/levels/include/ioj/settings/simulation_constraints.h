@@ -3,12 +3,16 @@
 #include <ioj/constrained_value.h>
 #include <ioj/sim/entities/health_type.h>
 
+#include <concepts>
 #include <cstdint>
 
 namespace ioj::settings {
 inline constexpr auto positive_health_policy{ConstrainedValuePolicy{
     [](sim::Health const value) constexpr noexcept { return value.value() > 0; },
-    "Health must be positive"}};
+    "Health must be positive",
+    [](std::same_as<std::int32_t> auto const value) constexpr noexcept {
+        return sim::Health{value};
+    }}};
 inline constexpr auto dot_product_policy{ConstrainedValuePolicy{
     [](float const value) constexpr noexcept { return value >= -1.f && value <= 1.f; },
     "Dot product must be in [-1, 1]"}};
