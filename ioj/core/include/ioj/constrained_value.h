@@ -12,10 +12,18 @@
 #include <utility>
 
 namespace ioj {
-template <typename Checker, std::size_t MessageSize>
+template <typename Checker,
+          std::size_t MessageSize,
+          typename ForwardingConstructor = std::nullptr_t>
 struct ConstrainedValuePolicy {
     Checker predicate;
     char message[MessageSize];
+#if __has_cpp_attribute(no_unique_address)
+    [[no_unique_address]]
+#else
+    [[msvc::no_unique_address]]
+#endif
+    ForwardingConstructor forwarding_constructor{};
 };
 
 template <typename T, ConstrainedValuePolicy policy>
@@ -36,6 +44,18 @@ class ConstrainedValue {
             std::abort();
         }
     }
+
+    template <typename U>
+        requires (!std::same_as<std::remove_cvref_t<U>, value_type> &&
+                  !std::same_as<std::remove_cvref_t<U>, ConstrainedValue> &&
+                  requires(U&& argument) {
+                      {
+                          policy.forwarding_constructor(std::forward<U>(argument))
+                      } -> std::same_as<value_type>;
+                  })
+    explicit consteval ConstrainedValue(U&& argument) noexcept(noexcept(ConstrainedValue{
+        policy.forwarding_constructor(std::forward<U>(argument))}))
+        : ConstrainedValue{policy.forwarding_constructor(std::forward<U>(argument))} {}
 
     [[nodiscard]] static constexpr auto
         valid(value_type const& value) noexcept(noexcept(policy.predicate(value))) -> bool {
