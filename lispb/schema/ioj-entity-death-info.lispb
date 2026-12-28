@@ -18,6 +18,6 @@
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/entities/entity_death_info.h"
-    (namespace ioj::sim entity-death-info))
+    (namespace "ioj::sim" entity-death-info))
   (header "ioj/simulation/include/ioj/sim/entities/entity_frame_changes.h"
-    (namespace ioj::sim entity-frame-changes)))
+    (namespace "ioj::sim" entity-frame-changes)))

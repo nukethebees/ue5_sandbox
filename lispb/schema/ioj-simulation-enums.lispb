@@ -24,10 +24,11 @@
 
 (export-cpp
   (header "ioj/levels/include/ioj/sim/player/space_ship_common.h"
-    (namespace ioj::sim::player boost-brake-state))
+    (namespace "ioj::sim::player" boost-brake-state))
   (header "ioj/levels/include/ioj/sim/player/ship_laser_mode.h"
-    (namespace ioj::sim ship-laser-mode))
+    (namespace "ioj::sim" ship-laser-mode))
   (header "ioj/levels/include/ioj/sim/player/laser_firing_state.h"
-    (namespace ioj::sim laser-firing-state))
-  (header "ioj/levels/include/ioj/sim/player/trigger_mode.h" (namespace ioj::sim ship-trigger-mode))
-  (header "ioj/levels/include/ioj/sim/levels/blast_kind.h" (namespace ioj::sim blast-kind)))
+    (namespace "ioj::sim" laser-firing-state))
+  (header "ioj/levels/include/ioj/sim/player/trigger_mode.h"
+    (namespace "ioj::sim" ship-trigger-mode))
+  (header "ioj/levels/include/ioj/sim/levels/blast_kind.h" (namespace "ioj::sim" blast-kind)))

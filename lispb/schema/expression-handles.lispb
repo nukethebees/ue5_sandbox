@@ -13,6 +13,6 @@
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/expressions/expr_handle.h"
-    (namespace ioj::sim expr-handle))
+    (namespace "ioj::sim" expr-handle))
   (header "ioj/simulation/include/ioj/sim/expressions/leaf_data_handle.h"
-    (namespace ioj::sim leaf-data-handle)))
+    (namespace "ioj::sim" leaf-data-handle)))

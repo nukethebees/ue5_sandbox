@@ -5,4 +5,4 @@
     avx512-cd avx512-bw avx512-dq avx512-vl amx-tile amx-bf16 amx-int8 amx-fp16))
 
 (export-cpp
-  (header "ioj/core/include/ioj/cpu_simd_capabilities.h" (namespace ioj cpu-simd-capabilities)))
+  (header "ioj/core/include/ioj/cpu_simd_capabilities.h" (namespace "ioj" cpu-simd-capabilities)))

@@ -10,5 +10,5 @@
         return *this;
     }
   }cpp#)
-  (header "ioj/levels/include/ioj/sim/sim_tick.h" (namespace ioj::sim sim-tick))
-  (header "ioj/levels/include/ioj/sim/tick_count.h" (namespace ioj::sim tick-count)))
+  (header "ioj/levels/include/ioj/sim/sim_tick.h" (namespace "ioj::sim" sim-tick))
+  (header "ioj/levels/include/ioj/sim/tick_count.h" (namespace "ioj::sim" tick-count)))

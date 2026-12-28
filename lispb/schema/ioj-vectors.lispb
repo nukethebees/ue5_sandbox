@@ -2,4 +2,4 @@
 
 (table quaternion4fs (column xs f32) (column ys f32) (column zs f32) (column ws f32))
 
-(export-cpp (header "ioj/core/include/ioj/vectors3f.h" (namespace ioj vectors3f)))
+(export-cpp (header "ioj/core/include/ioj/vectors3f.h" (namespace "ioj" vectors3f)))

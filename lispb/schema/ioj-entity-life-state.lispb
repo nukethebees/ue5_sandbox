@@ -3,4 +3,4 @@
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/entities/entity_life_state.h"
-    (namespace ioj::sim life-state death-reason)))
+    (namespace "ioj::sim" life-state death-reason)))

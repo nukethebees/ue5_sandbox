@@ -6,4 +6,4 @@
   (column instigators entity-id))
 
 (export-cpp
-  (header "ioj/simulation/include/ioj/sim/health_changes.h" (namespace ioj::sim health-changes)))
+  (header "ioj/simulation/include/ioj/sim/health_changes.h" (namespace "ioj::sim" health-changes)))

@@ -104,32 +104,32 @@
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/fighters/fighter_entity_data.h"
-    (namespace ioj::sim fighter-entity-data))
+    (namespace "ioj::sim" fighter-entity-data))
   (header "ioj/simulation/include/ioj/sim/capital_ships/capital_entity_data.h"
-    (namespace ioj::sim capital-entity-data))
+    (namespace "ioj::sim" capital-entity-data))
   (header "ioj/simulation/include/ioj/sim/lasers/laser_spawn_requests.h"
-    (namespace ioj::sim::lasers laser-spawn-requests))
+    (namespace "ioj::sim::lasers" laser-spawn-requests))
   (header "ioj/simulation/include/ioj/sim/missiles/missile_launch_requests.h"
-    (namespace ioj::sim missile-launch-requests))
+    (namespace "ioj::sim" missile-launch-requests))
   (header "ioj/simulation/include/ioj/sim/missiles/missile_entities.h"
-    (namespace ioj::sim missile-entities))
+    (namespace "ioj::sim" missile-entities))
   (header "ioj/simulation/include/ioj/sim/lasers/laser_instances.h"
-    (namespace ioj::sim::lasers laser-instances))
+    (namespace "ioj::sim::lasers" laser-instances))
   (header "ioj/simulation/include/ioj/sim/fighters/fighter_spawn_queue.h"
-    (namespace ioj::sim fighter-spawn-queue))
+    (namespace "ioj::sim" fighter-spawn-queue))
   (header "ioj/simulation/include/ioj/sim/turrets/turret_entity_data.h"
-    (namespace ioj::sim turret-entity-data))
+    (namespace "ioj::sim" turret-entity-data))
   (header "ioj/levels/include/ioj/sim/lasers/laser_hit_details.h"
-    (namespace ioj::sim laser-hit-details))
+    (namespace "ioj::sim" laser-hit-details))
   (header "ioj/simulation/include/ioj/sim/entities/entity_id_columns.h"
-    (namespace ioj::sim entity-id-columns))
+    (namespace "ioj::sim" entity-id-columns))
   (header "ioj/simulation/include/ioj/sim/entities/motion_columns.h"
-    (namespace ioj::sim motion-columns))
+    (namespace "ioj::sim" motion-columns))
   (header "ioj/simulation/include/ioj/sim/entities/stationary_locations_columns.h"
-    (namespace ioj::sim stationary-locations-columns))
+    (namespace "ioj::sim" stationary-locations-columns))
   (header "ioj/simulation/include/ioj/sim/entities/turning_orientations_columns.h"
-    (namespace ioj::sim turning-orientations-columns))
+    (namespace "ioj::sim" turning-orientations-columns))
   (header "ioj/simulation/include/ioj/sim/entities/fixed_orientations_columns.h"
-    (namespace ioj::sim fixed-orientations-columns))
+    (namespace "ioj::sim" fixed-orientations-columns))
   (header "ioj/presentation/bridge/include/ioj/bridge/display_rows.h"
-    (namespace ioj::bridge team-agent-display-rows)))
+    (namespace "ioj::bridge" team-agent-display-rows)))

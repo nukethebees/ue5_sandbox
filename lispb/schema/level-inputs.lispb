@@ -24,4 +24,4 @@
 
 (export-cpp
   (header "ioj/levels/include/ioj/levels/mine_placements.h"
-    (namespace ioj::levels minefield-shape mine-placement minefield)))
+    (namespace "ioj::levels" minefield-shape mine-placement minefield)))

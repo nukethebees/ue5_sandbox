@@ -8,5 +8,5 @@
   (member rotation quat32 :default #cpp{}cpp#))
 
 (export-cpp
-  (header "ioj/ismc/include/ioj/ismc/quat32.h" (namespace ioj::ismc quat32))
-  (header "ioj/ismc/include/ioj/ismc/render.h" (namespace ioj::ismc packed-transform)))
+  (header "ioj/ismc/include/ioj/ismc/quat32.h" (namespace "ioj::ismc" quat32))
+  (header "ioj/ismc/include/ioj/ismc/render.h" (namespace "ioj::ismc" packed-transform)))

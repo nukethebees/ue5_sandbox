@@ -26,4 +26,4 @@
     :groups (moving fixed-orientation)))
 
 (export-cpp
-  (header "ioj/levels/include/ioj/sim/entities/entity_type.h" (namespace ioj::sim entity-type)))
+  (header "ioj/levels/include/ioj/sim/entities/entity_type.h" (namespace "ioj::sim" entity-type)))

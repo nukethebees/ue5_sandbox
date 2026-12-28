@@ -108,38 +108,38 @@
     (overlap-response-config (field level-size :finite true) (field cell-size :finite true))))
 
 (export-cpp
-  (header "ioj/levels/include/ioj/sim/levels/level_state.h" (namespace ioj::sim level-state))
+  (header "ioj/levels/include/ioj/sim/levels/level_state.h" (namespace "ioj::sim" level-state))
   (header "ioj/simulation/include/ioj/sim/time/simulation_phase.h"
-    (namespace ioj::sim simulation-phase))
+    (namespace "ioj::sim" simulation-phase))
   (header "ioj/simulation/include/ioj/sim/fighters/navigation_records.h"
-    (namespace ioj::sim::fighters avoidance-frame navigation-risk-update
+    (namespace "ioj::sim::fighters" avoidance-frame navigation-risk-update
       separation-observation-parameters separation-observation separation-neighbour))
   (header "ioj/levels/include/ioj/sim/collision/collision_grid_spec.h"
-    (namespace ioj::sim collision-grid-spec))
-  (header "ioj/levels/include/ioj/world_aabb.h" (namespace ioj world-aabb))
+    (namespace "ioj::sim" collision-grid-spec))
+  (header "ioj/levels/include/ioj/world_aabb.h" (namespace "ioj" world-aabb))
   (header "ioj/levels/include/ioj/settings/attack_distance_band_value.h"
-    (namespace ioj::settings attack-distance-band-value))
+    (namespace "ioj::settings" attack-distance-band-value))
   (header "ioj/levels/include/ioj/sim/lasers/laser_sim_config.h"
-    (namespace ioj::sim laser-sim-config))
+    (namespace "ioj::sim" laser-sim-config))
   (header "ioj/levels/include/ioj/sim/collision/overlap_response_config.h"
-    (namespace ioj::sim overlap-response-config))
+    (namespace "ioj::sim" overlap-response-config))
   (header "ioj/simulation/include/ioj/sim/player/player_held_controls.h"
-    (namespace ioj::sim::player player-held-controls))
+    (namespace "ioj::sim::player" player-held-controls))
   (header "ioj/simulation/include/ioj/sim/player/fire_requests.h"
-    (namespace ioj::sim::player fire-requests))
+    (namespace "ioj::sim::player" fire-requests))
   (header "ioj/simulation/include/ioj/sim/player/player_resource_state.h"
-    (namespace ioj::sim::player player-resource-state))
-  (header "ioj/levels/include/ioj/sim/lasers/laser_source.h" (namespace ioj::sim laser-source))
+    (namespace "ioj::sim::player" player-resource-state))
+  (header "ioj/levels/include/ioj/sim/lasers/laser_source.h" (namespace "ioj::sim" laser-source))
   (post index-span
     #cpp{[[nodiscard]] constexpr auto is_empty() const noexcept -> bool { return count == 0; }}cpp#)
   (post index-span
     #cpp{[[nodiscard]] constexpr auto start() const noexcept -> std::uint32_t { return offset; }}cpp#)
   (post index-span
     #cpp{[[nodiscard]] constexpr auto end() const noexcept -> std::uint32_t { return offset + count; }}cpp#)
-  (header "ioj/core/include/ioj/index_span.h" (namespace ioj index-span))
+  (header "ioj/core/include/ioj/index_span.h" (namespace "ioj" index-span))
   (header "ioj/simulation/include/ioj/sim/fighters/navigation_counters.h"
-    (namespace ioj::sim::fighters navigation-counters))
+    (namespace "ioj::sim::fighters" navigation-counters))
   (header "ioj/levels/include/ioj/sim/player/player_input_kind.h"
-    (namespace ioj::sim::player player-input-kind))
+    (namespace "ioj::sim::player" player-input-kind))
   (header "ioj/levels/include/ioj/sim/player/player_event_kind.h"
-    (namespace ioj::sim::player player-event-kind)))
+    (namespace "ioj::sim::player" player-event-kind)))

@@ -127,33 +127,35 @@
 
 (export-cpp
   (header "ioj/levels/include/ioj/settings/spark_range_endpoints.h"
-    (namespace ioj::presentation spark-range-endpoints))
+    (namespace "ioj::presentation" spark-range-endpoints))
   (header "ioj/gfx/include/ioj/gfx/explosion_style_index.h"
-    (namespace ioj explosion-style-index explosion-style))
+    (namespace "ioj" explosion-style-index explosion-style))
   (header "ioj/levels/include/ioj/settings/space_dust.h"
-    :prelude #cpp{
+    (prelude
+      #cpp{
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-bool-member"
 #endif
-}cpp#
-    :epilogue #cpp{
+}cpp#)
+    (epilogue
+      #cpp{
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-}cpp#
-    (namespace ioj space-dust-tuning))
+}cpp#)
+    (namespace "ioj" space-dust-tuning))
   (header "ioj/levels/include/ioj/settings/presentation_styles.h"
-    (namespace ioj::settings team-colours aiming-cursor collision-visualization))
+    (namespace "ioj::settings" team-colours aiming-cursor collision-visualization))
   (header "ioj/levels/include/ioj/settings/explosion_effect.h"
-    (namespace ioj::settings explosion-effect))
+    (namespace "ioj::settings" explosion-effect))
   (header "ioj/levels/include/ioj/settings/fighter_presentation.h"
-    (namespace ioj::settings fighter-presentation))
+    (namespace "ioj::settings" fighter-presentation))
   (header "ioj/levels/include/ioj/settings/capital_presentation.h"
-    (namespace ioj::settings capital-presentation))
+    (namespace "ioj::settings" capital-presentation))
   (header "ioj/levels/include/ioj/settings/player_presentation.h"
-    (namespace ioj::settings player-presentation))
+    (namespace "ioj::settings" player-presentation))
   (header "ioj/levels/include/ioj/settings/turret_presentation.h"
-    (namespace ioj::settings turret-presentation))
+    (namespace "ioj::settings" turret-presentation))
   (header "ioj/presentation/include/ioj/presentation/hud_changes.h"
-    (namespace ioj::presentation hud-changes)))
+    (namespace "ioj::presentation" hud-changes)))

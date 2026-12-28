@@ -26,4 +26,4 @@
 
 (export-cpp
   (header "ioj/levels/include/ioj/levels/logic_handles.h"
-    (namespace ioj::levels effect-kind expression-ref effect-ref)))
+    (namespace "ioj::levels" effect-kind expression-ref effect-ref)))

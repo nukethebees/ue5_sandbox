@@ -8,8 +8,8 @@
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/expressions/latch_state.h"
-    (namespace ioj::sim latch-state))
+    (namespace "ioj::sim" latch-state))
   (header "ioj/simulation/include/ioj/sim/expressions/latch_handle.h"
-    (namespace ioj::sim latch-handle))
+    (namespace "ioj::sim" latch-handle))
   (header "ioj/simulation/include/ioj/sim/expressions/latch_memory.h"
-    (namespace ioj::sim latch-memory)))
+    (namespace "ioj::sim" latch-memory)))

@@ -10,4 +10,4 @@
   (member entity-type entity-type))
 
 (export-cpp
-  (header "ioj/levels/include/ioj/sim/entities/entity_id.h" (namespace ioj::sim entity-id)))
+  (header "ioj/levels/include/ioj/sim/entities/entity_id.h" (namespace "ioj::sim" entity-id)))

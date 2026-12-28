@@ -32,8 +32,9 @@
 (table change-points-events (column deltas i16) (column teams team))
 
 (export-cpp
-  (map nonnegative-finite-float "ioj::NonNegativeFinite<float>" :header "ioj/constrained_numbers.h")
+  (map nonnegative-finite-float "ioj::NonNegativeFinite<float>"
+    (map-header "ioj/constrained_numbers.h"))
   (header "ioj/simulation/include/ioj/sim/levels/level_spawn_tables.h"
-    (namespace ioj::sim level-spawn-groups level-capital-spawn-events level-turret-spawn-events))
+    (namespace "ioj::sim" level-spawn-groups level-capital-spawn-events level-turret-spawn-events))
   (header "ioj/simulation/include/ioj/sim/levels/change_points_events.h"
-    (namespace ioj::sim change-points-events)))
+    (namespace "ioj::sim" change-points-events)))

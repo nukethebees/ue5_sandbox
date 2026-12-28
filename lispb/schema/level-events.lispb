@@ -27,8 +27,9 @@
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/levels/level_entity_ref.h"
-    (namespace ioj::sim level-entity-ref))
+    (namespace "ioj::sim" level-entity-ref))
   (header "ioj/simulation/include/ioj/sim/levels/level_event_count.h"
-    (namespace ioj::sim level-event-count))
-  (header "ioj/simulation/include/ioj/sim/levels/run_outcome.h" (namespace ioj::sim run-outcome))
-  (header "ioj/simulation/include/ioj/sim/levels/event_handle.h" (namespace ioj::sim event-handle)))
+    (namespace "ioj::sim" level-event-count))
+  (header "ioj/simulation/include/ioj/sim/levels/run_outcome.h" (namespace "ioj::sim" run-outcome))
+  (header "ioj/simulation/include/ioj/sim/levels/event_handle.h"
+    (namespace "ioj::sim" event-handle)))

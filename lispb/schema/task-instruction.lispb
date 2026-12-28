@@ -11,4 +11,4 @@
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/tasks/instruction.h"
-    (namespace ioj::sim::tasks move-to instruction)))
+    (namespace "ioj::sim::tasks" move-to instruction)))

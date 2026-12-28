@@ -86,6 +86,6 @@
 
 (export-cpp
   (header "ioj/levels/include/ioj/gfx/starfield_settings.h"
-    (namespace ioj::starfield generation-settings star-settings galactic-band-settings
+    (namespace "ioj::starfield" generation-settings star-settings galactic-band-settings
       stellar-cluster-settings dust-lane-settings bright-star-settings twinkle-settings
       galactic-haze-settings galactic-core-settings nebular-knot-settings starfield-settings)))

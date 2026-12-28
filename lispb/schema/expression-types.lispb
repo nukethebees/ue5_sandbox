@@ -22,5 +22,5 @@
   (value entity-kills-reached :serialized-name "entity-kills-reached" :groups (leaf)))
 
 (export-cpp
-  (header "ioj/levels/include/ioj/levels/level_outcome.h" (namespace ioj level-outcome))
-  (header "ioj/core/include/ioj/expr_kind.h" (namespace ioj expr-kind)))
+  (header "ioj/levels/include/ioj/levels/level_outcome.h" (namespace "ioj" level-outcome))
+  (header "ioj/core/include/ioj/expr_kind.h" (namespace "ioj" expr-kind)))

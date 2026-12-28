@@ -19,5 +19,5 @@
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/fighters/fighter_navigation_types.h"
-    (namespace ioj::sim::fighters navigation-risk-tier navigation-risk-code navigation-scan-count
+    (namespace "ioj::sim::fighters" navigation-risk-tier navigation-risk-code navigation-scan-count
       avoidance-choice)))

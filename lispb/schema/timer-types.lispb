@@ -6,6 +6,6 @@
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/expressions/timer_handle.h"
-    (namespace ioj::sim timer-handle))
+    (namespace "ioj::sim" timer-handle))
   (header "ioj/simulation/include/ioj/sim/expressions/detail/timer_state.h"
-    (namespace ioj::sim::detail timer-state)))
+    (namespace "ioj::sim::detail" timer-state)))

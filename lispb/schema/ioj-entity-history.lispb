@@ -10,4 +10,4 @@
 
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/entities/entity_history.h"
-    (namespace ioj::sim entity-history)))
+    (namespace "ioj::sim" entity-history)))

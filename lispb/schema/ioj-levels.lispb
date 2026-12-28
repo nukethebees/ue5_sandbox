@@ -84,9 +84,9 @@
   (value unlock-cycle))
 
 (export-cpp
-  (header "ioj/levels/include/ioj/levels/team.h" (namespace ioj team))
+  (header "ioj/levels/include/ioj/levels/team.h" (namespace "ioj" team))
   (header "ioj/levels/include/ioj/levels/entity_archetype.h"
-    (namespace ioj::levels entity-archetype))
-  (header "ioj/s7/data/include/ioj/s7/ast_error_code.h" (namespace ioj::s7 ast-error-code))
+    (namespace "ioj::levels" entity-archetype))
+  (header "ioj/s7/data/include/ioj/s7/ast_error_code.h" (namespace "ioj::s7" ast-error-code))
   (header "ioj/levels/include/ioj/levels/diagnostic_code.h"
-    (namespace ioj::levels diagnostic-code)))
+    (namespace "ioj::levels" diagnostic-code)))
