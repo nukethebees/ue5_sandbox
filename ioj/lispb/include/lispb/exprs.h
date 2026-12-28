@@ -117,11 +117,6 @@ class Exprs {
         return float64_values_[id.index()];
     }
 
-    auto float_as_double(ExprId id) const -> double {
-        return id.kind() == ExprKind::Float32Literal ? static_cast<double>(float32(id))
-                                                     : float64(id);
-    }
-
     auto boolean(ExprId id) const -> bool {
         assert(id.kind() == ExprKind::BooleanLiteral);
         return booleans_[id.index()] != 0;

@@ -9,7 +9,6 @@
 (record form-span (member offset string-id) (member count string-id))
 
 (packed-record s7-export-flags (packed-flags positional))
-(packed-record s7-field-flags (packed-flags positive nonnegative finite allow-none))
 
 (table compilation-modules
   (column module-names string-id)
@@ -29,5 +28,4 @@
   (header "compilation_modules.h" (namespace "lispb" compilation-modules))
   (header "module_symbol_id.h" (namespace "lispb" module-symbol-id))
   (header "module_declarations.h" (namespace "lispb" module-declarations))
-  (header "s7_export_flags.h" (namespace "lispb" s7-export-flags))
-  (header "s7_field_flags.h" (namespace "lispb" s7-field-flags)))
+  (header "s7_export_flags.h" (namespace "lispb" s7-export-flags)))

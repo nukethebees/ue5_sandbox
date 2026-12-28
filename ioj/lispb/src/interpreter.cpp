@@ -27,7 +27,6 @@
 #include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
 #include <lispb/s7_export_flags.h>
-#include <lispb/s7_field_flags.h>
 #include <lispb/semantic_range.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/soas.h>
@@ -42,7 +41,6 @@
 #include <bit>
 #include <cassert>
 #include <cmath>
-#include <compare>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -302,11 +300,6 @@ auto Interpreter::apply(EvalContext& context,
             return apply_arithmetic(context, form, op, arguments);
         case BuiltinFunction::MapHeader:
         case BuiltinFunction::Alignment:
-        case BuiltinFunction::Minimum:
-        case BuiltinFunction::Maximum:
-        case BuiltinFunction::Positive:
-        case BuiltinFunction::Nonnegative:
-        case BuiltinFunction::Finite:
         case BuiltinFunction::AllowNone:
         case BuiltinFunction::Form:
             return apply_export_option(context, form, op, arguments);
@@ -2115,16 +2108,6 @@ auto Interpreter::apply_export_option(EvalContext& context,
             RETURN_IF_ERROR(
                 bounded_integer_value(context, argument, source, "mapped record alignment"));
             break;
-        case BuiltinFunction::Minimum:
-        case BuiltinFunction::Maximum:
-            if (argument.kind() != ExprKind::IntegerLiteral && !exprs.is_float(argument)) {
-                return err<Result>(
-                    diagnostics_.add<DiagnosticKind::ExpectedANumericBound>(forms_.span(source)));
-            }
-            break;
-        case BuiltinFunction::Positive:
-        case BuiltinFunction::Nonnegative:
-        case BuiltinFunction::Finite:
         case BuiltinFunction::AllowNone:
             RETURN_IF_ERROR(boolean_value(context, argument, source, to_serialized_string(op)));
             break;
@@ -2485,39 +2468,18 @@ auto Interpreter::apply_s7_field(EvalContext& context,
         }
 
         auto const config{exprs.export_config(argument)};
-        RETURN_IF_ERROR(unique_option(seen, config.operation, source));
-        auto const flag = [&] {
-            return exprs.boolean(constants_.materialize(ConstantId{config.row}, exprs));
-        };
-        switch (config.operation) {
-            case BuiltinFunction::Minimum:
-                field.minimum = Index<ConstantId>{config.row};
-                break;
-            case BuiltinFunction::Maximum:
-                field.maximum = Index<ConstantId>{config.row};
-                break;
-            case BuiltinFunction::Positive:
-                field.flags.set_positive(flag());
-                break;
-            case BuiltinFunction::Nonnegative:
-                field.flags.set_nonnegative(flag());
-                break;
-            case BuiltinFunction::Finite:
-                field.flags.set_finite(flag());
-                break;
-            case BuiltinFunction::AllowNone:
-                field.flags.set_allow_none(flag());
-                break;
-            default:
-                return err<Result>(incompatible_operand(context, op, argument, source));
+        if (config.operation != BuiltinFunction::AllowNone) {
+            return err<Result>(incompatible_operand(context, op, argument, source));
         }
+
+        RETURN_IF_ERROR(unique_option(seen, config.operation, source));
+        field.allow_none = exprs.boolean(constants_.materialize(ConstantId{config.row}, exprs));
     }
 
     return ok<Result>(store_config(exprs, form, op, s7_fields_, field));
 }
 
-auto Interpreter::resolve_s7_field(S7Type& type, Index<S7Field> index) -> DiagnosticId {
-    auto const& field{s7_fields_[index.value]};
+auto Interpreter::resolve_s7_field(S7Type& type, S7Field const& field) -> DiagnosticId {
     auto const& records{graph.records_};
     auto const members{records.members(type.target)};
     auto const member{std::ranges::find(
@@ -2527,17 +2489,17 @@ auto Interpreter::resolve_s7_field(S7Type& type, Index<S7Field> index) -> Diagno
                                                                     field.name);
     }
 
-    if (field.minimum == Index<ConstantId>{} && field.maximum == Index<ConstantId>{} &&
-        field.flags == S7FieldFlags{}) {
+    if (!field.allow_none) {
         return {};
     }
 
-    if (std::ranges::contains(type.fields, *member, &ResolvedS7Field::member)) {
+    auto const ordinal{*member - members.front()};
+    if (std::ranges::contains(type.allows_none, ordinal)) {
         return diagnostics_.add<DiagnosticKind::DuplicateS7FieldName>(forms_.token_span(field.form),
                                                                       field.name);
     }
 
-    type.fields.push_back({*member, index});
+    type.allows_none.push_back(ordinal);
     return {};
 }
 
@@ -2581,7 +2543,7 @@ auto Interpreter::apply_s7_type(EvalContext& context,
 
         auto const config{context.exprs.export_config(argument)};
         if (config.operation == BuiltinFunction::Field) {
-            RETURN_IF_ERROR(resolve_s7_field(type, Index<S7Field>{config.row}));
+            RETURN_IF_ERROR(resolve_s7_field(type, s7_fields_[config.row]));
             continue;
         }
 
@@ -2638,98 +2600,6 @@ auto Interpreter::apply_s7_group(EvalContext& context,
     return ok<Result>(store_config(context.exprs, form, op, s7_groups_, std::move(group)));
 }
 
-static auto compare_integer_to_float(SignedMagnitude integer, double float_value)
-    -> std::strong_ordering {
-    if (integer.negative != (float_value < 0)) {
-        return (float_value < 0) <=> integer.negative;
-    }
-
-    auto const magnitude{std::abs(float_value)};
-    auto order{std::strong_ordering::less};
-
-    if (magnitude < 0x1p64) {
-        order = integer.magnitude <=> static_cast<std::uint64_t>(magnitude);
-        if (order == 0 && std::trunc(magnitude) != magnitude) {
-            order = std::strong_ordering::less;
-        }
-    }
-
-    return integer.negative ? 0 <=> order : order;
-}
-
-static auto bound_exceeds(InitializerValues const& bounds, Initializer minimum, Initializer maximum)
-    -> bool {
-    if (minimum.kind == InitializerKind::integer) {
-        auto const value{bounds.integers[minimum.index]};
-        return maximum.kind == InitializerKind::integer
-                 ? value > bounds.integers[maximum.index]
-                 : compare_integer_to_float(value, bounds.float64_values[maximum.index]) > 0;
-    }
-
-    auto const value{bounds.float64_values[minimum.index]};
-    return maximum.kind == InitializerKind::float64
-             ? value > bounds.float64_values[maximum.index]
-             : compare_integer_to_float(bounds.integers[maximum.index], value) < 0;
-}
-
-auto Interpreter::append_s7_bound(Exprs& exprs, Index<ConstantId> bound) -> ErrorOr<Initializer> {
-    using Result = ErrorOr<Initializer>;
-    if (bound == Index<ConstantId>{}) {
-        return ok<Result>(Initializer{});
-    }
-
-    auto const id{constants_.materialize(ConstantId{bound.value}, exprs)};
-    if (exprs.is_float(id)) {
-        auto& values{exports.bounds.float64_values};
-        auto const index{static_cast<std::uint32_t>(values.size())};
-        values.push_back(exprs.float_as_double(id));
-        return ok<Result>(Initializer{InitializerKind::float64, index});
-    }
-
-    auto const integer{exprs.integer(id)};
-    if (integer.negative && !packed_integer_fits(integer, 64, true)) {
-        return err<Result>(
-            diagnostics_.add<DiagnosticKind::S7IntegerBoundIsBelowTheSigned64BitRange>(
-                forms_.span(exprs.origin(id))));
-    }
-
-    auto& values{exports.bounds.integers};
-    auto const index{static_cast<std::uint32_t>(values.size())};
-    values.push_back(integer);
-    return ok<Result>(Initializer{InitializerKind::integer, index});
-}
-
-auto Interpreter::append_s7_type(Exprs& exprs, S7Type const& type) -> DiagnosticId {
-    using Result = DiagnosticId;
-    auto const row{static_cast<std::uint32_t>(exports.types.size())};
-    exports.types.push_back(type.target);
-    exports.flags.push_back(type.flags);
-    exports.reader_includes.emplace_back();
-    exports.reader_includes.set(row, type.includes);
-
-    auto const start{exports.field_member.size()};
-    for (auto const resolved : type.fields) {
-        auto const& field{s7_fields_[resolved.field.value]};
-        auto const minimum{append_s7_bound(exprs, field.minimum)};
-        RETURN_IF_ERROR(minimum);
-        auto const maximum{append_s7_bound(exprs, field.maximum)};
-        RETURN_IF_ERROR(maximum);
-        if (minimum->kind != InitializerKind::absent && maximum->kind != InitializerKind::absent &&
-            bound_exceeds(exports.bounds, *minimum, *maximum)) {
-            return diagnostics_.add<DiagnosticKind::S7FieldMinimumExceedsMaximum>(
-                forms_.token_span(field.form));
-        }
-
-        exports.field_member.push_back(resolved.member);
-        exports.field_flags.push_back(field.flags);
-        exports.field_minimum.push_back(*minimum);
-        exports.field_maximum.push_back(*maximum);
-    }
-
-    exports.field_ranges.push_back(declaration_range(start, exports.field_member.size()));
-    return {};
-}
-
 auto Interpreter::apply_export_s7(EvalContext& context,
                                   FormId form,
                                   std::span<ExprId const> arguments) -> ErrorOr<ExprId> {
@@ -2754,7 +2624,14 @@ auto Interpreter::apply_export_s7(EvalContext& context,
         auto const& group{s7_groups_[config.row]};
         auto const start{exports.types.size()};
         for (auto const index : group.types) {
-            RETURN_IF_ERROR(append_s7_type(context.exprs, s7_types_[index.value]));
+            auto const& type{s7_types_[index.value]};
+            auto const row{static_cast<std::uint32_t>(exports.types.size())};
+            exports.types.push_back(type.target);
+            exports.flags.push_back(type.flags);
+            exports.reader_includes.emplace_back();
+            exports.reader_includes.set(row, type.includes);
+            exports.allows_none.emplace_back();
+            exports.allows_none.set(row, type.allows_none);
         }
 
         if (config.operation == BuiltinFunction::Constructors) {

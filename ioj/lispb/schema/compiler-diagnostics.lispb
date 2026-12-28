@@ -33,11 +33,6 @@
     "enum description must fit on one comment line")
   (diagnostic diagnostic-no-arguments expected-enum-accessor-enum-enumerator
     "expected :enum-accessor (Enum Enumerator)")
-  (diagnostic diagnostic-no-arguments expected-a-numeric-bound "expected a numeric bound")
-  (diagnostic diagnostic-no-arguments s7-integer-bound-is-below-the-signed-64-bit-range
-    "S7 integer bound is below the signed 64-bit range")
-  (diagnostic diagnostic-no-arguments s7-field-minimum-exceeds-maximum
-    "S7 field minimum exceeds maximum")
   (diagnostic diagnostic-no-arguments expected-equality-or-three-way
     "expected equality or three-way")
   (diagnostic diagnostic-no-arguments duplicate-record-constructor "duplicate record constructor")

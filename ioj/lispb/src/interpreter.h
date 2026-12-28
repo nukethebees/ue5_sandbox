@@ -20,7 +20,6 @@
 #include <lispb/language_keyword.h>
 #include <lispb/module_symbol_id.h>
 #include <lispb/s7_export_flags.h>
-#include <lispb/s7_field_flags.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/type_graph.h>
@@ -96,22 +95,15 @@ class Interpreter {
 
     struct S7Field {
         StringId name;
-        S7FieldFlags flags;
-        Index<ConstantId> minimum;
-        Index<ConstantId> maximum;
         FormId form;
-    };
-
-    struct ResolvedS7Field {
-        std::uint32_t member;
-        Index<S7Field> field;
+        std::uint8_t allow_none{};
     };
 
     struct S7Type {
         TypeId target;
         S7ExportFlags flags;
         std::vector<StringId> includes;
-        std::vector<ResolvedS7Field> fields;
+        std::vector<std::uint32_t> allows_none;
     };
 
     struct S7Group {
@@ -230,7 +222,7 @@ class Interpreter {
     auto validate_enum_array_keys(TypeId enumeration) -> DiagnosticId;
     auto apply_s7_field(EvalContext& context, FormId form, std::span<ExprId const> arguments)
         -> ErrorOr<ExprId>;
-    auto resolve_s7_field(S7Type& type, Index<S7Field> index) -> DiagnosticId;
+    auto resolve_s7_field(S7Type& type, S7Field const& field) -> DiagnosticId;
     auto s7_target(EvalContext const& context, ExprId id, FormId form) -> ErrorOr<TypeId>;
     auto apply_s7_type(EvalContext& context, FormId form, std::span<ExprId const> arguments)
         -> ErrorOr<ExprId>;
@@ -238,8 +230,6 @@ class Interpreter {
                         FormId form,
                         BuiltinFunction op,
                         std::span<ExprId const> arguments) -> ErrorOr<ExprId>;
-    auto append_s7_bound(Exprs& exprs, Index<ConstantId> bound) -> ErrorOr<Initializer>;
-    auto append_s7_type(Exprs& exprs, S7Type const& type) -> DiagnosticId;
     auto apply_export_s7(EvalContext& context, FormId form, std::span<ExprId const> arguments)
         -> ErrorOr<ExprId>;
 
