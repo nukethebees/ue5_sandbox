@@ -1,5 +1,6 @@
 #pragma once
 #include "cpp_requests.h"
+#include "type_layouts.h"
 #include <ioj/enum_array.h>
 
 #include <lispb/cpp/indices.h>
@@ -24,11 +25,6 @@ struct ResolvedHeader {
     std::vector<TypeId> declarations;
 };
 using HeaderId = Index<ResolvedHeader>;
-
-struct TypeLayout {
-    std::size_t size{};
-    std::size_t alignment{};
-};
 
 struct CppExport {
     struct Representation {

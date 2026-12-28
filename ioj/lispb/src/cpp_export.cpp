@@ -4,16 +4,12 @@
 #include <lispb/cpp/integer_type.h>
 #include <lispb/declaration_names.h>
 #include <lispb/diagnostics.h>
-#include <lispb/enum_arrays.h>
-#include <lispb/enums.h>
-#include <lispb/error_or.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/records.h>
 #include <lispb/strings.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
 
-#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -68,20 +64,6 @@ auto compatible_scalar(TypeGraph const& graph, TypeId id, CppTypes const& types,
 
     return name != "bool" && name != "char" && name != "void";
 }
-
-auto scalar_layout(std::size_t bytes) -> TypeLayout {
-    return {bytes, bytes};
-}
-
-auto align_size(std::size_t& size, std::size_t alignment) -> bool {
-    auto const mask{alignment - 1};
-    if (size > std::numeric_limits<std::size_t>::max() - mask) {
-        return false;
-    }
-
-    size = (size + mask) & ~mask;
-    return true;
-}
 }
 
 auto CppExport::representation(TypeId id) const -> Representation {
@@ -110,113 +92,6 @@ auto CppExport::lower_type(CppTypes& types, TypeId id, HeaderId owner) const -> 
     }
 
     return type;
-}
-
-auto CppExport::resolve_layout(Diagnostics& diagnostics,
-                               Strings const& strings,
-                               TypeGraph const& graph,
-                               CppTypes const& types,
-                               TypeId id,
-                               std::string_view context) -> ErrorOr<TypeLayout> {
-    using Result = ErrorOr<TypeLayout>;
-    if (is_fundamental_integer(id.kind()) || id.kind() == TypeKind::FloatingPoint) {
-        return scalar_layout(storage_bits(graph.bit_width(id)) / 8);
-    }
-
-    auto& rep{representations[id.kind()][id.metadata_row()]};
-    if (rep.layout.size) {
-        return rep.layout;
-    }
-
-    auto const unsupported = [&](std::string_view reason) {
-        return err<Result>(diagnostics.add<DiagnosticKind::UnsupportedPhysicalLayout>(
-            {}, context, std::format("'{}' {}", strings.view(graph.name(id)), reason)));
-    };
-    auto const dependency = [&](TypeId child) {
-        return resolve_layout(diagnostics, strings, graph, types, child, context);
-    };
-
-    constexpr auto max_size{std::numeric_limits<std::size_t>::max()};
-    switch (id.kind()) {
-        case TypeKind::Boolean:
-            rep.layout = {1, 1};
-            break;
-        case TypeKind::EnumArray: {
-            auto const& arrays{graph.enum_arrays()};
-            auto const row{id.enum_array().value()};
-            auto const count{graph.enums().values(arrays.index_type[row]).size()};
-            auto const element{dependency(arrays.value_type[row])};
-            RETURN_IF_ERROR(element);
-            if (!count || count > max_size / element->size) {
-                return unsupported("has an unrepresentable array size");
-            }
-
-            rep.layout = {count * element->size, element->alignment};
-            break;
-        }
-        case TypeKind::Record:
-            if (!graph.records().packed[id.record().value()]) {
-                TypeLayout record{0, 1};
-                for (auto member : graph.records().members(id)) {
-                    auto const field{dependency(graph.records().member_type[member])};
-                    RETURN_IF_ERROR(field);
-                    if (!align_size(record.size, field->alignment) ||
-                        record.size > max_size - field->size) {
-                        return unsupported("has an unrepresentable member extent");
-                    }
-
-                    record.size += field->size;
-                    record.alignment = std::max(record.alignment, field->alignment);
-                }
-
-                if (rep.mapped_alignment) {
-                    if (rep.mapped_alignment < record.alignment) {
-                        return err<Result>(diagnostics.add<DiagnosticKind::InvalidMappedAlignment>(
-                            {},
-                            graph.name(id),
-                            std::format("natural alignment is {} bytes", record.alignment)));
-                    }
-
-                    record.alignment = rep.mapped_alignment;
-                }
-
-                record.size = std::max(record.size, std::size_t{1});
-                if (!align_size(record.size, record.alignment)) {
-                    return unsupported("has an unrepresentable padded size");
-                }
-
-                rep.layout = record;
-                break;
-            }
-            [[fallthrough]];
-        case TypeKind::IntegerScalar:
-        case TypeKind::FloatingPointScalar:
-        case TypeKind::Enumeration:
-        case TypeKind::TaggedUnion: {
-            if (id.kind() == TypeKind::IntegerScalar && mapped(id)) {
-                auto const integer{native_integer(types, rep.type)};
-                if (integer.is_valid()) {
-                    rep.layout =
-                        scalar_layout(static_cast<std::size_t>(bit_count(integer.width())) / 8);
-                    break;
-                }
-            }
-
-            auto const bits{graph.bit_width(id)};
-            if (!bits || bits > 64) {
-                return unsupported("requires an encoding between 1 and 64 bits");
-            }
-
-            rep.layout = scalar_layout(storage_bits(bits) / 8);
-            break;
-        }
-        case TypeKind::Table:
-            return unsupported("is a table and cannot be stored by value");
-        default:
-            return unsupported("has no physical representation");
-    }
-
-    return rep.layout;
 }
 
 auto CppExport::resolve(Diagnostics& diagnostics,
