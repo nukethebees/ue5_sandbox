@@ -8,6 +8,15 @@ project(IsleOfJebbers
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_VERSION VERSION_LESS 24)
   message(FATAL_ERROR "Ioj targets require Clang 24 or later.")
 endif()
+
+if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+  set(IOJ_IS_CLANG_CL TRUE)
+else()
+  set(IOJ_IS_CLANG_CL FALSE)
+endif()
+set(genex_cxx "$<COMPILE_LANGUAGE:CXX>")
+set(genex_rc "$<COMPILE_LANGUAGE:RC>")
+
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 include(cmake/compiler_cache.cmake)
 include(cmake/policy.cmake)
@@ -15,12 +24,6 @@ include(cmake/policy.cmake)
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 include(cmake/llvm_tools.cmake)
-
-if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-  set(IOJ_IS_CLANG_CL TRUE)
-else()
-  set(IOJ_IS_CLANG_CL FALSE)
-endif()
 
 if(IOJ_LISPB_HOST_BUILD)
   add_subdirectory(cmake)

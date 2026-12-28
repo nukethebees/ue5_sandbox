@@ -46,9 +46,7 @@ function(ioj_probe_policy)
   set(IOJ_POLICY_AVAILABLE TRUE PARENT_SCOPE)
 endfunction()
 
-if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-  ioj_probe_policy()
-endif()
+ioj_probe_policy()
 if(NOT IOJ_POLICY_AVAILABLE)
   if(IOJ_POLICY STREQUAL "ON")
     message(FATAL_ERROR "IOJ_POLICY=ON requires a compiler with the ioj-policy plugin.")
@@ -86,11 +84,11 @@ string(CONCAT policy_flags "${policy_activation} ${architecture_severity} -Werro
 )
 target_compile_options(ioj_policy
   INTERFACE
-    "$<$<COMPILE_LANGUAGE:CXX>:SHELL:${policy_flags}>"
+    "$<${genex_cxx}:SHELL:${policy_flags}>"
 )
 # Replacing the policy compiler must also rebuild ordinary objects.
 target_compile_definitions(ioj_policy
   INTERFACE
-    "$<$<COMPILE_LANGUAGE:CXX>:IOJ_POLICY_COMPILER_SHA256=${ioj_CXX_compiler_sha256}>"
+    "$<${genex_cxx}:IOJ_POLICY_COMPILER_SHA256=${ioj_CXX_compiler_sha256}>"
 )
 message(STATUS "Ioj C++ policy enabled")
