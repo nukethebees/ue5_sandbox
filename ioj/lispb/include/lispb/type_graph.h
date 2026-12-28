@@ -49,7 +49,6 @@ class TypeGraph {
   private:
     friend class Interpreter;
 
-    static auto declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId;
     auto integer_base_type(TypeId id) const -> TypeId;
 
     Strings& strings_;

@@ -46,35 +46,6 @@ auto metadata_row(TypeId id) -> std::uint32_t {
 TypeGraph::TypeGraph(Strings& strings)
     : strings_{strings} {}
 
-auto TypeGraph::declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId {
-    switch (kind) {
-        case TypeKind::FloatingPointScalar:
-            return TypeId::make_floating_point_scalar(index);
-        case TypeKind::Enumeration:
-            return TypeId::make_enumeration(index);
-        case TypeKind::IntegerScalar:
-            return TypeId::make_integer_scalar(index);
-        case TypeKind::Record:
-            return TypeId::make_record(index);
-        case TypeKind::Table:
-            return TypeId::make_table(index);
-        case TypeKind::TaggedUnion:
-            return TypeId::make_tagged_union(index);
-        case TypeKind::EnumArray:
-            return TypeId::make_enum_array(index);
-        case TypeKind::Boolean:
-        case TypeKind::Macro:
-        case TypeKind::ExportCpp:
-        case TypeKind::ExportS7:
-        case TypeKind::SignedInteger:
-        case TypeKind::UnsignedInteger:
-        case TypeKind::FloatingPoint:
-        case TypeKind::Nil:
-            std::unreachable();
-    }
-    std::unreachable();
-}
-
 auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
     assert(!is_fundamental_integer(kind) && kind != TypeKind::FloatingPoint);
     assert(kind != TypeKind::Nil);
@@ -82,6 +53,8 @@ auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
     auto& names{names_[kind]};
     auto const size{names.size()};
     assert(size <= TypeLocalIdx::value_layout.value_mask);
+    TypeLocalIdx const index{static_cast<std::uint32_t>(size)};
+
     names.push_back(name);
     if (!is_integer(kind) && !is_floating_point(kind)) {
         bit_widths_[kind].emplace_back();
@@ -105,7 +78,7 @@ auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
                                     enums_.contiguous,
                                     enums_.helpers,
                                     enums_.contiguous_groups);
-            break;
+            return types_.emplace_back(TypeId::make_enumeration(index));
         case TypeKind::Record: {
             auto& rows{records_};
             rows.comparison.push_back(lispb::LanguageKeyword::None);
@@ -115,18 +88,20 @@ auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
                                     rows.accessor_enum,
                                     rows.member_ranges,
                                     rows.constructor_members);
-            break;
+            return types_.emplace_back(TypeId::make_record(index));
         }
         case TypeKind::TaggedUnion:
             tagged_unions_.case_ranges.emplace_back();
-            break;
+            return types_.emplace_back(TypeId::make_tagged_union(index));
         case TypeKind::Table:
             soas_.member_ranges.emplace_back();
-            break;
+            return types_.emplace_back(TypeId::make_table(index));
         case TypeKind::FloatingPointScalar:
+            return types_.emplace_back(TypeId::make_floating_point_scalar(index));
         case TypeKind::IntegerScalar:
+            return types_.emplace_back(TypeId::make_integer_scalar(index));
         case TypeKind::EnumArray:
-            break;
+            return types_.emplace_back(TypeId::make_enum_array(index));
         case TypeKind::SignedInteger:
         case TypeKind::UnsignedInteger:
         case TypeKind::FloatingPoint:
@@ -134,8 +109,7 @@ auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
             std::unreachable();
     }
 
-    return types_.emplace_back(
-        declaration_id(kind, TypeLocalIdx{static_cast<std::uint32_t>(size)}));
+    std::unreachable();
 }
 
 auto TypeGraph::register_type(TypeKind kind, std::string_view name) -> TypeId {
