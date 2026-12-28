@@ -676,43 +676,6 @@ inline constexpr std::array<LanguageKeyword, 3ULL> language_keyword_module_form_
 [[nodiscard]] constexpr bool is_module_form(LanguageKeyword const value) noexcept {
     return value >= LanguageKeyword::Definition && value <= LanguageKeyword::ImportNames;
 }
-inline constexpr std::array<LanguageKeyword, 10ULL> language_keyword_declaration_form_values{
-    LanguageKeyword::ExportCpp,
-    LanguageKeyword::FloatingPoint,
-    LanguageKeyword::Enum,
-    LanguageKeyword::IntegerScalar,
-    LanguageKeyword::Record,
-    LanguageKeyword::PackedRecord,
-    LanguageKeyword::Table,
-    LanguageKeyword::TaggedUnion,
-    LanguageKeyword::EnumArray,
-    LanguageKeyword::ExportS7};
-[[nodiscard]] constexpr bool is_declaration_form(LanguageKeyword const value) noexcept {
-    switch (value) {
-        case LanguageKeyword::ExportCpp:
-
-        case LanguageKeyword::FloatingPoint:
-
-        case LanguageKeyword::Enum:
-
-        case LanguageKeyword::IntegerScalar:
-
-        case LanguageKeyword::Record:
-
-        case LanguageKeyword::PackedRecord:
-
-        case LanguageKeyword::Table:
-
-        case LanguageKeyword::TaggedUnion:
-
-        case LanguageKeyword::EnumArray:
-
-        case LanguageKeyword::ExportS7:
-            return true;
-        default:
-            return false;
-    }
-}
 inline constexpr std::array<LanguageKeyword, 8ULL> language_keyword_type_declaration_values{
     LanguageKeyword::FloatingPoint,
     LanguageKeyword::Enum,

@@ -134,23 +134,23 @@ enum class DiagnosticKind : std::uint8_t {
     IsOutOfRange = 119,
     PropertyRequiresAValue = 120,
     DuplicateProperty = 121,
-    UnknownProperty = 122,
-    UnexpectedNestedDeclaration = 123,
-    MustBeTextOrASymbol = 124,
-    UnknownAction = 125,
-    UnknownLispbModule = 126,
-    CannotLoadModule = 127,
-    EnumDomainOverflow = 128,
-    ExpectedIntegerGotFloat64 = 129,
-    ExpectedIntegerGotFloat32 = 130,
-    MustBeInTheRangeGot = 131,
-    HasDuplicateCodeValue = 132,
-    IncompatibleOperand = 133,
-    InvalidExport = 134,
-    InvalidMappedAlignment = 135,
-    UnsupportedPhysicalLayout = 136,
-    InvalidTableLayout = 137,
-    DuplicateExport = 138,
+    DuplicateExportOption = 122,
+    UnknownProperty = 123,
+    UnexpectedNestedDeclaration = 124,
+    MustBeTextOrASymbol = 125,
+    UnknownAction = 126,
+    UnknownLispbModule = 127,
+    CannotLoadModule = 128,
+    EnumDomainOverflow = 129,
+    ExpectedIntegerGotFloat64 = 130,
+    ExpectedIntegerGotFloat32 = 131,
+    MustBeInTheRangeGot = 132,
+    HasDuplicateCodeValue = 133,
+    IncompatibleOperand = 134,
+    InvalidExport = 135,
+    InvalidMappedAlignment = 136,
+    UnsupportedPhysicalLayout = 137,
+    InvalidTableLayout = 138,
     TaggedUnionPayloadHasNoFixedWidthEncoding = 139,
     ModuleDoesNotDefine = 140,
     CannotLaunchClangFormat = 141,
@@ -297,7 +297,7 @@ inline constexpr std::array<DiagnosticKind, 55ULL> diagnostic_kind_diagnostic_no
     return value >= DiagnosticKind::ExpectedImportModuleName &&
            value <= DiagnosticKind::ExpectedFmtAllFile;
 }
-inline constexpr std::array<DiagnosticKind, 64ULL> diagnostic_kind_diagnostic_string_values{
+inline constexpr std::array<DiagnosticKind, 65ULL> diagnostic_kind_diagnostic_string_values{
     DiagnosticKind::PackedProjectionHasNoFixedWidthEncoding,
     DiagnosticKind::PackedCppOwnersRequireAnEncodingBetween1And64,
     DiagnosticKind::InvalidValueExceedsTheOwningStorage,
@@ -355,6 +355,7 @@ inline constexpr std::array<DiagnosticKind, 64ULL> diagnostic_kind_diagnostic_st
     DiagnosticKind::IsOutOfRange,
     DiagnosticKind::PropertyRequiresAValue,
     DiagnosticKind::DuplicateProperty,
+    DiagnosticKind::DuplicateExportOption,
     DiagnosticKind::UnknownProperty,
     DiagnosticKind::UnexpectedNestedDeclaration,
     DiagnosticKind::MustBeTextOrASymbol,
@@ -387,13 +388,12 @@ inline constexpr std::array<DiagnosticKind, 1ULL>
 [[nodiscard]] constexpr bool is_diagnostic_string_magnitude(DiagnosticKind const value) noexcept {
     return value == DiagnosticKind::HasDuplicateCodeValue;
 }
-inline constexpr std::array<DiagnosticKind, 44ULL> diagnostic_kind_diagnostic_string_string_values{
+inline constexpr std::array<DiagnosticKind, 43ULL> diagnostic_kind_diagnostic_string_string_values{
     DiagnosticKind::IncompatibleOperand,
     DiagnosticKind::InvalidExport,
     DiagnosticKind::InvalidMappedAlignment,
     DiagnosticKind::UnsupportedPhysicalLayout,
     DiagnosticKind::InvalidTableLayout,
-    DiagnosticKind::DuplicateExport,
     DiagnosticKind::TaggedUnionPayloadHasNoFixedWidthEncoding,
     DiagnosticKind::ModuleDoesNotDefine,
     DiagnosticKind::CannotLaunchClangFormat,
@@ -536,25 +536,25 @@ inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{PackedStrings
     "identifiers: {}\000Single-allocation flattened leaf name collision: {}\000duplicate binding "
     "'{}'\000cyclic declaration: {}\000unbound symbol '{}'\000expected callable, got "
     "{}\000expected number, got {}\000{} must be 'true' or 'false'\000{} is out of "
-    "range\000property ':{}' requires a value\000duplicate property ':{}'\000unknown property "
-    "':{}'\000unexpected nested declaration '{}'\000{} must be text or a symbol\000Unknown action: "
-    "{}\000Unknown Lispb module: {}\000Cannot load module {}\000{}: Enum value domain does not fit "
-    "its signedness within the supported 64-bit analysis range.\000{} must be an integer, got "
-    "{}\000{} must be an integer, got {}\000{} must be in the range {}..{}, got {}\000{} has "
-    "duplicate code value: {}\000incompatible operand {1} for {0}\000Invalid {} export "
-    "'{}'\000Invalid :alignment for '{}' ({})\000Unsupported physical layout for {} "
-    "({})\000Invalid layout for {} ({})\000Duplicate {} export for '{}'\000Tagged union payload "
-    "'{}' has no fixed-width encoding: {}\000module '{}' does not define '{}'\000Cannot launch "
-    "clang-format: {} ({})\000Cannot write temporary clang-format input: {} ({})\000Cannot write "
-    "temporary clang-format file list: {} ({})\000Cannot read formatted generated output: {} "
-    "({})\000Cannot resolve generated output root: {} ({})\000Cannot resolve generated output "
-    "directory: {} ({})\000Cannot inspect generated output path: {} ({})\000Cannot replace "
-    "generated file: {} ({})\000Cannot write generated file: {} ({})\000Failed while writing "
-    "generated file: {} ({})\000Record '{}' has ambiguous field '{}'\000Record '{}' has unknown "
-    "constructor member '{}'\000Record '{}' omitted member '{}' requires an initializer\000cannot "
-    "open {} ({})\000cannot write {} ({})\000Logical layout schema '{}' has no C++ owner for "
-    "{}\000{} collides with generated API: {}\000{} must be a C++ identifier: {}\000{} must not be "
-    "a reserved C++ identifier: {}\000{} must be a qualified C++ identifier: {}\000{} contains "
+    "range\000property ':{}' requires a value\000duplicate property ':{}'\000duplicate export "
+    "option '{}'\000unknown property ':{}'\000unexpected nested declaration '{}'\000{} must be "
+    "text or a symbol\000Unknown action: {}\000Unknown Lispb module: {}\000Cannot load module "
+    "{}\000{}: Enum value domain does not fit its signedness within the supported 64-bit analysis "
+    "range.\000{} must be an integer, got {}\000{} must be an integer, got {}\000{} must be in the "
+    "range {}..{}, got {}\000{} has duplicate code value: {}\000incompatible operand {1} for "
+    "{0}\000Invalid {} export '{}'\000Invalid alignment for '{}' ({})\000Unsupported physical "
+    "layout for {} ({})\000Invalid layout for {} ({})\000Tagged union payload '{}' has no "
+    "fixed-width encoding: {}\000module '{}' does not define '{}'\000Cannot launch clang-format: "
+    "{} ({})\000Cannot write temporary clang-format input: {} ({})\000Cannot write temporary "
+    "clang-format file list: {} ({})\000Cannot read formatted generated output: {} ({})\000Cannot "
+    "resolve generated output root: {} ({})\000Cannot resolve generated output directory: {} "
+    "({})\000Cannot inspect generated output path: {} ({})\000Cannot replace generated file: {} "
+    "({})\000Cannot write generated file: {} ({})\000Failed while writing generated file: {} "
+    "({})\000Record '{}' has ambiguous field '{}'\000Record '{}' has unknown constructor member "
+    "'{}'\000Record '{}' omitted member '{}' requires an initializer\000cannot open {} "
+    "({})\000cannot write {} ({})\000Logical layout schema '{}' has no C++ owner for {}\000{} "
+    "collides with generated API: {}\000{} must be a C++ identifier: {}\000{} must not be a "
+    "reserved C++ identifier: {}\000{} must be a qualified C++ identifier: {}\000{} contains "
     "duplicate name: {}\000{} value '{}' requires a serialized name\000{} unknown accessor "
     "enumerator {}\000{} duplicate enum-accessor key {}\000{} has duplicate code: {}\000Generated "
     "C++ name collision in module '{}': {}\000{} must be an integer, got {}\000unknown {} "
@@ -576,9 +576,9 @@ inline constexpr auto enum_strings<lispb::DiagnosticKind, Display>{PackedStrings
         2910, 2942, 2971, 3005, 3041, 3094, 3144, 3198, 3220, 3238, 3266, 3299, 3321, 3371, 3392,
         3429, 3461, 3511, 3550, 3588, 3638, 3658, 3691, 3741, 3807, 3821, 3856, 3903, 3940, 3994,
         4036, 4097, 4124, 4169, 4206, 4258, 4287, 4350, 4402, 4425, 4448, 4468, 4494, 4518, 4547,
-        4566, 4598, 4623, 4646, 4681, 4709, 4728, 4753, 4775, 4869, 4899, 4929, 4968, 5000, 5033,
-        5056, 5089, 5129, 5156, 5185, 5243, 5276, 5312, 5363, 5418, 5466, 5512, 5563, 5609, 5648,
-        5685, 5730, 5767, 5815, 5871, 5891, 5912, 5963, 5998, 6030, 6075, 6117, 6148, 6189, 6223,
-        6257, 6283, 6331, 6361, 6377, 6425, 6459, 6488, 6521, 6549, 6578, 6604, 6690, 6766, 6854,
-        6907, 6950, 6982, 7022, 7060, 7098}}};
+        4566, 4598, 4623, 4652, 4675, 4710, 4738, 4757, 4782, 4804, 4898, 4928, 4958, 4997, 5029,
+        5062, 5085, 5117, 5157, 5184, 5242, 5275, 5311, 5362, 5417, 5465, 5511, 5562, 5608, 5647,
+        5684, 5729, 5766, 5814, 5870, 5890, 5911, 5962, 5997, 6029, 6074, 6116, 6147, 6188, 6222,
+        6256, 6282, 6330, 6360, 6376, 6424, 6458, 6487, 6520, 6548, 6577, 6603, 6689, 6765, 6853,
+        6906, 6949, 6981, 7021, 7059, 7097}}};
 } // namespace ioj
