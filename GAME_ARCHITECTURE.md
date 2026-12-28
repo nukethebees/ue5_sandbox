@@ -37,6 +37,7 @@ sequenceDiagram
     participant R as Renderer
     participant G as D3D12 direct queue
     participant D as DXGI
+    R->>G: Build the shared cube BLAS and wait for completion
     loop Each frame
         A->>A: Poll SDL and dispatch pending menu commands
         A->>L: Route player or observer input
@@ -47,24 +48,29 @@ sequenceDiagram
         alt Minimized
             R-->>A: Delay and skip
         else Visible
-            R->>G: Wait for prior fence
-            R->>D: Wait for frame availability
-            R->>R: Read completed GPU timestamps before reusing resources
+            R->>R: Alternate two contexts by submission order
+            R->>G: Wait for this context's fence value
+            R->>D: Wait for frame availability (maximum latency 2)
+            R->>R: Read this context's timestamps with original submission, instance count and UI state
+            Note over R: Each context owns its allocator, list, uploads, scratch, TLAS and query range
             R->>R: Extract instances and colours
+            D-->>R: Current back buffer from three swapchain buffers
             alt Populated
-                R->>R: Upload and record TLAS build, trace and copy
+                R->>R: Upload and record TLAS build, trace to shared output and copy to back buffer
             else Empty
                 R->>R: Record background clear
             end
             R->>G: Execute timed scene and ImGui commands and resolve timestamps
             R->>D: Present immediately
-            R->>G: Signal fence
+            R->>G: Signal this submission's fence value
             R-->>A: Submitted or failed
             opt Submitted
-                A->>A: Smooth CPU intervals and completed GPU timings over 250 ms
+                A->>A: Average submitted intervals and compatible GPU results separately every 250 ms
+                Note over A: Exclude GPU results submitted before the last timing reset
             end
         end
     end
+    R->>G: Drain outstanding work before releasing resources
 ```
 
 The renderer owns GPU resources and acceleration structures. Simulation views expire before the next advance.
