@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <format>
+#include <span>
 #include <unordered_set>
 #include <utility>
 namespace ioj::levels {
@@ -82,13 +83,14 @@ auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
         require_expression(latch.value, path + ".value");
     }
 
-    std::unordered_set<std::string> group_names;
     std::unordered_set<EntityId> grouped;
     auto const group_count{logic.spawn_groups.size()};
     for (std::size_t i{}; i < group_count; ++i) {
         auto const& group{logic.spawn_groups[i]};
         auto const path{std::format("level.logic.spawn-groups[{}]", i)};
-        if (group.name.empty() || !group_names.insert(group.name).second) {
+        if (group.name.empty() || std::ranges::contains(std::span{logic.spawn_groups}.first(i),
+                                                        group.name,
+                                                        &SpawnGroupDefinition::name)) {
             error(path + ".name", "Spawn group names must be nonempty and unique");
         }
         if (group.entities.empty()) {
@@ -136,13 +138,12 @@ auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
                 break;
             case ExprKind::EntityKillsReached: {
                 auto const& value{payloads.kills_reached[row]};
-                std::unordered_set<EntityId> sources;
                 auto const source_count{value.entities.size()};
                 for (std::size_t j{}; j < source_count; ++j) {
                     auto const& id{value.entities[j]};
                     auto const location{std::format("{}.entities[{}]", path, j)};
                     require_entity(id, location);
-                    if (!sources.insert(id).second) {
+                    if (std::ranges::contains(std::span{value.entities}.first(j), id)) {
                         error(location, std::format("Kill sources must be distinct: {}", id.value));
                     }
                 }

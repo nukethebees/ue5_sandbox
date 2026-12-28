@@ -2,8 +2,9 @@
 #include <ioj/expected.h>
 #include <ioj/levels/campaign_validation.h>
 
+#include <algorithm>
 #include <format>
-#include <unordered_set>
+#include <span>
 
 namespace ioj::levels {
 auto validate_campaign(CampaignDefinition const& definition) -> std::expected<void, Diagnostics> {
@@ -20,11 +21,11 @@ auto validate_campaign(CampaignDefinition const& definition) -> std::expected<vo
         errors.emplace_back(
             DiagnosticCode::MissingCampaignLevels, "campaign.level-ids", "Campaign has no levels");
     }
-    std::unordered_set<LevelId> seen;
+
     auto const count{definition.level_ids.size()};
     for (std::size_t index{}; index < count; ++index) {
         auto const& id{definition.level_ids[index]};
-        if (id.empty() || !seen.insert(id).second) {
+        if (id.empty() || std::ranges::contains(std::span{definition.level_ids}.first(index), id)) {
             errors.emplace_back(id.empty() ? DiagnosticCode::MissingLevelId
                                            : DiagnosticCode::DuplicateCampaignLevel,
                                 std::format("campaign.level-ids[{}]", index),

@@ -8,6 +8,7 @@
 #include <cassert>
 #include <cmath>
 #include <format>
+#include <span>
 
 namespace ioj::levels {
 
@@ -51,8 +52,9 @@ auto LevelDefinition::make(LevelDefinitionComponents definition)
     }
     auto const grid{detail::validate_collision_grid(definition.settings.collision_grid, result)};
 
-    std::unordered_set<LevelId> unlock_ids;
-    for (auto const& id : definition.unlock_level_ids) {
+    auto const unlock_count{definition.unlock_level_ids.size()};
+    for (std::size_t index{}; index < unlock_count; ++index) {
+        auto const& id{definition.unlock_level_ids[index]};
         if (id.empty()) {
             result.emplace_back(DiagnosticCode::MissingUnlockLevelId,
                                 "level.unlock",
@@ -65,7 +67,7 @@ auto LevelDefinition::make(LevelDefinitionComponents definition)
                 "level.unlock",
                 std::format("Level '{}' requires itself to be completed", id.value));
         }
-        if (!unlock_ids.insert(id).second) {
+        if (std::ranges::contains(std::span{definition.unlock_level_ids}.first(index), id)) {
             result.emplace_back(
                 DiagnosticCode::DuplicateUnlockCriterion,
                 "level.unlock",
