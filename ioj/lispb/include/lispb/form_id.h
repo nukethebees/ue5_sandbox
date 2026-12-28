@@ -104,5 +104,9 @@ struct FormId : ioj::PackedValueBase<FormId, ioj::PackedStorage<std::uint32_t, 2
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
+
+    [[nodiscard]] constexpr auto is_leaf() const noexcept -> bool {
+        return ::lispb::is_leaf(kind());
+    }
 };
 } // namespace lispb

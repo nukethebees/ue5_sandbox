@@ -27,6 +27,10 @@ struct ExplosionEffect {
     float inner_expansion_speed{1.0f};
     Vector3f colour{0.18116423f, 0.65140563f, 1.0f};
     float intensity{20.0f};
+
+    [[nodiscard]] constexpr auto is_enabled() const noexcept -> bool {
+        return duration > 0.f && radius > 0.f && intensity > 0.f;
+    }
 };
 } // namespace ioj::settings
 namespace ioj::s7 {

@@ -3,13 +3,31 @@
 
 #pragma once
 
+#include <cassert>
 #include <compare>
+#include <cstddef>
 #include <cstdint>
+#include <limits>
+
 namespace ioj {
 struct IndexSpan {
     auto operator<=>(IndexSpan const&) const = default;
     std::uint32_t offset{};
     std::uint32_t count{};
+
+    [[nodiscard]] static constexpr auto from_half_open(std::size_t const first,
+                                                       std::size_t const end) noexcept
+        -> IndexSpan {
+        assert(first <= end && end <= std::numeric_limits<std::uint32_t>::max());
+        return {static_cast<std::uint32_t>(first), static_cast<std::uint32_t>(end - first)};
+    }
+
+    [[nodiscard]] static constexpr auto from_closed(std::size_t const first,
+                                                    std::size_t const last) noexcept -> IndexSpan {
+        assert(first <= last && last < std::numeric_limits<std::uint32_t>::max());
+        return from_half_open(first, last + 1);
+    }
+
     [[nodiscard]] constexpr auto is_empty() const noexcept -> bool { return count == 0; }
     [[nodiscard]] constexpr auto start() const noexcept -> std::uint32_t { return offset; }
     [[nodiscard]] constexpr auto end() const noexcept -> std::uint32_t { return offset + count; }

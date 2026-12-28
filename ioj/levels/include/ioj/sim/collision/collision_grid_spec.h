@@ -7,7 +7,11 @@
 #include "ioj/sim/collision/cell_coord.h"
 namespace ioj::sim {
 struct CollisionGridSpec {
-    CellCoord dimensions{};
+    ioj::sim::CellCoord dimensions{};
     Vector3f cell_dimensions{};
+
+    [[nodiscard]] constexpr auto half_size() const noexcept -> Vector3f {
+        return Vector3f{dimensions} * cell_dimensions * 0.5f;
+    }
 };
 } // namespace ioj::sim

@@ -9,5 +9,12 @@ struct WorldAabb {
     bool operator==(WorldAabb const&) const = default;
     Vector3f min{};
     Vector3f max{};
+
+    [[nodiscard]] constexpr auto overlaps(Vector3f const candidate_min,
+                                          Vector3f const candidate_max) const noexcept -> bool {
+        return min.x() <= candidate_max.x() && max.x() >= candidate_min.x() &&
+               min.y() <= candidate_max.y() && max.y() >= candidate_min.y() &&
+               min.z() <= candidate_max.z() && max.z() >= candidate_min.z();
+    }
 };
 } // namespace ioj

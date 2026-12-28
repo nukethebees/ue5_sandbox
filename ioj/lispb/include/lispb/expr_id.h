@@ -88,6 +88,12 @@ struct ExprId : ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint64_t, 3
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
+
+    [[nodiscard]] constexpr auto is_float() const noexcept -> bool {
+        auto const expression_kind{kind()};
+        return expression_kind == ExprKind::Float32Literal ||
+               expression_kind == ExprKind::Float64Literal;
+    }
 };
 } // namespace lispb
 namespace ioj {

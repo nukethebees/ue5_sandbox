@@ -28,5 +28,7 @@ struct Health : PackedValueBase<Health, PackedStorage<std::uint32_t, 32>{}> {
     constexpr void set_value(value_type const value) noexcept {
         insert<decltype(value_layout)>(value);
     }
+    [[nodiscard]] constexpr auto is_alive() const noexcept -> bool { return value() > 0; }
+    [[nodiscard]] constexpr auto is_dead() const noexcept -> bool { return value() <= 0; }
 };
 } // namespace ioj::sim

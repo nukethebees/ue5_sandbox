@@ -79,8 +79,13 @@ struct SphereInBoundsResult
     }
 };
 struct CellCoordBounds {
-    CellCoord min{};
-    CellCoord max{};
+    ioj::sim::CellCoord min{};
+    ioj::sim::CellCoord max{};
+
+    [[nodiscard]] constexpr auto contains(CellCoord const cell) const noexcept -> bool {
+        return min.x() <= cell.x() && cell.x() <= max.x() && min.y() <= cell.y() &&
+               cell.y() <= max.y() && min.z() <= cell.z() && cell.z() <= max.z();
+    }
 };
 struct EntityCellData {
     EntityCellData() noexcept = default;

@@ -10,6 +10,7 @@
 #include <cassert>
 #include <compare>
 #include <cstdint>
+#include <utility>
 namespace lispb::cpp {
 // Logical bit width: 7.
 enum class IntegerWidth : std::uint8_t {
@@ -61,6 +62,11 @@ struct IntegerType
     }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() && is_valid_width(extract<decltype(width_layout)>());
+    }
+
+    [[nodiscard]] constexpr auto bit_width() const noexcept -> std::uint32_t {
+        assert(is_valid());
+        return std::uint32_t{1} << std::to_underlying(width());
     }
 };
 } // namespace lispb::cpp
