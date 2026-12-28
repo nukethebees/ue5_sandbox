@@ -1,5 +1,6 @@
 #include <ioj/sim/levels/simulation_settings.h>
 
+#include <ioj/constrained_numbers.h>
 #include <ioj/expected.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/rigid_transform3f.h>
@@ -12,6 +13,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <string_view>
 #include <utility>
 
 namespace ioj::sim {
@@ -61,6 +63,10 @@ auto validate_settings(settings::Settings const& settings)
     check(settings.missiles.explosion.damage >= 0,
           "missiles.explosion.damage",
           "Expected nonnegative damage");
+    check(NonNegativeFinite<float>::valid(settings.capital_ships.spawn_delay),
+          "capital-ships.spawn-delay",
+          "Expected a finite nonnegative spawn delay");
+
     auto const& launch_points{settings.entity_geometry.fighter_launch_points};
     if (!settings.entity_definitions.capital_ship.launch_point_pattern.empty()) {
         check(!launch_points.empty(),
@@ -76,7 +82,23 @@ auto validate_settings(settings::Settings const& settings)
               "Launch direction must be a unit vector");
     }
 
+    auto const finite = [&](float value, std::string_view path) {
+        check(std::isfinite(value), path, "Expected a finite number");
+    };
+
+    auto const& player{settings.player_ship};
+    finite(player.pitch_angle_max, "player-ship.pitch-angle-max");
+    finite(player.pitch_speed, "player-ship.pitch-speed");
+    finite(player.yaw_angle_max, "player-ship.yaw-angle-max");
+    finite(player.yaw_speed, "player-ship.yaw-speed");
+    finite(player.turn_bank_angle_max, "player-ship.turn-bank-angle-max");
+    finite(player.turn_bank_speed, "player-ship.turn-bank-speed");
+
     auto const& fighters{settings.fighters};
+    finite(fighters.speed, "fighters.speed");
+    finite(fighters.turn_speed_unitless, "fighters.turn-speed-unitless");
+    finite(fighters.los_check_buffer, "fighters.los-check-buffer");
+
     frequency(settings.turrets.target_refresh_frequency, "turrets.target-refresh-frequency");
     frequency(fighters.avoidance_clear_update_frequency,
               "fighters.avoidance-clear-update-frequency");

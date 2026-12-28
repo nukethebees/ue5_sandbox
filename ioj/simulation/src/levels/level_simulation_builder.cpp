@@ -159,8 +159,7 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
     std::size_t field_index{};
     for (auto const& field : definition.minefields()) {
         ++field_index;
-        if (!is_finite(field.position) || !is_nonnegative_finite(field.half_extents) ||
-            field.radius < 0.f) {
+        if (!is_finite(field.position) || !is_nonnegative_finite(field.half_extents)) {
             return ioj::err<LevelSimulationBuildResult>(1, "Invalid minefield dimensions");
         }
 

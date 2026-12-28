@@ -2,6 +2,7 @@
 #include <ioj/ascii.h>
 #include <ioj/enum_array.h>
 #include <ioj/expected.h>
+#include <ioj/levels/configuration_validation.h>
 #include <ioj/levels/logic_validation.h>
 
 #include <algorithm>
@@ -51,6 +52,7 @@ auto LevelDefinition::make(LevelDefinitionComponents definition)
         }
     }
     auto const grid{detail::validate_collision_grid(definition.settings.collision_grid, result)};
+    validate_minefield_radii(definition.minefields, "level.minefields", result);
 
     auto const unlock_count{definition.unlock_level_ids.size()};
     for (std::size_t index{}; index < unlock_count; ++index) {

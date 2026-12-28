@@ -10,8 +10,11 @@
 #include <utility>
 
 namespace ioj::levels::authoring {
-auto read_level_input(s7::Ast const& ast, s7::NodeIndex root, std::string_view const path)
-    -> s7::ReadResult<LevelInput> {
+namespace {
+auto decode_level(s7::Ast const& ast,
+                  s7::NodeIndex root,
+                  std::string_view path,
+                  bool validate_placement) -> s7::ReadResult<LevelInput> {
     auto input{s7::read<LevelInput>(ast, root, path)};
     if (!input) {
         return input;
@@ -19,6 +22,10 @@ auto read_level_input(s7::Ast const& ast, s7::NodeIndex root, std::string_view c
 
     Diagnostics errors;
     validate_configuration(input->settings, s7::field_path(path, "settings"), errors);
+    if (validate_placement) {
+        validate_minefield_radii(input->minefields, s7::field_path(path, "minefields"), errors);
+    }
+
     if (!errors.empty()) {
         s7::AstDiagnostics diagnostics;
         diagnostics.reserve(errors.size());
@@ -32,10 +39,17 @@ auto read_level_input(s7::Ast const& ast, s7::NodeIndex root, std::string_view c
 
     return input;
 }
+}
+
+auto read_level_input(s7::Ast const& ast, s7::NodeIndex root, std::string_view const path)
+    -> s7::ReadResult<LevelInput> {
+    // Editor input can reach placement without passing through LevelDefinition::make.
+    return decode_level(ast, root, path, true);
+}
 
 auto parse_level(s7::Ast const& ast, s7::NodeIndex root, std::string_view const path)
     -> LevelDefinitionReadResult {
-    return read_level_input(ast, root, path)
+    return decode_level(ast, root, path, false)
         .transform_error(detail::diagnostics)
         .and_then(detail::process_level);
 }

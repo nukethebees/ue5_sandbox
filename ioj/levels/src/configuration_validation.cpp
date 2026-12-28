@@ -271,4 +271,17 @@ void validate_configuration(settings::Settings const& settings,
     validate_presentation(settings.presentation, field_path(path, "presentation"), errors);
     validate_starfield(settings.starfield, field_path(path, "starfield"), errors);
 }
+
+void validate_minefield_radii(std::span<Minefield const> fields,
+                              std::string_view path,
+                              Diagnostics& errors) {
+    auto const count{fields.size()};
+    for (std::size_t index{}; index < count; ++index) {
+        if (!NonNegativeFinite<float>::valid(fields[index].radius)) {
+            errors.emplace_back(DiagnosticCode::InvalidNumber,
+                                std::format("{}[{}].radius", path, index),
+                                "Expected a finite nonnegative minefield radius");
+        }
+    }
+}
 }
