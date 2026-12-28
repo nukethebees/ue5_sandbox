@@ -8,15 +8,18 @@ Edit a [schema](../../lispb/schema/) or add a new `.lispb` file to the
 [appropriate CMake source list](CMakeLists.txt). This example generates `game::Point`.
 
 ```lisp
-(import common-scalars float32)
+(define coordinate f32)
 
-(record point
-  (member x float32)
-  (member y float32))
+(record point (member x coordinate) (member y coordinate))
 
 (export-cpp
   (header "include/game/point.h" (namespace game point)))
 ```
+
+`coordinate` is an alias for `f32`. The game compilation includes
+[`common-scalars.lispb`](../../lispb/schema/common-scalars.lispb) for standard C++ mappings.
+For a standalone compilation without that file, add `(map f32 "float")`
+inside `export-cpp`. Each type can be mapped only once.
 
 ## Numbers and arithmetic
 
@@ -30,9 +33,8 @@ Scalar member initializers must match the member's underlying fundamental type e
 
 ## Bind values and call functions
 
-`define` and `let` can bind any symbol to a value, including a built-in function.
-Schema names still require valid identifiers. A `let` exposes its bindings only
-to its single body expression, so `height` uses the outer `width` here.
+`define` and `let` bind any value, including types and functions. A `let`
+exposes its bindings only to its body, so `height` uses the outer `width` here.
 
 ```lisp
 (define area
