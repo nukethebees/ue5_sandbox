@@ -1,19 +1,8 @@
 {
   "Roots": [
     "lispb",
-    "unreal/Plugins/SandboxExperiments/Source",
-    "unreal/Plugins/SandboxGameShared/Source",
-    "unreal/Plugins/SandboxISMCLab/Source",
     "ioj",
-    "tools",
-    "unreal/Source",
-    "unreal/Plugins/USFLoader",
-    "unreal/Plugins/SandboxCore",
-    "unreal/Plugins/SandboxEditorTools",
-    "unreal/Plugins/SandboxISMC",
-    "unreal/Plugins/SandboxMaterialExprs",
-    "unreal/Plugins/SandboxShaders",
-    "unreal/Plugins/SpaceGame"
+    "tools"
   ],
   "Extensions": [
     ".lispb",
@@ -25,9 +14,7 @@
     ".hpp",
     ".cc",
     ".cxx",
-    ".hlsl",
-    ".usf",
-    ".ush"
+    ".hlsl"
   ],
   "ExcludedComponents": [
     "Intermediate",

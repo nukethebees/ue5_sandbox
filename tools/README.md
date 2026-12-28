@@ -6,4 +6,4 @@
 | Measure a revision | [Benchmarks](../docs/benchmarks.md) |
 | Build the project LLVM checks | [LLVM](llvm/README.md) |
 
-The maintainer installs shared tools under `%IOJ_ROOT%\tools`. CMake builds the revision's packaging and benchmark tools on demand. Windows tests use `%IOJ_ROOT%\tmp\<worktree-name>`. [Packaging scripts](../PowerShell/README.md)
+The maintainer installs shared tools under `%IOJ_ROOT%\tools`. CMake builds the revision's benchmark tools on demand. Windows tests use `%IOJ_ROOT%\tmp\<worktree-name>`. [Submodule setup](../PowerShell/README.md)

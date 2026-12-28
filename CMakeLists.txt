@@ -28,14 +28,6 @@ if(IOJ_LISPB_HOST_BUILD)
   return()
 endif()
 
-include(cmake/ue_cache_vars.cmake)
-option(IOJ_WITH_UNREAL "Configure Unreal Engine integration and targets" ON)
-option(IOJ_SHIPPING_BENCHMARKING "Instrument the Shipping game for benchmarks" OFF)
-if(IOJ_SHIPPING_BENCHMARKING)
-  if(NOT IOJ_WITH_UNREAL OR NOT UE_CONFIGURATION STREQUAL "Shipping")
-    message(FATAL_ERROR "Shipping benchmarking requires the Unreal Shipping configuration")
-  endif()
-endif()
 option(IOJ_ENABLE_ASAN "Instrument ioj targets with AddressSanitizer" OFF)
 option(IOJ_ENABLE_CLANG_TIDY "Configure upstream clang-tidy audits for ioj targets" OFF)
 option(IOJ_BUILD_DEVELOPER_TOOLS "Configure developer applications and their test/build dependencies" ON)
@@ -72,7 +64,5 @@ sandbox_add_rust_host_tool(
   IOJ_BENCHMARK_TOOLS
 )
 
-set(IOJ_UNREAL_PROJECT_DIR "${PROJECT_SOURCE_DIR}/unreal")
 add_subdirectory(ioj)
 add_subdirectory(tools)
-add_subdirectory(unreal)

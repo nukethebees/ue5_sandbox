@@ -21,9 +21,6 @@ target_compile_definitions(tbb
 set_target_properties(tbb PROPERTIES UNITY_BUILD OFF)
 
 if(WIN32)
-  # Keep the project runtime distinct from Unreal's bundled oneTBB runtime.
-  set_target_properties(tbb PROPERTIES OUTPUT_NAME "ioj-tbb12")
-
   # Give the resource compiler the SDK paths when building from a plain shell.
   target_include_directories(tbb
     PRIVATE

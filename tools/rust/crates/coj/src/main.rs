@@ -4,8 +4,6 @@ use std::process::{Command, ExitCode};
 
 mod format;
 mod tidy;
-mod unreal;
-mod unreal_build;
 
 #[derive(clap::Parser)]
 #[command(name = "coj", version)]
@@ -20,10 +18,6 @@ enum Cli {
     },
     #[command(flatten)]
     Audit(tidy::Audit),
-    /// Run project asset commandlets.
-    Unreal(unreal::Arguments),
-    /// Invoke Unreal's build script.
-    UnrealBuild(unreal_build::Arguments),
 }
 
 fn worktree_root() -> Result<PathBuf, String> {
@@ -49,8 +43,6 @@ fn main() -> ExitCode {
         Cli::Format(args) => format::run(args),
         Cli::FormatFiles { lispb, options } => format::files(options, &lispb),
         Cli::Audit(args) => tidy::run(args),
-        Cli::Unreal(args) => unreal::run(args),
-        Cli::UnrealBuild(args) => unreal_build::run(args),
     };
     match result {
         Ok(code) => std::process::exit(code),

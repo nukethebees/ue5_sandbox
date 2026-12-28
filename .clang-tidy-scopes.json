@@ -3,8 +3,7 @@
   "scopes": {
     "ioj": [],
     "core": [
-      "core",
-      "profiling"
+      "core"
     ],
     "simulation": [
       "simulation",
@@ -22,21 +21,12 @@
     "lispb": [
       "lispb"
     ],
-    "ismc": [
-      "ismc"
-    ],
-    "gfx": [
-      "gfx"
-    ],
     "level-authoring": [
       "level_authoring",
       "levels"
     ],
     "s7": [
       "s7"
-    ],
-    "ui": [
-      "ui"
     ],
     "app": [
       "app"

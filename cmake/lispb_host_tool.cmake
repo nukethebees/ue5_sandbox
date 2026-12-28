@@ -23,7 +23,6 @@ string(APPEND lispb_host_cache
   "set(CMAKE_COMPILE_WARNING_AS_ERROR ${lispb_host_warnings_as_errors} CACHE BOOL \"\" FORCE)\n"
   "set(CMAKE_BUILD_TYPE ${IOJ_HOST_TOOLS_CONFIGURATION} CACHE STRING \"\" FORCE)\n"
   "set(IOJ_LISPB_HOST_BUILD ON CACHE INTERNAL \"\" FORCE)\n"
-  "set(IOJ_WITH_UNREAL OFF CACHE BOOL \"\" FORCE)\n"
   "set(IOJ_BUILD_DEVELOPER_TOOLS OFF CACHE BOOL \"\" FORCE)\n"
   "set(IOJ_ENABLE_ASAN OFF CACHE BOOL \"\" FORCE)\n"
   "set(IOJ_ENABLE_CLANG_TIDY OFF CACHE BOOL \"\" FORCE)\n"
@@ -48,7 +47,13 @@ foreach(compiler IN ITEMS "${CMAKE_C_COMPILER}" "${CMAKE_CXX_COMPILER}")
 endforeach()
 string(SHA256 lispb_host_key "${lispb_host_identity}")
 string(SUBSTRING "${lispb_host_key}" 0 16 lispb_host_key)
-set(lispb_host_build "${PROJECT_SOURCE_DIR}/out/host-tools/lispb/${lispb_host_key}/${IOJ_HOST_TOOLS_CONFIGURATION}")
+file(TO_CMAKE_PATH "$ENV{IOJ_ROOT}" ioj_root)
+if(NOT IS_ABSOLUTE "${ioj_root}")
+  message(FATAL_ERROR "Set IOJ_ROOT to an absolute directory for build outputs.")
+endif()
+get_filename_component(worktree "${PROJECT_SOURCE_DIR}" NAME)
+set(host_root "${ioj_root}/build/${worktree}/custom-renderer/host-tools")
+set(lispb_host_build "${host_root}/lispb/${lispb_host_key}/${IOJ_HOST_TOOLS_CONFIGURATION}")
 set(lispb_host_executable "${lispb_host_build}/bin/lispb${CMAKE_EXECUTABLE_SUFFIX}")
 set(lispb_host_driver "${CMAKE_CURRENT_BINARY_DIR}/build_lispb_host.cmake")
 configure_file("${CMAKE_CURRENT_LIST_DIR}/build_lispb_host.cmake.in" "${lispb_host_driver}" @ONLY)

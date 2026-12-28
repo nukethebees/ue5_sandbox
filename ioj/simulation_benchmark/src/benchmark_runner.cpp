@@ -374,13 +374,6 @@ auto measure_workload(BenchmarkOptions const& options,
 }
 
 auto run_headless(BenchmarkOptions const& options) -> int {
-#if defined(IOJ_WITH_TRACY) && defined(TRACY_MANUAL_LIFETIME)
-    struct ProfilerSession {
-        ProfilerSession() { tracy::StartupProfiler(); }
-        ~ProfilerSession() { tracy::ShutdownProfiler(); }
-    };
-    ProfilerSession const profiler;
-#endif
     auto result{run_benchmark(options)};
     if (!result) {
         std::println(stderr, "{}", result.error());

@@ -7,7 +7,6 @@
   },
   "include": [
     "cmake/presets/ioj.json",
-    "cmake/presets/unreal.json",
     "cmake/presets/ioj-benchmarks.json"
   ]
 }

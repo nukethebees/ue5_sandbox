@@ -3,7 +3,33 @@ use crate::revision::{self, Revisions};
 use crate::support::*;
 use serde_json::Value;
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+// Revision comparisons launch each checkout's own driver and headless executable.
+fn build_directory(root: &Path, preset: &str) -> Result<PathBuf> {
+    let base: Value = read_json(&root.join("cmake/presets/base.json"))?;
+    let directory = base["configurePresets"]
+        .as_array()
+        .and_then(|presets| presets.iter().find(|entry| entry["name"] == "base"))
+        .and_then(|entry| entry["binaryDir"].as_str())
+        .ok_or("Missing base preset build directory")?;
+    let worktree = root.file_name().ok_or("Missing worktree name")?;
+    let path = directory
+        .replace("$env{IOJ_ROOT}", &std::env::var("IOJ_ROOT")?)
+        .replace("${sourceDirName}", &worktree.to_string_lossy())
+        .replace("${sourceDir}", &root.to_string_lossy())
+        .replace("${presetName}", preset);
+    Ok(PathBuf::from(path))
+}
+
+fn configure_build(root: &Path, preset: &str) -> Result<()> {
+    let worktree = root.file_name().ok_or("Missing worktree name")?;
+    let temp = PathBuf::from(std::env::var("IOJ_ROOT")?)
+        .join("tmp")
+        .join(worktree);
+    std::fs::create_dir_all(temp)?;
+    run_process_inherited(root, "cmake", &["--preset", preset])
+}
 
 pub fn prepare_comparison(
     baseline: &Revisions,
@@ -37,7 +63,7 @@ fn prepare_revision(root: &Path, target: &Path, owned: bool) -> Result<()> {
             revision::initialize_submodules(target, owned.then_some(root), Some(&modules))?;
         }
     }
-    run_process_inherited(target, "cmake", &["--preset", "ioj-benchmark"])?;
+    configure_build(target, "ioj-benchmark")?;
     run_process_inherited(target, "cmake", &["--build", "--preset", "ioj-headless"])
 }
 
@@ -48,13 +74,10 @@ pub fn run_simulation_benchmark(root: &Path, args: &SimulationOptions) -> Result
         _ => build,
     };
     if !args.skip_build {
-        run_process_inherited(root, "cmake", &["--preset", configure])?;
+        configure_build(root, configure)?;
         run_process_inherited(root, "cmake", &["--build", "--preset", build])?;
     }
-    let executable = root
-        .join("out/build")
-        .join(configure)
-        .join("bin/ioj-headless.exe");
+    let executable = build_directory(root, configure)?.join("bin/ioj-headless.exe");
     capture_simulation_output(root, &executable, &["benchmark"], args, None)
 }
 
@@ -63,7 +86,8 @@ pub fn run_revision_workload(
     args: &SimulationOptions,
     directory: Option<&Path>,
 ) -> Result<String> {
-    let driver = root.join("out/build/ioj-benchmark/rust-tools/release/benchmark-tools.exe");
+    let driver =
+        build_directory(root, "ioj-benchmark")?.join("rust-tools/release/benchmark-tools.exe");
     capture_simulation_output(
         root,
         &driver,

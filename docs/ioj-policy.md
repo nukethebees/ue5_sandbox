@@ -50,7 +50,7 @@ PascalCase permits acronyms and digits, and the rule leaves type aliases to thei
 
 ## C++ guidance
 
-These conventions apply to handwritten and generated C++, including Unreal.
+These conventions apply to handwritten and generated C++.
 
 * Prefer obvious auto deduction and simple C++ over template metaprogramming. Use braces for control
   flow and one variable/member per declaration and line.
@@ -68,7 +68,7 @@ These conventions apply to handwritten and generated C++, including Unreal.
   when they avoid copies/moves.
 * Group large classes by lifecycle/control-flow category, aligning header/source order. Use the
   existing star-banner category style; keep adjacent definitions together within a category.
-* Avoid anonymous-namespace source constants because Unreal unity merges translation units.
+* Avoid anonymous-namespace source constants because unity builds merge translation units.
   Use static constexpr members or inline constexpr constants in a specific named namespace.
 * Use one initializer per line with a trailing comma for long/crowded braced lists; keep short lists compact.
 
@@ -96,4 +96,4 @@ wrap the entire class or struct, including its template declaration and closing 
 Guard pragmas with `#ifdef IOJ_NATIVE_POLICY_ACTIVE` in shared code. Search for
 `clang diagnostic ignored "-Wioj-` to review approvals.
 
-To check a subsystem without building it, run `coj policy --scope simulation --build-dir out/build/win-x64-clangcl-debug/clang-tidy`. [Audit database setup](clang-tidy.md) · [Rebuild Clang](../tools/llvm/README.md) · [Plugin architecture](../tools/llvm/policy/ARCHITECTURE.md)
+To check a subsystem without building it, run `coj policy --scope simulation --build-dir $database` after [setting up the audit database](clang-tidy.md). [Rebuild Clang](../tools/llvm/README.md) · [Plugin architecture](../tools/llvm/policy/ARCHITECTURE.md)
