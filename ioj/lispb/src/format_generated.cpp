@@ -119,11 +119,12 @@ auto style_path(Diagnostics& diagnostics, std::filesystem::path const& destinati
 
 auto normalize_line_endings(std::string const& content) -> std::string {
     std::string result;
-    result.reserve(content.size());
+    auto const length{content.size()};
+    result.reserve(length);
 
-    for (std::size_t index{}; index < content.size(); ++index) {
+    for (std::size_t index{}; index < length; ++index) {
         if (content[index] == '\r') {
-            if (index + 1 < content.size() && content[index + 1] == '\n') {
+            if (index + 1 < length && content[index + 1] == '\n') {
                 ++index;
             }
 

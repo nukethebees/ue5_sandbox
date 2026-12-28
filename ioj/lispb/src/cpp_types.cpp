@@ -301,10 +301,10 @@ auto CppTypes::reference(CppTypeId const type) -> CppTypeId {
 
     bool component_start{true};
 
-    for (std::size_t index{}; index < name.size(); ++index) {
+    auto const length{name.size()};
+    for (std::size_t index{}; index < length; ++index) {
         auto const character{static_cast<unsigned char>(name[index])};
-        if (character == ':' && !component_start && index + 1 < name.size() &&
-            name[index + 1] == ':') {
+        if (character == ':' && !component_start && index + 1 < length && name[index + 1] == ':') {
             ++index;
             component_start = true;
         } else if ((std::isalpha(character) != 0 || character == '_') ||

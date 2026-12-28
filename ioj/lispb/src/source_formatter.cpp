@@ -236,9 +236,10 @@ class Printer {
         auto const children{forms.children(id)};
         if (auto const prefix{reader_prefix(forms, children, span.offset)}; !prefix.empty()) {
             auto const operand{children[1]};
-            auto const start{span.offset + prefix.size()};
+            auto const prefix_size{prefix.size()};
+            auto const start{span.offset + prefix_size};
             auto const gap{source_.substr(start, forms.span(operand).offset - start)};
-            width = prefix.size() + measure(forms, operand);
+            width = prefix_size + measure(forms, operand);
 
             if (prefix.contains('\n') || gap.contains(';') || std::ranges::count(gap, '\n') >= 2) {
                 width = unlimited;
@@ -368,29 +369,29 @@ auto render(Diagnostics& diagnostics,
             Strings& strings,
             Sources& sources,
             View path,
-            View source,
+            View payload,
             Config config,
             size_t indent,
             size_t column,
             View newline,
-            View original = {},
+            View source = {},
             size_t offset = 0) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
     Tokens tokens;
     Forms forms{tokens};
-    auto const file{sources.add(path, source)};
+    auto const file{sources.add(path, payload)};
     auto const parsed{read_forms(diagnostics, strings, sources, tokens, forms, file)};
     if (!parsed) {
         if (offset) {
             diagnostics.relocate(
-                parsed.error(), sources.add(path, original), static_cast<std::uint32_t>(offset));
+                parsed.error(), sources.add(path, source), static_cast<std::uint32_t>(offset));
         }
 
         return err<Result>(parsed.error());
     }
 
-    return ok<Result>(Printer{source, config, newline}.print(forms, *parsed, indent, column));
+    return ok<Result>(Printer{payload, config, newline}.print(forms, *parsed, indent, column));
 }
 
 auto cpp_columns(View text) -> size_t {
@@ -422,7 +423,8 @@ auto cpp(Diagnostics& diagnostics,
     View tokens{source};
 
     if (source.contains("\\\n") || source.contains("\\\r\n")) {
-        for (size_t pos{}; pos < source.size();) {
+        auto const source_size{source.size()};
+        for (size_t pos{}; pos < source_size;) {
             auto const tail{source.substr(pos)};
             if (tail.starts_with("\\\n")) {
                 pos += 2;
@@ -434,23 +436,24 @@ auto cpp(Diagnostics& diagnostics,
             }
         }
 
-        offsets.push_back(source.size());
+        offsets.push_back(source_size);
         tokens = joined;
     }
 
     auto physical = [&](size_t index) { return offsets.empty() ? index : offsets[index]; };
 
-    for (size_t i{}; i < tokens.size();) {
+    auto const token_count{tokens.size()};
+    for (size_t i{}; i < token_count;) {
         auto rest{tokens.substr(i)};
         if (rest.starts_with("//")) {
             auto end{tokens.find('\n', i)};
-            i = end == View::npos ? tokens.size() : end + 1;
+            i = end == View::npos ? token_count : end + 1;
             continue;
         }
 
         if (rest.starts_with("/*")) {
             auto end{tokens.find("*/", i + 2)};
-            i = end == View::npos ? tokens.size() : end + 2;
+            i = end == View::npos ? token_count : end + 2;
             continue;
         }
 
@@ -463,10 +466,10 @@ auto cpp(Diagnostics& diagnostics,
              std::isdigit(static_cast<unsigned char>(rest[1])))) {
             ++i;
 
-            while (i < tokens.size()) {
+            while (i < token_count) {
                 auto c{tokens[i]};
                 if (is_identifier(c) || c == '.' ||
-                    (c == '\'' && i + 1 < tokens.size() && is_identifier(tokens[i + 1])) ||
+                    (c == '\'' && i + 1 < token_count && is_identifier(tokens[i + 1])) ||
                     ((c == '+' || c == '-') && View{"eEpP"}.contains(tokens[i - 1]))) {
                     ++i;
                 } else {
@@ -479,12 +482,12 @@ auto cpp(Diagnostics& diagnostics,
         if (is_identifier(rest.front())) {
             auto begin{i++};
 
-            while (i < tokens.size() && is_identifier(tokens[i])) {
+            while (i < token_count && is_identifier(tokens[i])) {
                 ++i;
             }
 
             auto prefix{tokens.substr(begin, i - begin)};
-            if (i == tokens.size() || tokens[i] != '"' ||
+            if (i == token_count || tokens[i] != '"' ||
                 (prefix != "R" && prefix != "u8R" && prefix != "uR" && prefix != "UR" &&
                  prefix != "LR")) {
                 continue;
@@ -498,22 +501,26 @@ auto cpp(Diagnostics& diagnostics,
 
             auto delimiter{source.substr(quote_pos + 1, open - quote_pos - 1)};
             auto closing{std::format("){}\"", delimiter)};
-            auto end{source.find(closing, open + 1)};
+            auto const payload_start{open + 1};
+            auto end{source.find(closing, payload_start)};
             if (end == View::npos) {
                 return err<Result>(
                     diagnostics.add<DiagnosticKind::UnterminatedRawString>({}, path));
             }
 
+            auto const closing_size{closing.size()};
             if (delimiter == "lispb") {
-                auto payload{source.substr(open + 1, end - open - 1)};
-                auto line_start{source.rfind('\n', physical(begin)) + 1};
-                auto prefix_text{source.substr(line_start, physical(begin) - line_start)};
+                auto const payload{source.substr(payload_start, end - payload_start)};
+                auto const multiline{payload.contains('\n')};
+                auto const prefix_start{physical(begin)};
+                auto line_start{source.rfind('\n', prefix_start) + 1};
+                auto prefix_text{source.substr(line_start, prefix_start - line_start)};
                 auto indentation{prefix_text.substr(0, prefix_text.find_first_not_of(" \t"))};
                 auto const start_column{
-                    cpp_columns(source.substr(line_start, open + 1 - line_start))};
+                    cpp_columns(source.substr(line_start, payload_start - line_start))};
                 std::string formatted;
 
-                if (!payload.contains('\n')) {
+                if (!multiline) {
                     ASSIGN_OR_RETURN(formatted,
                                      render(diagnostics,
                                             strings,
@@ -525,11 +532,11 @@ auto cpp(Diagnostics& diagnostics,
                                             start_column,
                                             newline,
                                             source,
-                                            open + 1));
+                                            payload_start));
                 }
 
-                if (payload.contains('\n') || formatted.contains('\n') ||
-                    start_column + formatted.size() + closing.size() > config.width) {
+                if (multiline || formatted.contains('\n') ||
+                    start_column + formatted.size() + closing_size > config.width) {
                     auto render_result2{render(diagnostics,
                                                strings,
                                                sources,
@@ -540,7 +547,7 @@ auto cpp(Diagnostics& diagnostics,
                                                0,
                                                newline,
                                                source,
-                                               open + 1)};
+                                               payload_start)};
                     RETURN_IF_ERROR(render_result2);
                     auto body{std::move(*render_result2)};
                     formatted = newline;
@@ -553,23 +560,24 @@ auto cpp(Diagnostics& diagnostics,
                     formatted += indentation;
                 }
 
-                result += source.substr(copied, open + 1 - copied);
+                result += source.substr(copied, payload_start - copied);
                 result += formatted;
                 copied = end;
             }
 
+            auto const literal_end{end + closing_size};
             i = offsets.empty()
-                  ? end + closing.size()
-                  : static_cast<size_t>(std::ranges::lower_bound(offsets, end + closing.size()) -
+                  ? literal_end
+                  : static_cast<size_t>(std::ranges::lower_bound(offsets, literal_end) -
                                         offsets.begin());
             continue;
         }
 
         auto quote{tokens[i++]};
         if (quote == '"' || quote == '\'') {
-            while (i < tokens.size()) {
+            while (i < token_count) {
                 auto c{tokens[i++]};
-                if (c == '\\' && i < tokens.size()) {
+                if (c == '\\' && i < token_count) {
                     ++i;
                 } else if (c == quote || c == '\n') {
                     break;
