@@ -16,26 +16,6 @@ add_subdirectory(cli11 EXCLUDE_FROM_ALL)
 add_subdirectory(oneTBB_integration EXCLUDE_FROM_ALL)
 
 if(WIN32)
-  add_library(tinybvh STATIC EXCLUDE_FROM_ALL)
-  target_sources(tinybvh
-    PRIVATE
-      tinybvh.cpp
-  )
-  target_include_directories(tinybvh SYSTEM
-    PUBLIC
-      "${CMAKE_CURRENT_SOURCE_DIR}/tinybvh"
-  )
-  target_compile_definitions(tinybvh
-    PUBLIC
-      TINYBVH_NO_SIMD
-  )
-  target_link_libraries(tinybvh
-    PRIVATE
-      ioj::asan
-      ioj::cxx_standard
-  )
-  ioj_apply_abi(tinybvh)
-
   add_library(miniaudio STATIC EXCLUDE_FROM_ALL)
   target_sources(miniaudio
     PRIVATE
@@ -58,7 +38,7 @@ if(WIN32)
       imgui/imgui_draw.cpp
       imgui/imgui_tables.cpp
       imgui/imgui_widgets.cpp
-      imgui/backends/imgui_impl_sdlgpu3.cpp
+      imgui/backends/imgui_impl_dx12.cpp
   )
   target_include_directories(imgui SYSTEM
     PUBLIC
@@ -67,7 +47,9 @@ if(WIN32)
   target_link_libraries(imgui
     PRIVATE
       ioj::asan
-      SDL3::SDL3-static
+      d3d12
+      d3dcompiler
+      dxgi
   )
   ioj_apply_abi(imgui)
 
@@ -76,6 +58,7 @@ if(WIN32)
   endif()
   set(SDL_SHARED OFF CACHE BOOL "" FORCE)
   set(SDL_STATIC ON CACHE BOOL "" FORCE)
+  set(SDL_GPU OFF CACHE BOOL "" FORCE)
   set(SDL_TESTS OFF CACHE BOOL "" FORCE)
   set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
   set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)

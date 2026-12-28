@@ -70,11 +70,12 @@ target_link_libraries(ioj-game
   PRIVATE
     ioj
     imgui
-    tinybvh
     CLI11::CLI11
     CpuFeatures::cpu_features
     SDL3::SDL3-static
     advapi32
+    d3d12
+    dxgi
     user32
 )
 ioj_stage_runtime_dependencies(ioj-game)
