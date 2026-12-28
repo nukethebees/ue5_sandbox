@@ -2,6 +2,7 @@
 
 #include <ioj/enum_array.h>
 #include <ioj/enum_traits.h>
+#include <ioj/linear_set.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_life_state.h>
 #include <ioj/sim/expressions/condition_manager.h>
@@ -94,31 +95,20 @@ namespace task_manager_detail {
 void collect_live_targets(ExprHandle const condition,
                           TaskAllocationContext const ctx,
                           std::pmr::vector<ExprHandle>& pending_exprs,
-                          std::pmr::vector<ExprHandle>& visited_exprs,
+                          LinearSet<ExprHandle>& visited_exprs,
                           std::pmr::vector<EntityId>& targets) {
     pending_exprs.clear();
     visited_exprs.clear();
     targets.clear();
     pending_exprs.push_back(condition);
 
-    auto const already_visited{[&visited_exprs](ExprHandle const expression) {
-        for (auto const visited : visited_exprs) {
-            if (visited == expression) {
-                return true;
-            }
-        }
-
-        return false;
-    }};
-
     while (!pending_exprs.empty()) {
         auto const expression{pending_exprs.back()};
         pending_exprs.pop_back();
-        if (already_visited(expression)) {
+        if (!visited_exprs.insert(expression)) {
             continue;
         }
 
-        visited_exprs.push_back(expression);
         auto const expr_kind{expression.kind()};
         switch (expr_kind) {
             case ExprKind::All:
@@ -149,15 +139,7 @@ void collect_live_targets(ExprHandle const condition,
                     break;
                 }
 
-                bool already_collected{};
-                for (auto const collected : targets) {
-                    if (collected == target) {
-                        already_collected = true;
-                        break;
-                    }
-                }
-
-                if (!already_collected) {
+                if (!std::ranges::contains(targets, target)) {
                     targets.push_back(target);
                 }
                 break;
@@ -239,12 +221,13 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
 
     // Merge contributions by team and target.
     std::pmr::vector<ExprHandle> pending_exprs{scratch};
-    std::pmr::vector<ExprHandle> visited_exprs{scratch};
+    LinearSet<ExprHandle> visited_exprs{scratch};
     std::pmr::vector<EntityId> targets{scratch};
     if (!roots.empty()) {
         constexpr std::size_t initial_capacity{8};
         pending_exprs.reserve(initial_capacity);
-        visited_exprs.reserve(initial_capacity);
+        // A shared expression can be revisited after all expressions have been seen.
+        visited_exprs.reserve(ctx.conditions.num_expressions() + 1);
         targets.reserve(initial_capacity);
     }
 

@@ -3,6 +3,7 @@
 #include <ioj/sim/expressions/expr_operators.h>
 #include <ioj/sim/expressions/latch_memory.h>
 
+#include <cstddef>
 #include <memory_resource>
 #include <span>
 #include <vector>
@@ -52,6 +53,9 @@ class ConditionManager {
     /* **************************************** */
     // Inspection
     /* **************************************** */
+    auto num_expressions() const noexcept -> std::size_t {
+        return composites_.results.size() + leaves_.num_leaves();
+    }
     auto result(ExprHandle expression) const -> bool;
     auto children(ExprHandle expression) const -> std::span<ExprHandle const>;
     auto destroyed_entity(ExprHandle expression) const -> LevelEntityRef;
