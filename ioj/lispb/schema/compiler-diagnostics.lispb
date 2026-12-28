@@ -207,7 +207,7 @@
   (diagnostic diagnostic-string-magnitude has-duplicate-code-value "{} has duplicate code value: {}")
 
   (diagnostic diagnostic-string-string incompatible-operand "incompatible operand {1} for {0}")
-  (diagnostic diagnostic-string-string expected-known-value "expected a known '{}' value, got {}")
+  (diagnostic diagnostic-string-string expected-value "expected a '{}' value, got {}")
   (diagnostic diagnostic-string-string unknown-enumerator "enum '{}' has no enumerator '{}'")
   (diagnostic diagnostic-string-string invalid-export "Invalid {} export '{}'")
   (diagnostic diagnostic-string-string invalid-mapped-alignment "Invalid alignment for '{}' ({})")

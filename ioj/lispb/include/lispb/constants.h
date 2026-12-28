@@ -73,11 +73,9 @@ class Constants {
                 return exprs.add_type(form, type_values_[index]);
             case ExprKind::BuiltinFunction:
                 return exprs.add_builtin_function(form, builtin_functions_[index]);
-            case ExprKind::Unknown:
-                return exprs.add_unknown(form, types_[row]);
-            default:
-                std::unreachable();
         }
+
+        std::unreachable();
     }
 
   private:
@@ -121,11 +119,10 @@ class Constants {
                 return append(builtin_functions_, exprs.builtin_function(expression));
             case ExprKind::ExportCpp:
             case ExprKind::ExportS7:
-            case ExprKind::Unknown:
                 return 0;
-            default:
-                std::unreachable();
         }
+
+        std::unreachable();
     }
 
     std::vector<ExprKind> kinds_;

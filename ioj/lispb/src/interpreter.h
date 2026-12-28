@@ -68,7 +68,6 @@ class Interpreter {
                 ModuleLookups& module_lookups);
 
     auto run(std::span<FormSpan const> root_form_spans) -> DiagnosticId;
-    auto eval(EvalContext& context, FormId form) -> ErrorOr<ExprId>;
     auto constants() const -> Constants const& { return constants_; }
 
     TypeGraph graph;
@@ -111,6 +110,7 @@ class Interpreter {
         std::vector<Index<S7Type>> types;
     };
 
+    auto eval(EvalContext& context, FormId form) -> ErrorOr<ExprId>;
     auto apply(EvalContext& context, FormId form, ExprId head, std::span<ExprId const> arguments)
         -> ErrorOr<ExprId>;
     auto apply_scalar(EvalContext& context, FormId form, TypeId type, ExprId argument)

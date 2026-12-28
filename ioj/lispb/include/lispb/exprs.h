@@ -24,12 +24,6 @@ struct ExportConfig {
 
 class Exprs {
   public:
-    using Id = ExprId;
-    using Kind = ExprKind;
-    using Index = ExprLocalIdx;
-
-    void add_macro(FormId form) { append(ExprKind::Macro, form, TypeId::make_macro()); }
-
     auto add_export_cpp(FormId form) -> ExprId {
         return append(ExprKind::ExportCpp, form, TypeId::make_export_cpp());
     }
@@ -108,11 +102,6 @@ class Exprs {
         builtin_functions_.push_back(value);
         return append(
             ExprKind::BuiltinFunction, form, TypeId::make_nil(), builtin_functions_.size() - 1);
-    }
-
-    auto add_unknown(FormId form, TypeId type) -> ExprId {
-        assert(type.is_valid() && type != TypeId::make_nil());
-        return append(ExprKind::Unknown, form, type);
     }
 
     auto origin(ExprId id) const -> FormId { return root_forms_[id.kind()][id.index()]; }

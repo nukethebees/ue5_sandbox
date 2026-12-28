@@ -163,7 +163,6 @@ auto Interpreter::run(std::span<FormSpan const> root_form_spans) -> DiagnosticId
     auto const module_count{root_form_spans.size()};
 
     graph.register_type(TypeKind::Boolean, "bool");
-    graph.register_type(TypeKind::Macro, "macro");
     graph.register_type(TypeKind::ExportCpp, "export-cpp");
     graph.register_type(TypeKind::ExportS7, "export-s7");
 
@@ -367,8 +366,8 @@ auto Interpreter::apply_scalar(EvalContext& context, FormId form, TypeId type, E
     auto const base{integer
                         ? graph.integer_base_type(type)
                         : graph.floating_point_base_types_[type.floating_point_scalar().value()]};
-    if (argument.kind() == ExprKind::Unknown || exprs.type(argument) != base) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedKnownValue>(
+    if (exprs.type(argument) != base) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedValue>(
             forms_.span(source), graph.name(base), spelling(context, argument)));
     }
 
@@ -433,8 +432,8 @@ auto Interpreter::apply_record(EvalContext& context,
         auto const member{records.constructor_member(type, count, i)};
         auto const expected{records.member_type[member]};
         auto const argument{arguments[i]};
-        if (argument.kind() == ExprKind::Unknown || exprs.type(argument) != expected) {
-            return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedKnownValue>(
+        if (exprs.type(argument) != expected) {
+            return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedValue>(
                 forms_.span(sources[i]), graph.name(expected), spelling(context, argument)));
         }
 
@@ -472,18 +471,11 @@ auto Interpreter::apply_arithmetic(EvalContext& context,
     }
 
     auto const rest{operands.subspan(1)};
-    bool has_unknown{first.kind() == ExprKind::Unknown};
     for (auto const operand : rest) {
         if (exprs.type(operand) != type) {
             return err<Result>(diagnostics_.add<DiagnosticKind::IncompatibleOperand>(
                 forms_.span(exprs.origin(operand)), name, spelling(context, operand)));
         }
-
-        has_unknown = has_unknown || operand.kind() == ExprKind::Unknown;
-    }
-
-    if (has_unknown) {
-        return ok<Result>(exprs.add_unknown(form, type));
     }
 
     if (kind == TypeKind::FloatingPoint) {
@@ -775,14 +767,11 @@ auto Interpreter::integer_value(EvalContext const& context,
 
 auto Interpreter::spelling(EvalContext const& context, ExprId id) const -> std::string {
     auto const type{context.exprs.type(id)};
-    if (id.kind() != ExprKind::Unknown &&
-        (type.kind() == TypeKind::IntegerScalar || type.kind() == TypeKind::FloatingPointScalar)) {
+    if (type.kind() == TypeKind::IntegerScalar || type.kind() == TypeKind::FloatingPointScalar) {
         return std::string{strings_.view(graph.name(type))};
     }
 
     switch (id.kind()) {
-        case ExprKind::Macro:
-            std::unreachable();
         case ExprKind::ExportCpp:
             return std::string{to_serialized_string(BuiltinFunction::ExportCpp)};
         case ExprKind::ExportS7:
@@ -816,8 +805,6 @@ auto Interpreter::spelling(EvalContext const& context, ExprId id) const -> std::
             return format_float_literal(context.exprs.float32(id));
         case ExprKind::Float64Literal:
             return format_float_literal(context.exprs.float64(id));
-        case ExprKind::Unknown:
-            return "unknown";
     }
 
     std::unreachable();
@@ -1421,10 +1408,8 @@ auto Interpreter::analyze_record_member(EvalContext& context,
             tokens_.keyword(forms_.token(exprs.quoted(value))) == P::Uninitialised) {
             member.default_policy = MemberDefault::Uninitialised;
         } else {
-            auto const actual{exprs.type(value)};
-            if (value.kind() == ExprKind::Unknown || actual == TypeId::make_nil() ||
-                actual != member.type) {
-                return diagnostics_.add<DiagnosticKind::ExpectedKnownValue>(
+            if (exprs.type(value) != member.type) {
+                return diagnostics_.add<DiagnosticKind::ExpectedValue>(
                     forms_.span(default_form), graph.name(member.type), spelling(context, value));
             }
 

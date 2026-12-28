@@ -2,7 +2,6 @@
 
 (enum expr-kind
   :enum-array true
-  (value macro)
   (value export-cpp)
   (value export-s7)
   (value integer-literal)
@@ -15,7 +14,6 @@
   (value syntax)
   (value type)
   (value builtin-function)
-  (value unknown)
   (value export-config))
 (integer-scalar expr-local-idx :bit-width 32u32)
 (packed-record expr-id (member index expr-local-idx) (member kind expr-kind))
@@ -52,7 +50,6 @@
 (tagged-union type-id
   (tag type-kind :bit-width 8u32 :enum-array true)
   (case boolean)
-  (case macro)
   (case export-cpp)
   (case export-s7)
   (case floating-point-scalar type-local-idx :groups (floating-point))
@@ -210,7 +207,6 @@
     [[nodiscard]] constexpr auto metadata_row() const noexcept -> std::uint32_t {
         switch (kind()) {
             case TypeKind::Boolean:
-            case TypeKind::Macro:
             case TypeKind::ExportCpp:
             case TypeKind::ExportS7:
                 return 0;
