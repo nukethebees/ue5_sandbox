@@ -25,8 +25,11 @@ TEST(GeneratedRecords, PreserveAggregateDefaultsAndComparisons) {
     static_assert(std::is_trivially_default_constructible_v<mixed::Uninitialized>);
     static_assert(!std::is_trivially_default_constructible_v<mixed::ValueDefaults>);
 
-    mixed::ValueDefaults const value{.uninitialized = 1};
-    EXPECT_EQ(value, (mixed::ValueDefaults{1, 0, 7}));
+    constexpr mixed::Constructed values{};
+    EXPECT_EQ(values.inherited, (mixed::ValueDefaults{0, 7, 0}));
+    EXPECT_EQ(values.empty, values.inherited);
+    EXPECT_EQ(values.full, (mixed::ValueDefaults{1, 2, 3}));
+    EXPECT_EQ(values.subset, (mixed::ValueDefaults{4, 7, 5}));
 
     constexpr mixed::SpanValue span{.offset = 4, .count = 3};
     static_assert(span > mixed::SpanValue{});

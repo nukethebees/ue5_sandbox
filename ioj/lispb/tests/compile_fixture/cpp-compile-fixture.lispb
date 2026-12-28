@@ -164,16 +164,19 @@
   (member serial checked-value-serial-encoding)
   (member state domain-state))
 
-(record uninitialized (member value i32))
+(record uninitialized (member value i32 :default 'uninitialised))
 (record value-defaults
   :comparison equality
-  (member uninitialized i32)
-  (member zero i32 :default #cpp{}cpp#)
-  (member seven i32 :default 7i32))
-(record span-value
-  :comparison three-way
-  (member offset i32 :default 0i32)
-  (member count i32 :default 0i32))
+  (constructor first last)
+  (member first i32)
+  (member middle i32 :default 7i32)
+  (member last i32))
+(record constructed
+  (member inherited value-defaults)
+  (member empty value-defaults :default (value-defaults))
+  (member full value-defaults :default (value-defaults 1i32 2i32 3i32))
+  (member subset value-defaults :default (value-defaults 4i32 5i32)))
+(record span-value :comparison three-way (member offset i32) (member count i32))
 (record packet (member payload payload))
 (record event-payload (member data packet))
 (record event (member tag kind) (member payload event-payload))
@@ -182,8 +185,8 @@
 (record namespace-lookup (member local position) (member parent api-pair))
 (record hidden-lookup
   (member position i32 :default 7i32)
-  (member token position :default #cpp{}cpp#)
-  (member mixed i32 :default 0i32))
+  (member token position)
+  (member mixed i32))
 
 (enum kind (value data))
 
@@ -227,12 +230,8 @@
 (export-s7
   (readers empty-readable
     (s7-type empty-positional (form 'positional))
-    (s7-type positional-child (form 'positional) (field 'count (nonnegative true)))
-    (s7-type bounded-integer
-      (field 'value (minimum -9223372036854775808i64) (maximum 9223372036854775806i64)))
-    reader-dependency
-    (s7-type scalar-settings (field 'health (minimum 10u32) (maximum 90u32))) empty-settings
-    (s7-type weapon-settings (field 'damage (nonnegative true)))))
+    (s7-type positional-child (form 'positional)) bounded-integer reader-dependency scalar-settings
+    empty-settings weapon-settings))
 
 (export-cpp
   (header "GroupedEnums.h"
@@ -260,8 +259,8 @@
       packed-wide signed-delta signed-wide signed-temperature packed-tiny-state packed-opaque-state
       checked-value packed-float packed-double packed-sample state-headers packed-rows))
   (header "Mixed.h"
-    (namespace "codegen_compile_fixture::mixed" uninitialized value-defaults span-value packet
-      event-payload event payload position namespace-lookup hidden-lookup kind))
+    (namespace "codegen_compile_fixture::mixed" uninitialized value-defaults constructed span-value
+      packet event-payload event payload position namespace-lookup hidden-lookup kind))
   (header "UnifiedPacked.h"
     (prelude
       #cpp{

@@ -1,22 +1,17 @@
 #include <ioj/constrained_strings.h>
 #include <ioj/expected.h>
-#include <ioj/s7/field_constraints.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/record_reader.h>
 #include <ioj/testing/structural_diff.h>
 
 #include <gtest/gtest.h>
 #include <PlainEnums.h>
-#include <ReadableRecords_reader.h>
+#include <ReadableRecords.h>
 #include <ReaderDependency.h>
-#include <Records_reader.h>
+#include <Records.h>
 
 #include <algorithm>
 #include <array>
-#include <cstddef>
-#include <cstdint>
-#include <format>
-#include <limits>
 #include <optional>
 #include <string_view>
 #include <type_traits>
@@ -94,15 +89,6 @@ struct RecordSchema<lispb::tests::ReadableRecord> {
     static constexpr auto field_names{lispb::tests::ReadableRecord::member_names};
 };
 
-template <>
-struct TypeReader<lispb::tests::ReadableRecord> : RecordReader<lispb::tests::ReadableRecord> {
-    template <std::size_t I>
-    static void checks(auto&& check) {
-        if constexpr (I == 5) {
-            check(constraints::finite, constraints::minimum(0.5), constraints::maximum(5));
-        }
-    }
-};
 }
 
 namespace lispb::tests {
@@ -120,15 +106,13 @@ auto read_source(std::string_view const source) -> ReadResult<T> {
     return read<T>(*ast, ast->root, "record");
 }
 
-TEST(GeneratedS7Reader, OwningScalarChecksDomainBeforeConstructionAndFieldConstraints) {
-    auto const valid{read_source<ScalarSettings>("#(:scalar-settings 42)")};
+TEST(GeneratedS7Reader, ChecksTheAuthoredScalarDomainBeforeConstruction) {
+    auto const valid{read_source<ScalarSettings>("#(:scalar-settings 100)")};
     ASSERT_TRUE(valid);
-    EXPECT_EQ(valid->health.value(), 42);
+    EXPECT_EQ(valid->health.value(), 100);
     EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar-settings -1)"));
     EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar-settings 256)"));
     EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar-settings 101)"));
-    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar-settings 9)"));
-    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar-settings 91)"));
 }
 
 auto read_record_source(std::string_view const source) -> ReadResult<ReadableRecord> {
@@ -152,16 +136,6 @@ TEST(GeneratedS7Reader, ReadsEmptyRecursiveAndCrossModuleRecords) {
     EXPECT_EQ(dependency->child.value, 2);
 }
 
-TEST(GeneratedS7Reader, PreservesExactIntegerBounds) {
-    auto const minimum{read_source<BoundedInteger>("#(:bounded-integer -9223372036854775808)")};
-    ASSERT_TRUE(minimum);
-    EXPECT_EQ(minimum->value, std::numeric_limits<std::int64_t>::min());
-    auto const maximum{read_source<BoundedInteger>("#(:bounded-integer 9223372036854775806)")};
-    ASSERT_TRUE(maximum);
-    EXPECT_EQ(maximum->value, std::numeric_limits<std::int64_t>::max() - 1);
-    EXPECT_FALSE(read_source<BoundedInteger>("#(:bounded-integer 9223372036854775807)"));
-}
-
 TEST(GeneratedS7Reader, ComposesRecordsContainersEnumsAndConstrainedValues) {
     static_assert(std::is_aggregate_v<ReadableRecord>);
     static_assert(!std::is_default_constructible_v<ReadableRecord>);
@@ -177,18 +151,6 @@ TEST(GeneratedS7Reader, ComposesRecordsContainersEnumsAndConstrainedValues) {
                                   .maybe = std::nullopt,
                                   .mode = EPlainFixture::ReadableName};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *result);
-}
-
-TEST(GeneratedS7Reader, AcceptsInclusiveConstraintBounds) {
-    for (auto const scale : {0.5f, 5.f}) {
-        SCOPED_TRACE(scale);
-        auto const result{read_record_source(
-            std::format(R"(#(:record #(:child "root" 2) () (0 0 0) #t 7 {} First))", scale))};
-        ASSERT_TRUE(result);
-        ReadableRecord const expected{.child = {.name = *ioj::NonEmptyString::try_make("root")},
-                                      .scale = scale};
-        EXPECT_PRED_FORMAT2(structurally_equal, expected, *result);
-    }
 }
 
 TEST(GeneratedS7Reader, ChecksTagAndArityBeforeDecodingFields) {
@@ -207,7 +169,7 @@ TEST(GeneratedS7Reader, ChecksTagAndArityBeforeDecodingFields) {
 
 TEST(GeneratedS7Reader, ReportsIndependentInvalidSlotsBySchemaName) {
     auto const result{read_record_source(
-        R"(#(:record #(:child 42 2) (#(:child "" 2)) (1 2) 7 :none 0 unknown))")};
+        R"(#(:record #(:child 42 2) (#(:child "" 2)) (1 2) 7 :none #f unknown))")};
     ASSERT_FALSE(result);
     for (auto path : {"record.child.name",
                       "record.values[0].name",
@@ -219,15 +181,9 @@ TEST(GeneratedS7Reader, ReportsIndependentInvalidSlotsBySchemaName) {
             return error.node_path == path && !error.message.empty();
         })) << path;
     }
-    for (auto scale : {"+inf.0", "6", "0.25"}) {
-        auto const invalid{read_record_source(
-            std::format(R"(#(:record #(:child "root" 2) () (0 0 0) #t 7 {} First))", scale))};
-        ASSERT_FALSE(invalid);
-        EXPECT_EQ(invalid.error().front().node_path, "record.scale");
-    }
 }
 
-TEST(GeneratedS7Reader, DecodesFixedPositionalRecordsAndChecksArityAndConstraints) {
+TEST(GeneratedS7Reader, DecodesFixedPositionalRecordsAndChecksArityAndTypes) {
     EXPECT_TRUE(read_source<EmptyPositional>("#(:empty-positional)"));
     EXPECT_FALSE(read_source<EmptyPositional>("#(:empty-positional 1)"));
     auto result{read_source<PositionalChild>("#(:positional-child 1 3)")};
@@ -240,7 +196,7 @@ TEST(GeneratedS7Reader, DecodesFixedPositionalRecordsAndChecksArityAndConstraint
         SCOPED_TRACE(source);
         EXPECT_FALSE(read_source<PositionalChild>(source));
     }
-    auto invalid{read_source<PositionalChild>("#(:positional-child 1 -1)")};
+    auto invalid{read_source<PositionalChild>("#(:positional-child 1 #f)")};
     ASSERT_FALSE(invalid);
     EXPECT_EQ(invalid.error().front().node_path, "record.count");
 }
