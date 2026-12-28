@@ -10,6 +10,7 @@
   (value float64-literal)
   (value boolean-literal)
   (value enumeration)
+  (value record)
   (value string-literal)
   (value syntax)
   (value type)

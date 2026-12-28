@@ -6,12 +6,14 @@
 #include <lispb/expr_id.h>
 #include <lispb/form_id.h>
 #include <lispb/indices.h>
+#include <lispb/semantic_range.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/type_id.h>
 
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 namespace lispb {
@@ -82,6 +84,11 @@ class Exprs {
         return append(ExprKind::Enumeration, form, type, enumerators_.size() - 1);
     }
 
+    auto add_record(FormId form, TypeId type, std::span<ExprId const> arguments) -> ExprId {
+        assert(type.kind() == TypeKind::Record);
+        return append(ExprKind::Record, form, type, record_arguments_.append(arguments));
+    }
+
     auto add_string(FormId form, StringId value) -> ExprId {
         strings_.push_back(value);
         return append(ExprKind::StringLiteral, form, TypeId::make_nil(), strings_.size() - 1);
@@ -145,6 +152,11 @@ class Exprs {
         return enumerators_[id.index()];
     }
 
+    auto record_arguments(ExprId id) const -> std::span<ExprId const> {
+        assert(id.kind() == ExprKind::Record);
+        return record_arguments_[id.index()];
+    }
+
     auto string(ExprId id) const -> StringId {
         assert(id.kind() == ExprKind::StringLiteral);
         return strings_[id.index()];
@@ -190,6 +202,7 @@ class Exprs {
     std::vector<double> float64_values_;
     std::vector<std::uint8_t> booleans_;
     std::vector<std::uint32_t> enumerators_;
+    ListColumn<ExprId> record_arguments_;
     std::vector<StringId> strings_;
     std::vector<FormId> quoted_forms_;
     std::vector<TypeId> type_values_;

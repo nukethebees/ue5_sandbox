@@ -6,6 +6,7 @@
 #include <lispb/exprs.h>
 #include <lispb/form_id.h>
 #include <lispb/indices.h>
+#include <lispb/semantic_range.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/type_id.h>
 
@@ -18,13 +19,15 @@ namespace lispb {
 class Constants {
   public:
     auto add(Exprs const& exprs, ExprId expression) -> ConstantId {
+        // Record payloads publish their arguments before the parent takes a row.
+        auto const payload{add_payload(exprs, expression)};
         auto const row{kinds_.size()};
         assert(std::in_range<std::uint32_t>(row));
         ConstantId const id{static_cast<std::uint32_t>(row)};
         kinds_.push_back(expression.kind());
         types_.push_back(exprs.type(expression));
         root_forms_.push_back(exprs.origin(expression));
-        payload_indices_.push_back(add_payload(exprs, expression));
+        payload_indices_.push_back(payload);
 
         return id;
     }
@@ -52,6 +55,16 @@ class Constants {
                 return exprs.add_boolean(form, booleans_[index]);
             case ExprKind::Enumeration:
                 return exprs.add_enumeration(form, types_[row], index);
+            case ExprKind::Record: {
+                auto const children{record_arguments_[index]};
+                std::vector<ExprId> arguments;
+                arguments.reserve(children.size());
+                for (auto const child : children) {
+                    arguments.push_back(materialize(child, exprs));
+                }
+
+                return exprs.add_record(form, types_[row], arguments);
+            }
             case ExprKind::StringLiteral:
                 return exprs.add_string(form, strings_[index]);
             case ExprKind::Syntax:
@@ -88,6 +101,16 @@ class Constants {
                 return append(booleans_, exprs.boolean(expression));
             case ExprKind::Enumeration:
                 return exprs.enumerator(expression);
+            case ExprKind::Record: {
+                auto const children{exprs.record_arguments(expression)};
+                std::vector<ConstantId> arguments;
+                arguments.reserve(children.size());
+                for (auto const child : children) {
+                    arguments.push_back(add(exprs, child));
+                }
+
+                return record_arguments_.append(arguments);
+            }
             case ExprKind::StringLiteral:
                 return append(strings_, exprs.string(expression));
             case ExprKind::Syntax:
@@ -115,6 +138,7 @@ class Constants {
     std::vector<float> float32_values_;
     std::vector<double> float64_values_;
     std::vector<std::uint8_t> booleans_;
+    ListColumn<ConstantId> record_arguments_;
     std::vector<StringId> strings_;
     std::vector<FormId> quoted_forms_;
     std::vector<TypeId> type_values_;

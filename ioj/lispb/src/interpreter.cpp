@@ -755,6 +755,8 @@ auto Interpreter::spelling(EvalContext const& context, ExprId id) const -> std::
                                strings_.view(graph.name(type)),
                                strings_.view(graph.enums().enumerator_name[row]));
         }
+        case ExprKind::Record:
+            return std::string{strings_.view(graph.name(type))};
         case ExprKind::StringLiteral:
             return "string";
         case ExprKind::Syntax:
