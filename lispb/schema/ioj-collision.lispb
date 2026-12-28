@@ -1,4 +1,3 @@
-(import common-scalars int32)
 (import ioj-entity-id entity-id)
 (import ioj-vectors vectors3f)
 (import sandbox-types ioj-cell-coord)
@@ -15,7 +14,7 @@
 
 (record cell-coord-bounds (member min ioj-cell-coord) (member max ioj-cell-coord))
 
-(table cell-coords (column xs int32) (column ys int32) (column zs int32))
+(table cell-coords (column xs i32) (column ys i32) (column zs i32))
 
 (table entity-cell-data
   (column min-points vectors3f)

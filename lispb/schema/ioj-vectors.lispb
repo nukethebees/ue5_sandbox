@@ -1,11 +1,5 @@
-(import common-scalars float32)
+(table vectors3f (column xs f32) (column ys f32) (column zs f32))
 
-(table vectors3f (column xs float32) (column ys float32) (column zs float32))
-
-(table quaternion4fs
-  (column xs float32)
-  (column ys float32)
-  (column zs float32)
-  (column ws float32))
+(table quaternion4fs (column xs f32) (column ys f32) (column zs f32) (column ws f32))
 
 (export-cpp (header "ioj/core/include/ioj/vectors3f.h" (namespace ioj vectors3f)))

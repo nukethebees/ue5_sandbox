@@ -1,12 +1,11 @@
-(import common-scalars float32 int32 uint32)
 (import packed-flags packed-flags)
 (import packed-index-handle packed-index-handle)
 (import settings-records settings-record)
 (import sandbox-types ioj-vector-3f srgb-colour)
 
 (settings-record spark-range-endpoints
-  (member min float32 :default 0f32)
-  (member max float32 :default 0f32))
+  (member min f32 :default 0f32)
+  (member max f32 :default 0f32))
 
 ; Index into the level's deduplicated visual configurations. Invalid disables the effect.
 (packed-index-handle explosion-style-index)
@@ -23,19 +22,19 @@
 
 (settings-record space-dust-tuning
   (member enabled bool :default true)
-  (member particle-count int32 :default 96i32)
-  (member random-seed uint32 :default 1337u32)
+  (member particle-count i32 :default 96i32)
+  (member random-seed u32 :default 1337u32)
   (member volume-dimensions ioj-vector-3f :default #cpp{16000.f, 12000.f, 8000.f}cpp#)
-  (member particle-size float32 :default 8f32)
-  (member brightness float32 :default 0.35f32)
+  (member particle-size f32 :default 8f32)
+  (member brightness f32 :default 0.35f32)
   (member colour srgb-colour :default #cpp{234, 243, 255}cpp#)
-  (member minimum-visible-speed float32 :default 100f32)
-  (member full-visible-speed float32 :default 2000f32)
-  (member streak-seconds float32 :default 0.0125f32)
-  (member minimum-motion-pixels float32 :default 0.75f32)
-  (member full-motion-pixels float32 :default 4f32)
-  (member maximum-streak-pixels float32 :default 24f32)
-  (member volume-edge-fade-fraction float32 :default 0.15f32))
+  (member minimum-visible-speed f32 :default 100f32)
+  (member full-visible-speed f32 :default 2000f32)
+  (member streak-seconds f32 :default 0.0125f32)
+  (member minimum-motion-pixels f32 :default 0.75f32)
+  (member full-motion-pixels f32 :default 4f32)
+  (member maximum-streak-pixels f32 :default 24f32)
+  (member volume-edge-fade-fraction f32 :default 0.15f32))
 
 (settings-record team-colours
   (member white srgb-colour :default #cpp{255, 255, 255}cpp#)
@@ -45,28 +44,28 @@
   (member magenta srgb-colour :default #cpp{255, 0, 255}cpp#)
   (member yellow srgb-colour :default #cpp{255, 255, 0}cpp#))
 (settings-record aiming-cursor
-  (member near-distance float32 :default 3000f32)
-  (member far-distance float32 :default 6000f32))
+  (member near-distance f32 :default 3000f32)
+  (member far-distance f32 :default 6000f32))
 (settings-record collision-visualization
-  (member line-thickness float32 :default 1f32)
+  (member line-thickness f32 :default 1f32)
   (member line-colour srgb-colour :default #cpp{0, 255, 255}cpp#))
 
 (settings-record explosion-effect
-  (member radius float32 :default 2400f32)
-  (member duration float32 :default 0.8f32)
-  (member outer-wave-multiplier float32 :default 1f32)
-  (member glare-strength float32 :default 0.2f32)
-  (member inner-size-multiplier float32 :default 1f32)
-  (member inner-expansion-speed float32 :default 1f32)
+  (member radius f32 :default 2400f32)
+  (member duration f32 :default 0.8f32)
+  (member outer-wave-multiplier f32 :default 1f32)
+  (member glare-strength f32 :default 0.2f32)
+  (member inner-size-multiplier f32 :default 1f32)
+  (member inner-expansion-speed f32 :default 1f32)
   (member colour ioj-vector-3f :default #cpp{0.18116424f, 0.65140564f, 1.f}cpp#)
-  (member intensity float32 :default 20f32))
+  (member intensity f32 :default 20f32))
 
 (settings-record fighter-presentation (member death-explosion explosion-effect :default #cpp{}cpp#))
 
 (settings-record capital-presentation
-  (member n-small-explosions int32 :default 18i32)
-  (member time-between-explosions float32 :default (/ 0.5f32 17f32))
-  (member large-explosion-delay float32 :default 0.15f32)
+  (member n-small-explosions i32 :default 18i32)
+  (member time-between-explosions f32 :default (/ 0.5f32 17f32))
+  (member large-explosion-delay f32 :default 0.15f32)
   (member small-death-explosion explosion-effect :default #cpp{1600.f, 0.45f, 2.f, 0.12f, 2.f}cpp#)
   (member main-death-explosion explosion-effect :default #cpp{24000.f, 10.f, 2.f, 1.f, 2.f}cpp#))
 
@@ -74,7 +73,7 @@
   (member engine-colour srgb-colour :default #cpp{0, 0, 255}cpp#)
   (member space-dust space-dust-tuning :default #cpp{}cpp#)
   (member death-explosion explosion-effect :default #cpp{2500.f, 1.2f}cpp#)
-  (member boost-effect-colour-intensity float32 :default 75f32))
+  (member boost-effect-colour-intensity f32 :default 75f32))
 
 (settings-record turret-presentation
   (member death-explosion explosion-effect :default #cpp{2000.f, 1.f}cpp#)

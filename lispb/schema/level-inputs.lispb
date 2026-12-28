@@ -1,4 +1,3 @@
-(import common-scalars float32 uint32)
 (import sandbox-types ioj-vector-3f)
 
 (enum minefield-shape
@@ -14,8 +13,8 @@
   (member position ioj-vector-3f :default #cpp{}cpp#)
   (member shape minefield-shape :default #cpp{}cpp#)
   (member half-extents ioj-vector-3f :default #cpp{}cpp#)
-  (member radius float32 :default 0f32)
-  (member count uint32 :default 0u32)
+  (member radius f32 :default 0f32)
+  (member count u32 :default 0u32)
   (constructor 'all))
 
 (export-s7

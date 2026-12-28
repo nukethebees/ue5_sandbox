@@ -1,5 +1,3 @@
-(import common-scalars float32)
-
-(table rotators3f (column pitches float32) (column yaws float32) (column rolls float32))
+(table rotators3f (column pitches f32) (column yaws f32) (column rolls f32))
 
 (export-cpp (header "ioj/core/include/ioj/rotators3f.h" (namespace ioj rotators3f)))

@@ -1,4 +1,3 @@
-(import common-scalars uint32)
 (import ioj-levels team)
 (import packed-index-handle packed-index-handle)
 

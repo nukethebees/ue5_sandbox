@@ -1,9 +1,8 @@
-(import common-scalars float32)
 (import settings-records settings-record)
 (import sandbox-types geometry-quaternion ioj-vector-3f settings-positive-health)
 
 (settings-record capital-ship-sim-config
-  (member spawn-delay float32 :default 5f32)
+  (member spawn-delay f32 :default 5f32)
   (member max-health settings-positive-health :default #cpp{Health{5000}}cpp#))
 
 (settings-record mesh-bounds

@@ -1,9 +1,8 @@
-(import common-scalars int32)
 (import ioj-entity-id entity-id)
 
 (table health-changes
   (column recipients entity-id)
-  (column deltas int32)
+  (column deltas i32)
   (column instigators entity-id))
 
 (export-cpp

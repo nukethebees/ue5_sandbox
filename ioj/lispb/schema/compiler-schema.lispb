@@ -1,10 +1,9 @@
-(import common-scalars uint32)
 (import packed-flags packed-flags)
 (import project-schema form-id language-keyword)
 
 (integer-scalar string-id :bit-width 32u32)
 (integer-scalar module-id :bit-width 32u32)
-(record module-symbol-id (member owner module-id) (member index uint32))
+(record module-symbol-id (member owner module-id) (member index u32))
 
 (record token-span (member offset string-id) (member count string-id))
 (record form-span (member offset string-id) (member count string-id))

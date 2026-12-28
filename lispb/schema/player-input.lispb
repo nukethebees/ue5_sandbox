@@ -1,4 +1,3 @@
-(import common-scalars float32 uint8)
 (import packed-flags packed-flags)
 (import sandbox-types input-point)
 (import serialized-values serialized-values)
@@ -384,13 +383,13 @@
   (column positions input-point)
   (column keys physical-key)
   (column states button-state)
-  (column clicks uint8))
+  (column clicks u8))
 
-(table physical-axes-rows (column keys physical-key) (column positions float32))
+(table physical-axes-rows (column keys physical-key) (column positions f32))
 
 (table physical-motions-rows (column positions input-point) (column deltas input-point))
 
-(table physical-wheels-rows (column positions input-point) (column steps float32))
+(table physical-wheels-rows (column positions input-point) (column steps f32))
 
 (export-s7 (constructors "LevelScripts/Libraries/player-input.scm" flight-bindings))
 

@@ -1,3 +1,3 @@
 (defmacro packed-index-handle
   (name)
-  `(packed-record ,name :invalid-value 0xffffffffu32 (member index uint32)))
+  `(packed-record ,name :invalid-value 0xffffffffu32 (member index u32)))

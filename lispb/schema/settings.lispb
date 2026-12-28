@@ -1,4 +1,3 @@
-(import common-scalars float32 int32)
 (import player-input flight-bindings)
 (import settings-records settings-record)
 (import serialized-values serialized-values)
@@ -34,8 +33,8 @@
 
 (record screen-resolution
   :comparison equality
-  (member width int32 :default 0i32)
-  (member height int32 :default 0i32)
+  (member width i32 :default 0i32)
+  (member height i32 :default 0i32)
   (constructor 'all))
 
 (record video-settings
@@ -46,8 +45,8 @@
   (member vsync bool :default false)
   (member bloom bool :default false)
   (member motion-blur bool :default false)
-  (member frame-rate-limit float32 :default 0f32)
-  (member resolution-scale float32 :default 0f32)
+  (member frame-rate-limit f32 :default 0f32)
+  (member resolution-scale f32 :default 0f32)
   (member view-distance-quality game-quality-level :default #cpp{}cpp#)
   (member aa-method game-anti-aliasing-method :default #cpp{}cpp#)
   (member aa-quality game-quality-level :default #cpp{}cpp#)
@@ -61,15 +60,15 @@
   (constructor 'all))
 
 (settings-record audio-settings
-  (member master-volume float32 :default 0f32)
-  (member music-volume float32 :default 0f32)
-  (member sfx-volume float32 :default 0f32)
-  (member ui-volume float32 :default 0f32))
+  (member master-volume f32 :default 0f32)
+  (member music-volume f32 :default 0f32)
+  (member sfx-volume f32 :default 0f32)
+  (member ui-volume f32 :default 0f32))
 
 (settings-record controls-settings
-  (member mouse-turn-sensitivity float32 :default 0f32)
-  (member gamepad-turn-sensitivity float32 :default 0f32)
-  (member gamepad-turn-dead-zone float32 :default 0f32)
+  (member mouse-turn-sensitivity f32 :default 0f32)
+  (member gamepad-turn-sensitivity f32 :default 0f32)
+  (member gamepad-turn-dead-zone f32 :default 0f32)
   (member invert-mouse-pitch bool :default false)
   (member invert-mouse-yaw bool :default false)
   (member invert-gamepad-pitch bool :default false)

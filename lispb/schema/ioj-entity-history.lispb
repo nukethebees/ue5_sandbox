@@ -1,10 +1,9 @@
-(import common-scalars uint32)
 (import ioj-entity-life-state life-state)
 (import sandbox-types ioj-vector-3f)
 (import sim-tick sim-tick)
 
 (table entity-history
-  (column kills uint32)
+  (column kills u32)
   (column life-state life-state)
   (column death-ticks sim-tick)
   (column death-locations ioj-vector-3f))

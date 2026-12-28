@@ -2,7 +2,6 @@
 (import ioj-entity-type entity-type)
 (import ioj-levels team)
 (import fighter-navigation-types navigation-risk-tier)
-(import common-scalars float32 uint8 uint32 int32)
 (import ioj-entity-id entity-id)
 (import packed-flags packed-flags)
 (import settings-records settings-record)
@@ -23,19 +22,17 @@
   (member preferred-direction ioj-vector-3f)
   (member first-lateral ioj-vector-3f)
   (member second-lateral ioj-vector-3f)
-  (member roll-sin float32)
-  (member roll-cos float32))
-(record navigation-risk-update
-  (member tier navigation-risk-tier)
-  (member lower-risk-scan-count uint8))
+  (member roll-sin f32)
+  (member roll-cos f32))
+(record navigation-risk-update (member tier navigation-risk-tier) (member lower-risk-scan-count u8))
 (record separation-observation-parameters
-  (member separation-radius float32)
-  (member immediate-distance-squared float32)
-  (member close-distance-squared float32)
-  (member memory-retention float32)
-  (member separation-strength float32)
-  (member integral-bias uint32)
-  (member float-bias float32))
+  (member separation-radius f32)
+  (member immediate-distance-squared f32)
+  (member close-distance-squared f32)
+  (member memory-retention f32)
+  (member separation-strength f32)
+  (member integral-bias u32)
+  (member float-bias f32))
 (record separation-observation
   (member steering-memory ioj-vector-3f)
   (member risk-tier navigation-risk-tier))
@@ -53,9 +50,9 @@
 (record attack-distance-band-value
   :generate-member-names true
   :comparison equality
-  (member minimum-ratio float32 :default 0.4f32)
-  (member desired-ratio float32 :default 0.5f32)
-  (member maximum-ratio float32 :default 0.6f32)
+  (member minimum-ratio f32 :default 0.4f32)
+  (member desired-ratio f32 :default 0.5f32)
+  (member maximum-ratio f32 :default 0.6f32)
   (constructor 'all))
 
 (settings-record laser-sim-config
@@ -71,8 +68,8 @@
 
 (record player-resource-state
   :generate-member-names true
-  (member thrust-energy float32 :default 1f32)
-  (member thrust-change-rate float32 :default 0f32))
+  (member thrust-energy f32 :default 1f32)
+  (member thrust-change-rate f32 :default 0f32))
 
 (record laser-source
   :comparison equality
@@ -80,16 +77,16 @@
   (member type entity-type :default #cpp{EntityType::Turret}cpp#))
 
 (record navigation-counters
-  (member separating-fighter-count int32 :default 0i32)
-  (member avoiding-fighter-count int32 :default 0i32)
-  (member clear-risk-count int32 :default 0i32)
-  (member nearby-risk-count int32 :default 0i32)
-  (member active-risk-count int32 :default 0i32)
-  (member immediate-risk-count int32 :default 0i32)
-  (member separation-query-count int32 :default 0i32)
-  (member separation-candidate-count int32 :default 0i32)
-  (member dense-direction-selection-count int32 :default 0i32)
-  (member hard-trace-count int32 :default 0i32))
+  (member separating-fighter-count i32 :default 0i32)
+  (member avoiding-fighter-count i32 :default 0i32)
+  (member clear-risk-count i32 :default 0i32)
+  (member nearby-risk-count i32 :default 0i32)
+  (member active-risk-count i32 :default 0i32)
+  (member immediate-risk-count i32 :default 0i32)
+  (member separation-query-count i32 :default 0i32)
+  (member separation-candidate-count i32 :default 0i32)
+  (member dense-direction-selection-count i32 :default 0i32)
+  (member hard-trace-count i32 :default 0i32))
 
 (enum player-input-kind
   (value boost-pressed)
