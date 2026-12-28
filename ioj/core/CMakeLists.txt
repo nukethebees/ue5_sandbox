@@ -1,6 +1,7 @@
 add_dependencies(ioj game-version)
 set(core_sources
   src/fixed_tick.cpp
+  src/linear_search_avx2.cpp
   "${IOJ_GAME_VERSION_DIR}/game_version.cpp"
   src/math_types_check.cpp
   src/rotator_math.cpp
@@ -32,7 +33,7 @@ target_link_libraries(ioj
     onecore
 )
 
-ioj_unreal_avx2_sources(
+ioj_unreal_optimized_sources(
   ${core_sources}
   ${core_exception_sources}
 )

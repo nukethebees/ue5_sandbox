@@ -45,7 +45,7 @@ target_sources(ioj-exceptions
     ${simulation_exception_sources}
 )
 
-ioj_unreal_avx2_sources(
+ioj_unreal_optimized_sources(
   ${simulation_sources}
   ${simulation_exception_sources}
 )

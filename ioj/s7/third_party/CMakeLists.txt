@@ -20,7 +20,8 @@ target_link_libraries(sandbox-s7-third-party
     ioj::cxx_standard
     ioj::asan
     ioj::cxx_conformance
-    "$<$<BOOL:${IOJ_WITH_UNREAL}>:ioj::unreal_avx2>"
+    ioj::march
+    "$<$<BOOL:${IOJ_WITH_UNREAL}>:ioj::release_optimization>"
 )
 target_compile_definitions(sandbox-s7-third-party
   PUBLIC

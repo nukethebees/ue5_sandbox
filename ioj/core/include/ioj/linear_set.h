@@ -1,9 +1,12 @@
 #pragma once
 
+#include <ioj/linear_search.h>
+
 #include <algorithm>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 #include <memory_resource>
 #include <type_traits>
 #include <utility>
@@ -13,34 +16,59 @@ namespace ioj {
 
 template <typename T>
 class LinearSet {
+    static constexpr bool use_avx2{std::integral<T> && sizeof(T) == sizeof(std::uint32_t)};
+
   public:
     // The resource must outlive the set and its storage.
     explicit LinearSet(std::pmr::memory_resource* const resource = std::pmr::get_default_resource())
         : values_(resource) {}
 
     LinearSet(LinearSet const&) = delete;
-    LinearSet(LinearSet&&) noexcept = default;
+    LinearSet(LinearSet&& other) noexcept
+        : values_(std::move(other.values_))
+        , count_(std::exchange(other.count_, 0)) {}
+
     auto operator=(LinearSet const&) -> LinearSet& = delete;
     auto operator=(LinearSet&&) -> LinearSet& = delete;
 
-    auto size() const noexcept -> std::size_t { return values_.size(); }
+    auto size() const noexcept -> std::size_t {
+        if constexpr (use_avx2) {
+            return count_;
+        } else {
+            return values_.size();
+        }
+    }
 
-    void reserve(std::size_t const count) noexcept { values_.reserve(count); }
+    void reserve(std::size_t const count) noexcept {
+        if constexpr (use_avx2) {
+            if (count > values_.size()) {
+                constexpr auto block_size{detail::linear_block_size};
+                auto const blocks{(count + block_size - 1) / block_size};
+                values_.resize(blocks * block_size);
+            }
+        } else {
+            values_.reserve(count);
+        }
+    }
 
     auto contains(T const& value) const -> bool {
-        return std::find(values_.begin(), values_.end(), value) != values_.end();
+        if constexpr (use_avx2) {
+            return detail::linear_search_avx2(
+                       values_.data(), count_, static_cast<std::uint32_t>(value)) < count_;
+        } else {
+            return std::find(values_.begin(), values_.end(), value) != values_.end();
+        }
     }
 
     template <typename Value>
         requires (std::same_as<std::remove_cvref_t<Value>, T> &&
                   std::is_nothrow_constructible_v<T, Value&&>)
     auto insert(Value&& value) noexcept -> bool {
-        assert(values_.size() < values_.capacity());
         if (contains(value)) {
             return false;
         }
 
-        values_.emplace_back(std::forward<Value>(value));
+        append(std::forward<Value>(value));
         return true;
     }
 
@@ -48,14 +76,31 @@ class LinearSet {
         requires (std::same_as<std::remove_cvref_t<Value>, T> &&
                   std::is_nothrow_constructible_v<T, Value&&>)
     void unchecked_insert(Value&& value) noexcept {
-        assert(values_.size() < values_.capacity());
         assert(!contains(value));
-        values_.emplace_back(std::forward<Value>(value));
+        append(std::forward<Value>(value));
     }
 
-    void clear() noexcept { values_.clear(); }
+    void clear() noexcept {
+        if constexpr (use_avx2) {
+            count_ = 0;
+        } else {
+            values_.clear();
+        }
+    }
 
   private:
-    std::pmr::vector<T> values_;
+    template <typename Value>
+    void append(Value&& value) noexcept {
+        if constexpr (use_avx2) {
+            assert(count_ < values_.size());
+            values_[count_++] = static_cast<std::uint32_t>(value);
+        } else {
+            assert(values_.size() < values_.capacity());
+            values_.emplace_back(std::forward<Value>(value));
+        }
+    }
+
+    std::pmr::vector<std::conditional_t<use_avx2, std::uint32_t, T>> values_;
+    std::size_t count_{};
 };
 } // namespace ioj

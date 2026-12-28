@@ -19,25 +19,24 @@ if(IOJ_IS_CLANG_CL)
   target_compile_options(ioj_cxx_conformance INTERFACE "$<$<COMPILE_LANGUAGE:CXX>:/permissive->")
 endif()
 
+add_library(ioj_march INTERFACE)
+add_library(ioj::march ALIAS ioj_march)
+target_compile_definitions(ioj_march INTERFACE HWY_BASELINE_TARGETS=HWY_AVX2)
+if(IOJ_IS_CLANG_CL)
+  target_compile_options(ioj_march INTERFACE /arch:AVX2)
+else()
+  target_compile_options(ioj_march INTERFACE -mavx2)
+endif()
+
 if(IOJ_LISPB_HOST_BUILD)
   return()
 endif()
-
-add_library(ioj_arch_avx2 INTERFACE)
-add_library(ioj::arch_avx2 ALIAS ioj_arch_avx2)
 
 add_library(ioj_release_optimization INTERFACE)
 add_library(ioj::release_optimization ALIAS ioj_release_optimization)
 
 set(ioj_release_configuration
   "$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>"
-)
-
-add_library(ioj_unreal_avx2 INTERFACE)
-add_library(ioj::unreal_avx2 ALIAS ioj_unreal_avx2)
-target_link_libraries(ioj_unreal_avx2 INTERFACE
-  ioj::arch_avx2
-  ioj::release_optimization
 )
 
 add_library(ioj_fp_precise INTERFACE)
@@ -53,8 +52,6 @@ if(IOJ_IS_CLANG_CL)
     "$<${ioj_release_configuration}:/Ob3>"
   )
 
-  target_compile_options(ioj_arch_avx2 INTERFACE /arch:AVX2)
-
   target_compile_options(ioj_fp_precise INTERFACE "SHELL:-Xclang -ffp-contract=off")
 
   target_compile_options(ioj_debug_symbols INTERFACE /Zi)
@@ -63,8 +60,6 @@ else()
   target_compile_options(ioj_release_optimization INTERFACE
     "$<${ioj_release_configuration}:-O3>"
   )
-
-  target_compile_options(ioj_arch_avx2 INTERFACE -mavx2)
 
   target_compile_options(ioj_fp_precise INTERFACE -ffp-contract=off)
 

@@ -20,6 +20,7 @@ target_link_libraries(ioj_defaults INTERFACE
   ioj_no_rtti
   ioj::cxx_standard
   ioj::cxx_conformance
+  ioj::march
   ioj::abi
   ioj::asan
 )
@@ -192,13 +193,13 @@ function(ioj_test target label)
   add_dependencies(ioj-tests ${target})
 endfunction()
 
-function(ioj_unreal_avx2_sources)
+function(ioj_unreal_optimized_sources)
   if(IOJ_WITH_UNREAL)
     set_source_files_properties(${ARGN}
       TARGET_DIRECTORY ioj
       PROPERTIES
         SKIP_PRECOMPILE_HEADERS ON
-        COMPILE_OPTIONS "$<TARGET_PROPERTY:ioj_unreal_avx2,INTERFACE_COMPILE_OPTIONS>"
+        COMPILE_OPTIONS "$<TARGET_PROPERTY:ioj_release_optimization,INTERFACE_COMPILE_OPTIONS>"
     )
   endif()
 endfunction()
