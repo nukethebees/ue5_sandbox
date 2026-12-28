@@ -107,9 +107,12 @@ class FormatterTests(unittest.TestCase):
         source.write_bytes(b"(values   010u32 -0xFFi32 +0b1010u32 .5f32 5f64 1e3f64 1e3f32)\n")
         self.fmt(source)
         self.assertEqual(source.read_bytes(), b"(values 010u32 -0xFFi32 +0b1010u32 .5f32 5f64 1e3f64 1e3f32)\n")
-        source.write_bytes(b"(values 5.0f)\n")
-        self.assertIn(b"numbers.lispb:1:9:", self.fmt(source, status=2).stderr)
-        self.assertEqual(source.read_bytes(), b"(values 5.0f)\n")
+        for token in [b"5.0f", b"5", b"5.0", b"5e2"]:
+            with self.subTest(token=token):
+                original = b"(values " + token + b")\n"
+                source.write_bytes(original)
+                self.assertIn(b"numbers.lispb:1:9:", self.fmt(source, status=2).stderr)
+                self.assertEqual(source.read_bytes(), original)
 
 if __name__ == "__main__":
     unittest.main()

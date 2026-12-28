@@ -4,7 +4,9 @@
 #include <ioj/enum_traits.h>
 
 #include <lispb/compiler.h>
+#include <lispb/constants.h>
 #include <lispb/diagnostics.h>
+#include <lispb/error_or.h>
 #include <lispb/expr_id.h>
 #include <lispb/exprs.h>
 #include <lispb/form_id.h>
@@ -14,6 +16,7 @@
 #include <lispb/output.h>
 #include <lispb/publication_options.h>
 #include <lispb/reader.h>
+#include <lispb/signed_magnitude.h>
 #include <lispb/source_span.h>
 #include <lispb/sources.h>
 #include <lispb/strings.h>
@@ -50,6 +53,8 @@ TEST(TypeId, PreservesCanonicalTypeEncodings) {
     static_assert(singleton(TypeId::make_macro(), expected(TypeKind::Macro, 0)));
     static_assert(singleton(TypeId::make_export_cpp(), expected(TypeKind::ExportCpp, 0)));
     static_assert(singleton(TypeId::make_export_s7(), expected(TypeKind::ExportS7, 0)));
+    static_assert(singleton(TypeId::make_nil(), expected(TypeKind::Nil, 0)));
+    static_assert(TypeId::make_nil() == TypeId::make_nil());
 
     constexpr TypeLocalIdx last{0xffffff};
     constexpr auto floating{TypeId::make_floating_point_scalar(last)};
@@ -198,34 +203,201 @@ TEST(Forms, PreservesExpansionProvenanceForSharedTokens) {
     }
 }
 
-TEST(Interpreter, PreservesQuotedFormHandles) {
+struct Evaluation {
+    auto read(std::string_view source) -> ErrorOr<FormSpan> {
+        auto const file{sources.add("input.lispb", source)};
+        lookups.begin_module();
+        return read_forms(diagnostics, strings, sources, tokens, forms, file);
+    }
+
     Strings strings;
     Diagnostics diagnostics{strings};
     Sources sources{strings};
     Tokens tokens;
     Forms forms{tokens};
-    auto const file{sources.add("quotes.lispb", "'name '(name 1i32)")};
-    auto const parsed{read_forms(diagnostics, strings, sources, tokens, forms, file)};
-    ASSERT_TRUE(parsed) << diagnostics.message(parsed.error());
-
     ModuleLookups lookups;
     Interpreter interpreter{diagnostics, strings, tokens, forms, lookups};
-    auto const roots{forms.ids(*parsed)};
+};
+
+TEST(Interpreter, PreservesQuotedFormHandles) {
+    Evaluation input;
+    auto const parsed{input.read("'name '(name 1i32)")};
+    ASSERT_TRUE(parsed) << input.diagnostics.message(parsed.error());
+
+    auto const roots{input.forms.ids(*parsed)};
     ASSERT_EQ(roots.size(), 2u);
     constexpr std::array operand_kinds{FormKind::Symbol, FormKind::List};
     for (std::size_t i{}; i < operand_kinds.size(); ++i) {
         auto const quote{roots[i]};
-        auto const children{forms.children(quote)};
+        auto const children{input.forms.children(quote)};
         ASSERT_EQ(children.size(), 2u);
         auto const operand{children[1]};
         EXPECT_EQ(operand.kind(), operand_kinds[i]);
 
         EvalContext context;
-        auto const value{interpreter.eval(context, quote)};
-        ASSERT_TRUE(value) << diagnostics.message(value.error());
+        auto const value{input.interpreter.eval(context, quote)};
+        ASSERT_TRUE(value) << input.diagnostics.message(value.error());
         ASSERT_EQ(value->kind(), ExprKind::Syntax);
+        EXPECT_EQ(context.exprs.type(*value), TypeId::make_nil());
         ASSERT_EQ(context.exprs.origin(*value), quote);
         EXPECT_EQ(context.exprs.quoted(*value), operand);
+    }
+}
+
+TEST(Interpreter, PreservesLiteralAndBuiltinTypes) {
+    struct Case {
+        std::string_view source;
+        ExprKind kind;
+        TypeId type;
+    };
+    constexpr auto i1{TypeId::make_signed_integer(BitWidth{1})};
+    constexpr auto u1{TypeId::make_unsigned_integer(BitWidth{1})};
+    constexpr Case cases[]{
+        {"-1i1", ExprKind::IntegerLiteral, i1},
+        {"0i1", ExprKind::IntegerLiteral, i1},
+        {"0u1", ExprKind::IntegerLiteral, u1},
+        {"1u1", ExprKind::IntegerLiteral, u1},
+        {"-0b101i5", ExprKind::IntegerLiteral, TypeId::make_signed_integer(BitWidth{5})},
+        {"0x1ffu9", ExprKind::IntegerLiteral, TypeId::make_unsigned_integer(BitWidth{9})},
+        {"1f32",
+         ExprKind::Float32Literal,
+         TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary32)},
+        {"1f64",
+         ExprKind::Float64Literal,
+         TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary64)},
+        {"true", ExprKind::BooleanLiteral, TypeId::make_boolean()},
+        {R"("text")", ExprKind::StringLiteral, TypeId::make_nil()},
+        {"+", ExprKind::BuiltinFunction, TypeId::make_nil()},
+    };
+
+    for (auto const& test : cases) {
+        SCOPED_TRACE(test.source);
+        Evaluation input;
+        auto const parsed{input.read(test.source)};
+        ASSERT_TRUE(parsed) << input.diagnostics.message(parsed.error());
+        auto const roots{input.forms.ids(*parsed)};
+        ASSERT_EQ(roots.size(), 1u);
+
+        EvalContext context;
+        auto const value{input.interpreter.eval(context, roots.front())};
+        ASSERT_TRUE(value) << input.diagnostics.message(value.error());
+        EXPECT_EQ(value->kind(), test.kind);
+        EXPECT_EQ(context.exprs.type(*value), test.type);
+    }
+}
+
+TEST(Interpreter, PreservesNarrowArithmeticAcrossDefinitionContexts) {
+    Evaluation input;
+    auto const parsed{input.read("(define sum (+ 2i5 3i5))")};
+    ASSERT_TRUE(parsed) << input.diagnostics.message(parsed.error());
+    std::array const modules{*parsed};
+    ASSERT_EQ(input.lookups.register_symbols(
+                  input.diagnostics, input.tokens, input.forms, modules, false),
+              DiagnosticId{});
+    ASSERT_EQ(input.interpreter.run(modules), DiagnosticId{});
+    EXPECT_FALSE(std::ranges::contains(input.interpreter.graph.types(), TypeId::make_nil()));
+
+    auto const definition{input.forms.ids(*parsed).front()};
+    auto const children{input.forms.children(definition)};
+    EvalContext context;
+    auto const value{input.interpreter.eval(context, children[1])};
+    ASSERT_TRUE(value) << input.diagnostics.message(value.error());
+    ASSERT_EQ(value->kind(), ExprKind::IntegerLiteral);
+    EXPECT_EQ(context.exprs.type(*value), TypeId::make_signed_integer(BitWidth{5}));
+    EXPECT_EQ(context.exprs.integer(*value), SignedMagnitude{5});
+    EXPECT_EQ(context.exprs.origin(*value), children[2]);
+}
+
+TEST(Exprs, DistinguishesRepresentedTypesFromUnknownValues) {
+    constexpr FormId origin{3, FormKind::Symbol};
+    constexpr auto type{TypeId::make_unsigned_integer(BitWidth{11})};
+    EvalContext source;
+    auto const represented{source.exprs.add_type(origin, type)};
+    EXPECT_EQ(source.exprs.type(represented), TypeId::make_nil());
+    EXPECT_EQ(source.exprs.type_value(represented), type);
+
+    Constants constants;
+    auto const unknown{source.exprs.add_unknown(origin, type)};
+    auto const id{constants.add(source.exprs, unknown)};
+    EvalContext destination;
+    auto const copy{constants.materialize(id, destination.exprs)};
+    EXPECT_EQ(copy.kind(), ExprKind::Unknown);
+    EXPECT_EQ(destination.exprs.type(copy), type);
+    EXPECT_EQ(destination.exprs.origin(copy), origin);
+}
+
+TEST(Interpreter, ChecksAllOperandTypesBeforePropagatingUnknowns) {
+    using K = DiagnosticKind;
+    struct Case {
+        std::string_view source;
+        TypeId type;
+        DiagnosticKind expected;
+    };
+    constexpr auto i8{TypeId::make_signed_integer(BitWidth{8})};
+    constexpr auto f32{TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary32)};
+    constexpr Case cases[]{
+        {"(/ x 0i8)", i8, K::Success},
+        {"(+ 127i8 1i8 x)", i8, K::Success},
+        {"(* 2f32 x)", f32, K::Success},
+        {"(+ x 1i16)", i8, K::IncompatibleOperand},
+        {"(+ x x)", TypeId::make_integer_scalar(TypeLocalIdx{0}), K::ExpectedNumberGot},
+        {"(+ x x)", TypeId::make_floating_point_scalar(TypeLocalIdx{0}), K::ExpectedNumberGot},
+    };
+
+    for (auto const& test : cases) {
+        SCOPED_TRACE(test.source);
+        Evaluation input;
+        auto const parsed{input.read(std::format("x {}", test.source))};
+        ASSERT_TRUE(parsed) << input.diagnostics.message(parsed.error());
+        auto const roots{input.forms.ids(*parsed)};
+        ASSERT_EQ(roots.size(), 2u);
+        auto const name{roots[0]};
+        auto const call{roots[1]};
+
+        EvalContext context;
+        context.binding_names.push_back(input.tokens.text_id(input.forms.token(name)));
+        context.binding_values.push_back(context.exprs.add_unknown(name, test.type));
+        context.frames.push_back({{}, {0, 1}});
+
+        auto const result{input.interpreter.eval(context, call)};
+        if (test.expected != K::Success) {
+            ASSERT_FALSE(result);
+            EXPECT_EQ(input.diagnostics.kind(result.error()), test.expected);
+            continue;
+        }
+
+        ASSERT_TRUE(result) << input.diagnostics.message(result.error());
+        EXPECT_EQ(result->kind(), ExprKind::Unknown);
+        EXPECT_EQ(context.exprs.type(*result), test.type);
+        EXPECT_EQ(context.exprs.origin(*result), call);
+    }
+}
+
+TEST(InterpreterDeathTest, RequiresRepresentableIntermediateResults) {
+    struct Case {
+        std::string_view source;
+        std::string_view message;
+    };
+    constexpr Case cases[]{
+        {"(+ 127i8 1i8 -1i8)", "integer arithmetic overflow"},
+        {"(- 0u8 1u8)", "integer arithmetic overflow"},
+        {"(+ 18446744073709551615u64 1u64)", "integer arithmetic overflow"},
+        {"(* 18446744073709551615u64 2u64)", "integer arithmetic overflow"},
+        {"(/ -9223372036854775808i64 -1i64)", "integer arithmetic overflow"},
+        {"(* 3e38f32 2f32)", "floating arithmetic overflow"},
+    };
+
+    for (auto const& test : cases) {
+        SCOPED_TRACE(test.source);
+        Evaluation input;
+        auto const parsed{input.read(test.source)};
+        ASSERT_TRUE(parsed) << input.diagnostics.message(parsed.error());
+        auto const roots{input.forms.ids(*parsed)};
+        ASSERT_EQ(roots.size(), 1u);
+
+        EvalContext context;
+        EXPECT_DEATH(static_cast<void>(input.interpreter.eval(context, roots.front())),
+                     std::string{test.message});
     }
 }
 
@@ -270,16 +442,33 @@ TEST(Compiler, EmitsEvaluatedDefaultsAndSplicedMembers) {
                                       });
 }
 
-TEST(Compiler, RejectsInvalidArithmeticAndMacroBodies) {
+TEST(Compiler, RejectsInvalidLiteralsArithmeticAndMacroBodies) {
     using K = DiagnosticKind;
     struct Case {
         std::string_view source;
         K kind;
     };
     constexpr Case cases[]{
+        {"(define x 1)", K::InvalidNumericLiteral},
+        {"(define x 1.0)", K::InvalidNumericLiteral},
+        {"(define x 1e3)", K::InvalidNumericLiteral},
+        {"(define x 1i0)", K::InvalidNumericLiteral},
+        {"(define x 1u65)", K::InvalidNumericLiteral},
+        {"(define x 1i08)", K::InvalidNumericLiteral},
+        {"(define x -1u8)", K::IntegerLiteralOutOfRange},
+        {"(define x 128i8)", K::IntegerLiteralOutOfRange},
+        {"(define x (+))", K::ExpectsAtLeastOperandsGot},
+        {"(define x (*))", K::ExpectsAtLeastOperandsGot},
+        {"(define x (- 1i8))", K::ExpectsAtLeastOperandsGot},
+        {"(define x (+ 1i8 1i16))", K::IncompatibleOperand},
+        {"(define x (+ 1i8 1u8))", K::IncompatibleOperand},
+        {"(define x (+ 1i8 1f32))", K::IncompatibleOperand},
         {"(define x (+ 1f32 1e0f64))", K::IncompatibleOperand},
+        {"(define x (+ true false))", K::ExpectedNumberGot},
+        {R"((define x (+ "a" "b")))", K::ExpectedNumberGot},
         {"(define x (/ 2i32 0i32))", K::IntegerDivisionByZero},
         {"(define x (/ 1f32 -0f32))", K::Float32DivisionByZero},
+        {"(define x (/ 1f64 0f64))", K::Float64DivisionByZero},
         {"(define x (let ()))", K::PositionalCount},
         {"(define x (let () 1i32 2i32))", K::PositionalCount},
         {"(define x (let y 1i32))", K::MustBeAList},
