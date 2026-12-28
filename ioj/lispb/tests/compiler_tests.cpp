@@ -650,7 +650,7 @@ TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
     test_support::expect_contains_all(output("Inputs.h"),
                                       {
                                           "RecordSchema<Point>",
-                                          "field_names{\"x\", \"y\"}",
+                                          R"(field_names{"x", "y"})",
                                           "positional{true}",
                                           "RecordSchema<Settings>",
                                           "field_names{\"active\"}",
