@@ -38,8 +38,6 @@ class ModuleLookups;
 struct Enumerators;
 struct RecordMember;
 
-enum class TypeUse : std::uint8_t { operand, export_target };
-
 struct LexicalFrame {
     Index<LexicalFrame> parent;
     ioj::IndexSpan bindings;
@@ -104,10 +102,7 @@ class Interpreter {
     auto enum_helpers(FormId list) -> ErrorOr<std::vector<LanguageKeyword>>;
     auto width(EvalContext& context, FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
     auto string_list(FormId form, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
-    auto named_type(EvalContext& context,
-                    ModuleId module,
-                    FormId form,
-                    TypeUse use = TypeUse::operand) -> ErrorOr<TypeId>;
+    auto evaluate_type(EvalContext& context, FormId form) -> ErrorOr<TypeId>;
 
     auto analyze_type(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
     auto analyze_initializer(EvalContext& context, FormId form, TypeId type)
@@ -122,7 +117,6 @@ class Interpreter {
         -> ErrorOr<FormId>;
     auto analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
     auto analyze_record_member(EvalContext& context,
-                               ModuleId module,
                                FormId form,
                                bool packed,
                                std::optional<TypeId>& accessor_enum,
@@ -142,14 +136,14 @@ class Interpreter {
 
     auto cpp_lines(FormId value, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
     auto analyze_namespace(FormId form, StringId header_path) -> ErrorOr<StringId>;
-    auto claim_cpp_export(EvalContext& context, ModuleId module, FormId form) -> ErrorOr<TypeId>;
-    auto analyze_map(EvalContext& context, ModuleId module, FormId form) -> DiagnosticId;
-    auto analyze_header(EvalContext& context, ModuleId module, FormId form) -> DiagnosticId;
-    auto analyze_post(EvalContext& context, ModuleId module, FormId form) -> DiagnosticId;
+    auto claim_cpp_export(EvalContext& context, FormId form) -> ErrorOr<TypeId>;
+    auto analyze_map(EvalContext& context, FormId form) -> DiagnosticId;
+    auto analyze_header(EvalContext& context, FormId form) -> DiagnosticId;
+    auto analyze_post(EvalContext& context, FormId form) -> DiagnosticId;
     auto validate_enum_array_keys(TypeId enumeration) -> DiagnosticId;
     auto bind_s7_field(EvalContext& context, FormId form, std::size_t start) -> DiagnosticId;
-    auto bind_s7_type(EvalContext& context, ModuleId module, FormId form) -> DiagnosticId;
-    auto analyze_s7(EvalContext& context, ModuleId module, FormId form) -> DiagnosticId;
+    auto bind_s7_type(EvalContext& context, FormId form) -> DiagnosticId;
+    auto analyze_s7(EvalContext& context, FormId form) -> DiagnosticId;
 
     Diagnostics& diagnostics_;
     Strings& strings_;

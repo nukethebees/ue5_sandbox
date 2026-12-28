@@ -33,7 +33,6 @@
     "enum description must fit on one comment line")
   (diagnostic diagnostic-no-arguments expected-enum-accessor-enum-enumerator
     "expected :enum-accessor (Enum Enumerator)")
-  (diagnostic diagnostic-no-arguments expected-a-lispb-enum-reference "expected an enum name")
   (diagnostic diagnostic-no-arguments expected-a-numeric-bound "expected a numeric bound")
   (diagnostic diagnostic-no-arguments s7-integer-bound-is-below-the-signed-64-bit-range
     "S7 integer bound is below the signed 64-bit range")
@@ -148,7 +147,7 @@
   (diagnostic diagnostic-string must-be-a-list "{} must be a list")
   (diagnostic diagnostic-string unterminated-raw-string "{}: unterminated raw string")
   (diagnostic diagnostic-string missing-or-unsupported-input "missing or unsupported input: {}")
-  (diagnostic diagnostic-string unknown-logical-type-reference "Unknown logical type reference: {}")
+  (diagnostic diagnostic-string expected-type-got "expected type, got {}")
   (diagnostic diagnostic-string conflicting-scalar-descriptions-for-cpp-type
     "Conflicting scalar descriptions for C++ type '{}'")
   (diagnostic diagnostic-string must-not-be-empty "{} must not be empty")
