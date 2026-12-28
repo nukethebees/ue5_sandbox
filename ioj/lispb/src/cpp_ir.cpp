@@ -631,6 +631,14 @@ auto CppIR::static_cast_expr(CppTypeId type, Expr operand) -> Expr {
     return finish_expression(result, type);
 }
 
+auto CppIR::designated_initializer(StringId member, Expr value) -> Syntax {
+    auto const index{static_cast<std::uint32_t>(designated_members_.size())};
+    designated_members_.push_back(member);
+    designated_values_.push_back(value);
+
+    return {SyntaxKind::designated_initializer, index};
+}
+
 auto CppIR::init_list(std::span<Syntax const> elements) -> Syntax {
     auto const index{static_cast<std::uint32_t>(initializer_exprs_.type.size())};
     initializer_exprs_.type.push_back(std::nullopt);
@@ -982,13 +990,6 @@ auto CppIR::dependent_reference(Syntax symbol) -> Expr {
     return reference(symbol, types.decltype_type(symbol, dependencies));
 }
 
-auto CppIR::authored_fragment(StringId value) -> Syntax {
-    auto const index{static_cast<std::uint32_t>(authored_fragments_.size())};
-    authored_fragments_.push_back(value);
-
-    return {SyntaxKind::authored_fragment, index};
-}
-
 auto CppIR::member_name(Expr object, std::string_view member) -> Syntax {
     return member_name(object, strings.intern(member));
 }
@@ -1042,7 +1043,8 @@ void CppIR::collect_dependencies(Syntax syntax, std::vector<StringId>& result) c
                 collect_dependencies(element, result);
             }
             break;
-        case SyntaxKind::authored_fragment:
+        case SyntaxKind::designated_initializer:
+            collect_dependencies(designated_values_[index], result);
             break;
         case SyntaxKind::invalid:
             std::unreachable();

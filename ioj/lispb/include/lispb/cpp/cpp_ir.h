@@ -210,7 +210,6 @@ class CppIR {
     auto dependent_reference(Syntax symbol) -> Expr;
     // Return the concrete or symbolic C++ type of a value expression.
     auto expression_type(Expr expression) const -> CppTypeId;
-    auto authored_fragment(StringId value) -> Syntax;
     auto named(std::string_view value, std::span<StringId const> dependencies = {}) -> Expr;
     auto named(StringId value, std::span<StringId const> dependencies = {}) -> Expr;
     auto named(std::string_view value, std::initializer_list<StringId> dependencies) -> Expr {
@@ -323,6 +322,7 @@ class CppIR {
 
     auto static_cast_expr(CppTypeId type, Expr operand) -> Expr;
 
+    auto designated_initializer(StringId member, Expr value) -> Syntax;
     auto init_list(std::span<Syntax const> elements) -> Syntax;
     auto init_list(std::span<Syntax const> elements, CppTypeId type) -> Expr;
     auto init_list(std::initializer_list<Syntax> elements, CppTypeId type) -> Expr {
@@ -376,7 +376,8 @@ class CppIR {
 
     ioj::EnumArray<std::vector<CppTypeId>, ExprKind> expression_types_;
     std::vector<Syntax> symbol_references_;
-    std::vector<StringId> authored_fragments_;
+    std::vector<StringId> designated_members_;
+    std::vector<Expr> designated_values_;
     std::vector<CppTypeId> scope_name_owners_;
     std::vector<StringId> scope_name_members_;
     std::vector<CppTypeId> type_references_;

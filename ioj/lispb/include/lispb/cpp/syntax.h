@@ -16,7 +16,7 @@ enum class SyntaxKind : std::uint8_t {
     member_name,
     scope_name,
     initializer_list,
-    authored_fragment,
+    designated_initializer,
     macro_invocation,
 };
 

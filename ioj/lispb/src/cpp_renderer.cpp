@@ -2039,8 +2039,12 @@ auto CppRenderer::append_expr(std::string& output,
                 append_initializer_list(output, ir_.initializer_exprs_.elements[index], {}, ctx));
 
             break;
-        case SyntaxKind::authored_fragment:
-            output += ir_.strings.view(ir_.authored_fragments_[index]);
+        case SyntaxKind::designated_initializer:
+            output += '.';
+            output += ir_.strings.view(ir_.designated_members_[index]);
+            output += " = ";
+            RETURN_IF_ERROR(append_expr(output, ir_.designated_values_[index], ctx, 1));
+
             break;
         case SyntaxKind::invalid:
             std::unreachable();
