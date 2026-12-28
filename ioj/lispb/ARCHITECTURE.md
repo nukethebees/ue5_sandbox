@@ -18,8 +18,9 @@ outputs use the same validated types.
   needs it. All backends use ordinary expression lookup for type operands.
 - **Logical types, physical layouts and C++ representations have separate
   owners.** Mapping `u7` to `std::uint32_t` leaves its logical width at seven
-  bits. Numeric initializers must match the underlying fundamental type
-  exactly. A `u7` member accepts `1u7` and rejects `1u32`.
+  bits. Member defaults and arguments require exact semantic type equality.
+  A `u7` member accepts `1u7` and rejects `1u32`. A distinct authored scalar
+  with base `u7` requires a value constructed as that scalar.
 
 Exporting the same type more than once to the same backend is intentionally unspecified.
 
@@ -84,7 +85,15 @@ flowchart TD
     Special -->|Yes| Syntax["Handle syntax"]
     Special -->|No| Head["Evaluate head"]
     Head --> Args["Evaluate arguments left to right"]
-    Args --> Apply{"Apply resolved built-in"}
+    Args --> Dispatch{"Evaluated head"}
+    Dispatch -->|Built-in| Apply{"Operation"}
+    Dispatch -->|Type| Type{"Represented TypeId"}
+    Type -->|Authored scalar| Scalar["One exact fundamental value in the scalar domain"]
+    Type -->|Enum| Enum["One quoted declared name → enumerator identity"]
+    Type -->|Ordinary record| Record["Zero, full or explicit subset arity → check supplied member types"]
+    Scalar --> Constructed["Known value of the represented type"]
+    Enum --> Constructed
+    Record --> Constructed
     Apply -->|Configuration call| Config["Return a configuration value"]
     Apply -->|export-cpp| Cpp["Register maps, headers and post fragments"]
     Apply -->|export-s7| S7["Register constructor and reader groups"]
@@ -108,7 +117,16 @@ flowchart LR
     Exprs --> Payload["Kind-specific payload when present"]
     Payload -->|"ExprKind::Type"| Represented["Represented TypeId"]
     Payload -->|"ExprKind::ExportConfig"| Config["Built-in operation and storage index"]
+    Payload -->|"ExprKind::Record"| Local["Contiguous range of supplied ExprIds"]
+    Local -->|Publish| Persistent["Constants · range of constituent ConstantIds"]
+    Persistent -->|Materialize in another context| Local
 ```
+
+Aliases and computed heads use the same application rules. Enum lookup uses
+the declared name even when several names share a code or serialization
+uses a different spelling. Record arguments support booleans, numbers,
+authored scalars and enums. Nested record arguments are unsupported.
+Only supplied values are stored. Publication preserves types and origins.
 
 `let`, `quote`, `splice`, `unquote` and `unquote-splicing` use direct syntax.
 Built-in functions are compile-time values. A function has no C++
@@ -157,6 +175,33 @@ The interpreter collects members locally while it resolves their types.
 This keeps each declaration’s members contiguous and in source order.
 An implicit tag enum immediately precedes its union in the type graph.
 
+## Ordinary record defaults
+
+```mermaid
+flowchart TD
+    Member["Resolve member type"] --> Default{"Explicit default?"}
+    Default -->|No| Inherit{"Type admits its default?"}
+    Inherit -->|No| Error["Reject declaration, even if unused"]
+    Inherit -->|Yes| Inherited["Inherited"]
+    Default -->|Yes| Eval["Evaluate in the current environment"]
+    Eval -->|Quoted uninitialised symbol| Omit["Uninitialised"]
+    Eval -->|Other| Exact{"Known value of the member type?"}
+    Exact -->|No| Error
+    Exact -->|Yes| Publish["Explicit · publish and store ConstantId"]
+```
+
+Booleans inherit false and numbers inherit zero. Integer domains may admit
+zero through a named code. Enums need a declared zero code. Enum arrays
+use the element default and records use their own member policies. A type
+excluding zero remains legal with an explicit value or `'uninitialised`.
+Uninitialised storage must be written before reading. Raw C++ fragments
+cannot supply member values.
+
+Every ordinary record accepts zero arguments or one per member in order.
+Empty records accept only zero. A single optional `constructor` lists a
+nonempty proper subset in strictly increasing declaration order. `Records`
+stores only the selected indices. Omitted members retain their policies.
+
 ## Ownership
 
 | Owner | Data |
@@ -191,13 +236,19 @@ flowchart TD
     Graph --> Layouts
     Layouts --> Checks["Check record alignment, packed storage and SOA column layouts"]
     Checks --> Lower["Lower C++ headers"]
+    Constants["Constants · explicit member values"] --> Lower
+    Lower -->|Record constant| Init{"Supplied members"}
+    Init -->|Zero, full or prefix| Braces["Positional braces"]
+    Init -->|Subset with gaps| Designated["Designated initializers in member order"]
     Cpp --> Lower
     Graph --> Lower
     Cpp --> Readers["Lower native S7 readers"]
     Graph --> Readers
-    S7["S7 exports"] -->|Field rules and bounds| Readers
+    S7["S7 exports"] -->|Form, reader dependencies and allow-none| Readers
     Readers --> Render["Render C++ headers"]
     Lower --> Render
+    Braces --> Render
+    Designated --> Render
     S7 --> Scheme["Scheme constructors"]
     Graph --> Scheme
 ```
@@ -205,6 +256,17 @@ flowchart TD
 Mappings apply across the compilation. Supply all physical constraints
 before resolving dependent layouts. SOA tables flatten nested columns,
 share one row capacity and keep addresses stable as they grow.
-Scheme constructors and native readers share the same field order.
+
+C++ lowering prefers aggregates and emits no constructors for subsets.
+Inherited members use `{}`, uninitialised members omit the initializer and
+explicit constants use typed C++ expressions. Mapped types must support
+the emitted initialization forms, including equivalent defaults, member
+order and any designated names. The compiler cannot verify external C++
+definitions. Packed records and tagged unions retain their own layouts.
+
+Scheme constructors and native readers always use all fields in declaration
+order, independently of LispB subsets. Readers check structure, input types,
+representability, enum membership and scalar domains. Configuration owners
+validate game-specific numeric requirements before use.
 
 [Authoring schemas and running the compiler](README.md)
