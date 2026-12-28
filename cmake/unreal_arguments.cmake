@@ -13,25 +13,3 @@ function(sandbox_make_automation_exec_commands output_variable filter_expression
     "-ExecCmds=Automation RunTests ${filter_expression}; Quit"
     PARENT_SCOPE)
 endfunction()
-
-function(sandbox_make_unreal_cook_arguments output_variable editor cook_directory)
-  set(arguments
-    -cook
-    -skipstage
-    "-unrealexe=${editor}"
-    "-cookoutputdir=${cook_directory}"
-  )
-  set(${output_variable} "${arguments}" PARENT_SCOPE)
-endfunction()
-
-function(sandbox_make_unreal_container_arguments output_variable cook_root stage_root)
-  set(arguments
-    -pak
-    -iostore
-    -compressed
-    -prereqs
-    "-cookoutputdir=${cook_root}"
-    "-stagingdirectory=${stage_root}"
-  )
-  set(${output_variable} "${arguments}" PARENT_SCOPE)
-endfunction()

@@ -1,6 +1,5 @@
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/validate_arguments.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/unreal_arguments.cmake")
 
 function(add_unreal_build_cook_run_target target_name)
   cmake_parse_arguments(PARSE_ARGV 1 uat "" "COMMENT;SHIPPING_OUTPUT" "ARGUMENTS;PRE_COMMAND")
@@ -43,10 +42,14 @@ function(add_unreal_packaging_targets)
       "Got '${UE_PLATFORM}'.")
   endif()
 
-  sandbox_make_unreal_cook_arguments(cook_arguments
-    "${UE_DEVELOPMENT_EDITOR_CMD_EXE}" "${IOJ_GAME_COOK_DIRECTORY}")
-
   if(UE_CONFIGURATION STREQUAL "Development")
+    set(cook_arguments
+      -cook
+      -skipstage
+      "-unrealexe=${UE_DEVELOPMENT_EDITOR_CMD_EXE}"
+      "-cookoutputdir=${IOJ_GAME_COOK_DIRECTORY}"
+    )
+
     add_unreal_build_cook_run_target(cook
       COMMENT "Clean-cooking Sandbox content for ${UE_PLATFORM}"
       ARGUMENTS ${cook_arguments} -clean
@@ -59,8 +62,14 @@ function(add_unreal_packaging_targets)
     )
   endif()
 
-  sandbox_make_unreal_container_arguments(container_arguments
-    "${IOJ_GAME_COOK_ROOT}" "${IOJ_GAME_STAGE_ROOT}")
+  set(container_arguments
+    -pak
+    -iostore
+    -compressed
+    -prereqs
+    "-cookoutputdir=${IOJ_GAME_COOK_ROOT}"
+    "-stagingdirectory=${IOJ_GAME_STAGE_ROOT}"
+  )
 
   cmake_path(GET IOJ_GAME_STAGE_EXECUTABLE PARENT_PATH staged_host_directory)
   file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/IojGame.path"
