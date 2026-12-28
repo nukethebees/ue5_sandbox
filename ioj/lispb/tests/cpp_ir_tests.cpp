@@ -7,6 +7,7 @@
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/function_definition.h>
 #include <lispb/cpp/function_kind.h>
+#include <lispb/cpp/integer_type.h>
 #include <lispb/cpp/name_origin.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/cpp/unary_operator.h>
@@ -23,6 +24,15 @@
 
 namespace lispb::cpp {
 namespace {
+
+static_assert(IntegerType{IntegerWidth::Bits8, false}.bit_width() == 8);
+static_assert(IntegerType{IntegerWidth::Bits8, true}.bit_width() == 8);
+static_assert(IntegerType{IntegerWidth::Bits16, false}.bit_width() == 16);
+static_assert(IntegerType{IntegerWidth::Bits16, true}.bit_width() == 16);
+static_assert(IntegerType{IntegerWidth::Bits32, false}.bit_width() == 32);
+static_assert(IntegerType{IntegerWidth::Bits32, true}.bit_width() == 32);
+static_assert(IntegerType{IntegerWidth::Bits64, false}.bit_width() == 64);
+static_assert(IntegerType{IntegerWidth::Bits64, true}.bit_width() == 64);
 
 struct CppIRTest : testing::Test {
     auto render(std::vector<NodeId> body) -> ErrorOr<std::string> {

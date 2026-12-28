@@ -159,7 +159,7 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
     ASSERT_EQ(roots.size(), 2u);
     ASSERT_EQ(roots[0].kind(), FormKind::List);
     EXPECT_TRUE(forms.children(roots[0]).empty());
-    EXPECT_FALSE(is_leaf(roots[0].kind()));
+    EXPECT_FALSE(roots[0].is_leaf());
     ASSERT_EQ(roots[1].kind(), FormKind::List);
 
     constexpr std::array kinds{FormKind::Symbol,
@@ -173,6 +173,7 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
     ASSERT_EQ(children.size(), kinds.size());
     for (std::uint32_t i{}; i < kinds.size(); ++i) {
         EXPECT_EQ(children[i].kind(), kinds[i]);
+        EXPECT_TRUE(children[i].is_leaf());
     }
 
     EXPECT_EQ(tokens.kind(forms.token(roots[0])), TokenKind::LeftParenthesis);
@@ -282,6 +283,7 @@ TEST(Interpreter, PreservesLiteralAndBuiltinTypes) {
         auto const value{input.interpreter.eval(context, roots.front())};
         ASSERT_TRUE(value) << input.diagnostics.message(value.error());
         EXPECT_EQ(value->kind(), test.kind);
+        EXPECT_EQ(value->is_float(), test.type.kind() == TypeKind::FloatingPoint);
         EXPECT_EQ(context.exprs.type(*value), test.type);
     }
 }
