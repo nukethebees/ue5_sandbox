@@ -4,7 +4,7 @@
 #include <ioj/math_types.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/entities/health.h>
+#include <ioj/sim/entities/health_type.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/vector_projections.h>
 
@@ -41,7 +41,7 @@ inline auto observe_entity(LevelSim const& simulation, EntityId id)
 inline auto observe_live_entity(LevelSim const& source, EntityId const id)
     -> std::optional<EntityObservation> {
     auto result{observe_entity(source, id)};
-    if (result && is_dead(result->health)) {
+    if (result && result->health.is_dead()) {
         result.reset();
     }
     return result;

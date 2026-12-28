@@ -2,7 +2,7 @@
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/entities/entity_tables.h>
-#include <ioj/sim/entities/health.h>
+#include <ioj/sim/entities/health_type.h>
 #include <ioj/sim/levels/level_sim.h>
 
 #include <array>

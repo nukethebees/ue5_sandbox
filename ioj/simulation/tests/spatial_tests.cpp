@@ -1,10 +1,32 @@
 #include <ioj/levels/collision_grid_geometry.h>
+#include <ioj/sim/collision/collision_data.h>
+#include <ioj/world_aabb.h>
 
 #include <gtest/gtest.h>
 
 #include <limits>
 
 namespace ioj::sim::tests {
+
+TEST(CellCoordBounds, IncludesBothEndpointsAndRejectsInvertedBounds) {
+    CellCoordBounds const bounds{{1, 2, 3}, {4, 5, 6}};
+    EXPECT_TRUE(bounds.contains(bounds.min));
+    EXPECT_TRUE(bounds.contains(bounds.max));
+    EXPECT_FALSE(bounds.contains({4, 5, 7}));
+
+    CellCoordBounds const empty{{}, {-1, -1, -1}};
+    EXPECT_FALSE(empty.contains({}));
+}
+
+TEST(WorldAabb, TouchingBoxesOverlapInBothDirections) {
+    WorldAabb const first{{0.f, 1.f, 2.f}, {3.f, 4.f, 5.f}};
+    WorldAabb const touching{{3.f, 4.f, 5.f}, {6.f, 7.f, 8.f}};
+    EXPECT_TRUE(first.overlaps(touching.min, touching.max));
+    EXPECT_TRUE(touching.overlaps(first.min, first.max));
+
+    WorldAabb const separated{{3.f, 5.f, 5.f}, {6.f, 7.f, 8.f}};
+    EXPECT_FALSE(first.overlaps(separated.min, separated.max));
+}
 
 TEST(CollisionGrid, ValidatesDimensionsCellSizeCellCountAndExtents) {
     using Limits = std::numeric_limits<float>;
