@@ -1,7 +1,6 @@
 #pragma once
 
 #include <ioj/index_span.h>
-#include <ioj/linear_map.h>
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -28,20 +27,12 @@ class Sources {
     [[nodiscard]] auto load(Diagnostics& diagnostics,
                             std::filesystem::path const& path,
                             std::string_view display_path = {}) -> ErrorOr<SourceFileId>;
-    [[nodiscard]] auto overlay(Diagnostics& diagnostics,
-                               std::filesystem::path const& path,
-                               std::string_view text) -> DiagnosticId;
 
     [[nodiscard]] auto path(SourceFileId file) const -> std::string_view;
     [[nodiscard]] auto text(SourceFileId file) const -> std::string_view;
-    [[nodiscard]] auto path_id(SourceFileId file) const -> StringId;
     [[nodiscard]] auto text_id(SourceFileId file) const -> StringId;
-    [[nodiscard]] auto filesystem_path(SourceFileId file) const -> std::filesystem::path;
-    [[nodiscard]] auto span(SourceFileId file, std::uint32_t begin, std::uint32_t end) const
-        -> SourceSpan;
     [[nodiscard]] auto location(SourceSpan span) const -> SourceLocation;
 
-    // Invalidate source file IDs and spans while preserving unsaved document overlays.
     void clear();
 
   private:
@@ -51,8 +42,6 @@ class Sources {
     std::vector<StringId> texts_;
     std::vector<ioj::IndexSpan> lines_;
     std::vector<std::uint32_t> line_offsets_;
-
-    ioj::LinearMap<StringId, StringId> overlays_;
 };
 
 }

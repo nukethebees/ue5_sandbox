@@ -18,8 +18,6 @@ class Strings {
     [[nodiscard]] auto intern(std::string_view text) -> StringId;
     [[nodiscard]] auto slice(StringId source, std::uint32_t offset, std::uint32_t length)
         -> StringId;
-    // Return the empty ID when the spelling is absent.
-    [[nodiscard]] auto find(std::string_view text) const -> StringId;
     // Reacquire views after interning text that grows the character buffer.
     [[nodiscard]] auto view(StringId id) const -> std::string_view;
 
@@ -27,7 +25,6 @@ class Strings {
     [[nodiscard]] auto slice_record(StringId id) const -> StringSlice;
     [[nodiscard]] auto append_text(std::string_view text) -> StringSlice;
     [[nodiscard]] auto intern(std::string_view text, StringSlice source) -> StringId;
-    [[nodiscard]] auto find(std::size_t hash, std::string_view text) const -> StringId;
 
     std::string bytes_;
     std::vector<StringSlice> slices_{{}};

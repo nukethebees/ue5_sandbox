@@ -12,7 +12,6 @@
 #include <lispb/syntax_indices.h>
 
 #include <algorithm>
-#include <bit>
 #include <cassert>
 #include <cerrno>
 #include <cstddef>
@@ -56,12 +55,7 @@ auto Sources::add(std::string_view const path, std::string_view const text) -> S
 }
 
 auto Sources::path(SourceFileId const file) const -> std::string_view {
-    return strings_.view(path_id(file));
-}
-
-auto Sources::filesystem_path(SourceFileId const file) const -> std::filesystem::path {
-    auto result{std::filesystem::path{path(file)}};
-    return result.make_preferred();
+    return strings_.view(paths_.at(file.value));
 }
 
 auto Sources::load(Diagnostics& diagnostics,
@@ -77,10 +71,6 @@ auto Sources::load(Diagnostics& diagnostics,
     }
 
     auto const path_text{absolute.generic_string()};
-    if (auto const* found{overlays_.find(strings_.find(path_text))}) {
-        return ok<Result>(add(path_text, strings_.view(*found)));
-    }
-
     auto const displayed{display_path.empty() ? path_text : display_path};
     std::ifstream input{absolute, std::ios::binary};
     if (!input) {
@@ -101,40 +91,8 @@ auto Sources::text(SourceFileId const file) const -> std::string_view {
     return strings_.view(text_id(file));
 }
 
-auto Sources::overlay(Diagnostics& diagnostics,
-                      std::filesystem::path const& path,
-                      std::string_view const text) -> DiagnosticId {
-    std::error_code ec;
-    auto const absolute{std::filesystem::absolute(path, ec).lexically_normal().generic_string()};
-    if (ec) {
-        return diagnostics.add<DiagnosticKind::CannotResolvePath>({}, path.string(), ec.message());
-    }
-
-    auto const replacement{strings_.intern(text)};
-    auto const key{strings_.intern(absolute)};
-    if (auto* found{overlays_.find(key)}) {
-        *found = replacement;
-    } else {
-        overlays_.reserve(std::bit_ceil(overlays_.size() + 1));
-        overlays_.unchecked_insert(key, replacement);
-    }
-
-    return {};
-}
-
-auto Sources::path_id(SourceFileId const file) const -> lispb::StringId {
-    return paths_.at(file.value);
-}
-
 auto Sources::text_id(SourceFileId const file) const -> lispb::StringId {
     return texts_.at(file.value);
-}
-
-auto Sources::span(SourceFileId const file,
-                   std::uint32_t const begin,
-                   std::uint32_t const end) const -> SourceSpan {
-    assert(begin <= end && end <= text(file).size());
-    return {file, begin, end, {}};
 }
 
 auto Sources::location(SourceSpan const span) const -> SourceLocation {

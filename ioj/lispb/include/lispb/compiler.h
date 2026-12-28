@@ -27,7 +27,6 @@ class Compiler {
     auto diagnostics() const -> Diagnostics const& { return diagnostics_; }
     auto sources() -> Sources& { return sources_; }
     auto sources() const -> Sources const& { return sources_; }
-    auto expansions() -> MacroExpansions& { return expansions_; }
     auto expansions() const -> MacroExpansions const& { return expansions_; }
     auto compile(std::span<std::filesystem::path const> sources,
                  std::filesystem::path const& path_base) -> ErrorOr<OutputFiles>;

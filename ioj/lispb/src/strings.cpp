@@ -1,7 +1,6 @@
 #include <lispb/strings.h>
 
 #include <cassert>
-#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <limits>
@@ -19,10 +18,6 @@ auto Strings::slice(StringId const source, std::uint32_t const offset, std::uint
     assert(offset <= parent.length && length <= parent.length - offset);
 
     return intern(view(source).substr(offset, length), {parent.offset + offset, length});
-}
-
-auto Strings::find(std::string_view const text) const -> StringId {
-    return find(std::hash<std::string_view>{}(text), text);
 }
 
 auto Strings::view(StringId const id) const -> std::string_view {
@@ -51,8 +46,11 @@ auto Strings::intern(std::string_view const text, StringSlice source) -> StringI
     }
 
     auto const hash{std::hash<std::string_view>{}(text)};
-    if (auto const found{find(hash, text)}; found.value != 0) {
-        return found;
+    auto const [begin, end]{interned_.equal_range(hash)};
+    for (auto current{begin}; current != end; ++current) {
+        if (view(current->second) == text) {
+            return current->second;
+        }
     }
 
     if (source.length == 0) {
@@ -64,18 +62,6 @@ auto Strings::intern(std::string_view const text, StringSlice source) -> StringI
     slices_.push_back(source);
     interned_.emplace(hash, id);
     return id;
-}
-
-auto Strings::find(std::size_t const hash, std::string_view const text) const -> StringId {
-    auto const [begin, end]{interned_.equal_range(hash)};
-
-    for (auto current{begin}; current != end; ++current) {
-        if (view(current->second) == text) {
-            return current->second;
-        }
-    }
-
-    return {};
 }
 
 }
