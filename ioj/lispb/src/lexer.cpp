@@ -205,6 +205,16 @@ class Lexer {
 
     auto emit_word(StringId text, std::uint32_t begin) -> DiagnosticId {
         auto const spelling{strings_.view(text)};
+        auto digits{spelling};
+        auto const negative{digits.starts_with('-')};
+        if (negative || digits.starts_with('+')) {
+            digits.remove_prefix(1);
+        }
+
+        if (!digits.empty() && std::string_view{"0123456789.+-"}.contains(digits.front())) {
+            return emit_number(text, begin, digits, negative);
+        }
+
         auto const word{classify_word(spelling)};
         if (word.keyword_payload != 0) {
             auto const keyword{static_cast<LanguageKeyword>(word.keyword_payload - 1u)};
@@ -217,29 +227,15 @@ class Lexer {
                                               keyword == LanguageKeyword::True));
                 return {};
             }
-
-            static_cast<void>(tokens_.add(strings_,
-                                          TokenKind::Symbol,
-                                          text,
-                                          span(begin),
-                                          {},
-                                          word.keyword_payload,
-                                          word.spelling));
-            return {};
         }
 
-        auto digits{spelling};
-        auto const negative{digits.starts_with('-')};
-        if (negative || digits.starts_with('+')) {
-            digits.remove_prefix(1);
-        }
-
-        if (!digits.empty() && std::string_view{"0123456789.+-"}.contains(digits.front())) {
-            return emit_number(text, begin, digits, negative);
-        }
-
-        static_cast<void>(
-            tokens_.add(strings_, TokenKind::Symbol, text, span(begin), {}, 0, word.spelling));
+        static_cast<void>(tokens_.add(strings_,
+                                      TokenKind::Symbol,
+                                      text,
+                                      span(begin),
+                                      {},
+                                      word.keyword_payload,
+                                      word.spelling));
         return {};
     }
 
@@ -258,17 +254,30 @@ class Lexer {
             digits.remove_prefix(2);
         }
 
+        if (digits.size() < 2 || !ioj::isdigit(digits.back())) {
+            return diagnostics_.add<DiagnosticKind::InvalidNumericLiteral>(span(begin));
+        }
+
+        auto suffix{digits.size() - 2};
+        auto width{static_cast<std::uint8_t>(digits.back() - '0')};
+        if (ioj::isdigit(digits[suffix])) {
+            if (suffix == 0 || digits[suffix] == '0') {
+                return diagnostics_.add<DiagnosticKind::InvalidNumericLiteral>(span(begin));
+            }
+
+            width = static_cast<std::uint8_t>(10 * (digits[suffix] - '0') + width);
+            --suffix;
+        }
+
+        auto const suffix_kind{digits[suffix]};
+        digits = digits.substr(0, suffix);
+        auto const limit{digits.data() + digits.size()};
         auto const emit_literal = [&](TokenKind kind, std::uint32_t payload) {
             static_cast<void>(tokens_.add(strings_, kind, text, span(begin), {}, payload));
         };
 
-        auto const float32{base == 10 && digits.ends_with("f32")};
-        auto const float64{base == 10 && digits.ends_with("f64")};
-        if (float32 || float64) {
-            digits.remove_suffix(3);
-
+        if (suffix_kind == 'f' && base == 10 && (width == 32 || width == 64)) {
             auto const parse_number = [&](TokenKind kind, auto value) -> DiagnosticId {
-                auto const limit{digits.data() + digits.size()};
                 auto const [end, error]{std::from_chars(digits.data(), limit, value)};
                 if (error == std::errc::result_out_of_range) {
                     if (kind == TokenKind::Float32) {
@@ -288,32 +297,27 @@ class Lexer {
                 return {};
             };
 
-            if (float32) {
+            if (width == 32) {
                 return parse_number(TokenKind::Float32, float{});
             }
 
             return parse_number(TokenKind::Float64, double{});
         }
 
-        auto const suffix{digits.find_first_of("iu")};
-        if (suffix == digits.npos) {
-            return diagnostics_.add<DiagnosticKind::InvalidNumericLiteral>(span(begin));
-        }
-
-        auto const signedness{digits[suffix] == 'i'};
-        auto const width_text{digits.substr(suffix + 1)};
-        std::uint8_t width{};
-        auto const width_limit{width_text.data() + width_text.size()};
-        auto const [width_end, width_error]{std::from_chars(width_text.data(), width_limit, width)};
-        if (width_error != std::errc{} || width_end != width_limit || width_text.starts_with('0') ||
-            !BitWidth::is_valid_value(width)) {
+        if ((suffix_kind != 'i' && suffix_kind != 'u') || !BitWidth::is_valid_value(width)) {
             return diagnostics_.add<DiagnosticKind::InvalidNumericLiteral>(span(begin));
         }
 
         std::uint64_t magnitude{};
-        digits = digits.substr(0, suffix);
-        auto const limit{digits.data() + digits.size()};
         auto const [end, error]{std::from_chars(digits.data(), limit, magnitude, base)};
+        if (end != limit) {
+            // A repeated integer suffix is a malformed suffix even if the magnitude overflows.
+            std::string_view const trailing{end, limit};
+            if (trailing.contains('i') || trailing.contains('u')) {
+                return diagnostics_.add<DiagnosticKind::InvalidNumericLiteral>(span(begin));
+            }
+        }
+
         if (error == std::errc::result_out_of_range) {
             return diagnostics_.add<DiagnosticKind::IntegerLiteralOutOfRange>(span(begin));
         }
@@ -322,6 +326,7 @@ class Lexer {
             return diagnostics_.add<DiagnosticKind::InvalidIntegerLiteral>(span(begin));
         }
 
+        auto const signedness{suffix_kind == 'i'};
         auto const value{SignedMagnitude::from_parts(negative, magnitude)};
         if ((negative && !signedness) || !packed_integer_fits(value, width, signedness)) {
             return diagnostics_.add<DiagnosticKind::IntegerLiteralOutOfRange>(span(begin));
