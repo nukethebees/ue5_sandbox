@@ -18,6 +18,8 @@
 #include <ioj/vector.h>
 #include <ioj/vector_value_math.h>
 
+#include <sandbox/profiling/scope.h>
+
 #include <imgui.h>
 
 #include <algorithm>
@@ -262,30 +264,44 @@ auto MenuUi::draw(MenuScreen screen,
     }
     previous_frame_ = now;
 
-    process_imgui_input(io, events, pixel_density);
-    ImGui::NewFrame();
+    {
+        SANDBOX_PROFILE_SCOPE("ImGui input");
+        process_imgui_input(io, events, pixel_density);
+    }
+    {
+        SANDBOX_PROFILE_SCOPE("ImGui::NewFrame");
+        ImGui::NewFrame();
+    }
 
     if (level) {
+        SANDBOX_PROFILE_SCOPE("Player HUD");
         player_hud(io.DisplaySize, *level);
     }
 
     auto event{MenuUiEvent::None};
-    switch (screen) {
-        case MenuScreen::Main:
-            event = main_menu(io.DisplaySize, work);
-            break;
-        case MenuScreen::Pause:
-            pause_menu(io.DisplaySize);
-            break;
-        default:
-            break;
+    {
+        SANDBOX_PROFILE_SCOPE("Menu construction");
+        switch (screen) {
+            case MenuScreen::Main:
+                event = main_menu(io.DisplaySize, work);
+                break;
+            case MenuScreen::Pause:
+                pause_menu(io.DisplaySize);
+                break;
+            default:
+                break;
+        }
     }
 
     if (timings) {
+        SANDBOX_PROFILE_SCOPE("Timing overlay");
         timing_overlay(io.DisplaySize, screen, *timings);
     }
 
-    ImGui::Render();
+    {
+        SANDBOX_PROFILE_SCOPE("ImGui::Render");
+        ImGui::Render();
+    }
     return {ImGui::GetDrawData(), event};
 }
 }

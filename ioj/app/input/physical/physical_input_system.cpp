@@ -1,5 +1,7 @@
 #include "app/input/physical/physical_input_system.h"
 
+#include <sandbox/profiling/scope.h>
+
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_video.h>
@@ -137,6 +139,7 @@ void PhysicalInputSystem::set_cursor_visible(bool visible) {
 #pragma clang diagnostic ignored "-Wioj-union-access"
 #endif
 auto PhysicalInputSystem::poll() -> WindowInputEvents {
+    SANDBOX_PROFILE_SCOPE("SDL poll and collect");
     events_.clear();
     WindowInputEvents window;
     SDL_Event event;

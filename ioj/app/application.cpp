@@ -128,6 +128,7 @@ auto Application::run(CliArgs const& args, std::filesystem::path const& executab
     std::size_t next_work{};
     while (next_work < work_.order.size() || menu_.screen() == MenuScreen::Main) {
         if (next_work == work_.order.size()) {
+            SANDBOX_PROFILE_SCOPE("Application::menu_turn");
             work_.finish_batch();
             next_work = 0;
             process_input(previous_input, nullptr);
@@ -175,7 +176,11 @@ auto Application::run(CliArgs const& args, std::filesystem::path const& executab
 }
 
 auto Application::draw_frame(ActiveLevel const* level, FrameTimings& sample) -> FrameResult {
-    ImGui_ImplDX12_NewFrame();
+    SANDBOX_PROFILE_SCOPE("Application::draw_frame");
+    {
+        SANDBOX_PROFILE_SCOPE("ImGui_ImplDX12_NewFrame");
+        ImGui_ImplDX12_NewFrame();
+    }
     auto const frame{menu_ui_.draw(
         menu_.screen(), window_size, input_.events(), 1.f, work_, level, &average_timings_)};
     if (frame.event == MenuUiEvent::ButtonPressed) {
@@ -199,6 +204,9 @@ auto Application::draw_frame(ActiveLevel const* level, FrameTimings& sample) -> 
 
     if (*result == FrameStatus::Submitted) {
         record_submission(sample);
+#ifdef IOJ_WITH_TRACY
+        FrameMark;
+#endif
     } else {
         reset_frame_timings();
     }
@@ -212,6 +220,7 @@ void Application::reset_frame_timings() {
 }
 
 void Application::record_submission(FrameTimings& sample) {
+    SANDBOX_PROFILE_SCOPE("Application::record_submission");
     auto const now{Clock::now()};
     auto const previous{std::exchange(previous_submission_, now)};
     if (previous == Clock::time_point{}) {
@@ -387,52 +396,75 @@ auto Application::run_level_turns(ActiveLevel& level,
         SANDBOX_PROFILE_SCOPE("Application::run_level_turns::frame");
         process_input(previous_input, &level);
 
-        // Leave lifecycle commands for the session after this level is destroyed.
-        while (next_work < work_.order.size()) {
-            auto const item{work_.order[next_work]};
-            switch (item.kind()) {
-                case LoopControl::Navigate:
-                case LoopControl::CloseSettingsPrompt:
-                    dispatch_menu_work(item, &level);
-                    break;
-                case LoopControl::ReturnToMainMenu:
-                    menu_.remember_level(level.simulation.level_metadata().id.value);
-                    return ended_before_ready();
-                case LoopControl::Quit:
-                case LoopControl::Launch:
-                    return ended_before_ready();
+        {
+            SANDBOX_PROFILE_SCOPE("Application::process_work");
+            // Leave lifecycle commands for the session after this level is destroyed.
+            while (next_work < work_.order.size()) {
+                auto const item{work_.order[next_work]};
+                switch (item.kind()) {
+                    case LoopControl::Navigate:
+                    case LoopControl::CloseSettingsPrompt:
+                        dispatch_menu_work(item, &level);
+                        break;
+                    case LoopControl::ReturnToMainMenu:
+                        menu_.remember_level(level.simulation.level_metadata().id.value);
+                        return ended_before_ready();
+                    case LoopControl::Quit:
+                    case LoopControl::Launch:
+                        return ended_before_ready();
+                }
+                ++next_work;
             }
-            ++next_work;
+            work_.finish_batch();
+            next_work = 0;
         }
-        work_.finish_batch();
-        next_work = 0;
 
         auto const now{Clock::now()};
         auto const seconds{std::min(
             0.1,
             std::chrono::duration<double>{now - std::exchange(level.previous_frame, now)}.count())};
 
-        // Pause and resume can change the route after this frame's events were mapped.
-        auto const route{level_route(level)};
-        input_.synchronize(route, menu_.input_mode());
-        if (level.options.control_context == levels::ControlContext::Player) {
-            // Queue releases even while paused so they reach the first resumed tick.
-            level.simulation.append_player_input(input_.ship_input());
-        } else if (route.context == InputContext::Observer) {
-            level.camera.advance(input_.observer_input(), seconds);
+        {
+            SANDBOX_PROFILE_SCOPE("Application::route_input");
+            // Pause and resume can change the route after this frame's events were mapped.
+            auto const route{level_route(level)};
+            input_.synchronize(route, menu_.input_mode());
+            if (level.options.control_context == levels::ControlContext::Player) {
+                // Queue releases even while paused so they reach the first resumed tick.
+                level.simulation.append_player_input(input_.ship_input());
+            } else if (route.context == InputContext::Observer) {
+                SANDBOX_PROFILE_SCOPE("ObserverCamera::advance");
+                level.camera.advance(input_.observer_input(), seconds);
+            }
         }
 
         FrameTimings sample{};
+#ifdef IOJ_WITH_TRACY
+        auto const before{level.simulation.clock().get_completed_ticks().value()};
+#endif
         auto const simulation_start{Clock::now()};
         result = level.simulation.advance(seconds);
         sample.simulation_ms = FrameMilliseconds{Clock::now() - simulation_start}.count();
 
-        level.follow_player();
+        {
+            SANDBOX_PROFILE_SCOPE("Application::follow_player");
+            level.follow_player();
+        }
 
         auto const rendered{draw_frame(&level, sample)};
         if (!rendered) {
             return std::unexpected{rendered.error()};
         }
+
+#ifdef IOJ_WITH_TRACY
+        if (*rendered == FrameStatus::Submitted) {
+            ZoneTextF("before=%llu after=%llu submission=%llu",
+                      static_cast<unsigned long long>(before),
+                      static_cast<unsigned long long>(
+                          level.simulation.clock().get_completed_ticks().value()),
+                      sample.submission);
+        }
+#endif
 
         if (mode == RunMode::ExitWhenReady && *rendered == FrameStatus::Submitted) {
             return {};
@@ -498,20 +530,23 @@ void Application::process_input(Clock::time_point& previous_input, ActiveLevel* 
         return;
     }
 
-    for (std::size_t i{}; i < input_.commands().size(); ++i) {
-        auto const command{input_.commands()[i]};
-        switch (command.kind()) {
-            case InputCommandKind::Action:
-                if (level) {
-                    handle_action(command.action(), *level);
-                }
-                break;
-            case InputCommandKind::Capture:
-                menu_.settings_draft().capture_binding(command.capture());
-                break;
-            case InputCommandKind::Navigation:
-                dispatch_menu_command(command.navigation());
-                break;
+    {
+        SANDBOX_PROFILE_SCOPE("Application::dispatch_commands");
+        for (std::size_t i{}; i < input_.commands().size(); ++i) {
+            auto const command{input_.commands()[i]};
+            switch (command.kind()) {
+                case InputCommandKind::Action:
+                    if (level) {
+                        handle_action(command.action(), *level);
+                    }
+                    break;
+                case InputCommandKind::Capture:
+                    menu_.settings_draft().capture_binding(command.capture());
+                    break;
+                case InputCommandKind::Navigation:
+                    dispatch_menu_command(command.navigation());
+                    break;
+            }
         }
     }
 }

@@ -6,6 +6,8 @@
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/observer_speed.h>
 
+#include <sandbox/profiling/scope.h>
+
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -158,6 +160,7 @@ auto InputSystem::poll() -> WindowInputEvents {
     return devices_.poll();
 }
 void InputSystem::map_pending_events() {
+    SANDBOX_PROFILE_SCOPE("InputSystem::map_pending_events");
     map_events(devices_.events());
 }
 void InputSystem::release_context() {
@@ -172,6 +175,7 @@ void InputSystem::release_context() {
     state_.axes_2d[Axis2dAction::ObserverLookDelta] = {};
 }
 void InputSystem::synchronize(InputRoute route, MenuInputMode mode) {
+    SANDBOX_PROFILE_SCOPE("InputSystem::synchronize");
     if (mode != menu_mode_) {
         menu_mode_ = mode;
         repeat_delays_ = {};
@@ -511,6 +515,7 @@ void InputSystem::apply_focus(WindowFocus focus) {
     physical_.modifiers = {};
 }
 void InputSystem::repeat_navigation(double seconds) {
+    SANDBOX_PROFILE_SCOPE("InputSystem::repeat_navigation");
     if (!devices_.focused()) {
         return;
     }
