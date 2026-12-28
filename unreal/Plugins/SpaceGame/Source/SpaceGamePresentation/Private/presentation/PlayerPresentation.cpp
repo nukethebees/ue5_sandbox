@@ -35,7 +35,7 @@ FPlayerPresentation::FPlayerPresentation(FPlayerPresentationResources resources,
 }
 void FPlayerPresentation::tick(presentation::PlayerFrame const& state,
                                std::span<sim::player::PlayerEventKind const> events) {
-    SANDBOX_PROFILE_SCOPE("FPlayerPresentation::tick");
+    IOJ_PROFILE_SCOPE("FPlayerPresentation::tick");
     auto const action{state.boost_brake_state};
     if (!resources_.root.IsValid() || !resources_.mesh.IsValid() || !resources_.pulse.IsValid() ||
         !resources_.engine.IsValid() || !resources_.space_dust.IsValid()) {

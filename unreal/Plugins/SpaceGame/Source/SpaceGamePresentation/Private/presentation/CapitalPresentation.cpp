@@ -48,7 +48,7 @@ void FCapitalPresentation::begin_play_presentation(presentation::AgentDisplayBat
 }
 
 void FCapitalPresentation::update_visual_data(presentation::InstanceChanges const& changes) {
-    SANDBOX_PROFILE_SCOPE("FCapitalPresentation::update_visual_data");
+    IOJ_PROFILE_SCOPE("FCapitalPresentation::update_visual_data");
     if (changes.kinds.empty()) {
         return;
     }

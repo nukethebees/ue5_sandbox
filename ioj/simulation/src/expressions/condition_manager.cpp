@@ -192,7 +192,7 @@ auto ConditionManager::add_timer_elapsed(TimerHandle const timer) -> ExprHandle 
 // Lifecycle
 /* **************************************** */
 void ConditionManager::evaluate(ExprEvaluationContext const& inputs) {
-    SANDBOX_PROFILE_SCOPE("ConditionManager::evaluate");
+    IOJ_PROFILE_SCOPE("ConditionManager::evaluate");
     std::ranges::fill(leaves_.results, ExprResult{});
     evaluate_leaves(inputs);
     evaluate_composites();

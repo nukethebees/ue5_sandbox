@@ -99,7 +99,7 @@ void Sim::initialise(PlayerSpawnData const& spawn, EntityLedger& ledger, EntityT
 /* **************************************** */
 // Preparation
 void Sim::prepare_tick(float const dt) {
-    SANDBOX_PROFILE_SCOPE("PlayerShipSim::prepare_tick");
+    IOJ_PROFILE_SCOPE("PlayerShipSim::prepare_tick");
 
     if (laser_cooldown_ > 0) {
         --laser_cooldown_;
@@ -115,7 +115,7 @@ auto Sim::think(float const dt,
                 EntityTables const& tables,
                 PlayerInputFrame const input,
                 PlayerEvents& events) -> FireRequests {
-    SANDBOX_PROFILE_SCOPE("PlayerShipSim::think");
+    IOJ_PROFILE_SCOPE("PlayerShipSim::think");
     constexpr auto type{EntityType::PlayerShip};
     auto const velocity{velocities(tables.motion(type))[0]};
     auto const orientations{tables.orientations(type)};
@@ -191,7 +191,7 @@ void Sim::reset_speed_responses(float speed) {
 
 // Action
 void Sim::apply_movement(ActionInputs const inputs) {
-    SANDBOX_PROFILE_SCOPE("PlayerShipSim::apply_movement");
+    IOJ_PROFILE_SCOPE("PlayerShipSim::apply_movement");
     constexpr auto type{EntityType::PlayerShip};
     auto const dt{inputs.dt};
     auto& motion{inputs.tables.motion(type)};

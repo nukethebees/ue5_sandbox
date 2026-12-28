@@ -194,13 +194,13 @@ int IojGame_Tick(host::NativeMessages const& native, host::UnrealMessages& unrea
     };
 
     {
-        SANDBOX_PROFILE_SCOPE("IojGame_Tick::receive");
+        IOJ_PROFILE_SCOPE("IojGame_Tick::receive");
         endpoint.receive(native);
     }
 
     int status{};
     {
-        SANDBOX_PROFILE_SCOPE("IojGame_Tick::engine_tick");
+        IOJ_PROFILE_SCOPE("IojGame_Tick::engine_tick");
         status = UELibrary_Tick();
     }
 

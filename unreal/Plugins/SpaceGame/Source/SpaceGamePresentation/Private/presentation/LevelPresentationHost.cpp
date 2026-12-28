@@ -99,7 +99,7 @@ void FLevelPresentationHost::reset() {
 }
 
 void FLevelPresentationHost::tick(double const dt, presentation::LevelFrame const& frame) {
-    SANDBOX_PROFILE_SCOPE("FLevelPresentationHost::tick");
+    IOJ_PROFILE_SCOPE("FLevelPresentationHost::tick");
     if (!presentation_.IsSet()) {
         return;
     }

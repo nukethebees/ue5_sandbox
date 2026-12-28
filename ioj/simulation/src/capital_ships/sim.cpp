@@ -31,12 +31,12 @@ void Sim::initialise(settings::PositiveHealth const max_health) {
 // ResolutionCommit
 void Sim::remove_entities(ResolutionCommitInputs const inputs) {
     assert(is_removal_allowed(inputs.clock));
-    SANDBOX_PROFILE_SCOPE("capital_ships::Sim::remove_entities");
+    IOJ_PROFILE_SCOPE("capital_ships::Sim::remove_entities");
 
     handle_dead_entities(inputs);
 }
 void Sim::finish_action() {
-    SANDBOX_PROFILE_SCOPE("capital_ships::Sim::finish_action");
+    IOJ_PROFILE_SCOPE("capital_ships::Sim::finish_action");
     profiling::plot("Sandbox/CapitalShipCount", num_instances());
 }
 
@@ -55,7 +55,7 @@ auto Sim::register_ships(LevelCapitalSpawnEvents const& spawn_data,
                          std::uint32_t const count,
                          SpawnContext const context,
                          EntityFrameChanges& changes) -> std::span<EntityId const> {
-    SANDBOX_PROFILE_SCOPE("capital_ships::Sim::register_ships");
+    IOJ_PROFILE_SCOPE("capital_ships::Sim::register_ships");
     assert(first <= spawn_data.size() && count <= spawn_data.size() - first);
     auto const available{context.tables.available(EntityType::CapitalShip, context.ledger)};
     auto const n_to_add{std::min(count, available)};
@@ -109,7 +109,7 @@ auto Sim::register_ships(LevelCapitalSpawnEvents const& spawn_data,
 // Death handling
 /* **************************************** */
 void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
-    SANDBOX_PROFILE_SCOPE("capital_ships::Sim::handle_dead_entities");
+    IOJ_PROFILE_SCOPE("capital_ships::Sim::handle_dead_entities");
     if (inputs.removals.empty()) {
         return;
     }

@@ -395,7 +395,7 @@ void SpatialQueryManager::trace_closest_lines(EntityTables const* const tables,
                                               Vec3fView<true> const end_locations,
                                               Vec3fView<false> const hit_locations,
                                               std::span<EntityId> const hit_entities) const {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_closest_lines");
+    IOJ_PROFILE_SCOPE("SpatialQueryManager::trace_closest_lines");
 
     trace_aabbs_impl<TraceKind::Line>(
         start_locations, end_locations, hit_locations, hit_entities, {}, tables);
@@ -406,7 +406,7 @@ void SpatialQueryManager::sweep_closest_aabbs(Vec3fView<true> const start_locati
                                               Vector3f const moving_half_extent,
                                               Vec3fView<false> const hit_locations,
                                               std::span<EntityId> const hit_entities) const {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::sweep_closest_aabbs");
+    IOJ_PROFILE_SCOPE("SpatialQueryManager::sweep_closest_aabbs");
 
     assert(is_nonnegative_finite(moving_half_extent));
 
@@ -421,7 +421,7 @@ void SpatialQueryManager::trace_aabbs_impl(Vec3fView<true> const start_locations
                                            std::span<EntityId> const hit_entities,
                                            Vector3f const moving_half_extent,
                                            EntityTables const* const tables) const {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::trace_aabbs_impl");
+    IOJ_PROFILE_SCOPE("SpatialQueryManager::trace_aabbs_impl");
 
     auto const trace_count{start_locations.size()};
     assert(trace_count == end_locations.size());
@@ -569,7 +569,7 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
     Team const team,
     float const radius,
     std::span<EntityId> const out_entities) const -> std::uint32_t {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::collect_non_team_entities_in_range");
+    IOJ_PROFILE_SCOPE("SpatialQueryManager::collect_non_team_entities_in_range");
 
     if (out_entities.empty()) {
         return 0;
@@ -577,8 +577,7 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
 
     auto const& teams{tables.teams()};
     {
-        SANDBOX_PROFILE_SCOPE(
-            "Sandbox::SpatialQueryManager::collect_non_team_entities_in_range::loop");
+        IOJ_PROFILE_SCOPE("Sandbox::SpatialQueryManager::collect_non_team_entities_in_range::loop");
         return collect_entities_in_range(tables, origin, radius, out_entities, [&](EntityId id) {
             return !is_team_agent(id.entity_type()) || teams[id] != team;
         });
@@ -592,7 +591,7 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
     float const radius,
     EntityId const ignored_entity,
     std::span<EntityId> const out_entities) const -> std::uint32_t {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::collect_entities_of_type_in_range");
+    IOJ_PROFILE_SCOPE("SpatialQueryManager::collect_entities_of_type_in_range");
 
     if (out_entities.empty()) {
         return 0;
@@ -623,12 +622,12 @@ auto SpatialQueryManager::entity_type_radii() const noexcept -> EntityTypeRadii 
 // Collision and spatial-index lifecycle
 /* **************************************** */
 void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::refresh_spatial_index");
+    IOJ_PROFILE_SCOPE("SpatialQueryManager::refresh_spatial_index");
     using enum EntityType;
     constexpr std::array types{PlayerShip, Mine, Missile, CapitalShip, Turret, Fighter};
 
     {
-        SANDBOX_PROFILE_SCOPE("SpatialQueryManager::begin_entity_grid");
+        IOJ_PROFILE_SCOPE("SpatialQueryManager::begin_entity_grid");
 
         for (auto const encoded_cell_index : non_empty_cell_indices_) {
             auto const cell_index{encoded_cell_index.value()};
@@ -674,7 +673,7 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
     auto const row_stride{spec.dimensions.x()};
     auto const plane_stride{row_stride * spec.dimensions.y()};
     {
-        SANDBOX_PROFILE_SCOPE("calculate entity cell offsets");
+        IOJ_PROFILE_SCOPE("calculate entity cell offsets");
 
         CellEntryOffset entry_count{};
         for (auto const encoded_cell_index : non_empty_cell_indices_) {
@@ -691,7 +690,7 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
     }
 
     {
-        SANDBOX_PROFILE_SCOPE("scatter entities");
+        IOJ_PROFILE_SCOPE("scatter entities");
 
         auto const& entity_cell_data{entity_collision_bounds()};
         auto const entity_count{entity_cell_data.size()};
@@ -833,7 +832,7 @@ auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
 }
 
 void SpatialQueryManager::detect_overlaps(FrameArray<OverlapEntryCount>& counts) const {
-    SANDBOX_PROFILE_SCOPE("SpatialQueryManager::detect_overlaps");
+    IOJ_PROFILE_SCOPE("SpatialQueryManager::detect_overlaps");
 
     auto const& bounds{entity_collision_bounds()};
     auto const entity_count{bounds.size()};
@@ -848,7 +847,7 @@ void SpatialQueryManager::detect_overlaps(FrameArray<OverlapEntryCount>& counts)
     constexpr std::uint32_t grain_size{64};
     auto const range{oneapi::tbb::blocked_range<std::uint32_t>{0, entity_count, grain_size}};
     oneapi::tbb::parallel_for(range, [&](auto const& chunk) {
-        SANDBOX_PROFILE_SCOPE("overlap_count_chunk");
+        IOJ_PROFILE_SCOPE("overlap_count_chunk");
         auto const end{chunk.end()};
         for (auto row{chunk.begin()}; row < end; ++row) {
             counts[row] = count_overlaps(

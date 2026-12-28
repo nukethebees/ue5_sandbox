@@ -26,7 +26,7 @@ namespace ioj::sim::lasers {
 void Sim::initialise(LaserSimConfig const& new_config) {
     config_ = new_config;
 
-    SANDBOX_PROFILE_SCOPE("lasers::Sim::initialise");
+    IOJ_PROFILE_SCOPE("lasers::Sim::initialise");
     profiling::plot("Sandbox/LaserCount", 0);
 
     number_spawned_ = 0;
@@ -41,7 +41,7 @@ auto Sim::append_spawn_requests(std::uint32_t const count) -> LaserSpawnBatch {
 // Preparation
 void Sim::commit_spawns(PreparationInputs const inputs) {
     assert(is_preparation_mutation_allowed(inputs.clock));
-    SANDBOX_PROFILE_SCOPE("lasers::Sim::commit_spawns");
+    IOJ_PROFILE_SCOPE("lasers::Sim::commit_spawns");
     process_pending_spawns(inputs);
     clear_spawn_buffers();
 }
@@ -50,7 +50,7 @@ void Sim::commit_spawns(PreparationInputs const inputs) {
 void Sim::simulate(ActionInputs const inputs) {
     auto const dt{inputs.dt};
 
-    SANDBOX_PROFILE_SCOPE("lasers::Sim::simulate");
+    IOJ_PROFILE_SCOPE("lasers::Sim::simulate");
 
     handle_collisions(inputs);
     expire_instances(dt, inputs.pending_removals);
@@ -63,7 +63,7 @@ void Sim::cleanup_instances(ResolutionCommitInputs const inputs) {
     remove_instances(pending_removals);
 }
 void Sim::finish_action() {
-    SANDBOX_PROFILE_SCOPE("lasers::Sim::finish_action");
+    IOJ_PROFILE_SCOPE("lasers::Sim::finish_action");
     profiling::plot("Sandbox/LaserCount", num_instances());
 }
 
@@ -80,7 +80,7 @@ void Sim::preallocate_instances() {
 }
 
 void Sim::process_pending_spawns(PreparationInputs const inputs) {
-    SANDBOX_PROFILE_SCOPE("lasers::Sim::process_pending_spawns");
+    IOJ_PROFILE_SCOPE("lasers::Sim::process_pending_spawns");
 
     auto const n_to_add{pending_spawns_.size()};
 
@@ -139,7 +139,7 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
 // Movement and collision
 /* **************************************** */
 void Sim::expire_instances(float const dt, std::pmr::vector<LaserIndex>& pending_removals) {
-    SANDBOX_PROFILE_SCOPE("lasers::Sim::expire_instances");
+    IOJ_PROFILE_SCOPE("lasers::Sim::expire_instances");
     auto const count{instances_.size()};
     auto const lifetimes{std::span{instances_.lifetimes_remaining(), count}};
 
@@ -157,7 +157,7 @@ void Sim::expire_instances(float const dt, std::pmr::vector<LaserIndex>& pending
 void Sim::handle_collisions(ActionInputs const inputs) {
     auto const dt{inputs.dt};
 
-    SANDBOX_PROFILE_SCOPE("lasers::Sim::handle_collisions");
+    IOJ_PROFILE_SCOPE("lasers::Sim::handle_collisions");
 
     auto const n{instances_.size()};
     if (n == 0) {
@@ -188,7 +188,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
                   &tables = inputs.tables,
                   &spatial_queries = inputs.spatial_query_manager](std::uint32_t const begin,
                                                                    std::uint32_t const end) {
-                     SANDBOX_PROFILE_SCOPE("trace_job");
+                     IOJ_PROFILE_SCOPE("trace_job");
 
                      auto const trace_count{end - begin};
                      auto const trace_locations{locations.slice(begin, trace_count)};
@@ -257,7 +257,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     inputs.pending_removals.reserve(inputs.pending_removals.size() + output);
 }
 void Sim::remove_instances(std::span<LaserIndex const> const indices) {
-    SANDBOX_PROFILE_SCOPE("lasers::Sim::remove_instances");
+    IOJ_PROFILE_SCOPE("lasers::Sim::remove_instances");
     for (auto const index : indices) {
         instances_.unchecked_remove_at_swap(index);
     }

@@ -74,7 +74,7 @@ auto FLaserPresentation::source_colour(sim::LaserSource const source) const -> F
 }
 void FLaserPresentation::update_ismc(presentation::LaserView const& lasers) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FLaserPresentation::update_ismc);
-    SANDBOX_PROFILE_SCOPE("FLaserPresentation::update_ismc");
+    IOJ_PROFILE_SCOPE("FLaserPresentation::update_ismc");
     instances->set_instances(
         static_cast<int32>(lasers.locations.size()),
         ESandboxISMCParallelism::Auto,

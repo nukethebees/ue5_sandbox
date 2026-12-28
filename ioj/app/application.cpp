@@ -355,7 +355,7 @@ auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult 
 }
 
 auto Application::tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult {
-    SANDBOX_PROFILE_SCOPE("Application::tick_presentation");
+    IOJ_PROFILE_SCOPE("Application::tick_presentation");
     ImDrawData* frame{};
     if (run_mode_ == RunMode::Play &&
         settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
@@ -517,7 +517,7 @@ auto Application::run_level_turns(ActiveLevel& level,
             return run_rendered_benchmark(
                 level, level_definitions()[index->value()], *benchmark, incoming, previous_input);
         }
-        SANDBOX_PROFILE_SCOPE("Application::run_level_turns::frame");
+        IOJ_PROFILE_SCOPE("Application::run_level_turns::frame");
         window_.queue_activations(endpoint_);
         prepare_level_frame(level, level_result, *index, source_path);
         auto const final_frame{phase_ == PresentationPhase::Presenting && level_result};
@@ -725,7 +725,7 @@ auto Application::consume_reply(host::UnrealMessages const& incoming,
 
 auto Application::consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
     -> ApplicationResult {
-    SANDBOX_PROFILE_SCOPE("Application::consume_level_replies");
+    IOJ_PROFILE_SCOPE("Application::consume_level_replies");
     for (auto const handle : incoming.order) {
         auto const index{handle.index};
         using enum host::UnrealMessageKind;
@@ -884,7 +884,7 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
 
 auto Application::process_input(std::chrono::steady_clock::time_point& previous_input,
                                 ActiveLevel& level) -> ApplicationResult {
-    SANDBOX_PROFILE_SCOPE("Application::process_input");
+    IOJ_PROFILE_SCOPE("Application::process_input");
     auto const route{level_route(level)};
     return process_input(
         previous_input,

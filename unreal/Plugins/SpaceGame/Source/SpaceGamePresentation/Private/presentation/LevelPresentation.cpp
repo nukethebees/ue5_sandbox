@@ -45,7 +45,7 @@ FLevelPresentation::FLevelPresentation(FLevelPresentationComponents const& compo
 }
 
 void FLevelPresentation::tick(presentation::LevelFrame const& frame) {
-    SANDBOX_PROFILE_SCOPE("FLevelPresentation::tick");
+    IOJ_PROFILE_SCOPE("FLevelPresentation::tick");
     explosions_.submit({}, frame.explosions);
     sparks_.submit_bursts(
         frame.sparks.bursts, frame.sparks.effect_time, frame.sparks.dropped_bursts);

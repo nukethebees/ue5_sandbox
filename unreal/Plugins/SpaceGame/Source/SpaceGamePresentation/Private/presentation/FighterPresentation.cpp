@@ -67,7 +67,7 @@ void FFighterPresentation::configure_ismc() {
 void FFighterPresentation::update_ismc(presentation::AgentDisplayBatch const& entities,
                                        Vec3fView<true> aim_directions) {
     TRACE_CPUPROFILER_EVENT_SCOPE(Sandbox::FFighterPresentation::update_ismc);
-    SANDBOX_PROFILE_SCOPE("FFighterPresentation::update_ismc");
+    IOJ_PROFILE_SCOPE("FFighterPresentation::update_ismc");
 
     auto const count{static_cast<int32>(entities.num())};
     visible_indices_.Reset();

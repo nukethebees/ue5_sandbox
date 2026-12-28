@@ -47,7 +47,7 @@ void Sim::initialise(TurretSimConfig const& new_config,
     config_ = new_config;
     fire_point_offset_ = fire_point_offset;
 
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::initialise");
+    IOJ_PROFILE_SCOPE("turrets::Sim::initialise");
     profiling::plot("Sandbox/TurretCount", 0);
 
     cooldown_restart_ticks_ =
@@ -63,7 +63,7 @@ auto Sim::register_turrets(LevelTurretSpawnEvents const& spawn_data,
                            std::uint32_t const count,
                            SpawnContext const context,
                            EntityFrameChanges& changes) -> std::span<EntityId const> {
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::register_turrets");
+    IOJ_PROFILE_SCOPE("turrets::Sim::register_turrets");
     assert(is_preparation_mutation_allowed(context.clock));
     assert(first <= spawn_data.size() && count <= spawn_data.size() - first);
     auto const available{context.tables.available(EntityType::Turret, context.ledger)};
@@ -145,7 +145,7 @@ auto Sim::register_turrets(LevelTurretSpawnEvents const& spawn_data,
 // Death handling
 /* **************************************** */
 void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::handle_dead_entities");
+    IOJ_PROFILE_SCOPE("turrets::Sim::handle_dead_entities");
     if (inputs.removals.empty()) {
         return;
     }
@@ -172,7 +172,7 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
 /* **************************************** */
 // Preparation
 void Sim::prepare_tick() {
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::prepare_tick");
+    IOJ_PROFILE_SCOPE("turrets::Sim::prepare_tick");
 
     auto const count{entities_.size()};
     tick_countdowns<std::int16_t>({entities_.laser_cooldowns(), count}, cooldown_cleaner_, 16384);
@@ -184,7 +184,7 @@ void Sim::prepare_tick() {
 void Sim::think(ThinkingInputs const inputs) {
     assert(is_lookup_allowed(inputs.clock));
 
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::think");
+    IOJ_PROFILE_SCOPE("turrets::Sim::think");
     perform_search(inputs.tables, inputs.spatial_query_manager);
     refresh_target_data(inputs);
 }
@@ -208,7 +208,7 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
     }
 }
 void Sim::generate_fire_commands(ThinkingInputs const inputs) {
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::generate_fire_commands");
+    IOJ_PROFILE_SCOPE("turrets::Sim::generate_fire_commands");
 
     fire_at_enemies(inputs);
 }
@@ -216,12 +216,12 @@ void Sim::generate_fire_commands(ThinkingInputs const inputs) {
 // ResolutionCommit
 void Sim::remove_entities(ResolutionCommitInputs const inputs) {
     assert(is_removal_allowed(inputs.clock));
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::remove_entities");
+    IOJ_PROFILE_SCOPE("turrets::Sim::remove_entities");
 
     handle_dead_entities(inputs);
 }
 void Sim::finish_action() {
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::finish_action");
+    IOJ_PROFILE_SCOPE("turrets::Sim::finish_action");
     profiling::plot("Sandbox/TurretCount", num_instances());
 }
 
@@ -236,7 +236,7 @@ auto Sim::num_instances() const noexcept -> std::uint32_t {
 // Searching
 /* **************************************** */
 void Sim::perform_search(EntityTables const& tables, SpatialQueryManager const& spatial_queries) {
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::perform_search");
+    IOJ_PROFILE_SCOPE("turrets::Sim::perform_search");
 
     auto const n_turrets{num_instances()};
     if (n_turrets == 0) {
@@ -359,7 +359,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
 // Attacking
 /* **************************************** */
 void Sim::fire_at_enemies(ThinkingInputs const inputs) {
-    SANDBOX_PROFILE_SCOPE("turrets::Sim::fire_at_enemies");
+    IOJ_PROFILE_SCOPE("turrets::Sim::fire_at_enemies");
 
     auto const count{num_instances()};
     FrameArray<std::uint32_t> candidate_indices{&inputs.scratch_resource};

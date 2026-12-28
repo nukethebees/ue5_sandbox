@@ -40,7 +40,7 @@ void HealthManager::resolve_changes(EntityTables& tables,
                                     SimTick const tick,
                                     EntityDeathInfo& deaths,
                                     Removals& removals) {
-    SANDBOX_PROFILE_SCOPE("HealthManager::resolve_changes");
+    IOJ_PROFILE_SCOPE("HealthManager::resolve_changes");
     auto const recipients{changes_.recipients()};
     auto const deltas{changes_.deltas()};
     auto const instigators{changes_.instigators()};

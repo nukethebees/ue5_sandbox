@@ -139,7 +139,7 @@ class FSandboxISMCInstanceBuffer final : public FVertexBuffer {
     auto upload(FRHICommandListBase& rhi_command_list, FSandboxISMCStagingBuffer const& buffer)
         -> bool {
         TRACE_CPUPROFILER_EVENT_SCOPE(FSandboxISMCInstanceBuffer::upload);
-        SANDBOX_PROFILE_SCOPE("FSandboxISMCInstanceBuffer::upload");
+        IOJ_PROFILE_SCOPE("FSandboxISMCInstanceBuffer::upload");
         SCOPE_CYCLE_COUNTER(STAT_SandboxISMCUpload);
         auto const start_cycles = FPlatformTime::Cycles64();
         auto const instance_count = buffer.instances.Num();
@@ -750,7 +750,7 @@ auto USandboxISMCComponent::begin_instance_update(int32 instance_count)
     auto& buffer{staging_state_->buffers.next()};
     if (buffer.in_flight.Load()) {
         TRACE_CPUPROFILER_EVENT_SCOPE(USandboxISMCComponent::begin_instance_update::WaitForBuffer);
-        SANDBOX_PROFILE_SCOPE("USandboxISMCComponent::begin_instance_update::WaitForBuffer");
+        IOJ_PROFILE_SCOPE("USandboxISMCComponent::begin_instance_update::WaitForBuffer");
         auto const wait_start{FPlatformTime::Cycles64()};
         INC_DWORD_STAT(STAT_SandboxISMCStagingBufferWaits);
         FlushRenderingCommands();
@@ -929,7 +929,7 @@ auto USandboxISMCComponent::SendRenderDynamicData_Concurrent() -> void {
     }
 
     TRACE_CPUPROFILER_EVENT_SCOPE(USandboxISMCComponent::SendRenderDynamicData_Concurrent);
-    SANDBOX_PROFILE_SCOPE("USandboxISMCComponent::SendRenderDynamicData_Concurrent");
+    IOJ_PROFILE_SCOPE("USandboxISMCComponent::SendRenderDynamicData_Concurrent");
     SCOPE_CYCLE_COUNTER(STAT_SandboxISMCSubmit);
     auto const start_cycles = FPlatformTime::Cycles64();
     auto* proxy = static_cast<FSandboxISMCSceneProxy*>(SceneProxy);

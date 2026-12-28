@@ -89,7 +89,7 @@ auto level_init(presentation::LevelPresentationSetup const& setup, sim::LevelSim
 
 auto level_frame(sim::LevelSim const& level, LevelFrameStorage& storage)
     -> presentation::LevelFrame {
-    SANDBOX_PROFILE_SCOPE("bridge::level_frame");
+    IOJ_PROFILE_SCOPE("bridge::level_frame");
     auto const& lasers{level.lasers().instances()};
     auto const& tables{level.entity_tables()};
     using enum sim::EntityType;

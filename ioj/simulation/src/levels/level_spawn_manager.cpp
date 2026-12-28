@@ -130,7 +130,7 @@ void LevelSpawnManager::spawn_capitals(LevelCapitalSpawnEvents const& events,
 void LevelSpawnManager::queue_fighter_spawns(float const dt,
                                              EntityTables const& tables,
                                              EntityAABBs const& bounds) {
-    SANDBOX_PROFILE_SCOPE("LevelSpawnManager::queue_fighter_spawns");
+    IOJ_PROFILE_SCOPE("LevelSpawnManager::queue_fighter_spawns");
     auto const teams{tables.teams().values(EntityType::CapitalShip)};
     auto const rows{tables.rows(EntityType::CapitalShip)};
     auto const locations{tables.locations(EntityType::CapitalShip)};
@@ -162,7 +162,7 @@ void LevelSpawnManager::queue_fighter_spawns(float const dt,
 }
 
 void LevelSpawnManager::commit_carrier_launches(LevelSpawnContext const& level) {
-    SANDBOX_PROFILE_SCOPE("LevelSpawnManager::commit_carrier_launches");
+    IOJ_PROFILE_SCOPE("LevelSpawnManager::commit_carrier_launches");
     for (auto const& launch : carrier_launches_) {
         auto const remaining{max_live_carrier_fighters_per_team_ -
                              level.fighters.live_carrier_fighters_[launch.team]};

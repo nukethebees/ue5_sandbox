@@ -177,7 +177,7 @@ auto LevelSim::stop_run(RunOutcome const outcome) -> std::optional<LevelResult> 
 // Simulation
 /* **************************************** */
 auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
-    SANDBOX_PROFILE_SCOPE("LevelSim::advance");
+    IOJ_PROFILE_SCOPE("LevelSim::advance");
     frame_events_.clear(clock_.get_completed_ticks());
     auto result{event_manager_.dispatch_tick_end(timers_, clock_, state_, points_)};
     if (state_ != LevelState::Running) {
@@ -211,7 +211,7 @@ auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
 // Tick phases
 /* **************************************** */
 void LevelSim::advance_tick(float const tick_period) {
-    SANDBOX_PROFILE_SCOPE("LevelSim::advance_tick");
+    IOJ_PROFILE_SCOPE("LevelSim::advance_tick");
     auto* const ship{player_ship_simulation_.is_alive(entity_tables_) ? &player_ship_simulation_
                                                                       : nullptr};
 
@@ -220,7 +220,7 @@ void LevelSim::advance_tick(float const tick_period) {
         turrets::PreparationInterface turrets_phase{turrets_simulation_};
         lasers::PreparationInterface lasers_phase{lasers_simulation_};
 
-        SANDBOX_PROFILE_SCOPE("Preparation");
+        IOJ_PROFILE_SCOPE("Preparation");
         clock_.transition_to(SimulationPhase::Preparation);
 
         auto const spawn_context{level_spawn_context()};
@@ -248,7 +248,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters::ThinkingInterface fighters_phase{fighters_simulation_};
                 turrets::ThinkingInterface turrets_phase{turrets_simulation_};
 
-                SANDBOX_PROFILE_SCOPE("Thinking");
+                IOJ_PROFILE_SCOPE("Thinking");
                 clock_.transition_to(SimulationPhase::Thinking);
 
                 auto& phase_coordinator{phase_scratch_.coordinator()};
@@ -318,7 +318,7 @@ void LevelSim::advance_tick(float const tick_period) {
                 fighters::ActionInterface fighters_phase{fighters_simulation_};
                 lasers::ActionInterface lasers_phase{lasers_simulation_};
 
-                SANDBOX_PROFILE_SCOPE("Action");
+                IOJ_PROFILE_SCOPE("Action");
                 clock_.transition_to(SimulationPhase::Action);
 
                 auto& phase_coordinator{phase_scratch_.coordinator()};
@@ -371,7 +371,7 @@ void LevelSim::advance_tick(float const tick_period) {
             auto removals{make_enum_array<EntityType>(
                 [&tick_coordinator] { return std::pmr::vector<EntityId>{&tick_coordinator}; })};
 
-            SANDBOX_PROFILE_SCOPE("Resolution");
+            IOJ_PROFILE_SCOPE("Resolution");
             clock_.transition_to(SimulationPhase::Resolution);
 
             {
@@ -406,7 +406,7 @@ void LevelSim::advance_tick(float const tick_period) {
             lasers::ResolutionCommitInterface lasers_commit{lasers_simulation_};
 
             {
-                SANDBOX_PROFILE_SCOPE("ResolutionCommit");
+                IOJ_PROFILE_SCOPE("ResolutionCommit");
                 clock_.transition_to(SimulationPhase::ResolutionCommit);
                 fighters::ResolutionCommitInputs const fighter_inputs{
                     entity_tables_, clock_, removals[EntityType::Fighter]};
@@ -447,7 +447,7 @@ void LevelSim::advance_tick(float const tick_period) {
 void LevelSim::detect_and_handle_overlaps(std::pmr::memory_resource& scratch) {
     assert(is_lookup_allowed(clock_));
 
-    SANDBOX_PROFILE_SCOPE("Refresh spatial index and detect overlaps");
+    IOJ_PROFILE_SCOPE("Refresh spatial index and detect overlaps");
 
     spatial_queries_.refresh_spatial_index(entity_tables_);
 

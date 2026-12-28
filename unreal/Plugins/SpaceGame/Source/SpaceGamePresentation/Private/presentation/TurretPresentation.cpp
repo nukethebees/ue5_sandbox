@@ -50,7 +50,7 @@ void FTurretPresentation::begin_play_presentation(presentation::AgentDisplayBatc
 }
 
 void FTurretPresentation::update_visual_data(presentation::InstanceChanges const& changes) {
-    SANDBOX_PROFILE_SCOPE("FTurretPresentation::update_visual_data");
+    IOJ_PROFILE_SCOPE("FTurretPresentation::update_visual_data");
     if (changes.kinds.empty()) {
         return;
     }

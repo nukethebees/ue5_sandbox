@@ -221,7 +221,7 @@ auto measure_workload(BenchmarkOptions const& options,
     auto const tick_period{simulation.clock().tick_period()};
     std::uint64_t advance_calls{};
     auto const advance_one_tick = [&]() -> std::expected<void, std::string> {
-        SANDBOX_PROFILE_SCOPE("measure_workload::advance_one_tick");
+        IOJ_PROFILE_SCOPE("measure_workload::advance_one_tick");
         if (simulation.state() == sim::LevelState::Stopped) {
             return std::unexpected{"level ended before the requested benchmark duration"};
         }
@@ -296,7 +296,7 @@ auto measure_workload(BenchmarkOptions const& options,
 
     auto const started_at{std::chrono::steady_clock::now()};
     {
-        SANDBOX_PROFILE_SCOPE("Benchmark measured ticks");
+        IOJ_PROFILE_SCOPE("Benchmark measured ticks");
         for (sim::SimTick tick{}; tick < *requested_ticks; tick.set_value(tick.value() + 1)) {
             auto const tick_started_at{std::chrono::steady_clock::now()};
             auto advanced{advance_one_tick()};

@@ -157,7 +157,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
         return;
     }
 
-    SANDBOX_PROFILE_SCOPE("TaskManager::allocate");
+    IOJ_PROFILE_SCOPE("TaskManager::allocate");
     allocation_countdown_ = allocation_period_ticks;
 
     auto* const scratch{&ctx.scratch_resource};

@@ -74,7 +74,7 @@ void LevelEventManager::add_trigger(ExprHandle const condition,
 // Scheduling and dispatch
 /* **************************************** */
 void LevelEventManager::collect_ready(ConditionManager const& conditions) {
-    SANDBOX_PROFILE_SCOPE("LevelEventManager::collect_ready");
+    IOJ_PROFILE_SCOPE("LevelEventManager::collect_ready");
     auto const count{active_triggers_.size()};
     std::size_t retained{};
     for (std::size_t index{}; index < count; ++index) {
@@ -118,7 +118,7 @@ auto LevelEventManager::dispatch_tick_end(Timers& timers,
     if (state == LevelState::Stopped) {
         return {};
     }
-    SANDBOX_PROFILE_SCOPE("LevelEventManager::dispatch_tick_end");
+    IOJ_PROFILE_SCOPE("LevelEventManager::dispatch_tick_end");
     bool paused_this_dispatch{};
     for (auto const event : pending_tick_end_events()) {
         // Expose the pause for one advance before consuming a subsequent resume.
@@ -156,7 +156,7 @@ auto LevelEventManager::dispatch_tick_end(Timers& timers,
 }
 void LevelEventManager::dispatch_preparation(LevelSpawnManager& spawns,
                                              LevelSpawnContext const& context) {
-    SANDBOX_PROFILE_SCOPE("LevelEventManager::dispatch_preparation");
+    IOJ_PROFILE_SCOPE("LevelEventManager::dispatch_preparation");
     while (auto const event = consume_preparation_event()) {
         switch (event->kind()) {
             case EventKind::Spawn:
