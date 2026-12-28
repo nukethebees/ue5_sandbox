@@ -23,7 +23,7 @@ struct ExplosionShowcase {
                    float delay) {
         due[index] = delay;
         placements[index] = {centre, {}};
-        if (is_explosion_enabled(effect)) {
+        if (effect.is_enabled()) {
             configurations[configuration_count] = pack_explosion_configuration(effect);
             placements[index].configuration = ExplosionStyleIndex{configuration_count++};
         }

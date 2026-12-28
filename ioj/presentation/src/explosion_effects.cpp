@@ -44,7 +44,7 @@ auto ExplosionEffects::configurations() const -> std::span<ExplosionConfiguratio
 
 auto ExplosionEffects::add_configuration(settings::ExplosionEffect const& style)
     -> ExplosionStyleIndex {
-    if (!is_explosion_enabled(style)) {
+    if (!style.is_enabled()) {
         return {};
     }
     auto const packed{pack_explosion_configuration(style)};

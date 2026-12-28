@@ -115,6 +115,12 @@
     (namespace "ioj" space-dust-tuning))
   (header "ioj/levels/include/ioj/settings/presentation_styles.h"
     (namespace "ioj::settings" team-colours aiming-cursor collision-visualization))
+  (post explosion-effect
+    #cpp{
+    [[nodiscard]] constexpr auto is_enabled() const noexcept -> bool {
+        return duration > 0.f && radius > 0.f && intensity > 0.f;
+    }
+  }cpp#)
   (header "ioj/levels/include/ioj/settings/explosion_effect.h"
     (namespace "ioj::settings" explosion-effect))
   (header "ioj/levels/include/ioj/settings/fighter_presentation.h"

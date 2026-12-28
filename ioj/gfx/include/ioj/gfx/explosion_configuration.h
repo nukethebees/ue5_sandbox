@@ -18,10 +18,6 @@ struct ExplosionConfiguration {
     float padding[2];
 };
 
-inline auto is_explosion_enabled(settings::ExplosionEffect const& effect) -> bool {
-    return effect.duration > 0.f && effect.radius > 0.f && effect.intensity > 0.f;
-}
-
 inline auto pack_explosion_configuration(settings::ExplosionEffect const& effect)
     -> ExplosionConfiguration {
     return {effect.radius * effect.inner_size_multiplier,
