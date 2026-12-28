@@ -20,13 +20,13 @@ struct FighterLaunchPoint {
     static constexpr std::array<std::string_view, 2> member_names{"position", "direction"};
     bool operator==(FighterLaunchPoint const&) const = default;
     Vector3f position{};
-    Vector3f direction{1.f, 0.f, 0.f};
+    Vector3f direction{1.0f, 0.0f, 0.0f};
 };
 struct AttachmentTransform {
     static constexpr std::array<std::string_view, 2> member_names{"location", "rotation"};
     bool operator==(AttachmentTransform const&) const = default;
     Vector3f location{};
-    ioj::Vector<float, 4> rotation{0., 0., 0., 1.};
+    ioj::Vector<float, 4> rotation{0.0f, 0.0f, 0.0f, 1.0f};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {
@@ -42,8 +42,6 @@ struct RecordSchema<settings::FighterLaunchPoint> {
     static constexpr std::string_view tag{"fighter-launch-point"};
     static constexpr std::array<std::string_view, 2> field_names{"position", "direction"};
 };
-template <>
-struct TypeReader<settings::FighterLaunchPoint>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>

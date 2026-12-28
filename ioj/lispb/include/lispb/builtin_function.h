@@ -33,12 +33,7 @@ enum class BuiltinFunction : std::uint8_t {
     Field = 17,
     Form = 18,
     ReaderIncludes = 19,
-    Minimum = 20,
-    Maximum = 21,
-    Positive = 22,
-    Nonnegative = 23,
-    Finite = 24,
-    AllowNone = 25,
+    AllowNone = 20,
 };
 using ioj::to_serialized_string;
 } // namespace lispb
@@ -61,13 +56,11 @@ struct EnumTraits<lispb::BuiltinFunction> {
         lispb::BuiltinFunction::Constructors, lispb::BuiltinFunction::Readers,
         lispb::BuiltinFunction::S7Type,       lispb::BuiltinFunction::Field,
         lispb::BuiltinFunction::Form,         lispb::BuiltinFunction::ReaderIncludes,
-        lispb::BuiltinFunction::Minimum,      lispb::BuiltinFunction::Maximum,
-        lispb::BuiltinFunction::Positive,     lispb::BuiltinFunction::Nonnegative,
-        lispb::BuiltinFunction::Finite,       lispb::BuiltinFunction::AllowNone};
+        lispb::BuiltinFunction::AllowNone};
 };
 template <>
 [[nodiscard]] constexpr std::size_t enum_count<lispb::BuiltinFunction>() noexcept {
-    return 26ULL;
+    return 21ULL;
 }
 } // namespace ioj
 namespace ioj {
@@ -76,8 +69,7 @@ inline constexpr auto enum_strings<lispb::BuiltinFunction, Serialized>{PackedStr
     "+\000-\000*\000/"
     "\000export-cpp\000map\000map-"
     "header\000alignment\000header\000namespace\000prelude\000epilogue\000post\000export-"
-    "s7\000constructors\000readers\000s7-type\000field\000form\000reader-"
-    "includes\000minimum\000maximum\000positive\000nonnegative\000finite\000allow-none",
-    std::array<std::uint8_t, 27>{0,  2,   4,   6,   8,   19,  23,  34,  44,  51,  61,  69,  78, 83,
-                                 93, 106, 114, 122, 128, 133, 149, 157, 165, 174, 186, 193, 204}}};
+    "s7\000constructors\000readers\000s7-type\000field\000form\000reader-includes\000allow-none",
+    std::array<std::uint8_t, 22>{0,  2,  4,  6,  8,   19,  23,  34,  44,  51,  61,
+                                 69, 78, 83, 93, 106, 114, 122, 128, 133, 149, 160}}};
 } // namespace ioj

@@ -14,8 +14,8 @@ struct TurretPresentation {
     static constexpr std::array<std::string_view, 2> member_names{"death_explosion",
                                                                   "debug_status_text_offset"};
     bool operator==(TurretPresentation const&) const = default;
-    ExplosionEffect death_explosion{2000.f, 1.f};
-    Vector3f debug_status_text_offset{0.f, 0.f, 500.f};
+    ExplosionEffect death_explosion{2000.0f, 1.0f, 1.0f, 0.2f, 1.0f};
+    Vector3f debug_status_text_offset{0.0f, 0.0f, 500.0f};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {
@@ -25,6 +25,4 @@ struct RecordSchema<settings::TurretPresentation> {
     static constexpr std::array<std::string_view, 2> field_names{"death-explosion",
                                                                  "debug-status-text-offset"};
 };
-template <>
-struct TypeReader<settings::TurretPresentation>;
 } // namespace ioj::s7

@@ -7,18 +7,19 @@
 #include "ioj/srgb_colour.h"
 
 #include <array>
+#include <cstdint>
 #include <string_view>
 namespace ioj::settings {
 struct TeamColours {
     static constexpr std::array<std::string_view, 6> member_names{
         "white", "red", "green", "blue", "magenta", "yellow"};
     bool operator==(TeamColours const&) const = default;
-    SrgbColour white{255, 255, 255};
-    SrgbColour red{255, 0, 0};
-    SrgbColour green{0, 255, 0};
-    SrgbColour blue{0, 0, 255};
-    SrgbColour magenta{255, 0, 255};
-    SrgbColour yellow{255, 255, 0};
+    SrgbColour white{std::uint8_t{255}, std::uint8_t{255}, std::uint8_t{255}, std::uint8_t{255}};
+    SrgbColour red{std::uint8_t{255}, std::uint8_t{0}, std::uint8_t{0}, std::uint8_t{255}};
+    SrgbColour green{std::uint8_t{0}, std::uint8_t{255}, std::uint8_t{0}, std::uint8_t{255}};
+    SrgbColour blue{std::uint8_t{0}, std::uint8_t{0}, std::uint8_t{255}, std::uint8_t{255}};
+    SrgbColour magenta{std::uint8_t{255}, std::uint8_t{0}, std::uint8_t{255}, std::uint8_t{255}};
+    SrgbColour yellow{std::uint8_t{255}, std::uint8_t{255}, std::uint8_t{0}, std::uint8_t{255}};
 };
 struct AimingCursor {
     static constexpr std::array<std::string_view, 2> member_names{"near_distance", "far_distance"};
@@ -30,7 +31,8 @@ struct CollisionVisualization {
     static constexpr std::array<std::string_view, 2> member_names{"line_thickness", "line_colour"};
     bool operator==(CollisionVisualization const&) const = default;
     float line_thickness{1.0f};
-    SrgbColour line_colour{0, 255, 255};
+    SrgbColour line_colour{
+        std::uint8_t{0}, std::uint8_t{255}, std::uint8_t{255}, std::uint8_t{255}};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {
@@ -47,8 +49,6 @@ struct RecordSchema<settings::AimingCursor> {
     static constexpr std::string_view tag{"aiming-cursor"};
     static constexpr std::array<std::string_view, 2> field_names{"near-distance", "far-distance"};
 };
-template <>
-struct TypeReader<settings::AimingCursor>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
@@ -56,6 +56,4 @@ struct RecordSchema<settings::CollisionVisualization> {
     static constexpr std::string_view tag{"collision-visualization"};
     static constexpr std::array<std::string_view, 2> field_names{"line-thickness", "line-colour"};
 };
-template <>
-struct TypeReader<settings::CollisionVisualization>;
 } // namespace ioj::s7

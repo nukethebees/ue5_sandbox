@@ -9,15 +9,17 @@
 #include "ioj/srgb_colour.h"
 
 #include <array>
+#include <cstdint>
 #include <string_view>
 namespace ioj::settings {
 struct PlayerPresentation {
     static constexpr std::array<std::string_view, 4> member_names{
         "engine_colour", "space_dust", "death_explosion", "boost_effect_colour_intensity"};
     bool operator==(PlayerPresentation const&) const = default;
-    SrgbColour engine_colour{0, 0, 255};
+    SrgbColour engine_colour{
+        std::uint8_t{0}, std::uint8_t{0}, std::uint8_t{255}, std::uint8_t{255}};
     SpaceDustTuning space_dust{};
-    ExplosionEffect death_explosion{2500.f, 1.2f};
+    ExplosionEffect death_explosion{2500.0f, 1.2f, 1.0f, 0.2f, 1.0f};
     float boost_effect_colour_intensity{75.0f};
 };
 } // namespace ioj::settings
@@ -28,6 +30,4 @@ struct RecordSchema<settings::PlayerPresentation> {
     static constexpr std::array<std::string_view, 4> field_names{
         "engine-colour", "space-dust", "death-explosion", "boost-effect-colour-intensity"};
 };
-template <>
-struct TypeReader<settings::PlayerPresentation>;
 } // namespace ioj::s7

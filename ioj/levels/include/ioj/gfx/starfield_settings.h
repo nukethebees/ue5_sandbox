@@ -111,8 +111,6 @@ struct RecordSchema<starfield::GenerationSettings> {
     static constexpr std::string_view tag{"generation-settings"};
     static constexpr std::array<std::string_view, 2> field_names{"star-count", "random-seed"};
 };
-template <>
-struct TypeReader<starfield::GenerationSettings>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
@@ -124,8 +122,6 @@ struct RecordSchema<starfield::StarSettings> {
                                                                  "colour-variation-strength",
                                                                  "parallax-strength"};
 };
-template <>
-struct TypeReader<starfield::StarSettings>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
@@ -133,8 +129,6 @@ struct RecordSchema<starfield::GalacticBandSettings> {
     static constexpr std::string_view tag{"galactic-band-settings"};
     static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
 };
-template <>
-struct TypeReader<starfield::GalacticBandSettings>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
@@ -142,8 +136,6 @@ struct RecordSchema<starfield::StellarClusterSettings> {
     static constexpr std::string_view tag{"stellar-cluster-settings"};
     static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
 };
-template <>
-struct TypeReader<starfield::StellarClusterSettings>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
@@ -152,8 +144,6 @@ struct RecordSchema<starfield::DustLaneSettings> {
     static constexpr std::array<std::string_view, 3> field_names{
         "strength", "width-degrees", "irregularity"};
 };
-template <>
-struct TypeReader<starfield::DustLaneSettings>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
@@ -162,8 +152,6 @@ struct RecordSchema<starfield::BrightStarSettings> {
     static constexpr std::array<std::string_view, 4> field_names{
         "fraction", "size-multiplier", "brightness-multiplier", "shape-strength"};
 };
-template <>
-struct TypeReader<starfield::BrightStarSettings>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
@@ -171,8 +159,6 @@ struct RecordSchema<starfield::TwinkleSettings> {
     static constexpr std::string_view tag{"twinkle-settings"};
     static constexpr std::array<std::string_view, 2> field_names{"strength", "speed"};
 };
-template <>
-struct TypeReader<starfield::TwinkleSettings>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
@@ -180,8 +166,6 @@ struct RecordSchema<starfield::GalacticHazeSettings> {
     static constexpr std::string_view tag{"galactic-haze-settings"};
     static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
 };
-template <>
-struct TypeReader<starfield::GalacticHazeSettings>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
@@ -189,8 +173,6 @@ struct RecordSchema<starfield::GalacticCoreSettings> {
     static constexpr std::string_view tag{"galactic-core-settings"};
     static constexpr std::array<std::string_view, 2> field_names{"strength", "width-degrees"};
 };
-template <>
-struct TypeReader<starfield::GalacticCoreSettings>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>
@@ -198,8 +180,6 @@ struct RecordSchema<starfield::NebularKnotSettings> {
     static constexpr std::string_view tag{"nebular-knot-settings"};
     static constexpr std::array<std::string_view, 2> field_names{"strength", "size-degrees"};
 };
-template <>
-struct TypeReader<starfield::NebularKnotSettings>;
 } // namespace ioj::s7
 namespace ioj::s7 {
 template <>

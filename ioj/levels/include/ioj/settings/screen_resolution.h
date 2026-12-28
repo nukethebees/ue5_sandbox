@@ -11,8 +11,8 @@
 namespace ioj {
 struct ScreenResolution {
     bool operator==(ScreenResolution const&) const = default;
-    std::int32_t width{0};
-    std::int32_t height{0};
+    std::int32_t width{};
+    std::int32_t height{};
 };
 } // namespace ioj
 namespace ioj::s7 {
@@ -22,6 +22,4 @@ struct RecordSchema<ScreenResolution> {
     static constexpr std::array<std::string_view, 2> field_names{"width", "height"};
     static constexpr bool positional{true};
 };
-template <>
-struct TypeReader<ScreenResolution>;
 } // namespace ioj::s7

@@ -136,11 +136,11 @@ struct Counts {
     std::uint32_t* count_{nullptr};
 };
 struct Pair {
-    float x;
-    float y;
+    float x{};
+    float y{};
 };
 struct Node {
-    float weight;
+    float weight{};
 };
 struct Sequence : PackedValueBase<Sequence, PackedStorage<std::uint16_t, 9>{}> {
   public:
@@ -166,10 +166,10 @@ struct Sequence : PackedValueBase<Sequence, PackedStorage<std::uint16_t, 9>{}> {
     }
 };
 struct Envelope {
-    Pair pair;
-    Node node;
-    Aligned32 aligned;
-    Sequence sequence;
+    Pair pair{};
+    Node node{};
+    Aligned32 aligned{};
+    Sequence sequence{};
 };
 struct PairRows {
     PairRows() noexcept = default;

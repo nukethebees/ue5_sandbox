@@ -8,7 +8,7 @@
 #include <cstdint>
 namespace lispb {
 struct ModuleSymbolId {
-    ModuleId owner;
-    std::uint32_t index;
+    ModuleId owner{};
+    std::uint32_t index{};
 };
 } // namespace lispb

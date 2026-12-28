@@ -21,12 +21,14 @@ enum class ExprKind : std::uint8_t {
     Float32Literal = 4,
     Float64Literal = 5,
     BooleanLiteral = 6,
-    StringLiteral = 7,
-    Syntax = 8,
-    Type = 9,
-    BuiltinFunction = 10,
-    Unknown = 11,
-    ExportConfig = 12,
+    Enumeration = 7,
+    Record = 8,
+    StringLiteral = 9,
+    Syntax = 10,
+    Type = 11,
+    BuiltinFunction = 12,
+    Unknown = 13,
+    ExportConfig = 14,
 };
 } // namespace lispb
 namespace ioj {
@@ -91,6 +93,6 @@ struct ExprId : ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint64_t, 3
 namespace ioj {
 template <>
 [[nodiscard]] constexpr std::size_t enum_count<lispb::ExprKind>() noexcept {
-    return 13ULL;
+    return 15ULL;
 }
 } // namespace ioj

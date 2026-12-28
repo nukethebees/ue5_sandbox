@@ -24,13 +24,13 @@ struct ControlsSettings {
                                                                   "invert_gamepad_yaw",
                                                                   "bindings"};
     bool operator==(ControlsSettings const&) const = default;
-    float mouse_turn_sensitivity{0.0f};
-    float gamepad_turn_sensitivity{0.0f};
-    float gamepad_turn_dead_zone{0.0f};
-    bool invert_mouse_pitch{false};
-    bool invert_mouse_yaw{false};
-    bool invert_gamepad_pitch{false};
-    bool invert_gamepad_yaw{false};
+    float mouse_turn_sensitivity{};
+    float gamepad_turn_sensitivity{};
+    float gamepad_turn_dead_zone{};
+    bool invert_mouse_pitch{};
+    bool invert_mouse_yaw{};
+    bool invert_gamepad_pitch{};
+    bool invert_gamepad_yaw{};
     FlightBindings bindings{};
 };
 } // namespace ioj
@@ -47,8 +47,6 @@ struct RecordSchema<ControlsSettings> {
                                                                  "invert-gamepad-yaw",
                                                                  "bindings"};
 };
-template <>
-struct TypeReader<ControlsSettings>;
 } // namespace ioj::s7
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

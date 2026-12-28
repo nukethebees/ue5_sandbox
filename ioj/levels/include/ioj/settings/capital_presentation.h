@@ -20,8 +20,8 @@ struct CapitalPresentation {
     std::int32_t n_small_explosions{18};
     float time_between_explosions{0.029411765f};
     float large_explosion_delay{0.15f};
-    ExplosionEffect small_death_explosion{1600.f, 0.45f, 2.f, 0.12f, 2.f};
-    ExplosionEffect main_death_explosion{24000.f, 10.f, 2.f, 1.f, 2.f};
+    ExplosionEffect small_death_explosion{1600.0f, 0.45f, 2.0f, 0.12f, 2.0f};
+    ExplosionEffect main_death_explosion{24000.0f, 10.0f, 2.0f, 1.0f, 2.0f};
 };
 } // namespace ioj::settings
 namespace ioj::s7 {
@@ -34,6 +34,4 @@ struct RecordSchema<settings::CapitalPresentation> {
                                                                  "small-death-explosion",
                                                                  "main-death-explosion"};
 };
-template <>
-struct TypeReader<settings::CapitalPresentation>;
 } // namespace ioj::s7

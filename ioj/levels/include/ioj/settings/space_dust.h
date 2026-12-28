@@ -35,10 +35,10 @@ struct SpaceDustTuning {
     bool enabled{true};
     std::int32_t particle_count{96};
     std::uint32_t random_seed{1337};
-    Vector3f volume_dimensions{16000.f, 12000.f, 8000.f};
+    Vector3f volume_dimensions{16000.0f, 12000.0f, 8000.0f};
     float particle_size{8.0f};
     float brightness{0.35f};
-    SrgbColour colour{234, 243, 255};
+    SrgbColour colour{std::uint8_t{234}, std::uint8_t{243}, std::uint8_t{255}, std::uint8_t{255}};
     float minimum_visible_speed{100.0f};
     float full_visible_speed{2000.0f};
     float streak_seconds{0.0125f};
@@ -67,8 +67,6 @@ struct RecordSchema<SpaceDustTuning> {
                                                                   "maximum-streak-pixels",
                                                                   "volume-edge-fade-fraction"};
 };
-template <>
-struct TypeReader<SpaceDustTuning>;
 } // namespace ioj::s7
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

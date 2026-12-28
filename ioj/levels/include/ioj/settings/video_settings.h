@@ -38,11 +38,11 @@ struct VideoSettings {
     bool operator==(VideoSettings const&) const = default;
     ScreenResolution resolution{};
     GameWindowMode window_mode{};
-    bool vsync{false};
-    bool bloom{false};
-    bool motion_blur{false};
-    float frame_rate_limit{0.0f};
-    float resolution_scale{0.0f};
+    bool vsync{};
+    bool bloom{};
+    bool motion_blur{};
+    float frame_rate_limit{};
+    float resolution_scale{};
     GameQualityLevel view_distance_quality{};
     GameAntiAliasingMethod aa_method{};
     GameQualityLevel aa_quality{};

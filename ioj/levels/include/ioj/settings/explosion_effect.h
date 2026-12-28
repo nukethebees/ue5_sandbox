@@ -25,7 +25,7 @@ struct ExplosionEffect {
     float glare_strength{0.2f};
     float inner_size_multiplier{1.0f};
     float inner_expansion_speed{1.0f};
-    Vector3f colour{0.18116424f, 0.65140564f, 1.f};
+    Vector3f colour{0.18116423f, 0.65140563f, 1.0f};
     float intensity{20.0f};
 };
 } // namespace ioj::settings
@@ -42,6 +42,4 @@ struct RecordSchema<settings::ExplosionEffect> {
                                                                  "colour",
                                                                  "intensity"};
 };
-template <>
-struct TypeReader<settings::ExplosionEffect>;
 } // namespace ioj::s7

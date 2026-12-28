@@ -79,8 +79,8 @@ struct SphereInBoundsResult
     }
 };
 struct CellCoordBounds {
-    CellCoord min;
-    CellCoord max;
+    CellCoord min{};
+    CellCoord max{};
 };
 struct EntityCellData {
     EntityCellData() noexcept = default;

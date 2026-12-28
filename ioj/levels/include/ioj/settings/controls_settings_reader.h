@@ -3,32 +3,6 @@
 
 #pragma once
 
-#include "ioj/s7/field_constraints.h"
 #include "ioj/s7/record_reader.h"
 #include "ioj/settings/binding_value_reader.h"
 #include "ioj/settings/controls_settings.h"
-
-#include <cstddef>
-namespace ioj::s7 {
-template <>
-struct TypeReader<ControlsSettings> : RecordReader<ControlsSettings> {
-    template <std::size_t I>
-    static void checks(auto&& check) {
-        if constexpr (I == 0U) {
-            check(ioj::s7::constraints::finite,
-                  ioj::s7::constraints::minimum(0.01),
-                  ioj::s7::constraints::maximum(2.0));
-        }
-        if constexpr (I == 1U) {
-            check(ioj::s7::constraints::finite,
-                  ioj::s7::constraints::minimum(0.25),
-                  ioj::s7::constraints::maximum(2.0));
-        }
-        if constexpr (I == 2U) {
-            check(ioj::s7::constraints::finite,
-                  ioj::s7::constraints::minimum(0.0),
-                  ioj::s7::constraints::maximum(0.5));
-        }
-    }
-};
-} // namespace ioj::s7

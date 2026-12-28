@@ -15,27 +15,33 @@ struct Uninitialized {
 };
 struct ValueDefaults {
     bool operator==(ValueDefaults const&) const = default;
-    std::int32_t uninitialized;
-    std::int32_t zero{};
-    std::int32_t seven{7};
+    std::int32_t first{};
+    std::int32_t middle{7};
+    std::int32_t last{};
+};
+struct Constructed {
+    ValueDefaults inherited{};
+    ValueDefaults empty{};
+    ValueDefaults full{1, 2, 3};
+    ValueDefaults subset{.first = 4, .last = 5};
 };
 struct SpanValue {
     auto operator<=>(SpanValue const&) const = default;
-    std::int32_t offset{0};
-    std::int32_t count{0};
+    std::int32_t offset{};
+    std::int32_t count{};
 };
 struct Position {
-    float x;
-    float y;
+    float x{};
+    float y{};
 };
 struct Payload {
-    Position position;
+    Position position{};
 };
 struct Packet {
-    Payload payload;
+    Payload payload{};
 };
 struct EventPayload {
-    Packet data;
+    Packet data{};
 };
 // Logical bit width: 1.
 enum class Kind : std::uint8_t {
@@ -50,16 +56,16 @@ inline constexpr MinMax<codegen_compile_fixture::mixed::Kind>
 } // namespace ioj
 namespace codegen_compile_fixture::mixed {
 struct Event {
-    Kind tag;
-    EventPayload payload;
+    Kind tag{};
+    EventPayload payload{};
 };
 struct NamespaceLookup {
-    Position local;
-    ApiPair parent;
+    Position local{};
+    ApiPair parent{};
 };
 struct HiddenLookup {
     std::int32_t position{7};
     Position token{};
-    std::int32_t mixed{0};
+    std::int32_t mixed{};
 };
 } // namespace codegen_compile_fixture::mixed

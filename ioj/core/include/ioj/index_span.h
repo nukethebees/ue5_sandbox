@@ -8,8 +8,8 @@
 namespace ioj {
 struct IndexSpan {
     auto operator<=>(IndexSpan const&) const = default;
-    std::uint32_t offset{0};
-    std::uint32_t count{0};
+    std::uint32_t offset{};
+    std::uint32_t count{};
     [[nodiscard]] constexpr auto is_empty() const noexcept -> bool { return count == 0; }
     [[nodiscard]] constexpr auto start() const noexcept -> std::uint32_t { return offset; }
     [[nodiscard]] constexpr auto end() const noexcept -> std::uint32_t { return offset + count; }

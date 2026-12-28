@@ -15,8 +15,8 @@ struct OverlapResponseConfig {
         "damage_per_overlap_detection", "level_size", "cell_size"};
     bool operator==(OverlapResponseConfig const&) const = default;
     ioj::Positive<std::int32_t> damage_per_overlap_detection{50};
-    Vector3f level_size{2000000.f, 2000000.f, 100000.f};
-    Vector3f cell_size{5000.f, 5000.f, 20000.f};
+    Vector3f level_size{2e+06f, 2e+06f, 1e+05f};
+    Vector3f cell_size{5000.0f, 5000.0f, 20000.0f};
 };
 } // namespace ioj::sim
 namespace ioj::s7 {
@@ -26,6 +26,4 @@ struct RecordSchema<sim::OverlapResponseConfig> {
     static constexpr std::array<std::string_view, 3> field_names{
         "damage-per-overlap-detection", "level-size", "cell-size"};
 };
-template <>
-struct TypeReader<sim::OverlapResponseConfig>;
 } // namespace ioj::s7

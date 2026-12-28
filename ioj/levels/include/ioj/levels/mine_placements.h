@@ -37,8 +37,8 @@ struct Minefield {
     Vector3f position{};
     MinefieldShape shape{};
     Vector3f half_extents{};
-    float radius{0.0f};
-    std::uint32_t count{0};
+    float radius{};
+    std::uint32_t count{};
 };
 } // namespace ioj::levels
 namespace ioj {
@@ -76,6 +76,4 @@ struct RecordSchema<levels::Minefield> {
     static constexpr std::array<std::string_view, 5> field_names{
         "position", "shape", "half-extents", "radius", "count"};
 };
-template <>
-struct TypeReader<levels::Minefield>;
 } // namespace ioj::s7
