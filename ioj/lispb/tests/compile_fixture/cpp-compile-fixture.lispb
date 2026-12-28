@@ -225,49 +225,51 @@
 (packed-record packed-lookup (member packed-insert lookup-byte) (member packed-extract lookup-byte))
 
 (export-s7
-  (readers
-    (empty-readable)
-    (empty-positional :form 'positional)
-    (positional-child :form 'positional (field count :nonnegative true))
-    (bounded-integer (field value :minimum -9223372036854775808i64 :maximum 9223372036854775806i64))
-    (reader-dependency)
-    (scalar-settings (field health :minimum 10u32 :maximum 90u32)) empty-settings
-    (weapon-settings (field damage :nonnegative true))))
+  (readers empty-readable
+    (s7-type empty-positional (form 'positional))
+    (s7-type positional-child (form 'positional) (field 'count (nonnegative true)))
+    (s7-type bounded-integer
+      (field 'value (minimum -9223372036854775808i64) (maximum 9223372036854775806i64)))
+    reader-dependency
+    (s7-type scalar-settings (field 'health (minimum 10u32) (maximum 90u32))) empty-settings
+    (s7-type weapon-settings (field 'damage (nonnegative true)))))
 
 (export-cpp
   (header "GroupedEnums.h"
-    :prelude #cpp{// NOLINTBEGIN(bugprone-branch-clone): sparse group membership cases.}cpp#
-    :epilogue #cpp{// NOLINTEND(bugprone-branch-clone)}cpp#
-    (namespace codegen_compile_fixture::groups action action-handle overlap sparse signed-range
+    (prelude #cpp{// NOLINTBEGIN(bugprone-branch-clone): sparse group membership cases.}cpp#)
+    (epilogue #cpp{// NOLINTEND(bugprone-branch-clone)}cpp#)
+    (namespace "codegen_compile_fixture::groups" action action-handle overlap sparse signed-range
       fragmented symbolic))
   (header "ReadableRecords.h"
-    (namespace codegen_compile_fixture keyed-bits reader-enum empty-readable empty-positional
+    (namespace "codegen_compile_fixture" keyed-bits reader-enum empty-readable empty-positional
       positional-child bounded-integer))
-  (header "ReaderDependency.h" (namespace codegen_compile_fixture reader-dependency))
+  (header "ReaderDependency.h" (namespace "codegen_compile_fixture" reader-dependency))
   (header "Records.h"
-    (namespace codegen_compile_fixture reader-health scalar-settings api-pair former-visitor-names
+    (namespace "codegen_compile_fixture" reader-health scalar-settings api-pair former-visitor-names
       empty-settings weapon-settings))
   (header "PlainEnums.h"
-    (namespace codegen_compile_fixture e-plain-fixture e-name-only-fixture e-reordered-fixture
+    (namespace "codegen_compile_fixture" e-plain-fixture e-name-only-fixture e-reordered-fixture
       e-missing-names))
   (header "PackedEnums.h"
-    (namespace codegen_compile_fixture packed-state opaque-state tiny-state domain-state))
+    (namespace "codegen_compile_fixture" packed-state opaque-state tiny-state domain-state))
   (header "ScalarValues.h"
-    (namespace codegen_compile_fixture registered-int standard-int damage-code damage-reason health))
+    (namespace "codegen_compile_fixture" registered-int standard-int damage-code damage-reason
+      health))
   (header "PackedValues.h"
-    (namespace codegen_compile_fixture packed-single fighter-state packed-byte network-header
+    (namespace "codegen_compile_fixture" packed-single fighter-state packed-byte network-header
       packed-wide signed-delta signed-wide signed-temperature packed-tiny-state packed-opaque-state
       checked-value packed-float packed-double packed-sample state-headers packed-rows))
   (header "Mixed.h"
-    (namespace codegen_compile_fixture::mixed uninitialized value-defaults span-value packet
+    (namespace "codegen_compile_fixture::mixed" uninitialized value-defaults span-value packet
       event-payload event payload position namespace-lookup hidden-lookup kind))
   (header "UnifiedPacked.h"
-    :prelude #cpp{
+    (prelude
+      #cpp{
 // NOLINTBEGIN(bugprone-branch-clone): packed union case fixtures.
-}cpp#
-    :epilogue #cpp{// NOLINTEND(bugprone-branch-clone)}cpp#
-    (namespace codegen_compile_fixture::unified entity-index signed-offset opcode entity-id
+}cpp#)
+    (epilogue #cpp{// NOLINTEND(bugprone-branch-clone)}cpp#)
+    (namespace "codegen_compile_fixture::unified" entity-index signed-offset opcode entity-id
       wide-entity-id nested-id padded-invalid embedded-padded-invalid tagged-envelope
       nested-selection selection flag logical-container))
   (header "PackedLookup.h"
-    (namespace ioj::packed_lookup_fixture lookup-byte custom-byte packed-lookup)))
+    (namespace "ioj::packed_lookup_fixture" lookup-byte custom-byte packed-lookup)))

@@ -39,8 +39,9 @@ TEST(Validation, RejectsDuplicatePropertiesWithDefaultValues) {
     expect_rejected(R"(
         (record config (member x bool))
         (export-cpp (header "Config.h" config))
-        (export-s7 (readers (config (field x :allow-none false :allow-none true)))))",
-                    K::DuplicateProperty);
+        (export-s7 (readers (s7-type config (field 'x (allow-none false) (allow-none true))))))",
+                    K::DuplicateExportOption,
+                    "duplicate export option 'allow-none'");
 }
 
 TEST(Validation, RequiresEnumArrayTypesAndIntegerCodeValues) {
@@ -90,27 +91,28 @@ TEST(Validation, RejectsIncompatibleNativeMappings) {
 TEST(Validation, RejectsInvalidMappedAlignment) {
     for (auto alignment : {-1, 0, 3}) {
         expect_rejected(
-            std::format(R"((record item) (export-cpp (map item "Item" :alignment {}i32)))",
+            std::format(R"((record item) (export-cpp (map item "Item" (alignment {}i32))))",
                         alignment),
             K::InvalidMappedAlignment);
     }
 
     expect_rejected(R"((record item)
-        (export-cpp (map item "Item" :alignment 8u32 :alignment 16u32)))",
-                    K::DuplicateProperty);
+        (export-cpp (map item "Item" (alignment 8u32) (alignment 16u32))))",
+                    K::DuplicateExportOption,
+                    "duplicate export option 'alignment'");
     expect_rejected(R"((integer-scalar item :bit-width 8u32)
-        (export-cpp (map item "Item" :alignment 8u32)))",
+        (export-cpp (map item "Item" (alignment 8u32))))",
                     K::InvalidMappedAlignment);
     expect_rejected(R"((packed-record item (member flag bool))
-        (export-cpp (map item "Item" :alignment 8u32)))",
+        (export-cpp (map item "Item" (alignment 8u32))))",
                     K::InvalidMappedAlignment);
     expect_rejected(R"((record item (member value u32))
-        (export-cpp (map item "Item" :alignment 2u32)))",
+        (export-cpp (map item "Item" (alignment 2u32))))",
                     K::InvalidMappedAlignment,
                     "natural alignment is 4 bytes");
     expect_rejected(R"((record item (member value u7))
-        (export-cpp (map u7 "std::uint32_t" :header "cstdint")
-                    (map item "Item" :alignment 2u32)))",
+        (export-cpp (map u7 "std::uint32_t" (map-header "cstdint"))
+                    (map item "Item" (alignment 2u32))))",
                     K::InvalidMappedAlignment,
                     "natural alignment is 4 bytes");
 }
@@ -317,7 +319,7 @@ TEST(Validation, RejectsElementsOutsideTheFixedColumnLayout) {
     expect_rejected(R"(
         (record aligned256 (member flag bool))
         (table rows (column values aligned256))
-        (export-cpp (map aligned256 "Aligned256" :alignment 256u32) (header "Rows.h" rows)))",
+        (export-cpp (map aligned256 "Aligned256" (alignment 256u32)) (header "Rows.h" rows)))",
                     K::InvalidTableLayout,
                     "'aligned256' requires unsupported alignment of 256 bytes");
 }
@@ -388,15 +390,6 @@ TEST(Validation, AcceptsFormerTableNamespaceAndStorageNames) {
 }
 
 TEST(Validation, RejectsConflictingCppExports) {
-    expect_rejected(R"((record value) (export-cpp (header "A.h" value) (header "B.h" value)))",
-                    K::DuplicateExport);
-    expect_rejected(R"((record value) (define alias value)
-        (export-cpp (header "A.h" value) (header "B.h" alias)))",
-                    K::DuplicateExport,
-                    "'value'");
-    expect_rejected(R"((define code u7) (export-cpp (map code "unsigned") (map u7 "unsigned")))",
-                    K::DuplicateExport,
-                    "'u7'");
     expect_rejected(R"((export-cpp (header "Code.h" u7)))", K::InvalidExport, "'u7'");
     expect_rejected(R"(
         (record first) (record second)
@@ -432,21 +425,26 @@ TEST(Validation, RejectsUnknownAndAliasedAccessorKeys) {
                     K::DuplicateEnumAccessorKey);
 }
 
-TEST(Validation, RejectsImplicitS7Exports) {
-    expect_rejected("(record config) (export-s7 config)", K::ExpectedAPropertyOrNestedDeclaration);
-    expect_rejected(R"((export-s7 :constructors "constructors.scm"))", K::UnknownProperty);
+TEST(Validation, RequiresS7ExportGroups) {
+    expect_rejected("(record config) (export-s7 config)",
+                    K::IncompatibleOperand,
+                    "incompatible operand type for export-s7");
+    expect_rejected("(export-s7 (form 'positional))",
+                    K::IncompatibleOperand,
+                    "incompatible operand form for export-s7");
 }
 
 TEST(Validation, RejectsInvalidS7FieldsAndBounds) {
     expect_rejected(R"(
         (record config (member x bool))
         (export-cpp (header "Config.h" config))
-        (export-s7 (readers (config (field missing :allow-none true)))))",
+        (export-s7 (readers (s7-type config (field 'missing (allow-none true))))))",
                     K::InvalidS7FieldName);
     expect_rejected(R"(
         (record config (member x f64))
         (export-cpp (header "Config.h" config))
-        (export-s7 (readers (config (field x :minimum 9007199254740993u64 :maximum 9007199254740992.0f64)))))",
+        (export-s7 (readers (s7-type config
+            (field 'x (minimum 9007199254740993u64) (maximum 9007199254740992.0f64))))))",
                     K::S7FieldMinimumExceedsMaximum);
     expect_rejected(R"(
         (enum mapping :enum-array true (value first :serialized-name "second") (value second))

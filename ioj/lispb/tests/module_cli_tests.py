@@ -92,7 +92,7 @@ class ModuleTests(unittest.TestCase):
             (defmacro publish () '(record example))
             (defmacro helper () '(record private))
             (defmacro records (caller) `(splice (helper) ,caller))
-            (export-cpp (header "Player.h" (namespace player player)))
+            (export-cpp (header "Player.h" (namespace "player" player)))
         """)
         self.write("foo", "(import records max-players)")
         self.invoke("--compile", "foo", "records")
@@ -109,7 +109,7 @@ class ModuleTests(unittest.TestCase):
             (record player)
             (export-cpp (header "Example.h" example)
                         (header "Mix.h" private caller)
-                        (header "Counts.h" (namespace game counts player)))
+                        (header "Counts.h" (namespace "game" counts player)))
         """)
         self.invoke("--compile", "foo", "records", COMMON_SCALARS)
         self.assertTrue((self.root / "Example.h").is_file())
@@ -240,7 +240,7 @@ class ModuleTests(unittest.TestCase):
         self.write("entry", f"{record} (export-cpp {header})")
         self.invoke("--compile", "entry", error="'u7' has no C++ owner for member value")
 
-        mapping = '(map code "std::uint32_t" :header "cstdint")'
+        mapping = '(map code "std::uint32_t" (map-header "cstdint"))'
         self.write("entry", f"{record} (export-cpp {mapping} {header})")
         self.invoke("--compile", "entry")
         item = (self.root / "Item.h").read_text()

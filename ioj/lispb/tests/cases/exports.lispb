@@ -24,15 +24,15 @@
 (define engine-type engine-integer)
 (export-cpp
   (map count "unsigned")
-  (map engine-type "int32" :header "EngineInteger.h")
+  (map engine-type "int32" (map-header "EngineInteger.h"))
   (post alpha #cpp{int first;}cpp#)
   (post beta #cpp{int middle;}cpp#)
-  (header "Records.h" outer inner :prelude ("class Forward;") node alpha beta)
+  (header "Records.h" outer inner (prelude "class Forward;") node alpha beta)
   (post alpha #cpp{int last;}cpp#)
-  (header "Inputs.h" (namespace ioj point settings copy-with mapping bindings))
+  (header "Inputs.h" (namespace "ioj" point settings copy-with mapping bindings))
   (header "Fields.h" (let ((target flags)) target)))
 
 (export-s7
-  (constructors "records.scm" ((let ((target point)) target) :form 'positional) settings)
+  (constructors "records.scm" (s7-type (let ((target point)) target) (form 'positional)) settings)
   (readers copy-with)
   (constructors "inputs.scm" bindings))

@@ -743,11 +743,11 @@ TEST(Compiler, RejectsDuplicateSchemeTagsAcrossModules) {
     test_support::TemporaryProject files{"compiler", "duplicate-tags"};
     files.write("first.lispb", R"(
         (record config)
-        (export-cpp (header "First.h" (namespace first config)))
+        (export-cpp (header "First.h" (namespace "first" config)))
         (export-s7 (constructors "first.scm" config)))");
     files.write("second.lispb", R"(
         (record config)
-        (export-cpp (header "Second.h" (namespace second config)))
+        (export-cpp (header "Second.h" (namespace "second" config)))
         (export-s7 (constructors "second.scm" config)))");
 
     Compiler compiler;
@@ -762,10 +762,10 @@ TEST(Compiler, RejectsRecordTableCyclesWithAndWithoutExports) {
     std::filesystem::path const sources[]{"cycle.lispb"};
     Compiler compiler;
     for (auto exports : {"",
-                         R"((export-cpp (header "All.h" (namespace data item rows))))",
+                         R"((export-cpp (header "All.h" (namespace "data" item rows))))",
                          R"((export-cpp
-               (header "Item.h" (namespace data item))
-               (header "Rows.h" (namespace data rows))))"}) {
+               (header "Item.h" (namespace "data" item))
+               (header "Rows.h" (namespace "data" rows))))"}) {
         SCOPED_TRACE(exports);
         files.write("cycle.lispb",
                     std::format(R"(

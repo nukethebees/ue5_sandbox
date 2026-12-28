@@ -3,6 +3,6 @@
 (record aligned64 (member value i32 :default 64i32))
 
 (export-cpp
-  (map odd-bytes "OddBytes" :header "soa/odd_bytes.h")
-  (map aligned32 "Aligned32" :header "soa/aligned32.h" :alignment 32u32)
-  (map aligned64 "Aligned64" :header "soa/aligned64.h" :alignment 64u32))
+  (map odd-bytes "OddBytes" (map-header "soa/odd_bytes.h"))
+  (map aligned32 "Aligned32" (map-header "soa/aligned32.h") (alignment 32u32))
+  (map aligned64 "Aligned64" (map-header "soa/aligned64.h") (alignment 64u32)))
