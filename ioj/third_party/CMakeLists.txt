@@ -38,6 +38,7 @@ if(WIN32)
       imgui/imgui_draw.cpp
       imgui/imgui_tables.cpp
       imgui/imgui_widgets.cpp
+      imgui/backends/imgui_impl_dx12.cpp
   )
   target_include_directories(imgui SYSTEM
     PUBLIC
@@ -46,6 +47,9 @@ if(WIN32)
   target_link_libraries(imgui
     PRIVATE
       ioj::asan
+      d3d12
+      d3dcompiler
+      dxgi
   )
   ioj_apply_abi(imgui)
 
@@ -54,6 +58,7 @@ if(WIN32)
   endif()
   set(SDL_SHARED OFF CACHE BOOL "" FORCE)
   set(SDL_STATIC ON CACHE BOOL "" FORCE)
+  set(SDL_GPU OFF CACHE BOOL "" FORCE)
   set(SDL_TESTS OFF CACHE BOOL "" FORCE)
   set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
   set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -81,7 +86,7 @@ target_link_libraries(hwy
 )
 ioj_apply_abi(hwy)
 
-if(IOJ_WITH_UNREAL)
+if(WIN32)
   add_library(cpu_features STATIC EXCLUDE_FROM_ALL)
   add_library(CpuFeatures::cpu_features ALIAS cpu_features)
   target_sources(cpu_features

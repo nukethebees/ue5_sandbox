@@ -1,6 +1,6 @@
 # Native C++
 
-Build and test the simulation without Unreal. [Commands](../README.md#commands)
+[Build and test the game and simulation](../README.md#commands)
 
 | Task | Guide |
 | --- | --- |

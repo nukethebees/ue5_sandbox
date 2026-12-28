@@ -7,7 +7,7 @@ target_link_libraries(ioj-headless
   PRIVATE
     ioj
 )
-ioj_copy_runtime_dependencies(ioj-headless)
+ioj_stage_runtime_dependencies(ioj-headless)
 ioj_enable_warnings(ioj-headless)
 ioj_apply_abi(ioj-headless)
 set_target_properties(ioj-headless PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
@@ -39,13 +39,12 @@ if(WIN32)
   add_subdirectory(tests)
 endif()
 
-if(NOT IOJ_WITH_UNREAL)
-  return()
-endif()
-
-add_executable(ioj-game WIN32)
-add_dependencies(ioj-game game-version)
-set_target_properties(ioj-game PROPERTIES OUTPUT_NAME ioj)
+add_executable(ioj-game)
+add_dependencies(ioj-game game-version ioj-shader)
+set_target_properties(ioj-game PROPERTIES
+  OUTPUT_NAME ioj
+  RUNTIME_OUTPUT_DIRECTORY "${IOJ_GAME_BIN_DIR}"
+)
 target_include_directories(ioj-game
   PRIVATE
     ..
@@ -56,36 +55,30 @@ target_sources(ioj-game
     "${IOJ_GAME_VERSION_DIR}/ioj.rc"
     main.cpp
     startup.cpp
-    windows/benchmark.cpp
     cli_args.cpp
     application.cpp
+    renderer.cpp
     menu_ui.cpp
-    engine.cpp
-    windows/engine.cpp
-    window.cpp
-    windows/window.cpp
-    windows/system.cpp
     windows/system_capabilities.cpp
 )
-target_compile_definitions(ioj-game PRIVATE SDL_MAIN_HANDLED)
-target_link_options(ioj-game
+target_compile_definitions(ioj-game
   PRIVATE
-    /ENTRY:mainCRTStartup
+    SDL_MAIN_HANDLED
+    IOJ_LEVEL_SCRIPTS="${PROJECT_SOURCE_DIR}/LevelScripts"
 )
 target_link_libraries(ioj-game
   PRIVATE
     ioj
-    ioj::unreal_game
     imgui
     CLI11::CLI11
     CpuFeatures::cpu_features
     SDL3::SDL3-static
     advapi32
-    comctl32
-    shell32
-    ole32
-    uuid
+    d3d12
+    dxgi
+    dxguid
     user32
 )
-# FSandboxCoreModule owns the game process's profiler lifetime.
-ioj_copy_runtime_dependencies(ioj-game)
+ioj_stage_runtime_dependencies(ioj-game)
+ioj_enable_warnings(ioj-game)
+ioj_apply_abi(ioj-game)
