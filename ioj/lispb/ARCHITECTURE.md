@@ -5,12 +5,7 @@ outputs use the same validated types.
 
 ## Language design principles
 
-- **Types are first-class values.** Fundamental types are ordinary outermost
-  bindings. Authored type declarations also produce values. Both follow the
-  usual rules for `let`, `define`, imports, shadowing and forward references.
-- **Type operands are expressions.** Evaluate each operand once and require
-  a type value. The consumer checks any further requirements, such as an enum
-  index. Declaration names, property keys and structural clauses remain syntax.
+- Everything is an expression. The interpreter evaluates all forms and they will be evaluated into an expression. All expressions have types however the `Nil` type (analogous to NaN) is used in places.
 - **Aliases preserve identity.** Only a new type declaration introduces a
   distinct logical type. The suffix in `1u32` and the fundamental binding
   `u32` denote the same canonical `TypeId`.
