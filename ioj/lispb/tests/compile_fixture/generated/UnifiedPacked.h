@@ -381,43 +381,6 @@ struct Selection : ioj::PackedValueBase<Selection, ioj::PackedStorage<std::uint6
             ioj::packed_pack<decltype(sample_value_layout)>(sample_value_value)));
     }
 };
-struct TaggedEnvelope
-    : ioj::PackedValueBase<TaggedEnvelope, ioj::PackedStorage<std::uint64_t, 43>{}> {
-  public:
-    using Base = ioj::PackedValueBase<TaggedEnvelope, ioj::PackedStorage<std::uint64_t, 43>{}>;
-    using packed_integer_tag = ioj::packed::IntegerTag;
-    static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> prefix_layout{};
-    static constexpr ioj::PackedField<storage_type, storage_type, 8, 35> selection_layout{};
-    constexpr TaggedEnvelope() noexcept = delete;
-    constexpr explicit TaggedEnvelope(std::uint8_t const prefix_value,
-                                      Selection const selection_value) noexcept
-        : Base{static_cast<storage_type>(
-              ioj::packed_pack<decltype(prefix_layout)>(prefix_value) |
-              ioj::packed_pack<decltype(selection_layout)>(
-                  static_cast<storage_type>(selection_value.raw_value())))} {
-        assert((selection_value.is_valid()));
-    }
-    [[nodiscard]] constexpr auto operator<=>(TaggedEnvelope const&) const noexcept = default;
-    [[nodiscard]] constexpr std::uint8_t prefix() const noexcept {
-        return extract<decltype(prefix_layout)>();
-    }
-    constexpr void set_prefix(std::uint8_t const value) noexcept {
-        insert<decltype(prefix_layout)>(value);
-    }
-    [[nodiscard]] constexpr Selection selection() const noexcept {
-        return Selection::from_raw(
-            static_cast<Selection::storage_type>(extract<decltype(selection_layout)>()));
-    }
-    constexpr void set_selection(Selection const value) noexcept {
-        assert((value.is_valid()));
-        insert<decltype(selection_layout)>(static_cast<storage_type>(value.raw_value()));
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && Selection::from_raw(static_cast<Selection::storage_type>(
-                                                           extract<decltype(selection_layout)>()))
-                                       .is_valid();
-    }
-};
 // Logical bit width: 1.
 enum class NestedKind : std::uint8_t {
     Empty = 0,
@@ -471,6 +434,43 @@ struct NestedSelection
             static_cast<storage_type>(ioj::packed_pack<decltype(kind_layout)>(NestedKind::Select) |
                                       ioj::packed_pack<decltype(select_layout)>(
                                           static_cast<storage_type>(select_value.raw_value()))));
+    }
+};
+struct TaggedEnvelope
+    : ioj::PackedValueBase<TaggedEnvelope, ioj::PackedStorage<std::uint64_t, 43>{}> {
+  public:
+    using Base = ioj::PackedValueBase<TaggedEnvelope, ioj::PackedStorage<std::uint64_t, 43>{}>;
+    using packed_integer_tag = ioj::packed::IntegerTag;
+    static constexpr ioj::PackedField<storage_type, std::uint8_t, 0, 8> prefix_layout{};
+    static constexpr ioj::PackedField<storage_type, storage_type, 8, 35> selection_layout{};
+    constexpr TaggedEnvelope() noexcept = delete;
+    constexpr explicit TaggedEnvelope(std::uint8_t const prefix_value,
+                                      Selection const selection_value) noexcept
+        : Base{static_cast<storage_type>(
+              ioj::packed_pack<decltype(prefix_layout)>(prefix_value) |
+              ioj::packed_pack<decltype(selection_layout)>(
+                  static_cast<storage_type>(selection_value.raw_value())))} {
+        assert((selection_value.is_valid()));
+    }
+    [[nodiscard]] constexpr auto operator<=>(TaggedEnvelope const&) const noexcept = default;
+    [[nodiscard]] constexpr std::uint8_t prefix() const noexcept {
+        return extract<decltype(prefix_layout)>();
+    }
+    constexpr void set_prefix(std::uint8_t const value) noexcept {
+        insert<decltype(prefix_layout)>(value);
+    }
+    [[nodiscard]] constexpr Selection selection() const noexcept {
+        return Selection::from_raw(
+            static_cast<Selection::storage_type>(extract<decltype(selection_layout)>()));
+    }
+    constexpr void set_selection(Selection const value) noexcept {
+        assert((value.is_valid()));
+        insert<decltype(selection_layout)>(static_cast<storage_type>(value.raw_value()));
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && Selection::from_raw(static_cast<Selection::storage_type>(
+                                                           extract<decltype(selection_layout)>()))
+                                       .is_valid();
     }
 };
 // Logical bit width: 2.

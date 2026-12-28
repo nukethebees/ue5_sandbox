@@ -30,10 +30,9 @@ enum class BuiltinFunction : std::uint8_t {
     Constructors = 14,
     Readers = 15,
     S7Type = 16,
-    Field = 17,
-    Form = 18,
-    ReaderIncludes = 19,
-    AllowNone = 20,
+    Form = 17,
+    ReaderIncludes = 18,
+    AllowNone = 19,
 };
 using ioj::to_serialized_string;
 } // namespace lispb
@@ -45,22 +44,30 @@ inline constexpr MinMax<lispb::BuiltinFunction> enum_range<lispb::BuiltinFunctio
 namespace ioj {
 template <>
 struct EnumTraits<lispb::BuiltinFunction> {
-    static constexpr std::array values{
-        lispb::BuiltinFunction::Add,          lispb::BuiltinFunction::Subtract,
-        lispb::BuiltinFunction::Multiply,     lispb::BuiltinFunction::Divide,
-        lispb::BuiltinFunction::ExportCpp,    lispb::BuiltinFunction::Map,
-        lispb::BuiltinFunction::MapHeader,    lispb::BuiltinFunction::Alignment,
-        lispb::BuiltinFunction::Header,       lispb::BuiltinFunction::Namespace,
-        lispb::BuiltinFunction::Prelude,      lispb::BuiltinFunction::Epilogue,
-        lispb::BuiltinFunction::Post,         lispb::BuiltinFunction::ExportS7,
-        lispb::BuiltinFunction::Constructors, lispb::BuiltinFunction::Readers,
-        lispb::BuiltinFunction::S7Type,       lispb::BuiltinFunction::Field,
-        lispb::BuiltinFunction::Form,         lispb::BuiltinFunction::ReaderIncludes,
-        lispb::BuiltinFunction::AllowNone};
+    static constexpr std::array values{lispb::BuiltinFunction::Add,
+                                       lispb::BuiltinFunction::Subtract,
+                                       lispb::BuiltinFunction::Multiply,
+                                       lispb::BuiltinFunction::Divide,
+                                       lispb::BuiltinFunction::ExportCpp,
+                                       lispb::BuiltinFunction::Map,
+                                       lispb::BuiltinFunction::MapHeader,
+                                       lispb::BuiltinFunction::Alignment,
+                                       lispb::BuiltinFunction::Header,
+                                       lispb::BuiltinFunction::Namespace,
+                                       lispb::BuiltinFunction::Prelude,
+                                       lispb::BuiltinFunction::Epilogue,
+                                       lispb::BuiltinFunction::Post,
+                                       lispb::BuiltinFunction::ExportS7,
+                                       lispb::BuiltinFunction::Constructors,
+                                       lispb::BuiltinFunction::Readers,
+                                       lispb::BuiltinFunction::S7Type,
+                                       lispb::BuiltinFunction::Form,
+                                       lispb::BuiltinFunction::ReaderIncludes,
+                                       lispb::BuiltinFunction::AllowNone};
 };
 template <>
 [[nodiscard]] constexpr std::size_t enum_count<lispb::BuiltinFunction>() noexcept {
-    return 21ULL;
+    return 20ULL;
 }
 } // namespace ioj
 namespace ioj {
@@ -69,7 +76,7 @@ inline constexpr auto enum_strings<lispb::BuiltinFunction, Serialized>{PackedStr
     "+\000-\000*\000/"
     "\000export-cpp\000map\000map-"
     "header\000alignment\000header\000namespace\000prelude\000epilogue\000post\000export-"
-    "s7\000constructors\000readers\000s7-type\000field\000form\000reader-includes\000allow-none",
-    std::array<std::uint8_t, 22>{0,  2,  4,  6,  8,   19,  23,  34,  44,  51,  61,
-                                 69, 78, 83, 93, 106, 114, 122, 128, 133, 149, 160}}};
+    "s7\000constructors\000readers\000s7-type\000form\000reader-includes\000allow-none",
+    std::array<std::uint8_t, 21>{0,  2,  4,  6,  8,   19,  23,  34,  44,  51, 61,
+                                 69, 78, 83, 93, 106, 114, 122, 127, 143, 154}}};
 } // namespace ioj

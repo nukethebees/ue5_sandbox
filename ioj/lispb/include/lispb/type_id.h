@@ -80,20 +80,19 @@ namespace lispb {
 // Logical bit width: 8.
 enum class TypeKind : std::uint8_t {
     Boolean = 0,
-    Macro = 1,
-    ExportCpp = 2,
-    ExportS7 = 3,
-    FloatingPointScalar = 4,
-    Enumeration = 5,
-    IntegerScalar = 6,
-    Record = 7,
-    Table = 8,
-    TaggedUnion = 9,
-    EnumArray = 10,
-    SignedInteger = 11,
-    UnsignedInteger = 12,
-    FloatingPoint = 13,
-    Nil = 14,
+    ExportCpp = 1,
+    ExportS7 = 2,
+    FloatingPointScalar = 3,
+    Enumeration = 4,
+    IntegerScalar = 5,
+    Record = 6,
+    Table = 7,
+    TaggedUnion = 8,
+    EnumArray = 9,
+    SignedInteger = 10,
+    UnsignedInteger = 11,
+    FloatingPoint = 12,
+    Nil = 13,
 };
 inline constexpr std::array<TypeKind, 2ULL> type_kind_floating_point_values{
     TypeKind::FloatingPointScalar, TypeKind::FloatingPoint};
@@ -221,9 +220,6 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
     [[nodiscard]] static constexpr TypeId make_boolean() noexcept {
         return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Boolean));
     }
-    [[nodiscard]] static constexpr TypeId make_macro() noexcept {
-        return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Macro));
-    }
     [[nodiscard]] static constexpr TypeId make_export_cpp() noexcept {
         return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::ExportCpp));
     }
@@ -313,11 +309,6 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
 
     [[nodiscard]] constexpr auto metadata_row() const noexcept -> std::uint32_t {
         switch (kind()) {
-            case TypeKind::Boolean:
-            case TypeKind::Macro:
-            case TypeKind::ExportCpp:
-            case TypeKind::ExportS7:
-                return 0;
             case TypeKind::FloatingPointScalar:
                 return floating_point_scalar().value();
             case TypeKind::Enumeration:
@@ -332,6 +323,9 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
                 return tagged_union().value();
             case TypeKind::EnumArray:
                 return enum_array().value();
+            case TypeKind::Boolean:
+            case TypeKind::ExportCpp:
+            case TypeKind::ExportS7:
             case TypeKind::SignedInteger:
             case TypeKind::UnsignedInteger:
             case TypeKind::FloatingPoint:
@@ -346,6 +340,6 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
 namespace ioj {
 template <>
 [[nodiscard]] constexpr std::size_t enum_count<lispb::TypeKind>() noexcept {
-    return 15ULL;
+    return 14ULL;
 }
 } // namespace ioj

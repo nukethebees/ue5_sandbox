@@ -68,35 +68,34 @@ enum class LanguageKeyword : std::uint8_t {
     ExportS7 = 51,
     Constructors = 52,
     Readers = 53,
-    Field = 54,
-    Named = 55,
-    SerializedName = 56,
-    Tag = 57,
-    Groups = 58,
-    ContiguousGroups = 59,
-    ToString = 60,
-    ToDisplayString = 61,
-    ToSerializedString = 62,
-    TryParseSerialized = 63,
-    Traits = 64,
-    Formatter = 65,
-    CycleNext = 66,
-    CyclePrevious = 67,
-    Public = 68,
-    Private = 69,
-    Member = 70,
-    Column = 71,
-    Cpp = 72,
-    AllowNone = 73,
-    Constructor = 74,
-    Positional = 75,
-    ReaderIncludes = 76,
-    Code = 77,
-    LineLength = 78,
-    IndentWidth = 79,
-    True = 80,
-    False = 81,
-    Let = 82,
+    Named = 54,
+    SerializedName = 55,
+    Tag = 56,
+    Groups = 57,
+    ContiguousGroups = 58,
+    ToString = 59,
+    ToDisplayString = 60,
+    ToSerializedString = 61,
+    TryParseSerialized = 62,
+    Traits = 63,
+    Formatter = 64,
+    CycleNext = 65,
+    CyclePrevious = 66,
+    Public = 67,
+    Private = 68,
+    Member = 69,
+    Column = 70,
+    Cpp = 71,
+    AllowNone = 72,
+    Constructor = 73,
+    Positional = 74,
+    ReaderIncludes = 75,
+    Code = 76,
+    LineLength = 77,
+    IndentWidth = 78,
+    True = 79,
+    False = 80,
+    Let = 81,
 };
 using ioj::to_serialized_string;
 [[nodiscard]] constexpr std::optional<LanguageKeyword>
@@ -178,9 +177,6 @@ using ioj::to_serialized_string;
                     return std::nullopt;
                 }
                 case 'f': {
-                    if (value == "field") {
-                        return LanguageKeyword::Field;
-                    }
                     if (value == "false") {
                         return LanguageKeyword::False;
                     }
@@ -696,16 +692,16 @@ inline constexpr auto enum_strings<lispb::LanguageKeyword, Serialized>{PackedStr
     "accessor\000comparison\000default\000uninitialised\000description\000display-name\000enum-"
     "array\000index\000format\000generate-member-names\000header\000helpers\000invalid-"
     "value\000maximum\000minimum\000namespace\000prelude\000epilogue\000export-"
-    "s7\000constructors\000readers\000field\000named\000serialized-"
-    "name\000tag\000groups\000contiguous-groups\000to-string\000to-display-string\000to-serialized-"
-    "string\000try-parse-serialized\000traits\000formatter\000cycle-next\000cycle-"
+    "s7\000constructors\000readers\000named\000serialized-name\000tag\000groups\000contiguous-"
+    "groups\000to-string\000to-display-string\000to-serialized-string\000try-parse-"
+    "serialized\000traits\000formatter\000cycle-next\000cycle-"
     "previous\000public\000private\000member\000column\000cpp\000allow-"
     "none\000constructor\000positional\000reader-includes\000code\000line-length\000indent-"
     "width\000true\000false\000let",
-    std::array<std::uint16_t, 84>{
+    std::array<std::uint16_t, 83>{
         0,   6,   17,  25,  42,  51,  58,  65,  74,  81,  92,  96,  101, 116, 121, 129, 135,
         140, 155, 162, 176, 182, 195, 201, 206, 223, 240, 247, 252, 261, 271, 281, 291, 296,
         310, 321, 329, 343, 355, 368, 379, 385, 392, 414, 421, 429, 443, 451, 459, 469, 477,
-        486, 496, 509, 517, 523, 529, 545, 549, 556, 574, 584, 602, 623, 644, 651, 661, 672,
-        687, 694, 702, 709, 716, 720, 731, 743, 754, 770, 775, 787, 800, 805, 811, 815}}};
+        486, 496, 509, 517, 523, 539, 543, 550, 568, 578, 596, 617, 638, 645, 655, 666, 681,
+        688, 696, 703, 710, 714, 725, 737, 748, 764, 769, 781, 794, 799, 805, 809}}};
 } // namespace ioj

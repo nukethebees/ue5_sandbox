@@ -14,8 +14,8 @@ static_assert(ioj::valid_packed_value_layout<NestedId>());
 static_assert(ioj::valid_packed_value_layout<PaddedInvalid>());
 static_assert(ioj::valid_packed_value_layout<EmbeddedPaddedInvalid>());
 static_assert(ioj::valid_packed_value_layout<Selection>());
-static_assert(ioj::valid_packed_value_layout<TaggedEnvelope>());
 static_assert(ioj::valid_packed_value_layout<NestedSelection>());
+static_assert(ioj::valid_packed_value_layout<TaggedEnvelope>());
 static_assert(ioj::valid_packed_value_layout<Flag>());
 static_assert(ioj::valid_packed_value_layout<LogicalContainer>());
 } // namespace codegen_compile_fixture::unified

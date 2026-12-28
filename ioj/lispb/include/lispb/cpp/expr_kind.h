@@ -35,8 +35,7 @@ enum class ExprKind : std::uint8_t {
     Parenthesized = 21,
     SymbolReference = 22,
     SizeOfType = 23,
-    SizeOfExpr = 24,
-    AlignOfType = 25,
+    AlignOfType = 24,
 };
 } // namespace lispb::cpp
 namespace ioj {
@@ -47,6 +46,6 @@ inline constexpr MinMax<lispb::cpp::ExprKind> enum_range<lispb::cpp::ExprKind>{
 namespace ioj {
 template <>
 [[nodiscard]] constexpr std::size_t enum_count<lispb::cpp::ExprKind>() noexcept {
-    return 26ULL;
+    return 25ULL;
 }
 } // namespace ioj

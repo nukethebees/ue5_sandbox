@@ -180,185 +180,6 @@ struct PackedWide : ioj::PackedValueBase<PackedWide, ioj::PackedStorage<std::uin
         insert<decltype(value_layout)>(value);
     }
 };
-struct SignedDelta : ioj::PackedValueBase<SignedDelta, ioj::PackedStorage<std::uint32_t, 17>{}> {
-  public:
-    using Base = ioj::PackedValueBase<SignedDelta, ioj::PackedStorage<std::uint32_t, 17>{}>;
-    using packed_integer_tag = ioj::packed::IntegerTag;
-    static constexpr ioj::PackedField<storage_type, std::int32_t, 0, 17> delta_layout{};
-    constexpr SignedDelta() noexcept = default;
-    constexpr explicit SignedDelta(std::int32_t const delta_value) noexcept
-        : Base{ioj::packed_pack<decltype(delta_layout)>(delta_value)} {
-        assert((is_valid_delta(delta_value)));
-    }
-    [[nodiscard]] constexpr auto operator<=>(SignedDelta const&) const noexcept = default;
-    [[nodiscard]] static constexpr bool is_valid_delta(std::int32_t const value) noexcept {
-        return ioj::packed_extract<decltype(delta_layout)>(
-                   ioj::packed_pack<decltype(delta_layout)>(value)) == value;
-    }
-    [[nodiscard]] constexpr std::int32_t delta() const noexcept {
-        return extract<decltype(delta_layout)>();
-    }
-    constexpr void set_delta(std::int32_t const value) noexcept {
-        assert((is_valid_delta(value)));
-        insert<decltype(delta_layout)>(value);
-    }
-};
-struct SignedWide : ioj::PackedValueBase<SignedWide, ioj::PackedStorage<std::uint64_t, 64>{}> {
-  public:
-    using Base = ioj::PackedValueBase<SignedWide, ioj::PackedStorage<std::uint64_t, 64>{}>;
-    using packed_integer_tag = ioj::packed::IntegerTag;
-    static constexpr ioj::PackedField<storage_type, std::int64_t, 0, 64> delta_layout{};
-    constexpr SignedWide() noexcept = default;
-    constexpr explicit SignedWide(std::int64_t const delta_value) noexcept
-        : Base{ioj::packed_pack<decltype(delta_layout)>(delta_value)} {}
-    [[nodiscard]] constexpr auto operator<=>(SignedWide const&) const noexcept = default;
-    [[nodiscard]] constexpr std::int64_t delta() const noexcept {
-        return extract<decltype(delta_layout)>();
-    }
-    constexpr void set_delta(std::int64_t const value) noexcept {
-        insert<decltype(delta_layout)>(value);
-    }
-};
-struct SignedTemperature
-    : ioj::PackedValueBase<SignedTemperature, ioj::PackedStorage<std::uint8_t, 8>{}> {
-  public:
-    using Base = ioj::PackedValueBase<SignedTemperature, ioj::PackedStorage<std::uint8_t, 8>{}>;
-    using packed_integer_tag = ioj::packed::IntegerTag;
-    static constexpr ioj::PackedField<storage_type, std::int8_t, 0, 8> temperature_layout{
-        {std::int8_t{-100}, std::int8_t{100}}};
-    static constexpr std::int8_t temperature_freezing{std::int8_t{0}};
-    static constexpr std::int8_t temperature_unknown{std::int8_t{-128}};
-    constexpr SignedTemperature() noexcept = default;
-    constexpr explicit SignedTemperature(std::int8_t const temperature_value) noexcept
-        : Base{ioj::packed_pack<decltype(temperature_layout)>(temperature_value)} {
-        assert((is_valid_temperature(temperature_value)));
-    }
-    [[nodiscard]] constexpr auto operator<=>(SignedTemperature const&) const noexcept = default;
-    [[nodiscard]] static constexpr bool is_valid_temperature(std::int8_t const value) noexcept {
-        return (value >= temperature_layout.range.min && value <= temperature_layout.range.max) ||
-               value == temperature_unknown;
-    }
-    [[nodiscard]] constexpr std::int8_t temperature() const noexcept {
-        return extract<decltype(temperature_layout)>();
-    }
-    constexpr void set_temperature(std::int8_t const value) noexcept {
-        assert((is_valid_temperature(value)));
-        insert<decltype(temperature_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_temperature(extract<decltype(temperature_layout)>());
-    }
-};
-struct PackedTinyState
-    : ioj::PackedValueBase<PackedTinyState, ioj::PackedStorage<std::uint8_t, 8>{}> {
-  public:
-    using Base = ioj::PackedValueBase<PackedTinyState, ioj::PackedStorage<std::uint8_t, 8>{}>;
-    using packed_integer_tag = ioj::packed::IntegerTag;
-    static constexpr ioj::PackedField<storage_type, TinyState, 0, 2> state_layout{};
-    static constexpr ioj::PackedField<storage_type, std::uint8_t, 2, 6> payload_layout{};
-    constexpr PackedTinyState() noexcept = default;
-    constexpr explicit PackedTinyState(TinyState const state_value,
-                                       std::uint8_t const payload_value) noexcept
-        : Base{static_cast<storage_type>(
-              ioj::packed_pack<decltype(state_layout)>(state_value) |
-              ioj::packed_pack<decltype(payload_layout)>(payload_value))} {
-        assert((is_valid_state(state_value)));
-        assert((is_valid_payload(payload_value)));
-    }
-    [[nodiscard]] constexpr auto operator<=>(PackedTinyState const&) const noexcept = default;
-    [[nodiscard]] static constexpr bool is_valid_state(TinyState const value) noexcept {
-        return value == TinyState::Zero || value == TinyState::One || value == TinyState::Max;
-    }
-    [[nodiscard]] constexpr TinyState state() const noexcept {
-        return extract<decltype(state_layout)>();
-    }
-    constexpr void set_state(TinyState const value) noexcept {
-        assert((is_valid_state(value)));
-        insert<decltype(state_layout)>(value);
-    }
-    [[nodiscard]] static constexpr bool is_valid_payload(std::uint8_t const value) noexcept {
-        return value <= payload_layout.value_mask;
-    }
-    [[nodiscard]] constexpr std::uint8_t payload() const noexcept {
-        return extract<decltype(payload_layout)>();
-    }
-    constexpr void set_payload(std::uint8_t const value) noexcept {
-        assert((is_valid_payload(value)));
-        insert<decltype(payload_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_state(extract<decltype(state_layout)>());
-    }
-};
-struct PackedOpaqueState
-    : ioj::PackedValueBase<PackedOpaqueState, ioj::PackedStorage<std::uint8_t, 7>{}> {
-  public:
-    using Base = ioj::PackedValueBase<PackedOpaqueState, ioj::PackedStorage<std::uint8_t, 7>{}>;
-    using packed_integer_tag = ioj::packed::IntegerTag;
-    static constexpr ioj::PackedField<storage_type, OpaqueState, 0, 7> state_layout{};
-    constexpr PackedOpaqueState() noexcept = default;
-    constexpr explicit PackedOpaqueState(OpaqueState const state_value) noexcept
-        : Base{ioj::packed_pack<decltype(state_layout)>(state_value)} {
-        assert((is_valid_state(state_value)));
-    }
-    [[nodiscard]] constexpr auto operator<=>(PackedOpaqueState const&) const noexcept = default;
-    [[nodiscard]] static constexpr bool is_valid_state(OpaqueState const value) noexcept {
-        return value == OpaqueState::Zero || value == OpaqueState::Max;
-    }
-    [[nodiscard]] constexpr OpaqueState state() const noexcept {
-        return extract<decltype(state_layout)>();
-    }
-    constexpr void set_state(OpaqueState const value) noexcept {
-        assert((is_valid_state(value)));
-        insert<decltype(state_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_state(extract<decltype(state_layout)>());
-    }
-};
-struct CheckedValue
-    : ioj::PackedValueBase<CheckedValue, ioj::PackedStorage<std::uint32_t, 32>{2147483647ULL}> {
-  public:
-    using Base =
-        ioj::PackedValueBase<CheckedValue, ioj::PackedStorage<std::uint32_t, 32>{2147483647ULL}>;
-    using packed_integer_tag = ioj::packed::IntegerTag;
-    static constexpr storage_type invalid_value{storage.default_raw_value};
-    static constexpr ioj::PackedField<storage_type, std::uint32_t, 0, 24> serial_layout{};
-    static constexpr ioj::PackedField<storage_type, DomainState, 24, 8> state_layout{};
-    constexpr CheckedValue() noexcept = default;
-    constexpr explicit CheckedValue(std::uint32_t const serial_value,
-                                    DomainState const state_value) noexcept
-        : Base{static_cast<storage_type>(ioj::packed_pack<decltype(serial_layout)>(serial_value) |
-                                         ioj::packed_pack<decltype(state_layout)>(state_value))} {
-        assert((is_valid_serial(serial_value)));
-        assert((is_valid_state(state_value)));
-        assert((is_valid()));
-    }
-    [[nodiscard]] constexpr auto operator<=>(CheckedValue const&) const noexcept = default;
-    [[nodiscard]] static constexpr bool is_valid_serial(std::uint32_t const value) noexcept {
-        return value <= serial_layout.value_mask;
-    }
-    [[nodiscard]] constexpr std::uint32_t serial() const noexcept {
-        return extract<decltype(serial_layout)>();
-    }
-    constexpr void set_serial(std::uint32_t const value) noexcept {
-        assert((is_valid_serial(value)));
-        insert<decltype(serial_layout)>(value);
-    }
-    [[nodiscard]] static constexpr bool is_valid_state(DomainState const value) noexcept {
-        return value <= state_layout.range.max;
-    }
-    [[nodiscard]] constexpr DomainState state() const noexcept {
-        return extract<decltype(state_layout)>();
-    }
-    constexpr void set_state(DomainState const value) noexcept {
-        assert((is_valid_state(value)));
-        insert<decltype(state_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && is_valid_state(extract<decltype(state_layout)>());
-    }
-};
 struct PackedFloat : ioj::PackedValueBase<PackedFloat, ioj::PackedStorage<std::uint64_t, 34>{}> {
   public:
     using Base = ioj::PackedValueBase<PackedFloat, ioj::PackedStorage<std::uint64_t, 34>{}>;
@@ -597,5 +418,184 @@ struct PackedRows {
     NetworkHeader* headers_{nullptr};
     PackedSample* samples_{nullptr};
     StateHeaders* states_{nullptr};
+};
+struct SignedDelta : ioj::PackedValueBase<SignedDelta, ioj::PackedStorage<std::uint32_t, 17>{}> {
+  public:
+    using Base = ioj::PackedValueBase<SignedDelta, ioj::PackedStorage<std::uint32_t, 17>{}>;
+    using packed_integer_tag = ioj::packed::IntegerTag;
+    static constexpr ioj::PackedField<storage_type, std::int32_t, 0, 17> delta_layout{};
+    constexpr SignedDelta() noexcept = default;
+    constexpr explicit SignedDelta(std::int32_t const delta_value) noexcept
+        : Base{ioj::packed_pack<decltype(delta_layout)>(delta_value)} {
+        assert((is_valid_delta(delta_value)));
+    }
+    [[nodiscard]] constexpr auto operator<=>(SignedDelta const&) const noexcept = default;
+    [[nodiscard]] static constexpr bool is_valid_delta(std::int32_t const value) noexcept {
+        return ioj::packed_extract<decltype(delta_layout)>(
+                   ioj::packed_pack<decltype(delta_layout)>(value)) == value;
+    }
+    [[nodiscard]] constexpr std::int32_t delta() const noexcept {
+        return extract<decltype(delta_layout)>();
+    }
+    constexpr void set_delta(std::int32_t const value) noexcept {
+        assert((is_valid_delta(value)));
+        insert<decltype(delta_layout)>(value);
+    }
+};
+struct SignedWide : ioj::PackedValueBase<SignedWide, ioj::PackedStorage<std::uint64_t, 64>{}> {
+  public:
+    using Base = ioj::PackedValueBase<SignedWide, ioj::PackedStorage<std::uint64_t, 64>{}>;
+    using packed_integer_tag = ioj::packed::IntegerTag;
+    static constexpr ioj::PackedField<storage_type, std::int64_t, 0, 64> delta_layout{};
+    constexpr SignedWide() noexcept = default;
+    constexpr explicit SignedWide(std::int64_t const delta_value) noexcept
+        : Base{ioj::packed_pack<decltype(delta_layout)>(delta_value)} {}
+    [[nodiscard]] constexpr auto operator<=>(SignedWide const&) const noexcept = default;
+    [[nodiscard]] constexpr std::int64_t delta() const noexcept {
+        return extract<decltype(delta_layout)>();
+    }
+    constexpr void set_delta(std::int64_t const value) noexcept {
+        insert<decltype(delta_layout)>(value);
+    }
+};
+struct SignedTemperature
+    : ioj::PackedValueBase<SignedTemperature, ioj::PackedStorage<std::uint8_t, 8>{}> {
+  public:
+    using Base = ioj::PackedValueBase<SignedTemperature, ioj::PackedStorage<std::uint8_t, 8>{}>;
+    using packed_integer_tag = ioj::packed::IntegerTag;
+    static constexpr ioj::PackedField<storage_type, std::int8_t, 0, 8> temperature_layout{
+        {std::int8_t{-100}, std::int8_t{100}}};
+    static constexpr std::int8_t temperature_freezing{std::int8_t{0}};
+    static constexpr std::int8_t temperature_unknown{std::int8_t{-128}};
+    constexpr SignedTemperature() noexcept = default;
+    constexpr explicit SignedTemperature(std::int8_t const temperature_value) noexcept
+        : Base{ioj::packed_pack<decltype(temperature_layout)>(temperature_value)} {
+        assert((is_valid_temperature(temperature_value)));
+    }
+    [[nodiscard]] constexpr auto operator<=>(SignedTemperature const&) const noexcept = default;
+    [[nodiscard]] static constexpr bool is_valid_temperature(std::int8_t const value) noexcept {
+        return (value >= temperature_layout.range.min && value <= temperature_layout.range.max) ||
+               value == temperature_unknown;
+    }
+    [[nodiscard]] constexpr std::int8_t temperature() const noexcept {
+        return extract<decltype(temperature_layout)>();
+    }
+    constexpr void set_temperature(std::int8_t const value) noexcept {
+        assert((is_valid_temperature(value)));
+        insert<decltype(temperature_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_temperature(extract<decltype(temperature_layout)>());
+    }
+};
+struct PackedTinyState
+    : ioj::PackedValueBase<PackedTinyState, ioj::PackedStorage<std::uint8_t, 8>{}> {
+  public:
+    using Base = ioj::PackedValueBase<PackedTinyState, ioj::PackedStorage<std::uint8_t, 8>{}>;
+    using packed_integer_tag = ioj::packed::IntegerTag;
+    static constexpr ioj::PackedField<storage_type, TinyState, 0, 2> state_layout{};
+    static constexpr ioj::PackedField<storage_type, std::uint8_t, 2, 6> payload_layout{};
+    constexpr PackedTinyState() noexcept = default;
+    constexpr explicit PackedTinyState(TinyState const state_value,
+                                       std::uint8_t const payload_value) noexcept
+        : Base{static_cast<storage_type>(
+              ioj::packed_pack<decltype(state_layout)>(state_value) |
+              ioj::packed_pack<decltype(payload_layout)>(payload_value))} {
+        assert((is_valid_state(state_value)));
+        assert((is_valid_payload(payload_value)));
+    }
+    [[nodiscard]] constexpr auto operator<=>(PackedTinyState const&) const noexcept = default;
+    [[nodiscard]] static constexpr bool is_valid_state(TinyState const value) noexcept {
+        return value == TinyState::Zero || value == TinyState::One || value == TinyState::Max;
+    }
+    [[nodiscard]] constexpr TinyState state() const noexcept {
+        return extract<decltype(state_layout)>();
+    }
+    constexpr void set_state(TinyState const value) noexcept {
+        assert((is_valid_state(value)));
+        insert<decltype(state_layout)>(value);
+    }
+    [[nodiscard]] static constexpr bool is_valid_payload(std::uint8_t const value) noexcept {
+        return value <= payload_layout.value_mask;
+    }
+    [[nodiscard]] constexpr std::uint8_t payload() const noexcept {
+        return extract<decltype(payload_layout)>();
+    }
+    constexpr void set_payload(std::uint8_t const value) noexcept {
+        assert((is_valid_payload(value)));
+        insert<decltype(payload_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_state(extract<decltype(state_layout)>());
+    }
+};
+struct PackedOpaqueState
+    : ioj::PackedValueBase<PackedOpaqueState, ioj::PackedStorage<std::uint8_t, 7>{}> {
+  public:
+    using Base = ioj::PackedValueBase<PackedOpaqueState, ioj::PackedStorage<std::uint8_t, 7>{}>;
+    using packed_integer_tag = ioj::packed::IntegerTag;
+    static constexpr ioj::PackedField<storage_type, OpaqueState, 0, 7> state_layout{};
+    constexpr PackedOpaqueState() noexcept = default;
+    constexpr explicit PackedOpaqueState(OpaqueState const state_value) noexcept
+        : Base{ioj::packed_pack<decltype(state_layout)>(state_value)} {
+        assert((is_valid_state(state_value)));
+    }
+    [[nodiscard]] constexpr auto operator<=>(PackedOpaqueState const&) const noexcept = default;
+    [[nodiscard]] static constexpr bool is_valid_state(OpaqueState const value) noexcept {
+        return value == OpaqueState::Zero || value == OpaqueState::Max;
+    }
+    [[nodiscard]] constexpr OpaqueState state() const noexcept {
+        return extract<decltype(state_layout)>();
+    }
+    constexpr void set_state(OpaqueState const value) noexcept {
+        assert((is_valid_state(value)));
+        insert<decltype(state_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_state(extract<decltype(state_layout)>());
+    }
+};
+struct CheckedValue
+    : ioj::PackedValueBase<CheckedValue, ioj::PackedStorage<std::uint32_t, 32>{2147483647ULL}> {
+  public:
+    using Base =
+        ioj::PackedValueBase<CheckedValue, ioj::PackedStorage<std::uint32_t, 32>{2147483647ULL}>;
+    using packed_integer_tag = ioj::packed::IntegerTag;
+    static constexpr storage_type invalid_value{storage.default_raw_value};
+    static constexpr ioj::PackedField<storage_type, std::uint32_t, 0, 24> serial_layout{};
+    static constexpr ioj::PackedField<storage_type, DomainState, 24, 8> state_layout{};
+    constexpr CheckedValue() noexcept = default;
+    constexpr explicit CheckedValue(std::uint32_t const serial_value,
+                                    DomainState const state_value) noexcept
+        : Base{static_cast<storage_type>(ioj::packed_pack<decltype(serial_layout)>(serial_value) |
+                                         ioj::packed_pack<decltype(state_layout)>(state_value))} {
+        assert((is_valid_serial(serial_value)));
+        assert((is_valid_state(state_value)));
+        assert((is_valid()));
+    }
+    [[nodiscard]] constexpr auto operator<=>(CheckedValue const&) const noexcept = default;
+    [[nodiscard]] static constexpr bool is_valid_serial(std::uint32_t const value) noexcept {
+        return value <= serial_layout.value_mask;
+    }
+    [[nodiscard]] constexpr std::uint32_t serial() const noexcept {
+        return extract<decltype(serial_layout)>();
+    }
+    constexpr void set_serial(std::uint32_t const value) noexcept {
+        assert((is_valid_serial(value)));
+        insert<decltype(serial_layout)>(value);
+    }
+    [[nodiscard]] static constexpr bool is_valid_state(DomainState const value) noexcept {
+        return value <= state_layout.range.max;
+    }
+    [[nodiscard]] constexpr DomainState state() const noexcept {
+        return extract<decltype(state_layout)>();
+    }
+    constexpr void set_state(DomainState const value) noexcept {
+        assert((is_valid_state(value)));
+        insert<decltype(state_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_state(extract<decltype(state_layout)>());
+    }
 };
 } // namespace codegen_compile_fixture

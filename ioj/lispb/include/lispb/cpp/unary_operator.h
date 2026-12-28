@@ -10,29 +10,23 @@
 #include <array>
 #include <cstdint>
 namespace lispb::cpp {
-// Logical bit width: 4.
+// Logical bit width: 3.
 enum class UnaryOperator : std::uint8_t {
     LogicalNot = 0,
     Negate = 1,
-    Plus = 2,
-    Dereference = 3,
-    AddressOf = 4,
-    BitwiseComplement = 5,
-    PrefixIncrement = 6,
-    PrefixDecrement = 7,
-    PostfixIncrement = 8,
-    PostfixDecrement = 9,
+    Dereference = 2,
+    AddressOf = 3,
+    PrefixDecrement = 4,
 };
 using ioj::to_display_string;
 } // namespace lispb::cpp
 namespace ioj {
 template <>
 inline constexpr MinMax<lispb::cpp::UnaryOperator> enum_range<lispb::cpp::UnaryOperator>{
-    lispb::cpp::UnaryOperator::LogicalNot, lispb::cpp::UnaryOperator::PostfixDecrement};
+    lispb::cpp::UnaryOperator::LogicalNot, lispb::cpp::UnaryOperator::PrefixDecrement};
 } // namespace ioj
 namespace ioj {
 template <>
 inline constexpr auto enum_strings<lispb::cpp::UnaryOperator, Display>{
-    PackedStrings{"!\000-\000+\000*\000&\000~\000++\000--\000++\000--",
-                  std::array<std::uint8_t, 11>{0, 2, 4, 6, 8, 10, 12, 15, 18, 21, 24}}};
+    PackedStrings{"!\000-\000*\000&\000--", std::array<std::uint8_t, 6>{0, 2, 4, 6, 8, 11}}};
 } // namespace ioj

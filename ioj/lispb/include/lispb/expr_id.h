@@ -14,26 +14,24 @@
 namespace lispb {
 // Logical bit width: 4.
 enum class ExprKind : std::uint8_t {
-    Macro = 0,
-    ExportCpp = 1,
-    ExportS7 = 2,
-    IntegerLiteral = 3,
-    Float32Literal = 4,
-    Float64Literal = 5,
-    BooleanLiteral = 6,
-    Enumeration = 7,
-    Record = 8,
-    StringLiteral = 9,
-    Syntax = 10,
-    Type = 11,
-    BuiltinFunction = 12,
-    Unknown = 13,
-    ExportConfig = 14,
+    ExportCpp = 0,
+    ExportS7 = 1,
+    IntegerLiteral = 2,
+    Float32Literal = 3,
+    Float64Literal = 4,
+    BooleanLiteral = 5,
+    Enumeration = 6,
+    Record = 7,
+    StringLiteral = 8,
+    Syntax = 9,
+    Type = 10,
+    BuiltinFunction = 11,
+    ExportConfig = 12,
 };
 } // namespace lispb
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::ExprKind> enum_range<lispb::ExprKind>{lispb::ExprKind::Macro,
+inline constexpr MinMax<lispb::ExprKind> enum_range<lispb::ExprKind>{lispb::ExprKind::ExportCpp,
                                                                      lispb::ExprKind::ExportConfig};
 } // namespace ioj
 namespace lispb {
@@ -88,17 +86,11 @@ struct ExprId : ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint64_t, 3
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
-
-    [[nodiscard]] constexpr auto is_float() const noexcept -> bool {
-        auto const expression_kind{kind()};
-        return expression_kind == ExprKind::Float32Literal ||
-               expression_kind == ExprKind::Float64Literal;
-    }
 };
 } // namespace lispb
 namespace ioj {
 template <>
 [[nodiscard]] constexpr std::size_t enum_count<lispb::ExprKind>() noexcept {
-    return 15ULL;
+    return 13ULL;
 }
 } // namespace ioj
