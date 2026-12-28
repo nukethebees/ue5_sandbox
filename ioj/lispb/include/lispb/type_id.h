@@ -92,6 +92,7 @@ enum class TypeKind : std::uint8_t {
     SignedInteger = 11,
     UnsignedInteger = 12,
     FloatingPoint = 13,
+    Nil = 14,
 };
 inline constexpr std::array<TypeKind, 2ULL> type_kind_floating_point_values{
     TypeKind::FloatingPointScalar, TypeKind::FloatingPoint};
@@ -112,8 +113,8 @@ inline constexpr std::array<TypeKind, 2ULL> type_kind_fundamental_integer_values
 } // namespace lispb
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::TypeKind> enum_range<lispb::TypeKind>{
-    lispb::TypeKind::Boolean, lispb::TypeKind::FloatingPoint};
+inline constexpr MinMax<lispb::TypeKind> enum_range<lispb::TypeKind>{lispb::TypeKind::Boolean,
+                                                                     lispb::TypeKind::Nil};
 } // namespace ioj
 namespace lispb {
 struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 32>{}> {
@@ -212,7 +213,9 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
                      .is_valid()) ||
                 (extract<decltype(kind_layout)>() == TypeKind::FloatingPoint &&
                  extract<ioj::PackedField<storage_type, storage_type, 1, 23>>() == 0 &&
-                 is_valid_floating_point(extract<decltype(floating_point_layout)>())));
+                 is_valid_floating_point(extract<decltype(floating_point_layout)>())) ||
+                (extract<decltype(kind_layout)>() == TypeKind::Nil &&
+                 extract<ioj::PackedField<storage_type, storage_type, 0, 24>>() == 0));
     }
     [[nodiscard]] static constexpr TypeId make_boolean() noexcept {
         return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Boolean));
@@ -303,11 +306,14 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
             ioj::packed_pack<decltype(kind_layout)>(TypeKind::FloatingPoint) |
             ioj::packed_pack<decltype(floating_point_layout)>(floating_point_value)));
     }
+    [[nodiscard]] static constexpr TypeId make_nil() noexcept {
+        return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Nil));
+    }
 };
 } // namespace lispb
 namespace ioj {
 template <>
 [[nodiscard]] constexpr std::size_t enum_count<lispb::TypeKind>() noexcept {
-    return 14ULL;
+    return 15ULL;
 }
 } // namespace ioj

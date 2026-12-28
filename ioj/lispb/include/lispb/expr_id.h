@@ -25,12 +25,13 @@ enum class ExprKind : std::uint8_t {
     Syntax = 8,
     Type = 9,
     BuiltinFunction = 10,
+    Unknown = 11,
 };
 } // namespace lispb
 namespace ioj {
 template <>
-inline constexpr MinMax<lispb::ExprKind> enum_range<lispb::ExprKind>{
-    lispb::ExprKind::Macro, lispb::ExprKind::BuiltinFunction};
+inline constexpr MinMax<lispb::ExprKind> enum_range<lispb::ExprKind>{lispb::ExprKind::Macro,
+                                                                     lispb::ExprKind::Unknown};
 } // namespace ioj
 namespace lispb {
 struct ExprLocalIdx : ioj::PackedValueBase<ExprLocalIdx, ioj::PackedStorage<std::uint32_t, 32>{}> {
@@ -89,6 +90,6 @@ struct ExprId : ioj::PackedValueBase<ExprId, ioj::PackedStorage<std::uint64_t, 3
 namespace ioj {
 template <>
 [[nodiscard]] constexpr std::size_t enum_count<lispb::ExprKind>() noexcept {
-    return 11ULL;
+    return 12ULL;
 }
 } // namespace ioj
