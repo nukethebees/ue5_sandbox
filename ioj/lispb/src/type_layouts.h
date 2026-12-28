@@ -26,6 +26,7 @@ class TypeLayouts {
     void set_integer_storage(TypeId id, std::size_t bytes);
     void set_record_alignment(TypeId id, std::size_t bytes);
 
+    auto integer_storage_bits(TypeId id, std::uint32_t logical_bits) const -> std::uint32_t;
     auto alignment_kind(TypeId id) const -> AlignmentKind;
     auto resolve(Diagnostics& diagnostics,
                  Strings const& strings,

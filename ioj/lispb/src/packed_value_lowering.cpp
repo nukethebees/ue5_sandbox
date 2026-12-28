@@ -3,6 +3,7 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
+#include "type_layouts.h"
 
 #include <lispb/cpp/cpp_ir_builder.h>
 #include <lispb/cpp/cpp_types.h>
@@ -462,21 +463,16 @@ class PackedEmitter : public CppIRBuilder {
         if (scalar.kind() == TypeKind::IntegerScalar) {
             auto const& scalars{graph_.integer_scalars()};
             auto const row{scalar.integer_scalar().value()};
-            auto const signedness{graph_.is_signed_integer(scalar)};
+            if (scalars.covers_encoding[row]) {
+                return {};
+            }
 
-            auto const mapped{context_.output.mapped(scalar)
-                                  ? fixed_width_integer(context_.spelling(scalar))
-                                  : std::nullopt};
-            auto const width{mapped ? static_cast<std::uint32_t>(bit_count(mapped->type.width()))
-                                    : storage_bits(bits)};
+            auto const width{context_.layouts.integer_storage_bits(scalar, bits)};
+            auto const signedness{graph_.is_signed_integer(scalar)};
             auto const [representable_minimum,
                         representable_maximum]{integer_range(width, signedness)};
             auto const minimum{scalars.minimum_value[row]};
             auto const maximum{scalars.maximum_value[row]};
-
-            if (scalars.covers_encoding[row]) {
-                return {};
-            }
 
             std::vector<Predicate> bounds;
             if (representable_minimum < minimum) {
@@ -543,20 +539,22 @@ class PackedEmitter : public CppIRBuilder {
         if (logical == TypeId::make_boolean() || is_floating_point(logical.kind())) {
             return false;
         }
+
         auto const bits{graph_.bit_width(logical)};
+        if (is_integer(logical.kind())) {
+            if (bits != context_.layouts.integer_storage_bits(logical, bits)) {
+                return true;
+            }
+
+            return logical.kind() == K::IntegerScalar &&
+                   !graph_.integer_scalars().covers_encoding[logical.integer_scalar().value()];
+        }
+
+        assert(logical.kind() == K::Enumeration);
         if (bits != storage_bits(bits)) {
             return true;
         }
-        if (logical.kind() == K::IntegerScalar) {
-            if (context_.output.mapped(logical)) {
-                auto const mapped{fixed_width_integer(context_.spelling(logical))};
-                if (mapped && static_cast<std::uint32_t>(bit_count(mapped->type.width())) > bits) {
-                    return true;
-                }
-            }
-            return !graph_.integer_scalars().covers_encoding[logical.integer_scalar().value()];
-        }
-        assert(logical.kind() == K::Enumeration);
+
         auto const range{graph_.enums().contiguous[logical.enumeration().value()]};
         return !range || range->min != 0 || range->max != integer_mask(bits);
     }

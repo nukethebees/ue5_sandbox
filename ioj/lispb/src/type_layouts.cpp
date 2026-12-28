@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <limits>
 #include <string_view>
@@ -57,6 +58,17 @@ void TypeLayouts::set_record_alignment(TypeId id, std::size_t bytes) {
     assert(id.kind() == TypeKind::Record && bytes && !sizes_[row]);
     alignments_[row] = bytes;
     alignment_kinds_[row] = AlignmentKind::Explicit;
+}
+
+auto TypeLayouts::integer_storage_bits(TypeId id, std::uint32_t logical_bits) const
+    -> std::uint32_t {
+    assert(is_integer(id.kind()));
+    auto const it{rows_.find(id)};
+    if (it != rows_.end() && sizes_[it->second]) {
+        return static_cast<std::uint32_t>(sizes_[it->second] * 8);
+    }
+
+    return cpp::storage_bits(logical_bits);
 }
 
 auto TypeLayouts::alignment_kind(TypeId id) const -> AlignmentKind {
