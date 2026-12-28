@@ -17,6 +17,8 @@ outputs use the same validated types.
   bits. Numeric initializers must match the underlying fundamental type
   exactly. A `u7` member accepts `1u7` and rejects `1u32`.
 
+Exporting the same type more than once to the same backend is intentionally unspecified.
+
 ## Compiler pipeline
 
 ```mermaid
@@ -24,12 +26,13 @@ flowchart TD
     Parse["Parse each module"] --> Imports["Read imports and register macros"]
     Imports --> Expand["Expand macros"]
     Expand --> Names["Register declarations and check imports"]
-    Names --> Evaluate["Evaluate definitions and types"]
-    Evaluate --> Bind["Bind exports in source order"]
-    Bind --> Cpp["Lower and render C++ headers"]
-    Bind --> Scheme["Generate Scheme constructors"]
-    Cpp --> Files["Check or write output files"]
-    Scheme --> Files
+    Names --> Resolve["Resolve all definitions and types, following dependencies on demand"]
+    Resolve --> Roots["Evaluate remaining roots once in module and source order"]
+    Roots --> Validate["Validate C++ requests and layouts"]
+    Validate --> Lower["Lower headers and native S7 readers"]
+    Lower --> Render["Render and format C++ headers"]
+    Render --> Scheme["Generate Scheme constructors"]
+    Scheme --> Files["Check or write output files"]
 ```
 
 Each source file defines a module. Macro expansion preserves each token’s
@@ -77,12 +80,13 @@ flowchart TD
     Special -->|Yes| Syntax["Handle syntax"]
     Special -->|No| Head["Evaluate head"]
     Head --> Args["Evaluate arguments left to right"]
-    Args --> Exprs["Exprs indexed by kind and local index"]
-    Exprs --> Type["Semantic TypeId"]
-    Exprs --> Origin["Producing FormId"]
-    Exprs --> Payload["Kind-specific payload when present"]
-    Payload -->|"ExprKind::Type"| Represented["Represented TypeId"]
-    Type -->|Arithmetic call| Check{"At least two operands of the same fundamental numeric type?"}
+    Args --> Apply{"Apply resolved built-in"}
+    Apply -->|Configuration call| Config["Return a configuration value"]
+    Apply -->|export-cpp| Cpp["Register maps, headers and post fragments"]
+    Apply -->|export-s7| S7["Register constructor and reader groups"]
+    Cpp --> Completed["Return a completed export value"]
+    S7 --> Completed
+    Apply -->|Arithmetic call| Check{"At least two operands of the same fundamental numeric type?"}
     Check -->|No| Error["Source diagnostic"]
     Check -->|Yes| Known{"All values known?"}
     Known -->|No| Unknown["Return Unknown without folding"]
@@ -93,13 +97,22 @@ flowchart TD
     Unknown --> Result
 ```
 
+```mermaid
+flowchart LR
+    Exprs["Exprs indexed by kind and local index"] --> Type["Semantic TypeId"]
+    Exprs --> Origin["Producing FormId"]
+    Exprs --> Payload["Kind-specific payload when present"]
+    Payload -->|"ExprKind::Type"| Represented["Represented TypeId"]
+    Payload -->|"ExprKind::ExportConfig"| Config["Built-in operation and storage index"]
+```
+
 `let`, `quote`, `splice`, `unquote` and `unquote-splicing` use direct syntax.
-Arithmetic functions are compile-time values. A function has no C++
+Built-in functions are compile-time values. A function has no C++
 representation and cannot serve as a member initializer or an exported type.
 
-`Nil` marks the absence of a semantic type for strings, syntax, type values
-and built-in functions. Equality of two `Nil` IDs never establishes language
-compatibility. A type operand must have kind `ExprKind::Type` before the
+`Nil` marks the absence of a semantic type for strings, syntax, type values,
+built-in functions and export configurations. Equality of two `Nil` IDs never
+establishes language compatibility. A type operand must have kind `ExprKind::Type` before the
 consumer reads its represented `TypeId` from the payload. `Unknown` has a
 valid non-Nil type and no value payload.
 
@@ -112,6 +125,10 @@ folding. An out-of-range integer or non-finite floating result fails immediately
 The interpreter visits definitions and types in module and source order,
 even when unused. It resolves dependencies on demand, so declarations can
 refer to types and values defined later.
+
+Export effects follow actual evaluation order. A dependency can register
+requests before its caller. Reading a cached declaration returns its value
+without replaying those effects.
 
 ```mermaid
 flowchart TD
@@ -143,20 +160,24 @@ An implicit tag enum immediately precedes its union in the type graph.
 | `Compiler` | Source locations, macro expansion traces and diagnostics until the next compilation |
 | `ModuleLookups` | Module bindings and one `ConstantId` per completed declaration |
 | `EvalContext` | Local values in `Exprs`, lexical frames, binding columns, active declaration stack and evaluation depth |
-| `Interpreter` | Published values in `Constants`, authored logical types in `TypeGraph` and export requests |
+| `Interpreter` | Published values in `Constants`, authored logical types in `TypeGraph`, export configurations and requests |
 
-Each top-level declaration or export owns a unique `EvalContext`.
+Each top-level declaration visit and remaining root gets a fresh `EvalContext`.
 Recursive calls share it by reference. Expressions and unresolved declarations
 share a limit of 128 active evaluations. Scope guards restore depth, lexical
 frames and the active stack on every exit. Constants retain their source
 forms for diagnostics. Numeric fundamentals encode their type in the ID and
 need no metadata rows in `TypeGraph`.
 
+Published configurations and completed export results remain available
+across contexts for the compilation. Completed results retain their kind,
+semantic type and origin. The interpreter discards each remaining root's result.
+
 ## Code generation
 
-Authored types enter the graph as their dependencies complete. The compiler then
-processes exports in source order. It emits each C++ definition once in
-its owning header, after any definitions it requires.
+Authored types enter the graph as their dependencies complete. After evaluation,
+the compiler consumes the registered requests. Each C++ definition follows
+its dependencies in its owning header.
 
 ```mermaid
 flowchart TD
@@ -168,9 +189,11 @@ flowchart TD
     Checks --> Lower["Lower C++ headers"]
     Cpp --> Lower
     Graph --> Lower
-    Cpp --> Readers["Native S7 readers"]
+    Cpp --> Readers["Lower native S7 readers"]
     Graph --> Readers
     S7["S7 exports"] -->|Field rules and bounds| Readers
+    Readers --> Render["Render C++ headers"]
+    Lower --> Render
     S7 --> Scheme["Scheme constructors"]
     Graph --> Scheme
 ```

@@ -12,14 +12,14 @@ Edit a [schema](../../lispb/schema/) or add a new `.lispb` file to the
 
 (record point (member x coordinate) (member y coordinate))
 
-(export-cpp
-  (header "include/game/point.h" (namespace game point)))
+(export-cpp (header "include/game/point.h" (namespace "game" point)))
 ```
 
 `coordinate` is an alias for `f32`. The game compilation includes
 [`common-scalars.lispb`](../../lispb/schema/common-scalars.lispb) for standard C++ mappings.
 For a standalone compilation without that file, add `(map f32 "float")`
-inside `export-cpp`. Each type can be mapped only once.
+inside `export-cpp`. Only `export-cpp` and `export-s7` register requests.
+You can bind or import the result of `header` and pass it to `export-cpp` later.
 
 ## Numbers and arithmetic
 
