@@ -19,7 +19,6 @@
 #include <lispb/forms.h>
 #include <lispb/index.h>
 #include <lispb/indices.h>
-#include <lispb/initializer.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/module_lookups.h>
@@ -1017,122 +1016,6 @@ auto Interpreter::analyze_type(EvalContext& context, ModuleSymbolId symbol) -> E
         default:
             std::unreachable();
     }
-}
-
-auto Interpreter::analyze_initializer(EvalContext& context, FormId form, TypeId type)
-    -> ErrorOr<Initializer> {
-    using Result = ErrorOr<Initializer>;
-
-    auto const add = [](InitializerKind kind, auto& column, auto value) {
-        auto const index{static_cast<std::uint32_t>(column.size())};
-        column.push_back(value);
-
-        return Initializer{kind, index};
-    };
-
-    if (form.kind() == FormKind::RawLiteral) {
-        auto const token{forms_.token(form)};
-        if (tokens_.keyword(token) != P::Cpp) {
-            return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedAInitializer>(
-                forms_.token_span(form), P::Cpp));
-        }
-
-        return ok<Result>(add(InitializerKind::target,
-                              graph.records_.initializer_values.texts,
-                              tokens_.text_id(token)));
-    }
-
-    ExprId id;
-    ASSIGN_OR_RETURN(id, eval(context, form));
-
-    bool use_default{};
-    if (id.kind() == ExprKind::Syntax) {
-        auto const quoted{context.exprs.quoted(id)};
-        use_default = quoted.kind() == FormKind::Symbol &&
-                      tokens_.keyword(forms_.token(quoted)) == P::Default;
-    }
-
-    if (!use_default && id.kind() != ExprKind::IntegerLiteral && !context.exprs.is_float(id) &&
-        id.kind() != ExprKind::BooleanLiteral) {
-        return err<Result>(
-            diagnostics_.add<DiagnosticKind::ExpectedAScalarInitializerOrCppExpression>(
-                forms_.token_span(form)));
-    }
-
-    auto& records{graph.records_};
-    auto& values{records.initializer_values};
-    auto const source{context.exprs.type(id)};
-    switch (type.kind()) {
-        case TypeKind::Boolean:
-            if (!use_default && source != TypeId::make_boolean()) {
-                break;
-            }
-
-            return ok<Result>(
-                Initializer{InitializerKind::boolean,
-                            static_cast<std::uint32_t>(!use_default && context.exprs.boolean(id))});
-        case TypeKind::SignedInteger:
-        case TypeKind::UnsignedInteger:
-        case TypeKind::IntegerScalar: {
-            if (!use_default && source != graph.integer_base_type(type)) {
-                break;
-            }
-
-            auto number{use_default ? SignedMagnitude{} : context.exprs.integer(id)};
-            if (type.kind() == TypeKind::IntegerScalar) {
-                auto const row{type.integer_scalar().value()};
-                auto const& domain{graph.integer_scalars_};
-                if (use_default) {
-                    number =
-                        std::clamp(number, domain.minimum_value[row], domain.maximum_value[row]);
-                } else if (!domain.contains(type, number)) {
-                    return err<Result>(
-                        diagnostics_.add<DiagnosticKind::IntegerInitializerIsOutOfRange>(
-                            forms_.span(form), graph.name(type)));
-                }
-            }
-
-            return ok<Result>(add(InitializerKind::integer, values.integers, number));
-        }
-        case TypeKind::FloatingPoint:
-        case TypeKind::FloatingPointScalar: {
-            auto base{type};
-            if (type.kind() == TypeKind::FloatingPointScalar) {
-                base = graph.floating_point_base_types_[type.floating_point_scalar().value()];
-            }
-
-            if (!use_default && source != base) {
-                break;
-            }
-
-            if (base.floating_point() == FloatingPointFormat::Ieee754Binary32) {
-                return ok<Result>(add(InitializerKind::float32,
-                                      values.float32_values,
-                                      use_default ? 0.0f : context.exprs.float32(id)));
-            }
-
-            return ok<Result>(add(InitializerKind::float64,
-                                  values.float64_values,
-                                  use_default ? 0.0 : context.exprs.float64(id)));
-        }
-        case TypeKind::Record: {
-            auto const row{type.record().value()};
-            if (use_default && !records.packed[row]) {
-                return ok<Result>(Initializer{InitializerKind::type_default});
-            }
-            break;
-        }
-        default:
-            break;
-    }
-
-    if (use_default) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::UnsupportedTypeDefault>(
-            forms_.span(form), graph.name(type)));
-    }
-
-    return err<Result>(diagnostics_.add<DiagnosticKind::IncompatibleScalarInitializer>(
-        forms_.span(form), graph.name(type)));
 }
 
 auto Interpreter::analyze_soa(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId> {

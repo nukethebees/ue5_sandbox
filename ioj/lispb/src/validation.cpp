@@ -12,7 +12,6 @@
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/identifier_spelling.h>
 #include <lispb/indices.h>
-#include <lispb/initializer.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/path_utils.h>
 #include <lispb/records.h>
@@ -222,15 +221,6 @@ class Validator {
             if (records.generate_member_names[row] && name == "member_names") {
                 return diagnostics_
                     .add<DiagnosticKind::GeneratedMemberNamesConflictsWithMemberName>({}, name);
-            }
-
-            auto const initializer{records.member_initializer[member]};
-            if (initializer.kind == InitializerKind::target &&
-                view(records.initializer_values.texts[initializer.index]).find_first_of(";\r\n#") !=
-                    std::string::npos) {
-                return diagnostics_
-                    .add<DiagnosticKind::RecordInitializerMustBeABraceInitializerExpressionList>(
-                        {});
             }
         }
 

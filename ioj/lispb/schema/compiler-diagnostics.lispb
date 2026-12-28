@@ -46,8 +46,6 @@
   (diagnostic diagnostic-no-arguments expected-a-positive-integer "expected a positive integer")
   (diagnostic diagnostic-no-arguments packed-record-does-not-support-native-record-member-names
     "Packed record does not support native record member names")
-  (diagnostic diagnostic-no-arguments record-initializer-must-be-a-brace-initializer-expression-list
-    "Record initializer must be a brace initializer expression list")
   (diagnostic diagnostic-no-arguments cpp-environment-id-capacity-exceeded
     "C++ environment ID capacity exceeded")
   (diagnostic diagnostic-no-arguments cpp-external-declaration-id-capacity-exceeded

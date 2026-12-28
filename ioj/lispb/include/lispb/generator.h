@@ -8,6 +8,7 @@
 #include <vector>
 
 namespace lispb {
+class Constants;
 class TypeGraph;
 class TypeLayouts;
 struct S7Exports;
@@ -22,8 +23,10 @@ struct ModuleLowerer {
     CppIR& ir;
     TypeGraph const& graph;
 
-    auto lower_modules(CppExport output, TypeLayouts layouts, S7Exports const& exports)
-        -> ErrorOr<std::vector<CppFileDefinition>>;
+    auto lower_modules(CppExport output,
+                       TypeLayouts layouts,
+                       S7Exports const& exports,
+                       Constants const& constants) -> ErrorOr<std::vector<CppFileDefinition>>;
 };
 
 struct ModuleRenderer {

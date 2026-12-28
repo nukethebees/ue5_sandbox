@@ -3,14 +3,10 @@
 #include "lowering_context.h"
 
 #include <lispb/cpp/cpp_ir.h>
-#include <lispb/cpp/node_id.h>
-#include <lispb/indices.h>
-#include <lispb/packed_integer_value.h>
-#include <lispb/strings.h>
+#include <lispb/cpp/nodes.h>
+#include <lispb/type_id.h>
 
 #include <cstddef>
-#include <limits>
-#include <utility>
 
 namespace lispb::cpp::detail {
 
@@ -24,40 +20,6 @@ auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes {
     }
 
     return result;
-}
-
-auto lower_initializer(CppIR& ir, InitializerValues const& values, Initializer initializer)
-    -> Syntax {
-    auto const index{initializer.index};
-
-    switch (initializer.kind) {
-        case InitializerKind::absent:
-            std::unreachable();
-        case InitializerKind::integer: {
-            auto const integer{values.integers[index]};
-            if (integer.negative) {
-                return ir.literal(packed_integer_as_signed(integer));
-            }
-
-            if (integer.magnitude <= std::numeric_limits<int>::max()) {
-                return ir.literal(static_cast<int>(integer.magnitude));
-            }
-
-            return ir.literal(integer.magnitude);
-        }
-        case InitializerKind::float32:
-            return ir.literal(values.float32_values[index]);
-        case InitializerKind::float64:
-            return ir.literal(values.float64_values[index]);
-        case InitializerKind::boolean:
-            return ir.literal(index != 0);
-        case InitializerKind::type_default:
-            return ir.init_list({});
-        case InitializerKind::target:
-            return ir.authored_fragment(values.texts[index]);
-    }
-
-    std::unreachable();
 }
 
 } // namespace lispb::cpp::detail

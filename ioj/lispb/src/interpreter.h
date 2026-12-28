@@ -15,7 +15,6 @@
 #include <lispb/form_id.h>
 #include <lispb/index.h>
 #include <lispb/indices.h>
-#include <lispb/initializer.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
 #include <lispb/module_symbol_id.h>
@@ -70,6 +69,7 @@ class Interpreter {
 
     auto run(std::span<FormSpan const> root_form_spans) -> DiagnosticId;
     auto eval(EvalContext& context, FormId form) -> ErrorOr<ExprId>;
+    auto constants() const -> Constants const& { return constants_; }
 
     TypeGraph graph;
     cpp::Requests requests;
@@ -157,8 +157,6 @@ class Interpreter {
     auto type_value(EvalContext const& context, ExprId id, FormId form) -> ErrorOr<TypeId>;
 
     auto analyze_type(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
-    auto analyze_initializer(EvalContext& context, FormId form, TypeId type)
-        -> ErrorOr<Initializer>;
     auto analyze_soa(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
     auto analyze_enumerator(EvalContext& context,
                             ModuleSymbolId symbol,

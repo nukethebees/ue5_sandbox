@@ -166,8 +166,8 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
 
     cpp::CppIR ir{strings_, types};
     cpp::ModuleLowerer lowerer{diagnostics_, ir, interpreter.graph};
-    auto const headers{
-        lowerer.lower_modules(std::move(*output), std::move(layouts), interpreter.exports)};
+    auto const headers{lowerer.lower_modules(
+        std::move(*output), std::move(layouts), interpreter.exports, interpreter.constants())};
     RETURN_IF_ERROR(headers);
 
     cpp::ModuleRenderer renderer{diagnostics_, ir};

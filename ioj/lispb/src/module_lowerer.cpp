@@ -38,12 +38,12 @@ class ModuleLowering : public CppIRBuilder {
     /* **************************************** */
     // Module emission
     /* **************************************** */
-    auto lower_declaration(detail::LoweringContext& ctx, TypeId type)
+    auto lower_declaration(detail::LoweringContext& ctx, Constants const& constants, TypeId type)
         -> ErrorOr<detail::DeclarationEmission> {
         switch (type.kind()) {
             case TypeKind::Record:
                 if (!ctx.graph.records().packed[type.record().value()]) {
-                    return detail::lower_record(ctx, type);
+                    return detail::lower_record(ctx, constants, type);
                 }
                 [[fallthrough]];
             case TypeKind::IntegerScalar:
@@ -72,7 +72,10 @@ class ModuleLowering : public CppIRBuilder {
 
 } // namespace
 
-auto ModuleLowerer::lower_modules(CppExport output, TypeLayouts layouts, S7Exports const& exports)
+auto ModuleLowerer::lower_modules(CppExport output,
+                                  TypeLayouts layouts,
+                                  S7Exports const& exports,
+                                  Constants const& constants)
     -> ErrorOr<std::vector<CppFileDefinition>> {
     using Result = ErrorOr<std::vector<CppFileDefinition>>;
     for (auto const type : exports.types) {
@@ -120,7 +123,7 @@ auto ModuleLowerer::lower_modules(CppExport output, TypeLayouts layouts, S7Expor
         if (type.kind() == TypeKind::Table) {
             ASSIGN_OR_RETURN(columns, detail::resolve_soa_columns(ctx, type));
         } else {
-            ASSIGN_OR_RETURN(emission, emitter.lower_declaration(ctx, type));
+            ASSIGN_OR_RETURN(emission, emitter.lower_declaration(ctx, constants, type));
         }
 
         auto const required{std::exchange(ctx.required, {})};

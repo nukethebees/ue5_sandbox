@@ -16,6 +16,7 @@
 #include <vector>
 
 namespace lispb {
+class Constants;
 struct S7Exports;
 }
 
@@ -34,7 +35,8 @@ auto assemble_module(LoweringContext& ctx,
                      FileOptions const& settings,
                      std::span<DeclarationEmission> emissions,
                      S7Exports const& exports) -> std::vector<CppFileDefinition>;
-auto lower_record(LoweringContext& ctx, TypeId schema) -> DeclarationEmission;
+auto lower_record(LoweringContext& ctx, Constants const& constants, TypeId schema)
+    -> DeclarationEmission;
 auto lower_packed_value(LoweringContext& ctx, TypeId semantic_type) -> ErrorOr<DeclarationEmission>;
 auto lower_enum(LoweringContext& ctx, TypeId schema) -> ErrorOr<DeclarationEmission>;
 auto resolve_soa_columns(LoweringContext& ctx, TypeId schema)

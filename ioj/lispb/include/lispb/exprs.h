@@ -128,10 +128,6 @@ class Exprs {
         return integers_[id.index()];
     }
 
-    auto is_float(ExprId id) const -> bool {
-        return id.kind() == ExprKind::Float32Literal || id.kind() == ExprKind::Float64Literal;
-    }
-
     auto float32(ExprId id) const -> float {
         assert(id.kind() == ExprKind::Float32Literal);
         return float32_values_[id.index()];
