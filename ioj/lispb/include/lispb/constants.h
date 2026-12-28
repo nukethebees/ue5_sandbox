@@ -7,6 +7,7 @@
 #include <lispb/indices.h>
 #include <lispb/resolved_symbol.h>
 #include <lispb/signed_magnitude.h>
+#include <lispb/type_id.h>
 
 #include <cassert>
 #include <cstdint>
@@ -17,19 +18,53 @@ namespace lispb {
 class Constants {
   public:
     auto add(Exprs const& exprs, ExprId expression) -> ConstantId {
-        auto const kind{expression.kind()};
-        auto const form{exprs.origin(expression)};
-        auto const append = [&](auto& values, auto value) {
-            assert(std::in_range<std::uint32_t>(kinds_.size()));
-            ConstantId const id{static_cast<std::uint32_t>(kinds_.size())};
-            kinds_.push_back(kind);
-            root_forms_.push_back(form);
-            payload_indices_.push_back(static_cast<std::uint32_t>(values.size()));
+        assert(std::in_range<std::uint32_t>(kinds_.size()));
+        ConstantId const id{static_cast<std::uint32_t>(kinds_.size())};
+        kinds_.push_back(expression.kind());
+        types_.push_back(exprs.type(expression));
+        root_forms_.push_back(exprs.origin(expression));
+        payload_indices_.push_back(add_payload(exprs, expression));
+
+        return id;
+    }
+
+    auto materialize(ConstantId id, Exprs& exprs) const -> ExprId {
+        auto const row{id.value()};
+        assert(row < kinds_.size());
+        auto const form{root_forms_[row]};
+        auto const index{payload_indices_[row]};
+
+        switch (kinds_[row]) {
+            case ExprKind::IntegerLiteral:
+                return exprs.add_integer(form, types_[row], integers_[index]);
+            case ExprKind::Float32Literal:
+                return exprs.add_float32(form, float32_values_[index]);
+            case ExprKind::Float64Literal:
+                return exprs.add_float64(form, float64_values_[index]);
+            case ExprKind::BooleanLiteral:
+                return exprs.add_boolean(form, booleans_[index]);
+            case ExprKind::StringLiteral:
+                return exprs.add_string(form, strings_[index]);
+            case ExprKind::Syntax:
+                return exprs.add_syntax(form, quoted_forms_[index]);
+            case ExprKind::BuiltinFunction:
+                return exprs.add_builtin_function(form, builtin_functions_[index]);
+            case ExprKind::Unknown:
+                return exprs.add_unknown(form, types_[row]);
+            default:
+                std::unreachable();
+        }
+    }
+
+  private:
+    auto add_payload(Exprs const& exprs, ExprId expression) -> std::uint32_t {
+        auto const append = [](auto& values, auto value) {
+            auto const index{static_cast<std::uint32_t>(values.size())};
             values.push_back(value);
-            return id;
+            return index;
         };
 
-        switch (kind) {
+        switch (expression.kind()) {
             case ExprKind::IntegerLiteral:
                 return append(integers_, exprs.integer(expression));
             case ExprKind::Float32Literal:
@@ -44,39 +79,15 @@ class Constants {
                 return append(quoted_forms_, exprs.quoted(expression));
             case ExprKind::BuiltinFunction:
                 return append(builtin_functions_, exprs.builtin_function(expression));
+            case ExprKind::Unknown:
+                return 0;
             default:
                 std::unreachable();
         }
     }
 
-    auto materialize(ConstantId id, Exprs& exprs) const -> ExprId {
-        auto const row{id.value()};
-        assert(row < kinds_.size());
-        auto const form{root_forms_[row]};
-        auto const index{payload_indices_[row]};
-
-        switch (kinds_[row]) {
-            case ExprKind::IntegerLiteral:
-                return exprs.add_integer(form, integers_[index]);
-            case ExprKind::Float32Literal:
-                return exprs.add_float32(form, float32_values_[index]);
-            case ExprKind::Float64Literal:
-                return exprs.add_float64(form, float64_values_[index]);
-            case ExprKind::BooleanLiteral:
-                return exprs.add_boolean(form, booleans_[index]);
-            case ExprKind::StringLiteral:
-                return exprs.add_string(form, strings_[index]);
-            case ExprKind::Syntax:
-                return exprs.add_syntax(form, quoted_forms_[index]);
-            case ExprKind::BuiltinFunction:
-                return exprs.add_builtin_function(form, builtin_functions_[index]);
-            default:
-                std::unreachable();
-        }
-    }
-
-  private:
     std::vector<ExprKind> kinds_;
+    std::vector<TypeId> types_;
     std::vector<FormId> root_forms_;
     std::vector<std::uint32_t> payload_indices_;
 

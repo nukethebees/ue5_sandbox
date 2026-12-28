@@ -232,8 +232,11 @@ auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
         case FormKind::Boolean:
             return ok<Result>(exprs.add_boolean(
                 form, static_cast<std::uint8_t>(tokens_.payload(forms_.token(form)))));
-        case FormKind::Integer:
-            return ok<Result>(exprs.add_integer(form, tokens_.literal_integer(forms_.token(form))));
+        case FormKind::Integer: {
+            auto const token{forms_.token(form)};
+            return ok<Result>(exprs.add_integer(
+                form, tokens_.literal_integer_type(token), tokens_.literal_integer(token)));
+        }
         case FormKind::Float32:
             return ok<Result>(exprs.add_float32(form, tokens_.literal_float32(forms_.token(form))));
         case FormKind::Float64:
@@ -671,12 +674,19 @@ auto Interpreter::spelling(EvalContext const& context, ExprId id) const -> std::
             return "type";
         case ExprKind::BuiltinFunction:
             return std::string{to_serialized_string(context.exprs.builtin_function(id))};
-        case ExprKind::IntegerLiteral:
-            return to_string(context.exprs.integer(id));
+        case ExprKind::IntegerLiteral: {
+            auto const type{context.exprs.type(id)};
+            return std::format("{}{}{}",
+                               to_string(context.exprs.integer(id)),
+                               graph.is_signed_integer(type) ? 'i' : 'u',
+                               graph.bit_width(type));
+        }
         case ExprKind::Float32Literal:
             return format_float_literal(context.exprs.float32(id));
         case ExprKind::Float64Literal:
             return format_float_literal(context.exprs.float64(id));
+        case ExprKind::Unknown:
+            return "unknown";
     }
 
     std::unreachable();
@@ -916,6 +926,7 @@ auto Interpreter::analyze_initializer(EvalContext& context, FormId form) -> Erro
         case ExprKind::StringLiteral:
         case ExprKind::Type:
         case ExprKind::BuiltinFunction:
+        case ExprKind::Unknown:
             break;
     }
 

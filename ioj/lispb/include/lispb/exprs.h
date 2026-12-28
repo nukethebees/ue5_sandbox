@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/enum_array.h>
+#include <ioj/require.h>
 
 #include <lispb/builtin_function.h>
 #include <lispb/expr_id.h>
@@ -21,62 +22,66 @@ class Exprs {
     using Kind = ExprKind;
     using Index = ExprLocalIdx;
 
-    void add_macro(FormId form) {
-        types_[ExprKind::Macro].push_back(TypeId::make_macro());
-        root_forms_[ExprKind::Macro].push_back(form);
-    }
+    void add_macro(FormId form) { append(ExprKind::Macro, form, TypeId::make_macro()); }
 
     void add_export_cpp(FormId form) {
-        types_[ExprKind::ExportCpp].push_back(TypeId::make_export_cpp());
-        root_forms_[ExprKind::ExportCpp].push_back(form);
+        append(ExprKind::ExportCpp, form, TypeId::make_export_cpp());
     }
 
-    void add_export_s7(FormId form) {
-        types_[ExprKind::ExportS7].push_back(TypeId::make_export_s7());
-        root_forms_[ExprKind::ExportS7].push_back(form);
-    }
+    void add_export_s7(FormId form) { append(ExprKind::ExportS7, form, TypeId::make_export_s7()); }
 
-    auto add_integer(FormId form, SignedMagnitude value) -> ExprId {
+    auto add_integer(FormId form, TypeId type, SignedMagnitude value) -> ExprId {
+        assert(is_fundamental_integer(type.kind()));
         integers_.push_back(value);
-        return append(ExprKind::IntegerLiteral, form, integers_.size() - 1);
+        return append(ExprKind::IntegerLiteral, form, type, integers_.size() - 1);
     }
 
     auto add_float32(FormId form, float value) -> ExprId {
+        auto const type{TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary32)};
         float32_values_.push_back(value);
-        return append(ExprKind::Float32Literal, form, float32_values_.size() - 1);
+        return append(ExprKind::Float32Literal, form, type, float32_values_.size() - 1);
     }
 
     auto add_float64(FormId form, double value) -> ExprId {
+        auto const type{TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary64)};
         float64_values_.push_back(value);
-        return append(ExprKind::Float64Literal, form, float64_values_.size() - 1);
+        return append(ExprKind::Float64Literal, form, type, float64_values_.size() - 1);
     }
 
     auto add_boolean(FormId form, std::uint8_t value) -> ExprId {
         booleans_.push_back(value);
-        return append(ExprKind::BooleanLiteral, form, booleans_.size() - 1);
+        return append(ExprKind::BooleanLiteral, form, TypeId::make_boolean(), booleans_.size() - 1);
     }
 
     auto add_string(FormId form, StringId value) -> ExprId {
         strings_.push_back(value);
-        return append(ExprKind::StringLiteral, form, strings_.size() - 1);
+        return append(ExprKind::StringLiteral, form, TypeId::make_nil(), strings_.size() - 1);
     }
 
     auto add_syntax(FormId form, FormId operand) -> ExprId {
         quoted_forms_.push_back(operand);
-        return append(ExprKind::Syntax, form, quoted_forms_.size() - 1);
+        return append(ExprKind::Syntax, form, TypeId::make_nil(), quoted_forms_.size() - 1);
     }
 
     auto add_type(FormId form, TypeId value) -> ExprId {
         type_values_.push_back(value);
-        return append(ExprKind::Type, form, type_values_.size() - 1);
+        return append(ExprKind::Type, form, TypeId::make_nil(), type_values_.size() - 1);
     }
 
     auto add_builtin_function(FormId form, BuiltinFunction value) -> ExprId {
         builtin_functions_.push_back(value);
-        return append(ExprKind::BuiltinFunction, form, builtin_functions_.size() - 1);
+        return append(
+            ExprKind::BuiltinFunction, form, TypeId::make_nil(), builtin_functions_.size() - 1);
+    }
+
+    auto add_unknown(FormId form, TypeId type) -> ExprId {
+        ioj::require(type.is_valid() && type != TypeId::make_nil(),
+                     "Unknown requires a valid non-Nil type");
+        return append(ExprKind::Unknown, form, type);
     }
 
     auto origin(ExprId id) const -> FormId { return root_forms_[id.kind()][id.index()]; }
+    auto type(ExprId id) const -> TypeId { return types_[id.kind()][id.index()]; }
 
     auto integer(ExprId id) const -> SignedMagnitude {
         assert(id.kind() == ExprKind::IntegerLiteral);
@@ -128,11 +133,18 @@ class Exprs {
     }
 
   private:
-    auto append(ExprKind kind, FormId form, std::size_t index) -> ExprId {
+    auto append(ExprKind kind, FormId form, TypeId type) -> ExprId {
+        return append(kind, form, type, root_forms_[kind].size());
+    }
+
+    auto append(ExprKind kind, FormId form, TypeId type, std::size_t index) -> ExprId {
         auto& roots{root_forms_[kind]};
+        auto& types{types_[kind]};
         assert(roots.size() == index);
+        assert(types.size() == index);
 
         roots.push_back(form);
+        types.push_back(type);
         return ExprId{static_cast<std::uint32_t>(index), kind};
     }
 
