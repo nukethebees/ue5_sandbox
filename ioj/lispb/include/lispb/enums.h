@@ -18,8 +18,6 @@
 namespace lispb {
 
 struct Enums {
-    [[nodiscard]] auto append_enumerator() -> std::uint32_t;
-
     auto spelling(std::uint32_t value) const -> StringId {
         auto const serialized{enumerator_serialized_name[value]};
         return serialized.value ? serialized : enumerator_name[value];

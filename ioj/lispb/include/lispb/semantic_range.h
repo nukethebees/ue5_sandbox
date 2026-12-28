@@ -11,21 +11,13 @@ namespace lispb {
 template <typename T>
 class ListColumn {
   public:
-    void emplace_back() { ranges_.emplace_back(); }
-
     auto append(std::span<T const> values) -> std::uint32_t {
         assert(ranges_.size() <= std::numeric_limits<std::uint32_t>::max());
         auto const row{static_cast<std::uint32_t>(ranges_.size())};
-        emplace_back();
-        set(row, values);
-        return row;
-    }
-
-    void set(std::uint32_t row, std::span<T const> values) {
-        assert(values_.size() + values.size() <= std::numeric_limits<std::uint32_t>::max());
-        ranges_[row] = {static_cast<std::uint32_t>(values_.size()),
-                        static_cast<std::uint32_t>(values.size())};
+        ranges_.push_back(
+            ioj::IndexSpan::from_half_open(values_.size(), values_.size() + values.size()));
         values_.append_range(values);
+        return row;
     }
 
     auto operator[](std::uint32_t row) const -> std::span<T const> {

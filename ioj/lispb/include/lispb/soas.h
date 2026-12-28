@@ -16,8 +16,6 @@
 namespace lispb {
 
 struct Soas {
-    void append_column(StringId name, TypeId type);
-
     /* **************************************** */
     // Tables
     /* **************************************** */

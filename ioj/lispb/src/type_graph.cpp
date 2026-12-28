@@ -1,9 +1,6 @@
 #include <lispb/type_graph.h>
 
-#include "semantic_columns.h"
-
 #include <lispb/indices.h>
-#include <lispb/language_keyword.h>
 #include <lispb/strings.h>
 #include <lispb/type_id.h>
 
@@ -40,30 +37,12 @@ auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
         case TypeKind::ExportS7:
             return types_.emplace_back(TypeId::make_export_s7());
         case TypeKind::Enumeration:
-            detail::append_defaults(enums_.value_ranges,
-                                    enums_.description,
-                                    enums_.enum_array,
-                                    enums_.signedness,
-                                    enums_.contiguous,
-                                    enums_.helpers,
-                                    enums_.contiguous_groups);
             return types_.emplace_back(TypeId::make_enumeration(index));
-        case TypeKind::Record: {
-            auto& rows{records_};
-            rows.comparison.push_back(lispb::LanguageKeyword::None);
-            detail::append_defaults(rows.packed,
-                                    rows.invalid_value,
-                                    rows.generate_member_names,
-                                    rows.accessor_enum,
-                                    rows.member_ranges,
-                                    rows.constructor_subset);
+        case TypeKind::Record:
             return types_.emplace_back(TypeId::make_record(index));
-        }
         case TypeKind::TaggedUnion:
-            tagged_unions_.case_ranges.emplace_back();
             return types_.emplace_back(TypeId::make_tagged_union(index));
         case TypeKind::Table:
-            soas_.member_ranges.emplace_back();
             return types_.emplace_back(TypeId::make_table(index));
         case TypeKind::FloatingPointScalar:
             return types_.emplace_back(TypeId::make_floating_point_scalar(index));

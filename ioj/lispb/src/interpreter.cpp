@@ -1007,11 +1007,12 @@ auto Interpreter::analyze_soa(EvalContext& context, ModuleSymbolId symbol) -> Er
     auto& soas{graph.soas_};
     auto const start{soas.column_name.size()};
     for (auto const& column : columns) {
-        soas.append_column(column.name, column.type);
+        assert(soas.column_name.size() < std::numeric_limits<std::uint32_t>::max());
+        soas.column_name.push_back(column.name);
+        soas.column_type.push_back(column.type);
     }
 
-    soas.member_ranges[id.table().value()] =
-        ioj::IndexSpan::from_half_open(start, soas.column_name.size());
+    soas.member_ranges.push_back(ioj::IndexSpan::from_half_open(start, soas.column_name.size()));
     RETURN_IF_ERROR(resolve_table(id));
     return ok<Result>(id);
 }
@@ -1258,23 +1259,23 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> E
     auto const name{module_lookups_.name(symbol)};
     auto const id{graph.register_type(TypeKind::Enumeration, tag ? tag_name : name)};
     auto const owner{tag ? graph.register_type(TypeKind::TaggedUnion, name) : id};
-    auto const row{id.enumeration().value()};
-    enums.description[row] = description;
-    enums.contiguous_groups.set(row, contiguous_groups);
-    enums.helpers.set(row, helpers);
-    enums.enum_array[row] = enum_array;
+    enums.description.push_back(description);
+    enums.contiguous_groups.append(contiguous_groups);
+    enums.helpers.append(helpers);
+    enums.enum_array.push_back(enum_array);
 
     auto const start{enums.enumerator_name.size()};
     for (auto const& value : enumerators.values) {
-        auto const index{enums.append_enumerator()};
-        enums.enumerator_name[index] = value.name;
-        enums.enumerator_code[index] = value.code;
-        enums.enumerator_display_name[index] = value.display_name;
-        enums.enumerator_serialized_name[index] = value.serialized_name;
-        enums.enumerator_groups.set(index, value.groups);
+        assert(enums.enumerator_name.size() < std::numeric_limits<std::uint32_t>::max());
+        enums.enumerator_name.push_back(value.name);
+        enums.enumerator_code.push_back(value.code);
+        enums.enumerator_display_name.push_back(value.display_name);
+        enums.enumerator_serialized_name.push_back(value.serialized_name);
+        enums.enumerator_groups.append(value.groups);
     }
 
-    enums.value_ranges[row] = ioj::IndexSpan::from_half_open(start, enums.enumerator_name.size());
+    enums.value_ranges.push_back(
+        ioj::IndexSpan::from_half_open(start, enums.enumerator_name.size()));
     RETURN_IF_ERROR(resolve_enum(id, owner, requested_width));
 
     if (tag) {
@@ -1282,8 +1283,8 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> E
         unions.tags.push_back(id);
         auto const case_start{unions.case_types.size()};
         unions.case_types.append_range(enumerators.payloads);
-        unions.case_ranges[owner.tagged_union().value()] =
-            ioj::IndexSpan::from_half_open(case_start, unions.case_types.size());
+        unions.case_ranges.push_back(
+            ioj::IndexSpan::from_half_open(case_start, unions.case_types.size()));
         RETURN_IF_ERROR(resolve_width(owner));
     }
 
@@ -1471,12 +1472,11 @@ auto Interpreter::analyze_record(EvalContext& context, ModuleSymbolId symbol) ->
 
     auto const record_id{graph.register_type(TypeKind::Record, module_lookups_.name(symbol))};
     auto& records{graph.records_};
-    auto const row{record_id.record().value()};
-    records.packed[row] = packed;
-    records.comparison[row] = comparison;
-    records.invalid_value[row] = invalid_value;
-    records.generate_member_names[row] = generate_member_names;
-    records.accessor_enum[row] = accessor_enum;
+    records.packed.push_back(packed);
+    records.comparison.push_back(comparison);
+    records.invalid_value.push_back(invalid_value);
+    records.generate_member_names.push_back(generate_member_names);
+    records.accessor_enum.push_back(accessor_enum);
 
     auto const start{records.member_name.size()};
     for (auto const& member : members) {
@@ -1487,9 +1487,12 @@ auto Interpreter::analyze_record(EvalContext& context, ModuleSymbolId symbol) ->
         records.member_default_policy.push_back(member.default_policy);
     }
 
-    records.member_ranges[row] = ioj::IndexSpan::from_half_open(start, records.member_name.size());
+    records.member_ranges.push_back(
+        ioj::IndexSpan::from_half_open(start, records.member_name.size()));
     if (constructor.is_valid()) {
         RETURN_IF_ERROR(analyze_constructor(record_id, constructor));
+    } else {
+        records.constructor_subset.append({});
     }
 
     RETURN_IF_ERROR(resolve_record(record_id));
@@ -1644,14 +1647,12 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, ModuleSymbolId sy
     auto const covers_encoding{range.min == start && range.max == end};
 
     auto const type{graph.register_type(TypeKind::IntegerScalar, module_lookups_.name(symbol))};
-    auto const row{type.integer_scalar().value()};
     auto& domains{graph.integer_scalars_};
 
     domains.base_types.push_back(base);
     domains.minimum_value.push_back(minimum_value);
     domains.maximum_value.push_back(maximum_value);
-    domains.named_codes.emplace_back();
-    domains.named_codes.set(row, named_codes);
+    domains.named_codes.append(named_codes);
     domains.covers_encoding.push_back(covers_encoding);
 
     return ok<Result>(type);
@@ -1781,7 +1782,7 @@ auto Interpreter::resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8
             {}, name, *required, *requested_width);
     }
 
-    enums.signedness[row] = minimum.negative;
+    enums.signedness.push_back(minimum.negative);
     graph.bit_widths_[id.kind()][row] = requested_width.value_or(*required);
 
     auto const requests_{enums.contiguous_groups[row]};
@@ -1835,7 +1836,10 @@ auto Interpreter::resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8
     }
 
     if (!minimum.negative && maximum.magnitude - minimum.magnitude == distinct_count - 1) {
-        enums.contiguous[row] = ioj::MinMax<std::uint64_t>{minimum.magnitude, maximum.magnitude};
+        enums.contiguous.push_back(
+            ioj::MinMax<std::uint64_t>{minimum.magnitude, maximum.magnitude});
+    } else {
+        enums.contiguous.push_back(std::nullopt);
     }
 
     return {};
@@ -1919,7 +1923,7 @@ auto Interpreter::analyze_constructor(TypeId record, FormId constructor) -> Diag
         ++member;
     }
 
-    records.constructor_subset.set(row, selected);
+    records.constructor_subset.append(selected);
     return {};
 }
 
@@ -2627,13 +2631,10 @@ auto Interpreter::apply_export_s7(EvalContext& context,
         auto const start{exports.types.size()};
         for (auto const index : group.types) {
             auto const& type{s7_types_[index.value]};
-            auto const row{static_cast<std::uint32_t>(exports.types.size())};
             exports.types.push_back(type.target);
             exports.flags.push_back(type.flags);
-            exports.reader_includes.emplace_back();
-            exports.reader_includes.set(row, type.includes);
-            exports.allows_none.emplace_back();
-            exports.allows_none.set(row, type.allows_none);
+            exports.reader_includes.append(type.includes);
+            exports.allows_none.append(type.allows_none);
         }
 
         if (config.operation == BuiltinFunction::Constructors) {
