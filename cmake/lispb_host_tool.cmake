@@ -13,14 +13,8 @@ foreach(variable IN ITEMS
 )
   string(APPEND lispb_host_cache "set(${variable} [==[${${variable}}]==] CACHE STRING \"\" FORCE)\n")
 endforeach()
-if(DEFINED CMAKE_COMPILE_WARNING_AS_ERROR)
-  set(lispb_host_warnings_as_errors "${CMAKE_COMPILE_WARNING_AS_ERROR}")
-else()
-  set(lispb_host_warnings_as_errors ON)
-endif()
 string(APPEND lispb_host_cache
   "set(IOJ_POLICY_WARNINGS_AS_ERRORS ${IOJ_POLICY_WARNINGS_AS_ERRORS} CACHE BOOL \"\" FORCE)\n"
-  "set(CMAKE_COMPILE_WARNING_AS_ERROR ${lispb_host_warnings_as_errors} CACHE BOOL \"\" FORCE)\n"
   "set(CMAKE_BUILD_TYPE ${IOJ_HOST_TOOLS_CONFIGURATION} CACHE STRING \"\" FORCE)\n"
   "set(IOJ_LISPB_HOST_BUILD ON CACHE INTERNAL \"\" FORCE)\n"
   "set(IOJ_WITH_UNREAL OFF CACHE BOOL \"\" FORCE)\n"

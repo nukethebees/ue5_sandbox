@@ -6,13 +6,14 @@ set(TBB_INSTALL OFF CACHE BOOL "" FORCE)
 set(TBB_ENABLE_IPO OFF CACHE BOOL "" FORCE)
 set(TBB_DISABLE_HWLOC_AUTOMATIC_SEARCH ON CACHE BOOL "" FORCE)
 set(TBB_VERIFY_DEPENDENCY_SIGNATURE OFF CACHE BOOL "" FORCE)
-# Use CMake's warning policy so global opt-outs also apply to oneTBB.
 set(TBB_STRICT OFF CACHE BOOL "" FORCE)
 add_subdirectory(../oneTBB oneTBB SYSTEM EXCLUDE_FROM_ALL)
 ioj_apply_abi(tbb)
-if(NOT DEFINED CMAKE_COMPILE_WARNING_AS_ERROR)
-  set_property(TARGET tbb PROPERTY COMPILE_WARNING_AS_ERROR ON)
-endif()
+target_link_libraries(tbb
+  PRIVATE
+    ioj::werror
+)
+
 # Select the import library through CMake even when Debug uses the release CRT.
 target_compile_definitions(tbb
   INTERFACE

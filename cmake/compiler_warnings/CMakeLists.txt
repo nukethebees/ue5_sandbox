@@ -1,6 +1,14 @@
+add_library(ioj_werror INTERFACE)
+add_library(ioj::werror ALIAS ioj_werror)
+
 add_library(ioj_warnings INTERFACE)
 add_library(ioj::warnings ALIAS ioj_warnings)
+
 if(IOJ_IS_CLANG_CL)
+  target_compile_options(ioj_werror
+    INTERFACE
+      "$<${genex_cxx}:/WX>"
+  )
   target_compile_options(ioj_warnings
     INTERFACE
       /W4
@@ -35,6 +43,10 @@ if(IOJ_IS_CLANG_CL)
       -Wzero-as-null-pointer-constant # Warn when literal zero is used as a null pointer.
   )
 else()
+  target_compile_options(ioj_werror
+    INTERFACE
+      "$<${genex_cxx}:-Werror>"
+  )
   target_compile_options(ioj_warnings
     INTERFACE
       -Wall
@@ -66,10 +78,5 @@ function(ioj_enable_warnings target)
       PRIVATE
         ioj::codegen_warnings
     )
-  endif()
-
-  # Explicit CMAKE_COMPILE_WARNING_AS_ERROR and --compile-no-warning-as-error win.
-  if(NOT DEFINED CMAKE_COMPILE_WARNING_AS_ERROR)
-    set_property(TARGET ${target} PROPERTY COMPILE_WARNING_AS_ERROR ON)
   endif()
 endfunction()

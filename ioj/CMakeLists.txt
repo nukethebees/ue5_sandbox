@@ -12,6 +12,7 @@ target_link_libraries(ioj_defaults
     ioj::march
     ioj::abi
     ioj::asan
+    ioj::werror
 )
 
 if(IOJ_IS_CLANG_CL)
