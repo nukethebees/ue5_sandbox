@@ -1,6 +1,7 @@
 #include <ioj/sim/levels/level_compilation.h>
 
 #include <ioj/expected.h>
+#include <ioj/index_span.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/expressions/expr_compilation_context.h>
 #include <ioj/sim/levels/event_handle.h>
@@ -171,8 +172,8 @@ auto compile_level(LevelDefinition const& level,
             sim::EntityType::CapitalShip, capital_offset, capital_end - capital_offset);
         definitions.add_spawn_group(
             sim::EntityType::Turret, turret_offset, turret_end - turret_offset);
-        auto const spawn{
-            definitions.add_spawn_event({group_offset, spawn_groups.size() - group_offset})};
+        auto const spawn{definitions.add_spawn_event(
+            IndexSpan::from_half_open(group_offset, spawn_groups.size()))};
         if (tick == 0) {
             definitions.enqueue(spawn);
         } else {
@@ -200,8 +201,8 @@ auto compile_level(LevelDefinition const& level,
             sim::EntityType::CapitalShip, capital_offset, capital_end - capital_offset);
         definitions.add_spawn_group(
             sim::EntityType::Turret, turret_offset, turret_end - turret_offset);
-        spawn_effects.push_back(
-            definitions.add_spawn_event({first_group, spawn_groups.size() - first_group}));
+        spawn_effects.push_back(definitions.add_spawn_event(
+            IndexSpan::from_half_open(first_group, spawn_groups.size())));
     }
     auto const timers{output.timers.add(logic.timer_count, scratch)};
     std::unordered_map<EntityId, sim::LevelEntityRef> entities;
