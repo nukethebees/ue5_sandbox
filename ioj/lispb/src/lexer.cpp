@@ -65,7 +65,7 @@ class Lexer {
 
             if (at_end()) {
                 emit(TokenKind::End, {}, begin);
-                return ok<Result>(TokenSpan{first, tokens_.count() - first});
+                return ok<Result>(TokenSpan::from_half_open(first, tokens_.count()));
             }
 
             auto lex_raw_literal_result{lex_raw_literal()};

@@ -1,6 +1,7 @@
 #include <lispb/sources.h>
 
 #include "read_contents.h"
+#include <ioj/index_span.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -35,7 +36,7 @@ auto Sources::add(std::string_view const path, std::string_view const text) -> S
 
     assert(paths_.size() < std::numeric_limits<std::uint32_t>::max());
     auto const id{SourceFileId{static_cast<std::uint32_t>(paths_.size())}};
-    auto const lines_begin{static_cast<std::uint32_t>(line_offsets_.size())};
+    auto const lines_begin{line_offsets_.size()};
     line_offsets_.push_back(0);
     auto const count{text.size()};
 
@@ -49,7 +50,7 @@ auto Sources::add(std::string_view const path, std::string_view const text) -> S
     std::string const path_text{path};
     texts_.push_back(strings_.intern(text));
     paths_.push_back(strings_.intern(path_text));
-    lines_.push_back({lines_begin, static_cast<std::uint32_t>(line_offsets_.size()) - lines_begin});
+    lines_.push_back(ioj::IndexSpan::from_half_open(lines_begin, line_offsets_.size()));
 
     return id;
 }

@@ -126,12 +126,33 @@
     (namespace "ioj::sim::player" player-resource-state))
   (header "ioj/levels/include/ioj/sim/lasers/laser_source.h" (namespace "ioj::sim" laser-source))
   (post index-span
+    #cpp{
+    [[nodiscard]] static constexpr auto from_half_open(std::size_t const first, std::size_t const end) noexcept -> IndexSpan {
+        assert(first <= end && end <= std::numeric_limits<std::uint32_t>::max());
+        return {static_cast<std::uint32_t>(first), static_cast<std::uint32_t>(end - first)};
+    }
+  }cpp#)
+  (post index-span
+    #cpp{
+    [[nodiscard]] static constexpr auto from_closed(std::size_t const first, std::size_t const last) noexcept -> IndexSpan {
+        assert(first <= last && last < std::numeric_limits<std::uint32_t>::max());
+        return from_half_open(first, last + 1);
+    }
+  }cpp#)
+  (post index-span
     #cpp{[[nodiscard]] constexpr auto is_empty() const noexcept -> bool { return count == 0; }}cpp#)
   (post index-span
     #cpp{[[nodiscard]] constexpr auto start() const noexcept -> std::uint32_t { return offset; }}cpp#)
   (post index-span
     #cpp{[[nodiscard]] constexpr auto end() const noexcept -> std::uint32_t { return offset + count; }}cpp#)
-  (header "ioj/core/include/ioj/index_span.h" (namespace "ioj" index-span))
+  (header "ioj/core/include/ioj/index_span.h"
+    (prelude
+      #cpp{
+#include <cassert>
+#include <cstddef>
+#include <limits>
+      }cpp#)
+    (namespace "ioj" index-span))
   (header "ioj/simulation/include/ioj/sim/fighters/navigation_counters.h"
     (namespace "ioj::sim::fighters" navigation-counters))
   (header "ioj/levels/include/ioj/sim/player/player_input_kind.h"

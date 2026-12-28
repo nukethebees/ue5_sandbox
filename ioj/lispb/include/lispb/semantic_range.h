@@ -2,18 +2,12 @@
 #include <ioj/index_span.h>
 
 #include <cassert>
-#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <span>
 #include <vector>
 
 namespace lispb {
-inline auto declaration_range(std::size_t start, std::size_t end) -> ioj::IndexSpan {
-    assert(start <= end && end <= std::numeric_limits<std::uint32_t>::max());
-    return {static_cast<std::uint32_t>(start), static_cast<std::uint32_t>(end - start)};
-}
-
 template <typename T>
 class ListColumn {
   public:

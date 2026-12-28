@@ -1,5 +1,7 @@
 #include <lispb/module_lookups.h>
 
+#include <ioj/index_span.h>
+
 #include <lispb/constant_id.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -8,7 +10,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/module_symbol_id.h>
-#include <lispb/semantic_range.h>
 #include <lispb/tokens.h>
 
 #include <algorithm>
@@ -77,7 +78,7 @@ void ModuleLookups::begin_module() {
     resolved_.emplace_back();
 
     auto const start{import_providers_.size()};
-    module_import_spans_.push_back(declaration_range(start, start));
+    module_import_spans_.push_back(ioj::IndexSpan::from_half_open(start, start));
 }
 
 void ModuleLookups::add_import(ModuleId provider, TokenId name_token) {
@@ -85,7 +86,7 @@ void ModuleLookups::add_import(ModuleId provider, TokenId name_token) {
     import_name_tokens_.push_back(name_token);
 
     auto& imports{module_import_spans_.back()};
-    imports = declaration_range(imports.offset, import_providers_.size());
+    imports = ioj::IndexSpan::from_half_open(imports.offset, import_providers_.size());
 }
 
 auto ModuleLookups::try_lookup_local(ModuleId module, StringId name) const

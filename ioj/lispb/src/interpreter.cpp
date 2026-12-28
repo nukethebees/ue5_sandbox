@@ -3,6 +3,7 @@
 #include "cpp_requests.h"
 #include "property.h"
 #include <ioj/enum_traits.h>
+#include <ioj/index_span.h>
 #include <ioj/linear_set.h>
 #include <ioj/min_max.h>
 #include <ioj/require.h>
@@ -26,7 +27,6 @@
 #include <lispb/packed_integer_value.h>
 #include <lispb/records.h>
 #include <lispb/s7_export_flags.h>
-#include <lispb/semantic_range.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/soas.h>
 #include <lispb/strings.h>
@@ -1053,7 +1053,8 @@ auto Interpreter::analyze_soa(EvalContext& context, ModuleSymbolId symbol) -> Er
         soas.append_column(column.name, column.type);
     }
 
-    soas.member_ranges[id.table().value()] = declaration_range(start, soas.column_name.size());
+    soas.member_ranges[id.table().value()] =
+        ioj::IndexSpan::from_half_open(start, soas.column_name.size());
     RETURN_IF_ERROR(resolve_table(id));
     return ok<Result>(id);
 }
@@ -1304,7 +1305,7 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> E
         enums.enumerator_groups.set(index, value.groups);
     }
 
-    enums.value_ranges[row] = declaration_range(start, enums.enumerator_name.size());
+    enums.value_ranges[row] = ioj::IndexSpan::from_half_open(start, enums.enumerator_name.size());
     RETURN_IF_ERROR(resolve_enum(id, owner, requested_width));
 
     if (tag) {
@@ -1313,7 +1314,7 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> E
         auto const case_start{unions.case_types.size()};
         unions.case_types.append_range(enumerators.payloads);
         unions.case_ranges[owner.tagged_union().value()] =
-            declaration_range(case_start, unions.case_types.size());
+            ioj::IndexSpan::from_half_open(case_start, unions.case_types.size());
         RETURN_IF_ERROR(resolve_width(owner));
     }
 
@@ -1519,7 +1520,7 @@ auto Interpreter::analyze_record(EvalContext& context, ModuleSymbolId symbol) ->
         records.member_default_policy.push_back(member.default_policy);
     }
 
-    records.member_ranges[row] = declaration_range(start, records.member_name.size());
+    records.member_ranges[row] = ioj::IndexSpan::from_half_open(start, records.member_name.size());
     if (constructor.is_valid()) {
         RETURN_IF_ERROR(analyze_constructor(record_id, constructor));
     }
@@ -2688,7 +2689,8 @@ auto Interpreter::apply_export_s7(EvalContext& context,
 
         if (config.operation == BuiltinFunction::Constructors) {
             exports.constructor_paths.push_back(group.path);
-            exports.constructor_ranges.push_back(declaration_range(start, exports.types.size()));
+            exports.constructor_ranges.push_back(
+                ioj::IndexSpan::from_half_open(start, exports.types.size()));
         }
     }
 
