@@ -1917,19 +1917,8 @@ auto Interpreter::analyze_constructor(TypeId record, FormId constructor) -> Diag
 /* **************************************** */
 auto Interpreter::resolve_table(TypeId type) -> DiagnosticId {
     auto const& soas{graph.soas_};
-    auto const members{soas.members(type)};
-    auto const start{soas.member_ranges[type.table().value()].start()};
-    for (auto member : members) {
-        auto const name{soas.column_name[member]};
-        auto const previous{std::span{soas.column_name}.subspan(start, member - start)};
-        if (std::ranges::contains(previous, name)) {
-            return diagnostics_.add<DiagnosticKind::ContainsDuplicateName>(
-                {}, std::format("Table '{}' columns", strings_.view(graph.name(type))), name);
-        }
-    }
-
     ioj::LinearSet<std::string> paths;
-    std::size_t capacity{members.size()};
+    std::size_t capacity{soas.members(type).size()};
     paths.reserve(capacity);
     return soas.visit_names(strings_, type, [&](std::string&& name) -> DiagnosticId {
         // Nested tables can contribute their columns under multiple prefixes.

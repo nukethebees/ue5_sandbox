@@ -140,8 +140,6 @@
   (diagnostic diagnostic-string conflicting-scalar-descriptions-for-cpp-type
     "Conflicting scalar descriptions for C++ type '{}'")
   (diagnostic diagnostic-string must-not-be-empty "{} must not be empty")
-  (diagnostic diagnostic-string module-header-must-not-be-empty
-    "Module '{}' header must not be empty")
   (diagnostic diagnostic-string unsupported-type-default "{} has no zero-argument default")
   (diagnostic diagnostic-string has-an-invalid-or-duplicate-helper
     "{} has an invalid or duplicate helper")
@@ -174,8 +172,6 @@
   (diagnostic diagnostic-string domain-does-not-fit-the-supported-1-64-bit-range
     "{} domain does not fit the supported 1-64-bit range")
   (diagnostic diagnostic-string table-must-have-columns "Table '{}' must have columns")
-  (diagnostic diagnostic-string single-allocation-leaf-would-generate-reserved-identifiers
-    "Single-allocation leaf would generate reserved identifiers: {}")
   (diagnostic diagnostic-string single-allocation-flattened-leaf-name-collision
     "Single-allocation flattened leaf name collision: {}")
   (diagnostic diagnostic-string duplicate-binding "duplicate binding '{}'")

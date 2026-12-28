@@ -45,18 +45,6 @@ class Validator {
 
     auto view(lispb::StringId id) const -> std::string_view { return strings_.view(id); }
 
-    auto require_qualified_identifier(lispb::StringId id, std::string const& ctx) -> DiagnosticId {
-        return require_qualified_identifier(view(id), ctx);
-    }
-
-    auto require_value(std::string_view value, std::string const& ctx) -> DiagnosticId {
-        if (value.empty()) {
-            return diagnostics_.add<DiagnosticKind::MustNotBeEmpty>({}, ctx);
-        }
-
-        return {};
-    }
-
     auto validate_soa_accessor(std::string const& name, std::string const& ctx) -> DiagnosticId {
         static constexpr std::string_view owner_members[]{
             "capacity",
@@ -114,10 +102,6 @@ class Validator {
     }
 
     auto require_identifier(std::string_view value, std::string const& ctx) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        RETURN_IF_ERROR(require_value(value, ctx));
-
         if (!is_identifier_spelling(value)) {
             return diagnostics_.add<DiagnosticKind::MustBeACppIdentifier>({}, ctx, value);
         }
@@ -132,31 +116,10 @@ class Validator {
 
     auto require_qualified_identifier(std::string_view value, std::string const& ctx)
         -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        RETURN_IF_ERROR(require_value(value, ctx));
-
         if (!is_qualified_identifier_spelling(value, [](std::string_view part) noexcept {
                 return is_identifier_spelling(part) && !cpp::is_reserved_identifier(part);
             })) {
             return diagnostics_.add<DiagnosticKind::MustBeAQualifiedCppIdentifier>({}, ctx, value);
-        }
-
-        return {};
-    }
-
-    auto validate_settings(cpp::FileOptions const& settings) -> DiagnosticId {
-        using Result = DiagnosticId;
-
-        if (text(settings.header).empty()) {
-            return diagnostics_.add<DiagnosticKind::ModuleHeaderMustNotBeEmpty>(
-                {}, text(settings.header));
-        }
-
-        if (settings.namespace_name.value) {
-            RETURN_IF_ERROR(require_qualified_identifier(
-                settings.namespace_name,
-                std::format("Module '{}' namespace", text(settings.header))));
         }
 
         return {};
@@ -237,7 +200,9 @@ class Validator {
 
         for (auto const declaration : module.declarations) {
             auto const name{graph_.name(declaration)};
-            RETURN_IF_ERROR(require_identifier(pascal_case(view(name)), "type name"));
+            auto const generated_name{pascal_case(view(name))};
+            RETURN_IF_ERROR(require_identifier(generated_name, "type name"));
+
             if (output.packed_owner(graph_, declaration)) {
                 RETURN_IF_ERROR(validate_packed_owner(declaration));
             }
@@ -258,13 +223,9 @@ class Validator {
                 }
             }
 
-            for (auto const generated_name : generated_cpp_names(strings_, graph_, declaration)) {
-                auto const relative_name{text(generated_name)};
-                auto const qualified_name{prefix + relative_name};
-                if (!generated_names.insert(qualified_name).second) {
-                    return diagnostics_.add<DiagnosticKind::GeneratedCppNameCollisionInModule>(
-                        {}, text(settings.header), text(generated_name));
-                }
+            if (!generated_names.insert(prefix + generated_name).second) {
+                return diagnostics_.add<DiagnosticKind::GeneratedCppNameCollisionInModule>(
+                    {}, text(settings.header), generated_name);
             }
 
             {
@@ -322,11 +283,16 @@ class Validator {
 
         for (auto const& header : output.headers) {
             auto const& file{header.file};
-            RETURN_IF_ERROR(validate_settings(file));
             auto const path{text(file.header)};
+            if (file.namespace_name.value) {
+                RETURN_IF_ERROR(require_qualified_identifier(
+                    view(file.namespace_name), std::format("Module '{}' namespace", path)));
+            }
+
             if (!output_paths.insert(output_path_key(std::filesystem::path{path}))) {
                 return diagnostics_.add<DiagnosticKind::DuplicateGeneratedOutputPath>({}, path);
             }
+
             RETURN_IF_ERROR(validate_output(header, generated_names));
         }
         return {};
