@@ -220,6 +220,7 @@ struct Renderer::State {
     static constexpr auto format{DXGI_FORMAT_R8G8B8A8_UNORM};
     static constexpr UINT buffer_count{2};
     static constexpr UINT ui_slots{16};
+    static constexpr UINT timestamp_capacity{6};
 
     ~State() {
         if (fence && fence->GetCompletedValue() < submitted) {
@@ -468,11 +469,124 @@ struct Renderer::State {
     }
 
     /* **************************************** */
+    // GPU timings
+
+    auto create_timestamps(ApplicationErrors& errors) -> ApplicationResult {
+        auto hr{queue->GetTimestampFrequency(&timestamp_frequency)};
+        if (FAILED(hr)) {
+            return render_error(errors, "Reading direct queue timestamp frequency", hr);
+        }
+        if (!timestamp_frequency) {
+            return std::unexpected{
+                errors.add(ApplicationError::Render, "Invalid direct queue timestamp frequency")};
+        }
+
+        D3D12_QUERY_HEAP_DESC const queries{
+            .Type = D3D12_QUERY_HEAP_TYPE_TIMESTAMP,
+            .Count = timestamp_capacity,
+            .NodeMask = 0,
+        };
+        hr = device->CreateQueryHeap(&queries, IID_ID3D12QueryHeap, &timestamps);
+        if (FAILED(hr)) {
+            return render_error(errors, "Creating timestamp query heap", hr);
+        }
+
+        D3D12_HEAP_PROPERTIES heap{};
+        heap.Type = D3D12_HEAP_TYPE_READBACK;
+        D3D12_RESOURCE_DESC const buffer{
+            .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
+            .Alignment = 0,
+            .Width = timestamp_capacity * sizeof(UINT64),
+            .Height = 1,
+            .DepthOrArraySize = 1,
+            .MipLevels = 1,
+            .Format = DXGI_FORMAT_UNKNOWN,
+            .SampleDesc = {1, 0},
+            .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR,
+            .Flags = D3D12_RESOURCE_FLAG_NONE,
+        };
+        hr = device->CreateCommittedResource(&heap,
+                                             D3D12_HEAP_FLAG_NONE,
+                                             &buffer,
+                                             D3D12_RESOURCE_STATE_COPY_DEST,
+                                             nullptr,
+                                             IID_ID3D12Resource,
+                                             &timestamp_readback);
+        if (FAILED(hr)) {
+            return render_error(errors, "Creating timestamp readback buffer", hr);
+        }
+        return {};
+    }
+
+    void timestamp() {
+        commands->EndQuery(timestamps.Get(), D3D12_QUERY_TYPE_TIMESTAMP, timestamp_count++);
+    }
+
+    // The existing submission fence protects both the query slots and their readback.
+    auto collect_timestamps(FrameTimings& sample, ApplicationErrors& errors) -> ApplicationResult {
+        if (!timestamp_count) {
+            return {};
+        }
+
+        D3D12_RANGE const range{0, timestamp_count * sizeof(UINT64)};
+        void* mapped{};
+        auto const hr{timestamp_readback->Map(0, &range, &mapped)};
+        if (FAILED(hr)) {
+            return render_error(errors, "Reading GPU timestamps", hr);
+        }
+
+        std::array<UINT64, timestamp_capacity> ticks{};
+        std::memcpy(ticks.data(), mapped, range.End);
+        D3D12_RANGE const no_writes{};
+        timestamp_readback->Unmap(0, &no_writes);
+
+        auto const count{std::exchange(timestamp_count, 0u)};
+        auto const ms = [&](UINT first, UINT last) {
+            return static_cast<float>(static_cast<double>(ticks[last] - ticks[first]) * 1000.0 /
+                                      static_cast<double>(timestamp_frequency));
+        };
+        // Only the startup list ends immediately after its acceleration structure build.
+        if (count == 2) {
+            blas_startup_ms = ms(0, 1);
+            return {};
+        }
+
+        // The instance list still belongs to the completed frame until populate().
+        sample.blas_startup_ms = blas_startup_ms;
+        auto& gpu{sample.gpu};
+        gpu.instance_count = static_cast<std::uint32_t>(instances.size());
+        gpu.total_ms = ms(0, count - 1);
+        if (instances.empty()) {
+            gpu.clear_ms = ms(0, 1);
+        } else {
+            gpu.tlas_ms = ms(0, 1);
+            gpu.dispatch_ms = ms(1, 2);
+            gpu.copy_ms = ms(2, 3);
+        }
+
+        UINT const scene_end{instances.empty() ? 1u : 3u};
+        auto const transition_start{count - 2};
+        gpu.frame = GpuFrame::WithoutUi;
+        if (transition_start > scene_end) {
+            gpu.frame = GpuFrame::WithUi;
+            gpu.imgui_ms = ms(scene_end, transition_start);
+        }
+        gpu.transition_ms = ms(transition_start, count - 1);
+        return {};
+    }
+
+    /* **************************************** */
     // Command submission
 
     auto submit(bool present, FrameTimings& sample, ApplicationErrors& errors)
         -> ApplicationResult {
         FrameTimer timer;
+        commands->ResolveQueryData(timestamps.Get(),
+                                   D3D12_QUERY_TYPE_TIMESTAMP,
+                                   0,
+                                   timestamp_count,
+                                   timestamp_readback.Get(),
+                                   0);
         auto const hr{commands->Close()};
         if (FAILED(hr)) {
             return render_error(errors, "Closing graphics command list", hr);
@@ -554,6 +668,7 @@ struct Renderer::State {
             .SourceAccelerationStructureData = 0,
             .ScratchAccelerationStructureData = scratch->GetGPUVirtualAddress(),
         };
+        timestamp();
         commands->BuildRaytracingAccelerationStructure(&desc, 0, nullptr);
         D3D12_RESOURCE_BARRIER const barrier{
             .Type = D3D12_RESOURCE_BARRIER_TYPE_UAV,
@@ -561,6 +676,7 @@ struct Renderer::State {
             .UAV = {&destination},
         };
         commands->ResourceBarrier(1, &barrier);
+        timestamp();
     }
 
     auto build_cube(ApplicationErrors& errors) -> ApplicationResult {
@@ -620,7 +736,10 @@ struct Renderer::State {
         if (auto result{submit(false, startup, errors)}; !result) {
             return result;
         }
-        return wait_gpu(errors);
+        if (auto result{wait_gpu(errors)}; !result) {
+            return result;
+        }
+        return collect_timestamps(startup, errors);
     }
 
     void populate(sim::LevelSim const* simulation) {
@@ -783,6 +902,7 @@ struct Renderer::State {
         commands->Dispatch((window_size.width + group_size - 1) / group_size,
                            (window_size.height + group_size - 1) / group_size,
                            1);
+        timestamp();
 
         transition(*commands.Get(),
                    *output.Get(),
@@ -799,6 +919,7 @@ struct Renderer::State {
                    target,
                    D3D12_RESOURCE_STATE_COPY_DEST,
                    D3D12_RESOURCE_STATE_RENDER_TARGET);
+        timestamp();
     }
 
     ComPtr<ID3D12Device5> device;
@@ -808,6 +929,12 @@ struct Renderer::State {
     ComPtr<ID3D12Fence> fence;
     UINT64 submitted{};
     HANDLE completion{};
+
+    ComPtr<ID3D12QueryHeap> timestamps;
+    ComPtr<ID3D12Resource> timestamp_readback;
+    UINT64 timestamp_frequency{};
+    UINT timestamp_count{};
+    float blas_startup_ms{};
 
     ComPtr<IDXGISwapChain3> swapchain;
     UINT present_flags{};
@@ -859,6 +986,9 @@ auto Renderer::initialize(SDL_Window& window,
     if (auto result{state->create_queue(errors)}; !result) {
         return result;
     }
+    if (auto result{state->create_timestamps(errors)}; !result) {
+        return result;
+    }
     if (auto result{state->create_pipeline(executable_directory / "render.dxil", errors)};
         !result) {
         return result;
@@ -904,6 +1034,11 @@ auto Renderer::render(SDL_Window& window,
     }
     sample.dxgi_wait_ms = timer.take_ms();
 
+    if (auto result{state.collect_timestamps(sample, errors)}; !result) {
+        return std::unexpected{result.error()};
+    }
+
+    timer = {};
     state.populate(simulation);
     sample.extraction_ms = timer.take_ms();
 
@@ -917,9 +1052,11 @@ auto Renderer::render(SDL_Window& window,
     auto& commands{*state.commands.Get()};
     if (state.instances.empty()) {
         constexpr float background[]{0.006f, 0.009f, 0.02f, 1.f};
+        state.timestamp();
         transition(
             commands, target, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
         commands.ClearRenderTargetView(rtv, background, 0, nullptr);
+        state.timestamp();
     } else {
         sample.recording_ms = timer.take_ms();
         if (auto result{state.build_tlas(timer, sample, errors)}; !result) {
@@ -931,9 +1068,11 @@ auto Renderer::render(SDL_Window& window,
     if (draw_data && draw_data->TotalVtxCount > 0) {
         commands.OMSetRenderTargets(1, &rtv, FALSE, nullptr);
         ImGui_ImplDX12_RenderDrawData(draw_data, &commands);
+        state.timestamp();
     }
 
     transition(commands, target, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+    state.timestamp();
     sample.recording_ms += timer.take_ms();
 
     if (auto result{state.submit(true, sample, errors)}; !result) {

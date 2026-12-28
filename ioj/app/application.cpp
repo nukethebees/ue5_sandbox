@@ -215,6 +215,7 @@ void Application::record_submission(FrameTimings& sample) {
     auto const now{Clock::now()};
     auto const previous{std::exchange(previous_submission_, now)};
     if (previous == Clock::time_point{}) {
+        // Any GPU result collected on the first submission predates the timing reset.
         return;
     }
 
@@ -238,6 +239,23 @@ void Application::record_submission(FrameTimings& sample) {
     mean.recording_ms = std::lerp(mean.recording_ms, sample.recording_ms, weight);
     mean.submission_ms = std::lerp(mean.submission_ms, sample.submission_ms, weight);
     mean.present_ms = std::lerp(mean.present_ms, sample.present_ms, weight);
+
+    auto& gpu{mean.gpu};
+    auto const& completed{sample.gpu};
+    if (gpu.frame != completed.frame ||
+        (gpu.instance_count == 0) != (completed.instance_count == 0)) {
+        gpu = completed;
+        return;
+    }
+
+    gpu.instance_count = completed.instance_count;
+    gpu.total_ms = std::lerp(gpu.total_ms, completed.total_ms, weight);
+    gpu.tlas_ms = std::lerp(gpu.tlas_ms, completed.tlas_ms, weight);
+    gpu.dispatch_ms = std::lerp(gpu.dispatch_ms, completed.dispatch_ms, weight);
+    gpu.copy_ms = std::lerp(gpu.copy_ms, completed.copy_ms, weight);
+    gpu.clear_ms = std::lerp(gpu.clear_ms, completed.clear_ms, weight);
+    gpu.imgui_ms = std::lerp(gpu.imgui_ms, completed.imgui_ms, weight);
+    gpu.transition_ms = std::lerp(gpu.transition_ms, completed.transition_ms, weight);
 }
 
 /* **************************************** */

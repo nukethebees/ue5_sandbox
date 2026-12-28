@@ -1,10 +1,25 @@
 #pragma once
 
 #include <chrono>
+#include <cstdint>
 #include <ratio>
 
 namespace ioj {
 using FrameMilliseconds = std::chrono::duration<float, std::milli>;
+
+enum class GpuFrame { Unavailable, WithoutUi, WithUi };
+
+struct GpuTimings {
+    GpuFrame frame{};
+    std::uint32_t instance_count{};
+    float total_ms{};
+    float tlas_ms{};
+    float dispatch_ms{};
+    float copy_ms{};
+    float clear_ms{};
+    float imgui_ms{};
+    float transition_ms{};
+};
 
 struct FrameTimings {
     float frame_ms{};
@@ -18,5 +33,7 @@ struct FrameTimings {
     float recording_ms{};
     float submission_ms{};
     float present_ms{};
+    float blas_startup_ms{};
+    GpuTimings gpu{};
 };
 }
