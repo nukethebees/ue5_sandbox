@@ -3,6 +3,7 @@
 #include "cpp_export.h"
 #include "declaration_emission.h"
 #include "lowering_context.h"
+#include "type_layouts.h"
 
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/indices.h>

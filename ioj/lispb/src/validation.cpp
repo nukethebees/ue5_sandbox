@@ -315,12 +315,13 @@ class Validator {
         return {};
     }
 
-    auto run(cpp::Requests requests, cpp::CppTypes& types) -> DiagnosticId {
+    auto run(cpp::Requests requests, cpp::CppTypes& types, TypeLayouts& layouts) -> DiagnosticId {
         using Result = DiagnosticId;
 
         std::set<std::string> output_paths;
         std::set<std::string> generated_names;
-        RETURN_IF_ERROR(output.resolve(diagnostics_, strings_, graph_, std::move(requests), types));
+        RETURN_IF_ERROR(
+            output.resolve(diagnostics_, strings_, graph_, std::move(requests), types, layouts));
 
         for (auto const& header : output.headers) {
             auto const& file{header.file};
@@ -346,10 +347,11 @@ auto resolve_cpp_export(Diagnostics& diagnostics,
                         Strings& strings,
                         TypeGraph const& graph,
                         cpp::Requests requests,
-                        cpp::CppTypes& types) -> ErrorOr<cpp::CppExport> {
+                        cpp::CppTypes& types,
+                        TypeLayouts& layouts) -> ErrorOr<cpp::CppExport> {
     using Result = ErrorOr<cpp::CppExport>;
     Validator validator{diagnostics, strings, graph};
-    RETURN_IF_ERROR(validator.run(std::move(requests), types));
+    RETURN_IF_ERROR(validator.run(std::move(requests), types, layouts));
     return ok<Result>(std::move(validator.output));
 }
 

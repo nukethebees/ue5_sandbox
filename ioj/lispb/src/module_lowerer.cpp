@@ -3,6 +3,7 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "s7_exports.h"
+#include "type_layouts.h"
 #include <ioj/enum_array.h>
 
 #include <lispb/cpp/cpp_file_definition.h>
@@ -71,7 +72,7 @@ class ModuleLowering : public CppIRBuilder {
 
 } // namespace
 
-auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
+auto ModuleLowerer::lower_modules(CppExport output, TypeLayouts layouts, S7Exports const& exports)
     -> ErrorOr<std::vector<CppFileDefinition>> {
     using Result = ErrorOr<std::vector<CppFileDefinition>>;
     for (auto const type : exports.types) {
@@ -82,7 +83,8 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
     }
 
     ModuleLowering emitter{ir};
-    detail::LoweringContext ctx{ir, diagnostics, graph, {}, std::move(output), {}};
+    detail::LoweringContext ctx{
+        ir, diagnostics, graph, {}, std::move(output), std::move(layouts), {}};
     auto& headers{ctx.output.headers};
     auto const header_count{headers.size()};
     std::vector<std::vector<detail::DeclarationEmission>> emissions(header_count);
@@ -143,9 +145,10 @@ auto ModuleLowerer::lower_modules(CppExport output, S7Exports const& exports)
 
     // Check explicit alignment even on mappings unused by physical columns.
     for (auto type : graph.types()) {
-        if (type.kind() == TypeKind::Record && ctx.output.representation(type).mapped_alignment) {
-            RETURN_IF_ERROR(ctx.output.resolve_layout(
-                diagnostics, ir.strings, graph, ir.types, type, ctx.spelling(type)));
+        if (type.kind() == TypeKind::Record &&
+            ctx.layouts.alignment_kind(type) == AlignmentKind::Explicit) {
+            RETURN_IF_ERROR(
+                ctx.layouts.resolve(diagnostics, ir.strings, graph, type, ctx.spelling(type)));
         }
     }
 

@@ -1,5 +1,6 @@
 #pragma once
 #include "cpp_export.h"
+#include "type_layouts.h"
 
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
@@ -24,6 +25,7 @@ struct LoweringContext {
     TypeGraph const& graph;
     HeaderId header;
     CppExport output;
+    TypeLayouts layouts;
     std::vector<TypeId> required;
 
     auto spelling(TypeId type) const -> std::string;

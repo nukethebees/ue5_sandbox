@@ -2,6 +2,7 @@
 
 #include "interpreter.h"
 #include "s7_exports.h"
+#include "type_layouts.h"
 #include "validation.h"
 
 #include <lispb/compilation_modules.h>
@@ -154,13 +155,19 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     RETURN_IF_ERROR(interpreter.run(root_form_spans));
 
     cpp::CppTypes types{strings_};
-    auto output{detail::resolve_cpp_export(
-        diagnostics_, strings_, interpreter.graph, std::move(interpreter.requests), types)};
+    TypeLayouts layouts;
+    auto output{detail::resolve_cpp_export(diagnostics_,
+                                           strings_,
+                                           interpreter.graph,
+                                           std::move(interpreter.requests),
+                                           types,
+                                           layouts)};
     RETURN_IF_ERROR(output);
 
     cpp::CppIR ir{strings_, types};
     cpp::ModuleLowerer lowerer{diagnostics_, ir, interpreter.graph};
-    auto const headers{lowerer.lower_modules(std::move(*output), interpreter.exports)};
+    auto const headers{
+        lowerer.lower_modules(std::move(*output), std::move(layouts), interpreter.exports)};
     RETURN_IF_ERROR(headers);
 
     cpp::ModuleRenderer renderer{diagnostics_, ir};

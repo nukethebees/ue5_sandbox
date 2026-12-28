@@ -1,5 +1,7 @@
 #include "cpp_export.h"
 
+#include "type_layouts.h"
+
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/integer_type.h>
 #include <lispb/declaration_names.h>
@@ -45,16 +47,15 @@ auto native_integer(CppTypes const& types, CppTypeId type) -> IntegerType {
     return fixed ? fixed->type : types.integer_type(type);
 }
 
-auto compatible_scalar(TypeGraph const& graph, TypeId id, CppTypes const& types, CppTypeId type)
-    -> bool {
-    auto const integer{native_integer(types, type)};
+auto
+    compatible_scalar(TypeGraph const& graph, TypeId id, std::string_view name, IntegerType integer)
+        -> bool {
     if (integer.is_valid()) {
         return id.kind() == TypeKind::IntegerScalar &&
                graph.bit_width(id) <= bit_count(integer.width()) &&
                integer.is_signed() == graph.is_signed_integer(id);
     }
 
-    auto const name{types.spelling(type)};
     if (name == "float" || name == "double") {
         auto const format{name == "float" ? FloatingPointFormat::Ieee754Binary32
                                           : FloatingPointFormat::Ieee754Binary64};
@@ -98,7 +99,8 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                         Strings& strings,
                         TypeGraph const& graph,
                         Requests requests,
-                        CppTypes& types) -> DiagnosticId {
+                        CppTypes& types,
+                        TypeLayouts& layouts) -> DiagnosticId {
     auto text = [&](StringId name) { return std::string{strings.view(name)}; };
 
     post_targets = std::move(requests.post_targets);
@@ -127,15 +129,24 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         }
 
         auto const type{types.intern(name, includes)};
-        if (!compatible_scalar(graph, id, types, type)) {
+        auto const integer{native_integer(types, type)};
+        if (!compatible_scalar(graph, id, name, integer)) {
             return diagnostics.add<DiagnosticKind::ConflictingScalarDescriptionsForCppType>(
                 mapping.span, name);
         }
 
+        if (integer.is_valid()) {
+            layouts.set_integer_storage(id,
+                                        static_cast<std::size_t>(bit_count(integer.width())) / 8);
+        }
+
+        if (mapping.alignment) {
+            layouts.set_record_alignment(id, mapping.alignment);
+        }
+
         auto const row{id.metadata_row()};
         assert(row < representations[id.kind()].size());
-        representations[id.kind()][row] = {
-            .type = type, .header = {}, .mapped_alignment = mapping.alignment};
+        representations[id.kind()][row] = {type, {}};
     }
 
     auto const header_count{requests.headers.size()};

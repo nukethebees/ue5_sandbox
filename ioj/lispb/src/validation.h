@@ -6,6 +6,7 @@
 
 namespace lispb {
 class TypeGraph;
+class TypeLayouts;
 }
 
 namespace lispb::detail {
@@ -14,6 +15,7 @@ auto resolve_cpp_export(Diagnostics& diagnostics,
                         Strings& strings,
                         TypeGraph const& graph,
                         cpp::Requests requests,
-                        cpp::CppTypes& types) -> ErrorOr<cpp::CppExport>;
+                        cpp::CppTypes& types,
+                        TypeLayouts& layouts) -> ErrorOr<cpp::CppExport>;
 
 } // namespace lispb::detail

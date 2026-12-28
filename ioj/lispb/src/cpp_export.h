@@ -1,19 +1,17 @@
 #pragma once
 #include "cpp_requests.h"
-#include "type_layouts.h"
 #include <ioj/enum_array.h>
 
 #include <lispb/cpp/indices.h>
-#include <lispb/error_or.h>
 #include <lispb/index.h>
+#include <lispb/indices.h>
 #include <lispb/type_id.h>
 
-#include <cstddef>
-#include <string_view>
 #include <vector>
 
 namespace lispb {
 class TypeGraph;
+class TypeLayouts;
 }
 
 namespace lispb::cpp {
@@ -30,8 +28,6 @@ struct CppExport {
     struct Representation {
         CppTypeId type;
         HeaderId header;
-        TypeLayout layout{};
-        std::size_t mapped_alignment{};
     };
 
     ioj::EnumArray<std::vector<Representation>, TypeKind> representations;
@@ -47,16 +43,11 @@ struct CppExport {
         return rep.type != CppTypeId{} && rep.header == HeaderId{};
     }
     auto packed_owner(TypeGraph const& graph, TypeId type) const -> bool;
-    auto resolve_layout(Diagnostics& diagnostics,
-                        Strings const& strings,
-                        TypeGraph const& graph,
-                        CppTypes const& types,
-                        TypeId id,
-                        std::string_view context) -> ErrorOr<TypeLayout>;
     auto resolve(Diagnostics& diagnostics,
                  Strings& strings,
                  TypeGraph const& graph,
                  Requests requests,
-                 CppTypes& types) -> DiagnosticId;
+                 CppTypes& types,
+                 TypeLayouts& layouts) -> DiagnosticId;
 };
 }
