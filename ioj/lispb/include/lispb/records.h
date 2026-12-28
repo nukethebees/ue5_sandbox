@@ -2,8 +2,9 @@
 
 #include <ioj/index_span.h>
 
+#include <lispb/constant_id.h>
+#include <lispb/index.h>
 #include <lispb/indices.h>
-#include <lispb/initializer.h>
 #include <lispb/language_keyword.h>
 #include <lispb/semantic_range.h>
 #include <lispb/type_id.h>
@@ -43,8 +44,8 @@ struct Records {
     std::vector<StringId> member_name;
     std::vector<TypeId> member_type;
     std::vector<StringId> member_accessor_key;
-    std::vector<Initializer> member_initializer;
-    InitializerValues initializer_values;
+    std::vector<Index<ConstantId>> member_default;
+    std::vector<std::uint8_t> member_uninitialised;
 };
 
 }

@@ -144,6 +144,7 @@
     (enum-accessor "enum-accessor" ())
     (comparison "comparison" ())
     (default "default" ())
+    (uninitialised "uninitialised" ())
     (description "description" ())
     (display-name "display-name" ())
     (enum-array "enum-array" (type-declaration))

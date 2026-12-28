@@ -1441,8 +1441,37 @@ struct RecordMember {
     StringId name;
     TypeId type;
     StringId accessor_key{};
-    Initializer initializer{};
+    Index<ConstantId> default_value{};
+    std::uint8_t uninitialised{};
 };
+
+namespace {
+auto has_inherited_default(TypeGraph const& graph, TypeId type) -> bool {
+    if (type.kind() == TypeKind::EnumArray) {
+        type = graph.enum_arrays().value_type[type.enum_array().value()];
+    }
+
+    switch (type.kind()) {
+        case TypeKind::Boolean:
+        case TypeKind::SignedInteger:
+        case TypeKind::UnsignedInteger:
+        case TypeKind::FloatingPoint:
+        case TypeKind::FloatingPointScalar:
+        case TypeKind::Record:
+            return true;
+        case TypeKind::IntegerScalar:
+            return graph.integer_scalars().contains(type, SignedMagnitude{});
+        case TypeKind::Enumeration: {
+            auto const& enums{graph.enums()};
+            return std::ranges::any_of(enums.values(type), [&](std::uint32_t row) {
+                return enums.enumerator_code[row] == SignedMagnitude{};
+            });
+        }
+        default:
+            return false;
+    }
+}
+} // namespace
 
 auto Interpreter::analyze_record_member(EvalContext& context,
                                         FormId form,
@@ -1459,15 +1488,15 @@ auto Interpreter::analyze_record_member(EvalContext& context,
     RETURN_IF_ERROR(type);
 
     RecordMember member{*name, *type};
+    FormId default_form{};
     for (auto child : args->subspan(2)) {
         auto const key{property_keyword(tokens_, forms_, child)};
         if (!packed && key == P::Default) {
-            if (member.initializer.kind != InitializerKind::absent) {
+            if (default_form.is_valid()) {
                 return duplicate_property(diagnostics_, tokens_, forms_, child);
             }
 
-            ASSIGN_OR_RETURN(member.initializer,
-                             analyze_initializer(context, forms_.children(child)[1], member.type));
+            default_form = forms_.children(child)[1];
             continue;
         }
 
@@ -1498,6 +1527,31 @@ auto Interpreter::analyze_record_member(EvalContext& context,
         accessor_enum = *accessor;
         ASSIGN_OR_RETURN(member.accessor_key,
                          forms_.identifier(diagnostics_, parts[1], "accessor enumerator"));
+    }
+
+    if (default_form.is_valid()) {
+        ExprId value;
+        ASSIGN_OR_RETURN(value, eval(context, default_form));
+        auto const& exprs{context.exprs};
+        if (value.kind() == ExprKind::Syntax) {
+            auto const quoted{exprs.quoted(value)};
+            member.uninitialised = quoted.kind() == FormKind::Symbol &&
+                                   tokens_.keyword(forms_.token(quoted)) == P::Uninitialised;
+        }
+
+        if (!member.uninitialised) {
+            auto const actual{exprs.type(value)};
+            if (value.kind() == ExprKind::Unknown || actual == TypeId::make_nil() ||
+                actual != member.type) {
+                return diagnostics_.add<DiagnosticKind::ExpectedKnownValue>(
+                    forms_.span(default_form), graph.name(member.type), spelling(context, value));
+            }
+
+            member.default_value = Index<ConstantId>{constants_.add(exprs, value).value()};
+        }
+    } else if (!packed && !has_inherited_default(graph, member.type)) {
+        return diagnostics_.add<DiagnosticKind::UnsupportedTypeDefault>(forms_.span((*args)[1]),
+                                                                        graph.name(member.type));
     }
 
     members.push_back(member);
@@ -1580,7 +1634,8 @@ auto Interpreter::analyze_record(EvalContext& context, ModuleSymbolId symbol) ->
         records.member_name.push_back(member.name);
         records.member_type.push_back(member.type);
         records.member_accessor_key.push_back(member.accessor_key);
-        records.member_initializer.push_back(member.initializer);
+        records.member_default.push_back(member.default_value);
+        records.member_uninitialised.push_back(member.uninitialised);
     }
 
     records.member_ranges[row] = declaration_range(start, records.member_name.size());

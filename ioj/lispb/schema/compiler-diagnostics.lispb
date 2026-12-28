@@ -10,7 +10,6 @@
 
   (diagnostic diagnostic-float-float float32-division-by-zero "{} / {}: division by zero")
 
-  (diagnostic diagnostic-keyword expected-a-initializer "expected a #{} initializer")
   (diagnostic diagnostic-keyword expected-form "expected '{}' form")
   (diagnostic diagnostic-keyword missing-required-property "missing required property ':{}'")
 
@@ -27,8 +26,6 @@
     "Enum string table exceeds uint32_t offsets")
   (diagnostic diagnostic-no-arguments clang-format-failed-for-generated-output
     "clang-format failed for generated output")
-  (diagnostic diagnostic-no-arguments expected-a-scalar-initializer-or-cpp-expression
-    "expected a scalar initializer or #cpp expression")
   (diagnostic diagnostic-no-arguments enum-description-must-fit-on-one-comment-line
     "enum description must fit on one comment line")
   (diagnostic diagnostic-no-arguments expected-enum-accessor-enum-enumerator
@@ -148,10 +145,6 @@
   (diagnostic diagnostic-string module-header-must-not-be-empty
     "Module '{}' header must not be empty")
   (diagnostic diagnostic-string unsupported-type-default "{} has no zero-argument default")
-  (diagnostic diagnostic-string incompatible-scalar-initializer
-    "scalar initializer is incompatible with type '{}'")
-  (diagnostic diagnostic-string integer-initializer-is-out-of-range
-    "{} integer initializer is out of range")
   (diagnostic diagnostic-string has-an-invalid-or-duplicate-helper
     "{} has an invalid or duplicate helper")
   (diagnostic diagnostic-string enum-formatter-requires-the-to-string-helper
