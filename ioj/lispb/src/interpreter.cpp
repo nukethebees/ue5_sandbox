@@ -898,27 +898,39 @@ auto Interpreter::analyze_initializer(EvalContext& context, FormId form, TypeId 
             return ok<Result>(
                 Initializer{InitializerKind::boolean,
                             static_cast<std::uint32_t>(!use_default && context.exprs.boolean(id))});
+        case TypeKind::SignedInteger:
+        case TypeKind::UnsignedInteger:
         case TypeKind::IntegerScalar: {
             if (!use_default && source != graph.integer_base_type(type)) {
                 break;
             }
 
-            auto const row{type.integer_scalar().value()};
-            auto const& domain{graph.integer_scalars_};
-            auto const minimum{domain.minimum_value[row]};
-            auto const maximum{domain.maximum_value[row]};
-            auto const number{use_default ? std::clamp(SignedMagnitude{}, minimum, maximum)
-                                          : context.exprs.integer(id)};
-            if ((number < minimum || number > maximum) &&
-                !std::ranges::contains(domain.named_codes[row], number, &NamedCode::value)) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::IntegerInitializerIsOutOfRange>(
-                    forms_.span(form), graph.name(type)));
+            auto number{use_default ? SignedMagnitude{} : context.exprs.integer(id)};
+            if (type.kind() == TypeKind::IntegerScalar) {
+                auto const row{type.integer_scalar().value()};
+                auto const& domain{graph.integer_scalars_};
+                auto const minimum{domain.minimum_value[row]};
+                auto const maximum{domain.maximum_value[row]};
+                if (use_default) {
+                    number = std::clamp(number, minimum, maximum);
+                } else if ((number < minimum || number > maximum) &&
+                           !std::ranges::contains(
+                               domain.named_codes[row], number, &NamedCode::value)) {
+                    return err<Result>(
+                        diagnostics_.add<DiagnosticKind::IntegerInitializerIsOutOfRange>(
+                            forms_.span(form), graph.name(type)));
+                }
             }
 
             return ok<Result>(add(InitializerKind::integer, values.integers, number));
         }
+        case TypeKind::FloatingPoint:
         case TypeKind::FloatingPointScalar: {
-            auto const base{graph.floating_point_base_types_[type.floating_point_scalar().value()]};
+            auto base{type};
+            if (type.kind() == TypeKind::FloatingPointScalar) {
+                base = graph.floating_point_base_types_[type.floating_point_scalar().value()];
+            }
+
             if (!use_default && source != base) {
                 break;
             }
