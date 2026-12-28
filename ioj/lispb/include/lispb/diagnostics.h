@@ -33,7 +33,6 @@ struct Signature {};
     X(diagnostic_double_double, double, double)                                                \
     X(diagnostic_float_float, float, float)                                                    \
     X(diagnostic_magnitude, SignedMagnitude)                                                   \
-    X(diagnostic_uint64_uint64, std::uint64_t, std::uint64_t)                                  \
     X(diagnostic_string_uint64_uint64, StringId, std::uint64_t, std::uint64_t)                 \
     X(diagnostic_uint64, std::uint64_t)                                                        \
     X(diagnostic_keyword_uint64, LanguageKeyword, std::uint64_t)                               \

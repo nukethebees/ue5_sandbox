@@ -6,6 +6,7 @@
 #include "semantic_columns.h"
 #include <ioj/enum_traits.h>
 #include <ioj/min_max.h>
+#include <ioj/require.h>
 
 #include <lispb/builtin_function.h>
 #include <lispb/diagnostics.h>
@@ -321,56 +322,44 @@ auto Interpreter::apply_arithmetic(EvalContext& context,
                                    std::span<ExprId const> operands) -> ErrorOr<ExprId> {
     using Result = ErrorOr<ExprId>;
 
-    auto& exprs{context.exprs};
     auto const name{builtin_names_[op]};
-    auto incompatible = [&](ExprId rhs) -> FailureId {
-        auto const span{forms_.span(exprs.origin(rhs))};
-
-        switch (rhs.kind()) {
-            case ExprKind::IntegerLiteral:
-                return diagnostics_.add<DiagnosticKind::IncompatibleIntegerOperand>(
-                    span, name, exprs.integer(rhs));
-            case ExprKind::Float32Literal:
-                return diagnostics_.add<DiagnosticKind::IncompatibleFloat32Operand>(
-                    span, name, exprs.float32(rhs));
-            case ExprKind::Float64Literal:
-                return diagnostics_.add<DiagnosticKind::IncompatibleFloat64Operand>(
-                    span, name, exprs.float64(rhs));
-            default:
-                return diagnostics_.add<DiagnosticKind::IncompatibleOperand>(
-                    span, name, spelling(context, rhs));
-        }
-    };
-
-    if ((op == BuiltinFunction::Subtract && operands.empty()) ||
-        (op == BuiltinFunction::Divide && operands.size() < 2)) {
+    if (operands.size() < 2) {
         return err<Result>(diagnostics_.add<DiagnosticKind::ExpectsAtLeastOperandsGot>(
-            forms_.span(form), name, op == BuiltinFunction::Divide ? 2u : 1u, operands.size()));
+            forms_.span(form), name, 2u, operands.size()));
     }
 
-    if (operands.empty()) {
-        return ok<Result>(
-            exprs.add_integer(form, SignedMagnitude{op == BuiltinFunction::Multiply ? 1 : 0}));
-    }
-
+    auto& exprs{context.exprs};
     auto const first{operands.front()};
-    auto const type{first.kind()};
-    if (exprs.is_float(first)) {
-        auto fold = [&](auto result) -> ErrorOr<decltype(result)> {
-            using Result = ErrorOr<decltype(result)>;
+    auto const type{exprs.type(first)};
+    if (!is_fundamental_integer(type.kind()) && type.kind() != TypeKind::FloatingPoint) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedNumberGot>(
+            forms_.span(exprs.origin(first)), spelling(context, first)));
+    }
 
-            using Float = decltype(result);
-            if (op == BuiltinFunction::Subtract && operands.size() == 1) {
-                result = -result;
-            }
+    auto const rest{operands.subspan(1)};
+    bool has_unknown{first.kind() == ExprKind::Unknown};
+    for (auto const operand : rest) {
+        if (exprs.type(operand) != type) {
+            return err<Result>(diagnostics_.add<DiagnosticKind::IncompatibleOperand>(
+                forms_.span(exprs.origin(operand)), name, spelling(context, operand)));
+        }
 
-            for (auto const rhs : operands.subspan(1)) {
-                if (rhs.kind() != type) {
-                    return err<Result>(incompatible(rhs));
-                }
+        has_unknown = has_unknown || operand.kind() == ExprKind::Unknown;
+    }
 
-                auto const value{static_cast<Float>(exprs.float_as_double(rhs))};
+    if (has_unknown) {
+        return ok<Result>(exprs.add_unknown(form, type));
+    }
 
+    if (type.kind() == TypeKind::FloatingPoint) {
+        auto fold = [&](auto read, auto store) -> Result {
+            auto result{(exprs.*read)(first)};
+            constexpr auto division_by_zero{std::same_as<decltype(result), float>
+                                                ? DiagnosticKind::Float32DivisionByZero
+                                                : DiagnosticKind::Float64DivisionByZero};
+
+            for (auto const rhs : rest) {
+                auto const value{(exprs.*read)(rhs)};
                 switch (op) {
                     case BuiltinFunction::Add:
                         result += value;
@@ -383,93 +372,67 @@ auto Interpreter::apply_arithmetic(EvalContext& context,
                         break;
                     case BuiltinFunction::Divide:
                         if (value == 0) {
-                            if constexpr (std::same_as<Float, float>) {
-                                return err<Result>(
-                                    diagnostics_.add<DiagnosticKind::Float32DivisionByZero>(
-                                        forms_.span(form), result, value));
-                            } else {
-                                return err<Result>(
-                                    diagnostics_.add<DiagnosticKind::Float64DivisionByZero>(
-                                        forms_.span(form), result, value));
-                            }
+                            return err<Result>(diagnostics_.add<division_by_zero>(
+                                forms_.span(form), result, value));
                         }
 
                         result /= value;
                         break;
                 }
 
-                if (!std::isfinite(result)) {
-                    return err<Result>(diagnostics_.add<DiagnosticKind::FloatingResultOutOfRange>(
-                        forms_.span(form)));
-                }
+                ioj::require(std::isfinite(result), "floating arithmetic overflow");
             }
 
-            return ok<Result>(result);
+            return ok<Result>((exprs.*store)(form, result));
         };
 
-        if (type == ExprKind::Float32Literal) {
-            auto fold_result{fold(exprs.float32(first))};
-            RETURN_IF_ERROR(fold_result);
-
-            return ok<Result>(exprs.add_float32(form, *fold_result));
+        if (type.floating_point() == FloatingPointFormat::Ieee754Binary32) {
+            return fold(&Exprs::float32, &Exprs::add_float32);
         }
 
-        auto fold_result2{fold(exprs.float64(first))};
-        RETURN_IF_ERROR(fold_result2);
-
-        return ok<Result>(exprs.add_float64(form, *fold_result2));
+        return fold(&Exprs::float64, &Exprs::add_float64);
     }
 
-    if (type != ExprKind::IntegerLiteral) {
-        return err<Result>(diagnostics_.add<DiagnosticKind::ExpectedNumberGot>(
-            forms_.span(exprs.origin(first)), spelling(context, first)));
-    }
-
-    auto n{exprs.integer(first)};
-    if (op == BuiltinFunction::Subtract && operands.size() == 1) {
-        n = SignedMagnitude::from_parts(!n.negative, n.magnitude);
-    }
-
-    for (auto const rhs : operands.subspan(1)) {
-        if (rhs.kind() != type) {
-            return err<Result>(incompatible(rhs));
-        }
-
-        auto v = exprs.integer(rhs);
-        auto a = n.magnitude;
-        auto b = v.magnitude;
-        constexpr auto max = std::numeric_limits<std::uint64_t>::max();
-
-        if (op == BuiltinFunction::Multiply || op == BuiltinFunction::Divide) {
-            if (op == BuiltinFunction::Divide && b == 0) {
-                return err<Result>(
-                    diagnostics_.add<DiagnosticKind::IntegerDivisionByZero>(forms_.span(form), n));
-            }
-
-            if (op == BuiltinFunction::Multiply && b && a > max / b) {
-                return err<Result>(diagnostics_.add<DiagnosticKind::IntegerMultiplicationOverflow>(
-                    forms_.span(form), a, b));
-            }
-
-            n = SignedMagnitude::from_parts(n.negative != v.negative,
-                                            op == BuiltinFunction::Multiply ? a * b : a / b);
-        } else {
-            auto sign = v.negative != (op == BuiltinFunction::Subtract);
-            if (n.negative == sign) {
-                if (a > max - b) {
-                    return err<Result>(
-                        diagnostics_.add<DiagnosticKind::IntegerAdditionOrSubtractionOverflow>(
-                            forms_.span(form), name, a, b));
+    auto const range{integer_range(graph.bit_width(type), graph.is_signed_integer(type))};
+    constexpr auto max{std::numeric_limits<std::uint64_t>::max()};
+    auto result{exprs.integer(first)};
+    for (auto const rhs : rest) {
+        auto const value{exprs.integer(rhs)};
+        auto const a{result.magnitude};
+        auto const b{value.magnitude};
+        switch (op) {
+            case BuiltinFunction::Add:
+            case BuiltinFunction::Subtract: {
+                auto const negative{value.negative != (op == BuiltinFunction::Subtract)};
+                if (result.negative == negative) {
+                    ioj::require(a <= max - b, "integer arithmetic overflow");
+                    result = SignedMagnitude::from_parts(negative, a + b);
+                } else if (a >= b) {
+                    result = SignedMagnitude::from_parts(result.negative, a - b);
+                } else {
+                    result = SignedMagnitude::from_parts(negative, b - a);
                 }
 
-                n = SignedMagnitude::from_parts(sign, a + b);
-            } else {
-                n = SignedMagnitude::from_parts(a > b ? n.negative : sign, a > b ? a - b : b - a);
+                break;
             }
+            case BuiltinFunction::Multiply:
+                ioj::require(b == 0 || a <= max / b, "integer arithmetic overflow");
+                result = SignedMagnitude::from_parts(result.negative != value.negative, a * b);
+                break;
+            case BuiltinFunction::Divide:
+                if (b == 0) {
+                    return err<Result>(diagnostics_.add<DiagnosticKind::IntegerDivisionByZero>(
+                        forms_.span(form), result));
+                }
+
+                result = SignedMagnitude::from_parts(result.negative != value.negative, a / b);
+                break;
         }
+
+        ioj::require(result >= range.min && result <= range.max, "integer arithmetic overflow");
     }
 
-    return ok<Result>(exprs.add_integer(form, n));
+    return ok<Result>(exprs.add_integer(form, type, result));
 }
 
 auto Interpreter::lookup_lexical(EvalContext const& context, StringId name)

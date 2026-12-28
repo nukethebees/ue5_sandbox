@@ -72,7 +72,6 @@
   (diagnostic diagnostic-no-arguments unquote-outside-quasiquote "unquote outside quasiquote")
   (diagnostic diagnostic-no-arguments unquote-splicing-requires-a-quasiquoted-list
     "unquote-splicing requires a quasiquoted list")
-  (diagnostic diagnostic-no-arguments floating-result-out-of-range "floating result out of range")
   (diagnostic diagnostic-no-arguments expected-for-list-pattern-sequence-body
     "expected (for/list (pattern sequence) body)")
   (diagnostic diagnostic-no-arguments expected-pattern-sequence-in-for-list
@@ -217,19 +216,13 @@
     "{}: Enum value domain does not fit its signedness within the supported 64-bit analysis range.")
 
   (diagnostic diagnostic-string-double expected-integer-got-float64 "{} must be an integer, got {}")
-  (diagnostic diagnostic-string-double incompatible-float64-operand
-    "incompatible operand {1} for {0}")
 
   (diagnostic diagnostic-string-float expected-integer-got-float32 "{} must be an integer, got {}")
-  (diagnostic diagnostic-string-float incompatible-float32-operand
-    "incompatible operand {1} for {0}")
 
   (diagnostic diagnostic-string-int32-int32-int32 must-be-in-the-range-got
     "{} must be in the range {}..{}, got {}")
 
   (diagnostic diagnostic-string-magnitude has-duplicate-code-value "{} has duplicate code value: {}")
-  (diagnostic diagnostic-string-magnitude incompatible-integer-operand
-    "incompatible operand {1} for {0}")
 
   (diagnostic diagnostic-string-string incompatible-operand "incompatible operand {1} for {0}")
   (diagnostic diagnostic-string-string invalid-export "Invalid {} export '{}'")
@@ -316,14 +309,10 @@
 
   (diagnostic diagnostic-string-uint64-uint64 expects-at-least-operands-got
     "{} expects at least {} operands, got {}")
-  (diagnostic diagnostic-string-uint64-uint64 integer-addition-or-subtraction-overflow
-    "integer overflow applying {} to magnitudes {} and {}")
 
   (diagnostic diagnostic-uint64 for-list-expects-a-row-with-fields
     "for/list expects a row with {} fields")
   (diagnostic diagnostic-uint64 evaluation-depth-limit-exceeded
-    "evaluation depth limit of {} exceeded")
-
-  (diagnostic diagnostic-uint64-uint64 integer-multiplication-overflow "{} * {} overflows"))
+    "evaluation depth limit of {} exceeded"))
 
 (export-cpp (header "diagnostic_kind.h" (namespace lispb diagnostic-kind)))
