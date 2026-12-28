@@ -16,11 +16,15 @@ flowchart TD
     Sim -->|live player| HUD[Crosshair and health] --> UI
     Sim -->|live dense columns| R[Renderer]
     Camera --> HUD & R
-    R --> TLAS[Per-frame TinyBVH instances and TLAS]
-    R --> Cube[Persistent cube BLAS]
-    TLAS & Cube --> Trace[DXIL compute shader]
-    Trace --> Image[RGBA8 texture] -->|blit| Swap[SDL_GPU D3D12 swapchain]
-    UI -->|draw over blit| Swap
+    R --> Instances[Per-frame transforms and colours]
+    R --> Cube[Persistent opaque cube BLAS]
+    Cube --> TLAS[Per-frame TLAS]
+    Instances -->|transforms| TLAS
+    Instances -->|colours| Trace[DXR 1.1 inline ray queries]
+    TLAS --> Trace
+    Trace --> Image[RGBA8 texture] -->|CopyResource| Swap[DXGI swapchain]
+    UI -->|draw data| R
+    R --> Overlay[ImGui DX12 backend] --> Swap
 ```
 
 ## Frame ownership
@@ -31,15 +35,31 @@ sequenceDiagram
     participant L as ActiveLevel
     participant S as LevelSim
     participant R as Renderer
+    participant G as D3D12 direct queue
+    participant D as DXGI
     loop Each frame
         A->>A: Poll SDL and dispatch pending menu commands
         A->>L: Route player or observer input
         L->>S: Advance fixed ticks
         L->>L: Update camera
-        A->>A: Prepare ImGui menu and HUD
+        A->>A: Prepare ImGui menu, HUD and previous CPU timing averages
         A->>R: Borrow live columns, camera and draw data
-        R->>R: Upload, trace, blit and overlay
-        R-->>A: Submitted, skipped or failed
+        alt Minimized
+            R-->>A: Delay and skip
+        else Visible
+            R->>G: Wait for prior fence
+            R->>D: Wait for frame availability
+            R->>R: Extract instances and colours
+            alt Populated
+                R->>R: Upload and record TLAS build, trace and copy
+            else Empty
+                R->>R: Record background clear
+            end
+            R->>G: Execute scene and ImGui commands
+            R->>D: Present immediately
+            R->>G: Signal fence
+            R-->>A: Submitted or failed
+        end
     end
 ```
 

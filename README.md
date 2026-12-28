@@ -1,11 +1,12 @@
 # Space combat sandbox
 
-A Windows x64 space combat game with a fixed-tick C++ simulation and an SDL3 Direct3D 12 renderer.
+A Windows x64 space combat game with a fixed-tick C++ simulation, SDL3 window and input,
+and a native Direct3D 12 renderer.
 
 ## Software prerequisites
 
 - Windows with Developer Mode enabled
-- A Direct3D 12 GPU supporting Shader Model 6.0
+- A Direct3D 12 GPU and driver supporting hardware DXR tier 1.1 and Shader Model 6.5 or higher
 - Visual Studio C++ tools with MSVC 14.50.35717 and Windows SDK 10.0.22621.0 ([project pins](cmake/toolchains/windows.json))
 - Clang 24 with `clang-cl` and `clang-format`, plus DirectX Shader Compiler (`dxc`)
 - CMake 4.4.2+, Ninja, ccache, Git, Python 3, and PowerShell 7

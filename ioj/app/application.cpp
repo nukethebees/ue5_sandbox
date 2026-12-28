@@ -9,6 +9,7 @@
 #include "app/menu_ui.h"
 #include "app/run_mode.h"
 #include "app/window.h"
+#include "app/windows/system.h"
 #include <ioj/constrained_numbers.h>
 #include <ioj/files.h>
 #include <ioj/input/input_actions.h>
@@ -42,7 +43,7 @@
 
 #include <sandbox/profiling/scope.h>
 
-#include <backends/imgui_impl_sdlgpu3.h>
+#include <backends/imgui_impl_dx12.h>
 
 #include <algorithm>
 #include <cassert>
@@ -175,7 +176,7 @@ auto Application::run(CliArgs const& args, std::filesystem::path const& executab
 }
 
 auto Application::draw_frame(ActiveLevel const* level, FrameTimings& sample) -> FrameResult {
-    ImGui_ImplSDLGPU3_NewFrame();
+    ImGui_ImplDX12_NewFrame();
     auto const frame{menu_ui_.draw(
         menu_.screen(), window_size, input_.events(), 1.f, work_, level, &average_timings_)};
     if (frame.event == MenuUiEvent::ButtonPressed) {
@@ -224,8 +225,8 @@ void Application::record_submission(FrameTimings& sample) {
     mean.frame_ms = std::lerp(mean.frame_ms, sample.frame_ms, weight);
     mean.simulation_ms = std::lerp(mean.simulation_ms, sample.simulation_ms, weight);
     mean.extraction_ms = std::lerp(mean.extraction_ms, sample.extraction_ms, weight);
-    mean.tlas_ms = std::lerp(mean.tlas_ms, sample.tlas_ms, weight);
-    mean.swapchain_wait_ms = std::lerp(mean.swapchain_wait_ms, sample.swapchain_wait_ms, weight);
+    mean.tlas_prep_ms = std::lerp(mean.tlas_prep_ms, sample.tlas_prep_ms, weight);
+    mean.frame_wait_ms = std::lerp(mean.frame_wait_ms, sample.frame_wait_ms, weight);
 }
 
 /* **************************************** */

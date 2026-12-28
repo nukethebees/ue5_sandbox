@@ -7,6 +7,7 @@
 #include <ioj/files.h>
 #include <ioj/levels/team.h>
 #include <ioj/quaternion.h>
+#include <ioj/require.h>
 #include <ioj/rigid_transform3f.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/entity_type.h>
@@ -15,9 +16,11 @@
 #include <ioj/vector.h>
 #include <ioj/vector_value_math.h>
 
+#include <backends/imgui_impl_dx12.h>
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <handleapi.h>
+#include <imgui.h>
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_properties.h>
 #include <SDL3/SDL_timer.h>
@@ -26,6 +29,7 @@
 #include <wrl/client.h>
 
 #include <array>
+#include <bitset>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -215,6 +219,10 @@ struct Renderer::State {
             }
         }
 
+        if (ImGui::GetIO().BackendRendererUserData) {
+            ImGui_ImplDX12_Shutdown();
+        }
+
         if (frame_available) {
             CloseHandle(frame_available);
         }
@@ -391,6 +399,51 @@ struct Renderer::State {
         }
         device->CreateUnorderedAccessView(
             output.Get(), nullptr, nullptr, view_heap->GetCPUDescriptorHandleForHeapStart());
+        return {};
+    }
+
+    auto initialize_ui(ApplicationErrors& errors) -> ApplicationResult {
+        ImGui_ImplDX12_InitInfo ui{};
+        ui.Device = device.Get();
+        ui.CommandQueue = queue.Get();
+        ui.NumFramesInFlight = 1;
+        ui.RTVFormat = format;
+        ui.SrvDescriptorHeap = view_heap.Get();
+        ui.UserData = this;
+        ui.SrvDescriptorAllocFn = [](ImGui_ImplDX12_InitInfo* info,
+                                     D3D12_CPU_DESCRIPTOR_HANDLE* cpu,
+                                     D3D12_GPU_DESCRIPTOR_HANDLE* gpu) {
+            auto& slots{static_cast<State*>(info->UserData)->ui_descriptors};
+            require(!slots.all(), "ImGui texture descriptors exhausted");
+            UINT index{};
+            while (slots.test(index)) {
+                ++index;
+            }
+            slots.set(index);
+
+            // Slot zero belongs to the output UAV.
+            auto const stride{info->Device->GetDescriptorHandleIncrementSize(
+                D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV)};
+            auto const offset{(index + 1) * stride};
+            *cpu = info->SrvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
+            *gpu = info->SrvDescriptorHeap->GetGPUDescriptorHandleForHeapStart();
+            cpu->ptr += offset;
+            gpu->ptr += offset;
+        };
+        ui.SrvDescriptorFreeFn = [](ImGui_ImplDX12_InitInfo* info,
+                                    D3D12_CPU_DESCRIPTOR_HANDLE cpu,
+                                    D3D12_GPU_DESCRIPTOR_HANDLE) {
+            auto const start{info->SrvDescriptorHeap->GetCPUDescriptorHandleForHeapStart()};
+            auto const stride{info->Device->GetDescriptorHandleIncrementSize(
+                D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV)};
+            auto const index{(cpu.ptr - start.ptr) / stride - 1};
+            static_cast<State*>(info->UserData)->ui_descriptors.reset(index);
+        };
+
+        if (!ImGui_ImplDX12_Init(&ui)) {
+            return std::unexpected{
+                errors.add(ApplicationError::Render, "Initializing the ImGui DX12 renderer")};
+        }
         return {};
     }
 
@@ -722,6 +775,7 @@ struct Renderer::State {
     ComPtr<ID3D12RootSignature> root;
     ComPtr<ID3D12PipelineState> pipeline;
     ComPtr<ID3D12DescriptorHeap> view_heap;
+    std::bitset<ui_slots> ui_descriptors;
     ComPtr<ID3D12Resource> output;
 
     ComPtr<ID3D12Resource> cube;
@@ -774,6 +828,9 @@ auto Renderer::initialize(SDL_Window& window,
     if (auto result{state->build_cube(errors)}; !result) {
         return result;
     }
+    if (auto result{state->initialize_ui(errors)}; !result) {
+        return result;
+    }
 
     state_ = std::move(state);
     return {};
@@ -800,7 +857,7 @@ auto Renderer::render(SDL_Window& window,
         !result) {
         return std::unexpected{result.error()};
     }
-    sample.swapchain_wait_ms = FrameMilliseconds{Clock::now() - wait_start}.count();
+    sample.frame_wait_ms = FrameMilliseconds{Clock::now() - wait_start}.count();
 
     auto const extraction_start{Clock::now()};
     state.populate(simulation);
@@ -826,8 +883,13 @@ auto Renderer::render(SDL_Window& window,
         if (auto result{state.build_tlas(errors)}; !result) {
             return std::unexpected{result.error()};
         }
-        sample.tlas_ms = FrameMilliseconds{Clock::now() - tlas_start}.count();
+        sample.tlas_prep_ms = FrameMilliseconds{Clock::now() - tlas_start}.count();
         state.trace(camera, target);
+    }
+
+    if (draw_data && draw_data->TotalVtxCount > 0) {
+        commands.OMSetRenderTargets(1, &rtv, FALSE, nullptr);
+        ImGui_ImplDX12_RenderDrawData(draw_data, &commands);
     }
 
     transition(commands, target, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);

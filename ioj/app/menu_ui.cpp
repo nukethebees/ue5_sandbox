@@ -151,7 +151,7 @@ void pause_menu(ImVec2 display) {
 }
 
 void timing_overlay(ImVec2 display, MenuScreen screen, FrameTimings const& timings) {
-    constexpr auto labels{"FPS\nFrame\nSimulation\nExtraction\nTLAS\nSwapchain wait"};
+    constexpr auto labels{"FPS\nFrame\nSimulation\nExtraction\nTLAS prep\nFrame wait"};
     std::string values;
     if (timings.frame_ms > 0.f) {
         values = std::format("{:7.0f}\n{:7.2f} ms\n{:7.2f} ms\n{:7.2f} ms\n{:7.2f} ms\n{:7.2f} ms",
@@ -159,8 +159,8 @@ void timing_overlay(ImVec2 display, MenuScreen screen, FrameTimings const& timin
                              timings.frame_ms,
                              timings.simulation_ms,
                              timings.extraction_ms,
-                             timings.tlas_ms,
-                             timings.swapchain_wait_ms);
+                             timings.tlas_prep_ms,
+                             timings.frame_wait_ms);
     } else {
         values = "     --\n     -- ms\n     -- ms\n     -- ms\n     -- ms\n     -- ms";
     }

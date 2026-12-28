@@ -10,7 +10,7 @@ struct FrameTimings {
     float frame_ms{};
     float simulation_ms{};
     float extraction_ms{};
-    float tlas_ms{};
-    float swapchain_wait_ms{};
+    float tlas_prep_ms{};
+    float frame_wait_ms{};
 };
 }
