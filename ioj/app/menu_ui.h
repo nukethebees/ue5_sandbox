@@ -1,7 +1,7 @@
 #pragma once
 
+#include "app/window.h"
 #include <ioj/menu/main_menu.h>
-#include <ioj/settings/screen_resolution.h>
 
 #include <chrono>
 #include <cstdint>
@@ -11,7 +11,9 @@ struct ImDrawData;
 struct ImGuiContext;
 
 namespace ioj {
+struct ActiveLevel;
 struct ApplicationQueue;
+struct FrameTimings;
 struct PhysicalInputBatch;
 
 enum class MenuUiEvent : std::uint8_t { None, ButtonPressed };
@@ -23,11 +25,15 @@ struct MenuFrame {
 
 class MenuUi {
   public:
+    MenuUi();
+
     auto draw(MenuScreen screen,
-              ScreenResolution size,
+              WindowSize size,
               PhysicalInputBatch const& events,
               float pixel_density,
-              ApplicationQueue& work) -> MenuFrame;
+              ApplicationQueue& work,
+              ActiveLevel const* level = nullptr,
+              FrameTimings const* timings = nullptr) -> MenuFrame;
 
   private:
     struct DestroyContext {

@@ -3,17 +3,16 @@
 #include "app/application_errors.h"
 #include "app/application_queue.h"
 #include "app/application_work.h"
-#include "app/engine.h"
+#include "app/frame_timings.h"
 #include "app/input/input_system.h"
 #include "app/launch_request.h"
 #include "app/menu_ui.h"
-#include "app/native_endpoint.h"
+#include "app/renderer.h"
 #include "app/run_mode.h"
 #include "app/window.h"
 #include <ioj/audio.h>
+#include <ioj/input/input_actions.h>
 #include <ioj/input/logical/actions.h>
-#include <ioj/levels/authoring/definition_reader.h>
-#include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
@@ -28,21 +27,15 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
-#include <memory>
 #include <memory_resource>
 #include <optional>
 #include <span>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace ioj {
-namespace simulation_benchmark {
-struct BenchmarkOptions;
-}
 struct ActiveLevel;
 struct CliArgs;
-class StartupTimings;
 
 class Application {
   public:
@@ -52,75 +45,31 @@ class Application {
                 s7::S7Sources sources,
                 PlayerSettings settings,
                 profiles::ProfileManager profiles,
-                std::filesystem::path scripts_directory,
-                RunMode run_mode);
+                std::filesystem::path scripts_directory);
+    ~Application();
     Application(Application const&) = delete;
     Application(Application&&) = delete;
     auto operator=(Application const&) -> Application& = delete;
     auto operator=(Application&&) -> Application& = delete;
-    auto run(std::wstring const& engine_command_line, CliArgs const& args, StartupTimings& timings)
+    auto run(CliArgs const& args, std::filesystem::path const& executable_directory)
         -> ApplicationResult;
-  private:
-    enum class PresentationPhase : std::uint8_t {
-        Starting,
-        AwaitingWorld,
-        Initializing,
-        Presenting,
-        Released,
-    };
 
-    auto run_application_session(CliArgs const& args,
-                                 host::UnrealMessages& incoming,
-                                 StartupTimings& timings) -> ApplicationResult;
-    auto start_presentation() -> ApplicationResult;
-    auto run_main_menu(host::UnrealMessages& incoming,
-                       std::chrono::steady_clock::time_point& previous_input) -> ApplicationResult;
+  private:
+    using Clock = std::chrono::steady_clock;
+
     auto queue_direct_launch(CliArgs const& args) -> ApplicationResult;
-    auto tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult;
-    auto run_level_session(LaunchRequest request,
-                           simulation_benchmark::BenchmarkOptions const* benchmark,
-                           host::UnrealMessages& incoming,
-                           std::size_t& next_work,
-                           std::chrono::steady_clock::time_point& previous_input)
+    auto run_level_session(LaunchRequest request, RunMode mode, std::size_t& next_work)
         -> ApplicationResult;
     auto run_level_turns(ActiveLevel& level,
-                         std::optional<sim::LevelResult>& level_result,
-                         s7::S7FileIndex source,
-                         bool direct,
-                         simulation_benchmark::BenchmarkOptions const* benchmark,
-                         host::UnrealMessages& incoming,
-                         std::size_t& next_work,
-                         std::chrono::steady_clock::time_point& previous_input)
-        -> ApplicationResult;
-    auto run_rendered_benchmark(ActiveLevel& level,
-                                levels::LevelDefinition const& definition,
-                                simulation_benchmark::BenchmarkOptions const& benchmark,
-                                host::UnrealMessages& incoming,
-                                std::chrono::steady_clock::time_point& previous_input)
-        -> ApplicationResult;
-    void close_level(ActiveLevel& level,
-                     std::optional<sim::LevelResult>& level_result,
-                     ApplicationResult& result);
-    void prepare_level_frame(ActiveLevel& level,
-                             std::optional<sim::LevelResult>& level_result,
-                             LevelIndex index,
-                             std::string_view source_path);
-    auto consume_reply(host::UnrealMessages const& incoming, host::UnrealMessageHandle handle)
-        -> ApplicationResult;
-    auto consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
-        -> ApplicationResult;
-    auto check_probe_transition(ApplicationWork item) -> ApplicationResult;
-    void dispatch_menu_work(ApplicationWork item);
-    void dispatch_level_menu_work(ApplicationWork item, ActiveLevel& level);
-    auto finish_viewport(host::ViewportResult result) -> ApplicationResult;
-    auto synchronize_resize() -> ApplicationResult;
-    auto process_input(std::chrono::steady_clock::time_point& previous_input) -> ApplicationResult;
-    auto process_input(std::chrono::steady_clock::time_point& previous_input, ActiveLevel& level)
-        -> ApplicationResult;
-    auto process_input(std::chrono::steady_clock::time_point& previous_input,
-                       InputRoute route,
-                       auto on_action,
-                       auto on_routed_input) -> ApplicationResult;
+                         std::optional<sim::LevelResult>& result,
+                         RunMode mode,
+                         std::size_t& next_work) -> ApplicationResult;
+    void close_level(ActiveLevel& level, std::optional<sim::LevelResult> result);
+    auto draw_frame(ActiveLevel const* level, FrameTimings& sample) -> FrameResult;
+    void reset_frame_timings();
+    void record_submission(FrameTimings& sample);
+    void process_input(Clock::time_point& previous_input, ActiveLevel* level);
+    void dispatch_menu_work(ApplicationWork item, ActiveLevel* level);
     void dispatch_menu_command(MenuCommand navigation);
     auto menu_route() const -> InputRoute;
     auto level_route(ActiveLevel const& level) const -> InputRoute;
@@ -132,12 +81,10 @@ class Application {
     void resume_from_pause(ActiveLevel& level);
     void apply_menu(MenuUpdate update);
     void apply_preferences();
-    void revert_display(host::ViewportOperation operation);
-    void finish_preferences(GameSettingCategory category, host::SettingsAppliedView reply);
     void show_error(ApplicationError reason, std::string message);
     void publish_catalog();
     void clear_levels();
-    auto append_level(levels::LevelDefinition&& definition, s7::S7FileIndex source) -> LevelHandle;
+    auto append_level(levels::LevelDefinition&& definition) -> LevelHandle;
     auto resolve_level(LevelHandle handle) const -> std::expected<LevelIndex, std::string>;
     auto level_definitions() const -> std::span<levels::LevelDefinition const> {
         return level_definitions_;
@@ -149,20 +96,22 @@ class Application {
     std::pmr::memory_resource& memory_;
     ApplicationQueue work_;
     Window window_;
+    Renderer renderer_;
     s7::S7Sources sources_;
     PlayerSettings settings_;
     MainMenu menu_;
     MenuUi menu_ui_;
     profiles::ProfileManager profiles_;
     profiles::SaveGameBrowser profile_browser_;
-    host::NativeEndpoint endpoint_;
     InputSystem input_;
     Audio audio_;
-    PresentationPhase phase_{PresentationPhase::Starting};
     std::filesystem::path scripts_directory_;
     std::pmr::vector<levels::LevelDefinition> level_definitions_;
-    std::pmr::vector<s7::S7FileIndex> level_sources_;
     std::uint16_t level_generation_{};
-    RunMode run_mode_;
+
+    FrameTimingWindow timing_window_{};
+    FrameTimings average_timings_{};
+    Clock::time_point previous_submission_{};
+    std::uint64_t first_submission_{};
 };
 }

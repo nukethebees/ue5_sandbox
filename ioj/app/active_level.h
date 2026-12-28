@@ -1,12 +1,11 @@
 #pragma once
 
-#include "app/application_work.h"
 #include "app/launch_request.h"
-#include <ioj/bridge/level_frame.h>
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>
-#include <ioj/levels/presentation_mode.h>
-#include <ioj/presentation/level_presentation_systems.h>
+#include <ioj/presentation/observer_camera.h>
+#include <ioj/rigid_transform3f.h>
+#include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
@@ -23,16 +22,8 @@ struct ActiveLevel {
                 LaunchRequest const& launch,
                 sim::LevelSimInitData&& data,
                 std::optional<sim::LevelResult>& tick_zero_end_result)
-        : level_handle{launch.level_handle}
-        , options{launch.options}
-        , simulation{std::move(data), memory, tick_zero_end_result}
-        , presentation{memory} {}
-
-    auto control_context() const -> levels::ControlContext {
-        return options.presentation_mode == levels::PresentationMode::SimulationOnly
-                 ? levels::ControlContext::Benchmark
-                 : options.control_context;
-    }
+        : options{launch.options}
+        , simulation{std::move(data), memory, tick_zero_end_result} {}
 
     void resume() {
         if (simulation.requested_state() == sim::LevelState::Paused) {
@@ -41,11 +32,20 @@ struct ActiveLevel {
         }
     }
 
-    LevelHandle level_handle;
+    void follow_player() {
+        constexpr auto type{sim::EntityType::PlayerShip};
+        auto const& tables{simulation.entity_tables()};
+        if (options.control_context != levels::ControlContext::Player || tables.ids(type).empty()) {
+            return;
+        }
+
+        RigidTransform3f const root{tables.orientations(type)[0], tables.locations(type)[0]};
+        camera.transform = RigidTransform3f{.location = {-1000.f, 0.f, 250.f}} * root;
+    }
+
     levels::LaunchOptions options;
-    bridge::LevelFrameStorage frame_storage;
     sim::LevelSim simulation;
-    presentation::LevelPresentationSystems presentation;
-    std::chrono::steady_clock::time_point previous_frame{};
+    presentation::ObserverCamera camera;
+    std::chrono::steady_clock::time_point previous_frame{std::chrono::steady_clock::now()};
 };
 }

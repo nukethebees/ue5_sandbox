@@ -179,7 +179,8 @@ auto query_system_capabilities() -> SystemCapabilities {
     query_cpu_capabilities(result);
     result.logical_core_count = static_cast<std::uint32_t>(SDL_GetNumLogicalCPUCores());
     result.physical_core_count = physical_core_count();
-    MEMORYSTATUSEX memory{sizeof(MEMORYSTATUSEX)};
+    MEMORYSTATUSEX memory{};
+    memory.dwLength = sizeof(memory);
     if (GlobalMemoryStatusEx(&memory)) {
         result.total_physical_memory_bytes = memory.ullTotalPhys;
     }
