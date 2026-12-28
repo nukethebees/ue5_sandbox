@@ -1,6 +1,5 @@
 #include <ioj/menu/main_menu.h>
 
-#include <ioj/build_configuration.h>
 #include <ioj/duration.h>
 #include <ioj/input/logical/flight_controls.h>
 #include <ioj/settings/setting_control_kind.h>
@@ -15,8 +14,6 @@
 namespace ioj {
 auto settings_category(MainMenuItem page) -> std::optional<GameSettingCategory> {
     switch (page) {
-        case MainMenuItem::Video:
-            return GameSettingCategory::Video;
         case MainMenuItem::Audio:
             return GameSettingCategory::Audio;
         case MainMenuItem::Gameplay:
@@ -44,12 +41,8 @@ auto parse_number(std::string_view text) -> std::optional<double> {
     return value;
 }
 }
-auto MainMenu::launch_speed() const -> std::string const& {
-    return category_ == levels::authoring::LevelCatalogCategory::Benchmark ? benchmark_speed_
-                                                                           : viewer_speed_;
-}
 auto MainMenu::speed_value() const -> std::optional<double> {
-    auto value{parse_number(launch_speed())};
+    auto value{parse_number(viewer_speed_)};
     return value && levels::launch::TimeScale::valid(*value) ? value : std::nullopt;
 }
 auto MainMenu::duration_value() const -> std::optional<double> {
@@ -71,9 +64,7 @@ auto MainMenu::launch_options() const -> std::optional<levels::LaunchOptions> {
     if (seconds) {
         options.simulated_duration = Duration::make(*seconds);
     }
-    options.presentation_mode = presentation_mode_;
-    options.control_context = category_ == Category::Benchmark ? levels::ControlContext::Benchmark
-                                                               : levels::ControlContext::Observer;
+    options.control_context = levels::ControlContext::Observer;
     return options;
 }
 
@@ -92,11 +83,7 @@ auto MainMenu::navigation_blocked() const -> bool {
            draft_.binding_edit().prompt != BindingPrompt::Closed ||
            profile_page_ == ProfilePage::Create;
 }
-void MainMenu::restart_display_deadline() {
-    display_deadline_ = std::chrono::steady_clock::now() + std::chrono::seconds{15};
-}
-void MainMenu::replace_catalog(std::vector<CatalogControl> entries,
-                               PlayerSettingsView const& settings) {
+void MainMenu::replace_catalog(std::vector<CatalogControl> entries) {
     levels_ = std::move(entries);
     auto const visible{[this](auto const& row) { return row.visible_in(category_); }};
     auto const selected{std::ranges::find(levels_, selected_level_, &CatalogControl::id)};
@@ -104,7 +91,7 @@ void MainMenu::replace_catalog(std::vector<CatalogControl> entries,
         auto const first{std::ranges::find_if(levels_, visible)};
         selected_level_ = first == levels_.end() ? std::string{} : first->id;
         if (focus_.kind == MenuTarget::Kind::Level) {
-            select(primary_target(settings));
+            select(primary_target());
         }
     }
 }
@@ -155,15 +142,6 @@ auto MainMenu::navigate_pause(MenuCommand command) -> std::optional<host::PauseM
             break;
     }
     return {};
-}
-void MainMenu::begin_level() {
-    selected_benchmark_action_ = host::BenchmarkAction::ToggleSimulation;
-    open(MenuScreen::Closed);
-}
-auto MainMenu::next_benchmark_action() -> host::BenchmarkAction {
-    using enum host::BenchmarkAction;
-    selected_benchmark_action_ = selected_benchmark_action_ == End ? ToggleSimulation : End;
-    return selected_benchmark_action_;
 }
 void MainMenu::open(MenuScreen next, bool content) {
     screen_ = next;
@@ -222,14 +200,6 @@ auto MainMenu::close_settings_prompt(SettingsPromptResult result) -> MenuUpdate 
                                                   : MenuOperation::Focus};
 }
 
-auto MainMenu::display_seconds_remaining() const -> int {
-    return static_cast<int>(
-        std::max<std::int64_t>(0,
-                               std::chrono::ceil<std::chrono::seconds>(
-                                   display_deadline_ - std::chrono::steady_clock::now())
-                                   .count()));
-}
-
 void MainMenu::set_transaction(SettingsTransaction next) {
     if (next == transaction_) {
         return;
@@ -241,9 +211,8 @@ void MainMenu::set_transaction(SettingsTransaction next) {
         if (transaction_ == SettingsTransaction::Editing) {
             settings_prompt_.return_focus = focus_;
         }
-        if (next != SettingsTransaction::Saving) {
-            focus_ = next == SettingsTransaction::ConfirmLeave ? MenuControl::Save
-                                                               : MenuControl::KeepDisplay;
+        if (next == SettingsTransaction::ConfirmLeave) {
+            focus_ = MenuControl::Save;
         }
     }
     transaction_ = next;
@@ -260,8 +229,7 @@ auto MainMenu::select(MenuTarget target) -> MenuUpdate {
     return {focus_, MenuOperation::Focus};
 }
 
-auto MainMenu::content_targets(PlayerSettingsView const& settings) const
-    -> std::vector<MenuTarget> {
+auto MainMenu::content_targets() const -> std::vector<MenuTarget> {
     using enum MenuControl;
     if (screen_ == MenuScreen::Completion) {
         return {ReturnToLevels};
@@ -269,16 +237,13 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings) const
     if (transaction_ == SettingsTransaction::ConfirmLeave) {
         return {Save, Discard, Stay};
     }
-    if (transaction_ == SettingsTransaction::ConfirmDisplay) {
-        return {KeepDisplay, RevertDisplay};
-    }
     if (profile_page_ == ProfilePage::Create) {
         return {ProfileName, CancelCreate, ConfirmCreate};
     }
     std::vector<MenuTarget> targets;
     if (page_ == MainMenuItem::SelectLevel) {
         using Category = levels::authoring::LevelCatalogCategory;
-        targets = {Category::Playable, Category::BattleViewer, Category::Benchmark};
+        targets = {Category::Playable, Category::BattleViewer};
         bool can_launch{};
         for (auto const& level : levels_) {
             if (level.visible_in(category_)) {
@@ -289,7 +254,7 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings) const
             }
         }
         if (category_ != Category::Playable) {
-            targets.insert(targets.end(), {BattleSpeed, BattleDuration, SimulationOnly});
+            targets.insert(targets.end(), {BattleSpeed, BattleDuration});
         }
         if (can_launch && launch_options()) {
             targets.emplace_back(Launch);
@@ -305,9 +270,7 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings) const
             targets.emplace_back(ActivateProfile);
         }
         targets.emplace_back(CreateProfile);
-        if (!shipping) {
-            targets.emplace_back(ResetProfile);
-        }
+        targets.emplace_back(ResetProfile);
         targets.emplace_back(RefreshProfiles);
     } else if (auto group{settings_category(page_)}) {
         if (page_ == MainMenuItem::Controls) {
@@ -316,8 +279,7 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings) const
         for (auto const& row : game_setting_descriptors()) {
             if (row.category == *group &&
                 (row.device == GameSettingDevice::Shared || row.device == device_) &&
-                row.control_kind != SettingControlKind::Custom &&
-                settings.is_available(draft_.pending(), row.id)) {
+                row.control_kind != SettingControlKind::Custom) {
                 targets.emplace_back(row.id);
             }
         }
@@ -338,7 +300,7 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings) const
     return targets;
 }
 
-auto MainMenu::primary_target(PlayerSettingsView const& settings) const -> MenuTarget {
+auto MainMenu::primary_target() const -> MenuTarget {
     if (page_ == MainMenuItem::SelectLevel && transaction_ == SettingsTransaction::Editing) {
         return selected_level_.empty() ? MenuTarget{category_}
                                        : MenuTarget{MenuTarget::Kind::Level, selected_level_};
@@ -347,7 +309,7 @@ auto MainMenu::primary_target(PlayerSettingsView const& settings) const -> MenuT
         !selected_profile_id_.empty()) {
         return MenuTarget{MenuTarget::Kind::Profile, selected_profile_id_};
     }
-    auto targets{content_targets(settings)};
+    auto targets{content_targets()};
     return targets.empty() ? MenuTarget{page_} : std::move(targets.front());
 }
 
@@ -369,9 +331,7 @@ auto MainMenu::edit_text(MenuControl control, std::string text) -> std::optional
         if (control == MenuControl::BattleDuration) {
             duration_ = std::move(text);
         } else if (control == MenuControl::BattleSpeed) {
-            (category_ == levels::authoring::LevelCatalogCategory::Benchmark ? benchmark_speed_
-                                                                             : viewer_speed_) =
-                std::move(text);
+            viewer_speed_ = std::move(text);
         } else {
             return {};
         }
@@ -380,10 +340,7 @@ auto MainMenu::edit_text(MenuControl control, std::string text) -> std::optional
     return {};
 }
 
-auto MainMenu::activate(MenuTarget target,
-                        PlayerSettingsView const& settings,
-                        std::span<ScreenResolution const> resolutions)
-    -> std::optional<MenuUpdate> {
+auto MainMenu::activate(MenuTarget target) -> std::optional<MenuUpdate> {
     if (!accepts_input()) {
         return {};
     }
@@ -402,41 +359,15 @@ auto MainMenu::activate(MenuTarget target,
         return MenuUpdate{std::move(target), MenuOperation::Activate};
     }
     if (draft_.binding_edit().prompt != BindingPrompt::Closed ||
-        !std::ranges::contains(content_targets(settings), target)) {
+        !std::ranges::contains(content_targets(), target)) {
         return {};
     }
     focus_ = target;
-    if (target.kind == MenuTarget::Kind::Control) {
-        using enum MenuControl;
-        switch (target.control()) {
-            case ResetCategory: {
-                auto const category{settings_category(page_)};
-                if (category) {
-                    draft_.reset_category(*category);
-                    if (*category == GameSettingCategory::Video) {
-                        if (!settings.is_available(draft_.pending(), GameSetting::WindowMode)) {
-                            draft_.set_setting(GameSetting::WindowMode,
-                                               draft_.applied().video.window_mode);
-                        } else if (draft_.pending().video.window_mode ==
-                                   GameWindowMode::Fullscreen) {
-                            draft_.set_setting(GameSetting::WindowMode, GameWindowMode::Borderless);
-                        }
-                        if (!settings.is_available(draft_.pending(), GameSetting::Resolution)) {
-                            draft_.set_setting(GameSetting::Resolution,
-                                               draft_.applied().video.resolution);
-                        }
-                    }
-                }
-                return MenuUpdate{target, MenuOperation::RefreshSettings};
-            }
-            default:
-                break;
+    if (target == MenuTarget{MenuControl::ResetCategory}) {
+        if (auto const category{settings_category(page_)}) {
+            draft_.reset_category(*category);
         }
-    }
-    if (target == MenuTarget{MenuControl::SimulationOnly}) {
-        presentation_mode_ = presentation_mode_ == levels::PresentationMode::Visual
-                               ? levels::PresentationMode::SimulationOnly
-                               : levels::PresentationMode::Visual;
+        return MenuUpdate{target, MenuOperation::RefreshSettings};
     }
     if (target == MenuTarget{MenuControl::CreateProfile} ||
         target == MenuTarget{MenuControl::CancelCreate}) {
@@ -447,11 +378,8 @@ auto MainMenu::activate(MenuTarget target,
         auto const setting{target.setting()};
         auto const& row{game_setting_descriptor(setting)};
         if (row.control_kind == SettingControlKind::Toggle) {
-            settings.set_setting(draft_, setting, !draft_.value<bool>(setting), resolutions);
+            draft_.set_setting(setting, !draft_.value<bool>(setting));
             return MenuUpdate{target, MenuOperation::RefreshSettings};
-        }
-        if (row.control_kind == SettingControlKind::Choice) {
-            return navigate(MenuCommand::Right, settings, resolutions);
         }
         return {};
     }
@@ -488,33 +416,27 @@ auto MainMenu::activate(MenuTarget target,
     return MenuUpdate{std::move(target), MenuOperation::Activate};
 }
 
-auto MainMenu::navigate(MenuCommand command,
-                        PlayerSettingsView const& settings,
-                        std::span<ScreenResolution const> resolutions)
-    -> std::optional<MenuUpdate> {
+auto MainMenu::navigate(MenuCommand command) -> std::optional<MenuUpdate> {
     using enum MenuCommand;
     if (!accepts_input()) {
         return {};
     }
     if (command == Accept) {
         if (focus_ == MenuTarget{MenuControl::ProfileName}) {
-            return activate(MenuControl::ConfirmCreate, settings, resolutions);
+            return activate(MenuControl::ConfirmCreate);
         }
         if (focus_ == MenuTarget{MenuControl::BattleSpeed} ||
             focus_ == MenuTarget{MenuControl::BattleDuration}) {
-            return navigate(Next, settings, resolutions);
+            return navigate(Next);
         }
-        return activate(focus_, settings, resolutions);
+        return activate(focus_);
     }
     if (command == Back) {
         if (transaction_ == SettingsTransaction::ConfirmLeave) {
-            return activate(MenuControl::Stay, settings, resolutions);
-        }
-        if (transaction_ == SettingsTransaction::ConfirmDisplay) {
-            return activate(MenuControl::RevertDisplay, settings, resolutions);
+            return activate(MenuControl::Stay);
         }
         if (profile_page_ == ProfilePage::Create) {
-            return activate(MenuControl::CancelCreate, settings, resolutions);
+            return activate(MenuControl::CancelCreate);
         }
         if (screen_ == MenuScreen::Main) {
             return select(page_);
@@ -525,14 +447,14 @@ auto MainMenu::navigate(MenuCommand command,
     if (focus_.kind == MenuTarget::Kind::Page) {
         auto const item{focus_.page()};
         if (command == Right) {
-            return select(primary_target(settings));
+            return select(primary_target());
         }
         if (command == Left) {
             return {};
         }
         return select(backward ? cycle_previous(item) : cycle_next(item));
     }
-    auto targets{content_targets(settings)};
+    auto targets{content_targets()};
     if (targets.empty()) {
         return {};
     }
@@ -545,41 +467,16 @@ auto MainMenu::navigate(MenuCommand command,
                     auto const current{draft_.value<float>(setting)};
                     auto const value{std::clamp(
                         current + (backward ? -row.step : row.step), row.minimum, row.maximum)};
-                    settings.set_setting(draft_, setting, static_cast<float>(value), resolutions);
-                    break;
-                }
-                case SettingControlKind::Choice: {
-                    bool has_choices{};
-                    settings.visit_choices(
-                        draft_.pending(),
-                        setting,
-                        resolutions,
-                        [&](auto current, auto const& choices) {
-                            if (choices.empty()) {
-                                return;
-                            }
-                            has_choices = true;
-                            auto const it{std::ranges::find(
-                                choices, current, &GameSettingChoice<decltype(current)>::value)};
-                            auto const index{it == choices.end() ? 0 : it - choices.begin()};
-                            auto const count{choices.size()};
-                            auto const next{(index + count + (backward ? -1 : 1)) % count};
-                            settings.set_setting(draft_, setting, choices[next].value, resolutions);
-                        });
-                    if (!has_choices) {
-                        return {};
-                    }
+                    draft_.set_setting(setting, static_cast<float>(value));
                     break;
                 }
                 case SettingControlKind::Toggle:
-                    settings.set_setting(draft_, setting, !backward, resolutions);
+                    draft_.set_setting(setting, !backward);
                     break;
                 default:
                     visit_game_setting(
                         setting,
-                        [&](auto value) {
-                            settings.set_setting(draft_, setting, value, resolutions);
-                        },
+                        [&](auto value) { draft_.set_setting(setting, value); },
                         draft_.pending());
                     break;
             }
@@ -590,8 +487,8 @@ auto MainMenu::navigate(MenuCommand command,
         if (focus_.kind == MenuTarget::Kind::Category) {
             auto const tab{focus_.category()};
             auto index{static_cast<int>(tab) + (backward ? -1 : 1)};
-            if (index >= 0 && index <= static_cast<int>(Category::Benchmark)) {
-                return activate(static_cast<Category>(index), settings, resolutions);
+            if (index >= 0 && index <= static_cast<int>(Category::BattleViewer)) {
+                return activate(static_cast<Category>(index));
             }
         }
         if (focus_.is_row()) {
@@ -609,7 +506,7 @@ auto MainMenu::navigate(MenuCommand command,
         }
     }
     if (command == Down && focus_.kind == MenuTarget::Kind::Category) {
-        return select(primary_target(settings));
+        return select(primary_target());
     }
     if (command == Up || command == Down) {
         if (focus_.is_row()) {
@@ -623,7 +520,7 @@ auto MainMenu::navigate(MenuCommand command,
     }
     auto it{std::ranges::find(targets, focus_)};
     if (it == targets.end()) {
-        return select(primary_target(settings));
+        return select(primary_target());
     }
     auto index{static_cast<std::size_t>(it - targets.begin())};
     index = (index + (backward ? targets.size() - 1 : 1)) % targets.size();

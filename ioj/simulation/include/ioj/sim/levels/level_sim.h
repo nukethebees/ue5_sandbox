@@ -17,7 +17,6 @@
 #include <ioj/sim/levels/level_spawn_manager.h>
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_outcome.h>
-#include <ioj/sim/levels/simulation_frame_events.h>
 #include <ioj/sim/mines/mines.h>
 #include <ioj/sim/missiles/missiles.h>
 #include <ioj/sim/player/player_events.h>
@@ -86,7 +85,6 @@ struct LevelSim {
     auto clock() const noexcept -> SimClock const& { return clock_; }
 
     // Borrowed column pointers and projections expire on advance or state mutation.
-    auto frame_events() const -> SimulationFrameEvents const& { return frame_events_; }
     auto player_ship_simulation() const -> player::Sim const* {
         return player_ship_simulation_.entity_id().is_valid() ? &player_ship_simulation_ : nullptr;
     }
@@ -133,7 +131,6 @@ struct LevelSim {
 
     memory::ScratchMemory tick_scratch_;
     memory::ScratchMemory phase_scratch_;
-    SimulationFrameEvents frame_events_;
     EntityLedger entity_ledger_;
     HealthManager health_manager_;
     ExplosionSystem explosions_;

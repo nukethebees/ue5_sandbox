@@ -8,12 +8,9 @@
 #include <ioj/levels/level_catalog_category.h>
 #include <ioj/menu/menu_destination.h>
 #include <ioj/settings/game_settings_edit_state.h>
-#include <ioj/settings/player_settings_view.h>
 
-#include <chrono>
 #include <cstdint>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -23,13 +20,7 @@ namespace ioj {
 auto settings_category(MainMenuItem page) -> std::optional<GameSettingCategory>;
 
 enum class MenuScreen : std::uint8_t { Main, Pause, Completion, Closed };
-enum class SettingsTransaction : std::uint8_t {
-    Editing,
-    ConfirmLeave,
-    ConfirmDisplay,
-    Saving,
-    Closing
-};
+enum class SettingsTransaction : std::uint8_t { Editing, ConfirmLeave, Saving, Closing };
 enum class ProfilePage : std::uint8_t { Browse, Create };
 enum class MenuOperation : std::uint8_t { Focus, Activate, RefreshSettings, BindingPrompt };
 
@@ -112,8 +103,7 @@ struct CatalogControl {
     bool unlocked;
 
     auto visible_in(levels::authoring::LevelCatalogCategory tab) const -> bool {
-        using enum levels::authoring::LevelCatalogCategory;
-        return category == (tab == Benchmark ? BattleViewer : tab);
+        return category == tab;
     }
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -131,9 +121,6 @@ class MainMenu {
     auto page() const -> MainMenuItem { return page_; }
     auto focus() const -> MenuTarget const& { return focus_; }
     auto transaction() const -> SettingsTransaction { return transaction_; }
-    auto display_deadline() const -> std::chrono::steady_clock::time_point {
-        return display_deadline_;
-    }
     auto selected_level() const -> std::string const& { return selected_level_; }
     auto selected_profile_id() const -> std::string const& { return selected_profile_id_; }
     auto navigation_blocked() const -> bool;
@@ -143,18 +130,12 @@ class MainMenu {
     auto profile_display_name() const -> std::string const& { return profile_display_name_; }
     void remember_level(std::string id) { selected_level_ = std::move(id); }
     void select_profile(std::string_view id) { selected_profile_id_ = id; }
-    void restart_display_deadline();
     void clear_catalog() { levels_.clear(); }
-    void replace_catalog(std::vector<CatalogControl> entries, PlayerSettingsView const& settings);
+    void replace_catalog(std::vector<CatalogControl> entries);
     void replace_profiles(std::vector<std::string> ids, std::string_view active_id);
     void replace_outcomes(std::vector<std::string> ids);
 
     auto pause_item() const -> host::PauseMenuItem;
-    auto selected_benchmark_action() const -> host::BenchmarkAction {
-        return selected_benchmark_action_;
-    }
-    auto next_benchmark_action() -> host::BenchmarkAction;
-    void begin_level();
     auto select_pause_item(host::PauseMenuItem item) -> bool;
     auto navigate_pause(MenuCommand command) -> std::optional<host::PauseMenuItem>;
     void open(MenuScreen next, bool content = false);
@@ -164,15 +145,11 @@ class MainMenu {
     auto close_settings_prompt(SettingsPromptResult result) -> MenuUpdate;
     void set_transaction(SettingsTransaction next);
     void select_profile_page(ProfilePage next);
-    auto navigate(MenuCommand command,
-                  PlayerSettingsView const& settings,
-                  std::span<ScreenResolution const> resolutions) -> std::optional<MenuUpdate>;
+    auto navigate(MenuCommand command) -> std::optional<MenuUpdate>;
     auto edit_text(MenuControl control, std::string text) -> std::optional<MenuUpdate>;
-    auto activate(MenuTarget target,
-                  PlayerSettingsView const& settings,
-                  std::span<ScreenResolution const> resolutions) -> std::optional<MenuUpdate>;
-    auto content_targets(PlayerSettingsView const& settings) const -> std::vector<MenuTarget>;
-    auto primary_target(PlayerSettingsView const& settings) const -> MenuTarget;
+    auto activate(MenuTarget target) -> std::optional<MenuUpdate>;
+    auto content_targets() const -> std::vector<MenuTarget>;
+    auto primary_target() const -> MenuTarget;
     auto select(MenuTarget target) -> MenuUpdate;
 
     auto input_mode() const -> MenuInputMode {
@@ -193,8 +170,6 @@ class MainMenu {
     };
 
     auto binding_rows() const -> std::vector<ControlBindingRow>;
-    auto display_seconds_remaining() const -> int;
-    auto launch_speed() const -> std::string const&;
     auto speed_value() const -> std::optional<double>;
     auto duration_value() const -> std::optional<double>;
     auto accepts_input() const -> bool {
@@ -213,14 +188,10 @@ class MainMenu {
     std::string selected_profile_id_;
     std::string selected_outcome_;
     ProfilePage profile_page_{};
-    std::chrono::steady_clock::time_point display_deadline_{};
     std::string viewer_speed_{"1.0"};
-    std::string benchmark_speed_{"10.0"};
     std::string duration_;
-    levels::PresentationMode presentation_mode_{levels::PresentationMode::Visual};
 
     SettingsPrompt settings_prompt_;
-    host::BenchmarkAction selected_benchmark_action_{host::BenchmarkAction::ToggleSimulation};
     std::vector<CatalogControl> levels_;
     std::vector<std::string> profile_ids_;
     std::vector<std::string> outcome_ids_;

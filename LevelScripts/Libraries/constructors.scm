@@ -2,32 +2,19 @@
         attack-distance-band-value laser-sim-config overlap-response-config)
 (import "Libraries/level-inputs.scm" mine-placement (minefield strict-minefield))
 (import "Libraries/player-input.scm" flight-bindings)
-(import "Libraries/s7-presentation-settings.scm"
-        spark-range-endpoints space-dust-tuning team-colours aiming-cursor collision-visualization
-        explosion-effect fighter-presentation capital-presentation player-presentation turret-presentation)
-(import "Libraries/s7-starfield-settings.scm"
-        generation-settings star-settings galactic-band-settings stellar-cluster-settings
-        dust-lane-settings bright-star-settings twinkle-settings galactic-haze-settings
-        galactic-core-settings nebular-knot-settings starfield-settings)
 (import "Libraries/simulation-settings.scm"
         capital-ship-sim-config mesh-bounds fighter-launch-point attachment-transform)
 (import "Libraries/settings.scm"
-        screen-resolution (video-settings strict-video-settings) audio-settings controls-settings
+        audio-settings controls-settings
         game-settings-state)
 (import "Libraries/records.scm" ioj-constructor ioj-logic-record ioj-register-record)
 
-(export aiming-cursor application attachment-transform attack-distance-band-value audio-settings bright-star-settings
-        camera campaign capital-ship-definition capital-ship-sim-config capital-presentation catalog
-        overlap-response-config collision-visualization controls-settings dust-lane-settings entity
-        entity-definitions entity-geometry entity-overlay explosion
-        explosion-effect fighters fighter-presentation flight-bindings galactic-band-settings
-        galactic-core-settings galactic-haze-settings generation-settings gpu-sparks hud impact-sparks laser
-        laser-sim-config laser-projectiles-presentation fighter-launch-point level level-completed
-        mesh-bounds mine-placement minefield mines missiles nebular-knot-settings observer player-ship
-        player-presentation presentation profile profile-metadata screen-resolution score
-        selection settings soft-target space-dust-tuning spark-range-endpoints star-settings starfield-settings stellar-cluster-settings
-        team-colours tick turret-definition turrets turret-presentation twinkle-settings game-settings-state
-        video-settings)
+(export application attachment-transform attack-distance-band-value audio-settings
+        camera campaign capital-ship-sim-config catalog controls-settings entity
+        entity-definitions entity-geometry explosion fighters fighter-launch-point flight-bindings
+        game-settings-state laser laser-sim-config level level-completed mesh-bounds
+        mine-placement minefield mines missiles observer overlap-response-config player-ship
+        profile profile-metadata score selection settings tick turret-definition turrets)
 
 (ioj-register-record :entity-destroyed #(:entity))
 (ioj-register-record :entity-reached-position #(:entity :position :radius))
@@ -85,13 +72,9 @@
 (define turrets
   (ioj-constructor :turrets
     #(:detection-radius :target-refresh-frequency :laser :max-health) #f))
-(define hud (ioj-constructor :hud #(:player-status-update-period :entity-count-update-period) #f))
 
-(define capital-ship-definition
-  (ioj-constructor :capital-ship-definition
-    #(:launch-point-pattern) #f))
 (define turret-definition (ioj-constructor :turret-definition #(:fire-point) #f))
-(define entity-definitions (ioj-constructor :entity-definitions #(:capital-ship :turret) #f))
+(define entity-definitions (ioj-constructor :entity-definitions #(:turret) #f))
 (define entity-geometry
   (ioj-constructor :entity-geometry
     #(:player-ship :capital-ship :fighter :turret :missile :mine :fighter-launch-points
@@ -105,36 +88,8 @@
 (define settings
   (ioj-constructor :settings
     #(:entity-definitions :entity-geometry :tick :player-ship :laser-projectiles :mines
-      :missiles :capital-ships :fighters :turrets :collision-grid :hud :presentation :starfield)
+      :missiles :capital-ships :fighters :turrets :collision-grid)
       #f))
-
-(define gpu-sparks
-  (ioj-constructor :gpu-sparks
-    #(:capacity :maximum-draw-distance :acceleration :minimum-thickness-pixels :maximum-thickness-pixels
-      :maximum-length-pixels) #f))
-(define impact-sparks
-  (ioj-constructor :impact-sparks
-    #(:count :speed :lifetime :size :intensity :spread-angle-degrees :streak-time) #f))
-(define laser-projectiles-presentation
-  (ioj-constructor :laser-projectiles-presentation
-    #(:impact-sparks :min-cull-distance :max-cull-distance) #f))
-(define soft-target
-  (ioj-constructor :soft-target
-    #(:neutral-colour :in-range-colour :acquisition-radius-pixels :retention-radius-pixels
-      :centre-tie-radius-pixels :switch-improvement-ratio :range-transition-start-multiplier
-      :minimum-radius-pixels :maximum-radius-pixels :bounds-padding-pixels
-      :bracket-start-radius-multiplier :opacity :pulse-opacity-boost :pulse-duration
-      :fade-out-duration) #f))
-(define entity-overlay
-  (ioj-constructor :entity-overlay
-    #(:background-colour :fill-colour :maximum-range :bar-size-pixels :screen-offset-pixels
-      :minimum-bar-scale :maximum-bar-scale :inset-pixels :maximum-inset-height-ratio
-      :soft-target) #f))
-(define presentation
-  (ioj-constructor :presentation
-    #(:team-colours :aiming-cursor :collision-visualization :gpu-sparks :player-ship :mine-explosion
-      :missile-explosion :laser-projectiles :fighter-debug-locations :turret-debug-entities
-      :turrets :fighters :capital-ships :entity-overlay) #f))
 
 (define observer (ioj-constructor :observer #(:max-speed :speed-step) #f))
 (define application
@@ -167,6 +122,3 @@
 
 (define (minefield . args)
   (with-defaults strict-minefield args :half-extents #(0 0 0) :radius 0))
-
-(define (video-settings . args)
-  (with-defaults strict-video-settings args :resolution :none))

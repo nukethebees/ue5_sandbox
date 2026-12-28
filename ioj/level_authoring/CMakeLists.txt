@@ -9,11 +9,9 @@ target_sources(ioj-exceptions
     s7/src/level_parser.cpp
     s7/src/level_processing.cpp
     s7/src/campaign_parser.cpp
-    src/identifiers.cpp
     src/definition_catalog.cpp
     s7/src/player_settings.cpp
     s7/src/game_configuration.cpp
-    s7/src/level_definition_writer.cpp
     s7/src/definition_reader.cpp
 )
 

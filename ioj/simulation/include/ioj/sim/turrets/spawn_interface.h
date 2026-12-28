@@ -1,6 +1,5 @@
 #pragma once
 
-#include "ioj/sim/entities/entity_frame_changes.h"
 #include "ioj/sim/levels/level_spawn_tables.h"
 #include "ioj/sim/levels/spawn_context.h"
 #include "ioj/sim/turrets/sim.h"
@@ -17,9 +16,8 @@ class SpawnInterface {
     std::span<ioj::sim::EntityId const> register_turrets(LevelTurretSpawnEvents const& spawns,
                                                          std::uint32_t const first,
                                                          std::uint32_t const count,
-                                                         SpawnContext const context,
-                                                         EntityFrameChanges& changes) {
-        return simulation_.register_turrets(spawns, first, count, context, changes);
+                                                         SpawnContext const context) {
+        return simulation_.register_turrets(spawns, first, count, context);
     }
 
     friend sim::LevelSpawnManager;

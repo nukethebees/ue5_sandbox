@@ -8,7 +8,6 @@
 #include <ioj/sim/player/flight_controller_state.h>
 #include <ioj/sim/player/laser_firing_state.h>
 #include <ioj/sim/player/phase_inputs.h>
-#include <ioj/sim/player/player_events.h>
 #include <ioj/sim/player/player_held_controls.h>
 #include <ioj/sim/player/player_input_frame.h>
 #include <ioj/sim/player/player_resource_state.h>
@@ -83,8 +82,7 @@ class Sim {
     /* **************************************** */
     void initialise(PlayerSpawnData const& spawn, EntityLedger& ledger, EntityTables& tables);
     void prepare_tick(float dt);
-    auto think(float dt, EntityTables const& tables, PlayerInputFrame input, PlayerEvents& events)
-        -> FireRequests;
+    auto think(float dt, EntityTables const& tables, PlayerInputFrame input) -> FireRequests;
     void apply_movement(ActionInputs inputs);
 
     /* **************************************** */
@@ -92,8 +90,8 @@ class Sim {
     /* **************************************** */
     void reset_speed_responses(float speed);
     void update_body_orientation(float dt, float pitch, float yaw);
-    void update_boost_brake(float dt, float speed, float accelerator, PlayerEvents& events);
-    void update_propulsion_action(float speed, float accelerator, PlayerEvents& events);
+    void update_boost_brake(float dt, float speed, float accelerator);
+    void update_propulsion_action(float speed, float accelerator);
 
     /* **************************************** */
     // Weapons

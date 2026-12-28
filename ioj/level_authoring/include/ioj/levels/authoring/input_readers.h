@@ -6,11 +6,7 @@
 #include <ioj/s7/frequency_reader.h>
 #include <ioj/s7/raw_node.h>
 #include <ioj/s7/record_reader.h>
-#include <ioj/s7/srgb_colour_reader.h>
-#include <ioj/settings/player_presentation_reader.h>
-#include <ioj/settings/presentation_styles_reader.h>
 #include <ioj/settings/settings.h>
-#include <ioj/settings/spark_range_reader.h>
 
 namespace ioj::s7 {
 template <>

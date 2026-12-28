@@ -112,10 +112,8 @@ void Sim::prepare_tick(float const dt) {
 }
 
 // Thinking
-auto Sim::think(float const dt,
-                EntityTables const& tables,
-                PlayerInputFrame const input,
-                PlayerEvents& events) -> FireRequests {
+auto Sim::think(float const dt, EntityTables const& tables, PlayerInputFrame const input)
+    -> FireRequests {
     SANDBOX_PROFILE_SCOPE("PlayerShipSim::think");
     constexpr auto type{EntityType::PlayerShip};
     auto const velocity{velocities(tables.motion(type))[0]};
@@ -157,10 +155,10 @@ auto Sim::think(float const dt,
                 continue;
         }
 
-        update_propulsion_action(speed, input.accelerator, events);
+        update_propulsion_action(speed, input.accelerator);
     }
 
-    update_boost_brake(dt, speed, input.accelerator, events);
+    update_boost_brake(dt, speed, input.accelerator);
     update_body_orientation(dt, input.pitch, input.yaw);
 
     if (laser_firing_state_ == LaserFiringState::Firing && laser_cooldown_ == 0) {
@@ -288,11 +286,8 @@ void Sim::update_body_orientation(float const dt, float const pitch, float const
     body_transform_.rotation = to_quaternion(Rotator3d{new_pitch, new_yaw, new_roll});
 }
 
-void Sim::update_boost_brake(float const dt,
-                             float speed,
-                             float const accelerator,
-                             PlayerEvents& events) {
-    update_propulsion_action(speed, accelerator, events);
+void Sim::update_boost_brake(float const dt, float speed, float const accelerator) {
+    update_propulsion_action(speed, accelerator);
 
     auto energy_change{config_.energy_recharge.get()};
     switch (controller_.effective_action) {
@@ -314,11 +309,11 @@ void Sim::update_boost_brake(float const dt,
     resources_.thrust_energy =
         std::clamp<float>(resources_.thrust_energy, 0.f, config_.thrust_energy_max);
     if (resources_.thrust_energy <= 0.f) {
-        update_propulsion_action(speed, accelerator, events);
+        update_propulsion_action(speed, accelerator);
     }
 }
 
-void Sim::update_propulsion_action(float speed, float const accelerator, PlayerEvents& events) {
+void Sim::update_propulsion_action(float speed, float const accelerator) {
     auto const has_energy = [this](float const drain) {
         return drain == 0.f || resources_.thrust_energy > 0.f;
     };
@@ -330,14 +325,6 @@ void Sim::update_propulsion_action(float speed, float const accelerator, PlayerE
     } else if ((held_controls_.boost() || accelerator > 0.f) &&
                has_energy(config_.boost_energy_drain)) {
         action = BoostBrakeState::Boost;
-    }
-
-    if (action == BoostBrakeState::Boost &&
-        controller_.effective_action != BoostBrakeState::Boost) {
-        events.push_back(PlayerEventKind::BoostStarted);
-    } else if (action != BoostBrakeState::Boost &&
-               controller_.effective_action == BoostBrakeState::Boost) {
-        events.push_back(PlayerEventKind::BoostStopped);
     }
 
     if (action != controller_.effective_action) {

@@ -4,7 +4,6 @@
 #include <ioj/settings/ordnance.h>
 #include <ioj/sim/explosions/explosion_request.h>
 #include <ioj/sim/levels/blast_kind.h>
-#include <ioj/sim/levels/explosion_event.h>
 
 #include <memory_resource>
 #include <vector>
@@ -24,9 +23,7 @@ class ExplosionSystem {
         configurations_[BlastKind::Missile] = missile;
     }
     void enqueue(ExplosionRequest request) { requests_.push_back(request); }
-    void resolve(SpatialQueryManager const& spatial,
-                 HealthManager& health_manager,
-                 std::pmr::vector<ExplosionEvent>& events);
+    void resolve(SpatialQueryManager const& spatial, HealthManager& health_manager);
 
   private:
     EnumArray<settings::Explosion, BlastKind> configurations_{};

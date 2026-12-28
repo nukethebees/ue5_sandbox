@@ -3,7 +3,7 @@
 #include <ioj/component_sources.h>
 
 namespace ioj {
-// Store pitch, yaw and roll in degrees using the Unreal convention.
+// Store pitch, yaw and roll in degrees with +X forward, +Y right and +Z up.
 template <std::floating_point T>
 struct Rotator {
     constexpr Rotator() = default;

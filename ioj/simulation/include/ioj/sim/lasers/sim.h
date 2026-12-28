@@ -1,5 +1,4 @@
 #pragma once
-#include <ioj/sim/lasers/laser_hit_details.h>
 #include <ioj/sim/lasers/laser_instances.h>
 #include <ioj/sim/lasers/laser_sim_config.h>
 #include <ioj/sim/lasers/laser_spawn_requests.h>
@@ -65,7 +64,7 @@ struct Sim {
     // Spawn preparation
     /* **************************************** */
     void preallocate_instances();
-    void process_pending_spawns(PreparationInputs inputs);
+    void process_pending_spawns();
 
     /* **************************************** */
     // Movement and collision

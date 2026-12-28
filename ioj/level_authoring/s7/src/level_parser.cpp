@@ -43,7 +43,7 @@ auto decode_level(s7::Ast const& ast,
 
 auto read_level_input(s7::Ast const& ast, s7::NodeIndex root, std::string_view const path)
     -> s7::ReadResult<LevelInput> {
-    // Editor input can reach placement without passing through LevelDefinition::make.
+    // Direct reads can reach placement without passing through LevelDefinition::make.
     return decode_level(ast, root, path, true);
 }
 

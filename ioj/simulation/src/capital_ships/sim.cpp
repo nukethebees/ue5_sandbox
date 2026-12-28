@@ -1,7 +1,5 @@
 #include "ioj/sim/capital_ships/sim.h"
 
-#include <ioj/require.h>
-#include <ioj/sim/entities/entity_frame_changes.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/levels/spawn_context.h>
 #include <ioj/sim/profiling.h>
@@ -53,8 +51,7 @@ auto Sim::num_instances() const noexcept -> std::uint32_t {
 auto Sim::register_ships(LevelCapitalSpawnEvents const& spawn_data,
                          std::uint32_t const first,
                          std::uint32_t const count,
-                         SpawnContext const context,
-                         EntityFrameChanges& changes) -> std::span<EntityId const> {
+                         SpawnContext const context) -> std::span<EntityId const> {
     SANDBOX_PROFILE_SCOPE("capital_ships::Sim::register_ships");
     assert(first <= spawn_data.size() && count <= spawn_data.size() - first);
     auto const available{context.tables.available(EntityType::CapitalShip, context.ledger)};
@@ -83,24 +80,11 @@ auto Sim::register_ships(LevelCapitalSpawnEvents const& spawn_data,
     auto const locations{sim::locations(spawn_data).slice(first, n_to_add)};
     auto const rotations{sim::rotations(spawn_data).slice(first, n_to_add)};
 
-    changes.reserve(changes.size() + n_to_add);
-    auto const first_change{changes.unchecked_add_uninitialised(n_to_add)};
-    auto const kinds{changes.kinds(first_change)};
-    auto const change_locations{changes.locations(first_change)};
-    auto const change_rotations{changes.rotations(first_change)};
-    auto const teams{changes.teams(first_change)};
-    auto const ids{changes.ids(first_change)};
-
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const location{locations[i]};
         auto const rotation{rotations[i]};
         stationary.set(i, location);
         fixed.set(i, rotation);
-        kinds[i] = EntityFrameChangeKind::Spawn;
-        change_locations[i] = location;
-        change_rotations[i] = rotation;
-        teams[i] = spawn_teams[i];
-        ids[i] = new_entity_ids[i];
     }
     return new_entity_ids;
 }
@@ -113,15 +97,6 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
     if (inputs.removals.empty()) {
         return;
     }
-
-    auto& changes{inputs.changes};
-    require(inputs.removals.size() <= EntityFrameChanges::max_size() - changes.size(),
-            "Removal event storage exhausted");
-    auto const count{static_cast<std::uint32_t>(inputs.removals.size())};
-    changes.reserve(changes.size() + count);
-    auto const first_change{changes.unchecked_add_uninitialised(count)};
-    std::fill_n(changes.kinds(first_change), count, EntityFrameChangeKind::Remove);
-    std::ranges::copy(inputs.removals, changes.ids(first_change));
 
     inputs.tables.remove(inputs.removals);
     auto const local_ids{entities_.entity_ids()};

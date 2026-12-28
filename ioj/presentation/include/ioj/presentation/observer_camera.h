@@ -6,6 +6,11 @@
 #include <optional>
 #include <span>
 
+namespace ioj::levels {
+class LevelDefinition;
+struct LaunchOptions;
+}
+
 namespace ioj::presentation {
 struct ObserverCamera {
     void advance(ObserverInput const& input, double seconds);
@@ -13,6 +18,10 @@ struct ObserverCamera {
     RigidTransform3f transform{};
     float speed{};
 };
+
+auto make_observer_camera(levels::LevelDefinition const& definition,
+                          levels::LaunchOptions const& options,
+                          float speed) -> std::optional<ObserverCamera>;
 
 struct ObserverCameraTransform {
     Vector3f focus;

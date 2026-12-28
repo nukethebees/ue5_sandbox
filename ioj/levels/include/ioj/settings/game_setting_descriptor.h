@@ -1,10 +1,8 @@
 #pragma once
 
 #include "ioj/settings/game_setting.h"
-#include "ioj/settings/game_setting_availability_provider.h"
 #include "ioj/settings/game_setting_category.h"
 #include "ioj/settings/game_setting_device.h"
-#include "ioj/settings/game_setting_option_provider.h"
 #include "ioj/settings/game_setting_value_type.h"
 #include "ioj/settings/setting_control_kind.h"
 
@@ -17,8 +15,6 @@ struct GameSettingDescriptor {
     GameSettingValueType value_type;
     GameSettingDevice device;
     SettingControlKind control_kind;
-    GameSettingOptionProvider options_provider;
-    GameSettingAvailabilityProvider availability_provider;
     std::string_view label;
     std::string_view tooltip;
     double minimum;

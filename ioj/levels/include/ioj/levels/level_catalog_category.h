@@ -6,7 +6,7 @@ class LevelDefinition;
 }
 
 namespace ioj::levels::authoring {
-enum class LevelCatalogCategory : std::uint8_t { Playable, BattleViewer, Benchmark };
+enum class LevelCatalogCategory : std::uint8_t { Playable, BattleViewer };
 
 [[nodiscard]] auto catalog_category(LevelDefinition const& definition) noexcept
     -> LevelCatalogCategory;

@@ -33,11 +33,7 @@
   (value menu-next)
   (value menu-previous)
   (value menu-accept)
-  (value menu-back)
-  (value benchmark-next)
-  (value benchmark-activate)
-  (value benchmark-toggle)
-  (value benchmark-end))
+  (value menu-back))
 (enum axis1d-action :enum-array true :helpers (traits) (value accelerate))
 (enum axis2d-action
   :enum-array true
@@ -49,12 +45,7 @@
   (value navigation)
   (value binding-capture)
   (value text-entry))
-(enum input-context
-  :helpers (traits)
-  (value menu)
-  (value gameplay)
-  (value observer)
-  (value benchmark))
+(enum input-context :helpers (traits) (value menu) (value gameplay) (value observer))
 (enum observer-look-mode (value pointer) (value camera))
 (enum menu-command
   :helpers (traits)
@@ -71,7 +62,6 @@
   (value launch)
   (value battle-speed :groups (text-entry))
   (value battle-duration :groups (text-entry))
-  (value simulation-only)
   (value create-profile)
   (value refresh-profiles)
   (value activate-profile)
@@ -83,14 +73,11 @@
   (value apply)
   (value save)
   (value discard)
-  (value stay)
-  (value keep-display)
-  (value revert-display))
+  (value stay))
 (enum main-menu-item
   :helpers (traits cycle-next cycle-previous)
   (value select-level)
   (value data-archive)
-  (value video)
   (value gameplay)
   (value audio)
   (value controls)
@@ -105,7 +92,7 @@
   (action-bits pause boost brake emergency-brake fire fire-secondary hold-to-steer observer-right
     observer-left observer-forward observer-backward observer-up observer-down observer-fast
     observer-toggle-look menu-up menu-down menu-left menu-right menu-next menu-previous menu-accept
-    menu-back benchmark-next benchmark-activate benchmark-toggle benchmark-end))
+    menu-back))
 
 ; Keyboard values are USB HID Keyboard/Keypad usages (page 0x07), matching SDL scancodes.
 ; Unbound is zero. Mouse (0x0200+) and gamepad (0x0300+) codes are project-assigned.
@@ -335,15 +322,7 @@
   (packed-flags left-shift right-shift left-control right-control left-alt right-alt left-command
     right-command caps-lock))
 
-(enum player-action
-  :helpers (traits)
-  (value open-pause)
-  (value request-resume)
-  (value benchmark-next)
-  (value benchmark-activate)
-  (value toggle-benchmark)
-  (value end-benchmark))
-(enum benchmark-action (value toggle-simulation) (value end))
+(enum player-action :helpers (traits) (value open-pause) (value request-resume))
 (enum pause-menu-item
   :helpers (traits cycle-next cycle-previous)
   (value resume)
@@ -356,11 +335,9 @@
   (tag input-command-kind :helpers (traits))
   (case action player-action)
   (case navigation menu-command)
-  (case capture physical-key)
-  (case toggle-fullscreen))
+  (case capture physical-key))
 
-(packed-record window-input-events
-  (packed-flags close-requested viewport-changed display-changed keyboard-changed))
+(packed-record window-input-events (packed-flags close-requested keyboard-changed))
 
 (enum physical-event-kind
   (value button)
@@ -413,7 +390,7 @@
     (namespace "ioj" flight-bindings))
   (header "ioj/levels/include/ioj/input/physical/modifiers.h" (namespace "ioj::host" modifiers))
   (header "ioj/levels/include/ioj/input/input_actions.h"
-    (namespace "ioj::host" player-action benchmark-action pause-menu-item))
+    (namespace "ioj::host" player-action pause-menu-item))
   (header "ioj/app/include/ioj/input/input_command.h" (namespace "ioj" input-command))
   (header "ioj/app/include/ioj/input/physical/window_input_events.h"
     (namespace "ioj" window-input-events))

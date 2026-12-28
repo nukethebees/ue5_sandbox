@@ -1,10 +1,8 @@
 #pragma once
 
 #include <ioj/input/logical/actions.h>
-#include <ioj/settings/game_setting_choice.h>
 #include <ioj/settings/game_setting_value_type.h>
 #include <ioj/settings/game_settings.h>
-#include <ioj/settings/window_display_settings.h>
 
 #include <algorithm>
 #include <cassert>
@@ -17,9 +15,6 @@
 #include <vector>
 
 namespace ioj {
-
-auto game_setting_is_available(GameSettingAvailabilityProvider provider,
-                               GameSettingsState const& state) -> bool;
 
 template <typename T>
 auto normalize_game_setting_value(GameSettingDescriptor const& descriptor, T value)
@@ -39,15 +34,6 @@ auto normalize_game_setting_value(GameSettingDescriptor const& descriptor, T val
         }
     }
 
-    if constexpr (!std::same_as<T, bool> && !std::same_as<T, ScreenResolution>) {
-        if (descriptor.control_kind == SettingControlKind::Choice &&
-            descriptor.options_provider != GameSettingOptionProvider::None) {
-            auto const choices{game_setting_choices<T>(descriptor.options_provider)};
-            if (!std::ranges::contains(choices, value, &GameSettingChoice<T>::value)) {
-                return {};
-            }
-        }
-    }
     return value;
 }
 
@@ -65,8 +51,6 @@ struct BindingEdit {
 class GameSettingsEditState {
   public:
     void begin(GameSettingsState applied, GameSettingsState defaults);
-    auto has_display_edits() const -> bool;
-    void set_running_display(WindowDisplaySettings display);
     void cancel();
     template <typename T>
     auto set_setting(GameSetting setting, T value) -> bool {

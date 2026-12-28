@@ -74,7 +74,6 @@
   (value invalid-number)
   (value unknown-symbol)
   (value invalid-symbol)
-  (value unsupported-editor-feature)
   (value missing-campaign-id)
   (value missing-campaign-levels)
   (value duplicate-campaign-level)

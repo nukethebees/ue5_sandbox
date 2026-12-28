@@ -3,7 +3,6 @@
 #include <ioj/settings/simulation_constraints.h>
 #include <ioj/sim/capital_ships/capital_entity_data.h>
 #include <ioj/sim/capital_ships/phase_inputs.h>
-#include <ioj/sim/entities/entity_frame_changes.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_row_lookup.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -59,8 +58,7 @@ struct Sim {
     auto register_ships(LevelCapitalSpawnEvents const& spawn_data,
                         std::uint32_t first,
                         std::uint32_t count,
-                        SpawnContext context,
-                        EntityFrameChanges& changes) -> std::span<EntityId const>;
+                        SpawnContext context) -> std::span<EntityId const>;
 
     /* **************************************** */
     // Death handling

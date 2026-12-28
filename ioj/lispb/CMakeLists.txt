@@ -177,14 +177,11 @@ set(sandbox_code
   ${schema}/player-input.lispb
   ${schema}/application-work.lispb
   ${schema}/cpu-simd-capabilities.lispb
-  ${schema}/s7-presentation-settings.lispb
-  ${schema}/s7-starfield-settings.lispb
   ${schema}/simulation-settings.lispb
   ${schema}/ioj-vectors.lispb
   ${schema}/ioj-collision.lispb
   ${schema}/ioj-entity-life-state.lispb
   ${schema}/ioj-health-changes.lispb
-  ${schema}/ioj-entity-death-info.lispb
   ${schema}/sim-tick.lispb
   ${schema}/ioj-entity-history.lispb
   ${schema}/task-handles.lispb
@@ -194,7 +191,6 @@ set(sandbox_code
   ${schema}/ioj-rotators.lispb
   ${schema}/level-definition.lispb
   ${schema}/batch-game.lispb
-  ${schema}/sandbox-ismc.lispb
   ${schema}/settings.lispb
 )
 

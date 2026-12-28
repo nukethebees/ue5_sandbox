@@ -1,4 +1,4 @@
-(export record-ref record-set! copy-with ioj-register-record ioj-constructor ioj-logic-record colour)
+(export record-ref record-set! copy-with ioj-register-record ioj-constructor ioj-logic-record)
 
 (define ioj-record-types (make-hash-table))
 (define (ioj-field-slot tag keys key)
@@ -69,5 +69,3 @@
 
 (define logic-fields #(:expressions :latches :timer-count :spawn-groups :initial-effects :rules))
 (define ioj-logic-record (ioj-constructor :logic logic-fields #t))
-
-(define colour (ioj-constructor :colour #(:hex) #t))

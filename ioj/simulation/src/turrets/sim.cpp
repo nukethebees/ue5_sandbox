@@ -6,13 +6,11 @@
 #include <ioj/parallel_for.h>
 #include <ioj/periodic_tick_countdown.h>
 #include <ioj/projectile_intercept.h>
-#include <ioj/require.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_scratch.h>
 #include <ioj/sim/deterministic_bias.h>
 #include <ioj/sim/entities/entity_access.h>
-#include <ioj/sim/entities/entity_frame_changes.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_query_scratch.h>
@@ -61,8 +59,7 @@ void Sim::initialise(TurretSimConfig const& new_config,
 auto Sim::register_turrets(LevelTurretSpawnEvents const& spawn_data,
                            std::uint32_t const first,
                            std::uint32_t const count,
-                           SpawnContext const context,
-                           EntityFrameChanges& changes) -> std::span<EntityId const> {
+                           SpawnContext const context) -> std::span<EntityId const> {
     SANDBOX_PROFILE_SCOPE("turrets::Sim::register_turrets");
     assert(is_preparation_mutation_allowed(context.clock));
     assert(first <= spawn_data.size() && count <= spawn_data.size() - first);
@@ -119,24 +116,11 @@ auto Sim::register_turrets(LevelTurretSpawnEvents const& spawn_data,
     make_deterministic_biases(new_entity_ids,
                               {entities_.integral_biases(first_new_index), n_to_add});
 
-    changes.reserve(changes.size() + n_to_add);
-    auto const first_change{changes.unchecked_add_uninitialised(n_to_add)};
-    auto const kinds{changes.kinds(first_change)};
-    auto const change_locations{changes.locations(first_change)};
-    auto const change_rotations{changes.rotations(first_change)};
-    auto const teams{changes.teams(first_change)};
-    auto const ids{changes.ids(first_change)};
-
     for (std::uint32_t i{}; i < n_to_add; ++i) {
         auto const location{spawn_data_locations[i]};
         auto const rotation{spawn_data_rotations[i]};
         stationary.set(i, location);
         fixed.set(i, rotation);
-        kinds[i] = EntityFrameChangeKind::Spawn;
-        change_locations[i] = location;
-        change_rotations[i] = rotation;
-        teams[i] = spawn_data_teams[i];
-        ids[i] = new_entity_ids[i];
     }
     return new_entity_ids;
 }
@@ -149,15 +133,6 @@ void Sim::handle_dead_entities(ResolutionCommitInputs const inputs) {
     if (inputs.removals.empty()) {
         return;
     }
-
-    auto& changes{inputs.changes};
-    require(inputs.removals.size() <= EntityFrameChanges::max_size() - changes.size(),
-            "Removal event storage exhausted");
-    auto const count{static_cast<std::uint32_t>(inputs.removals.size())};
-    changes.reserve(changes.size() + count);
-    auto const first_change{changes.unchecked_add_uninitialised(count)};
-    std::fill_n(changes.kinds(first_change), count, EntityFrameChangeKind::Remove);
-    std::ranges::copy(inputs.removals, changes.ids(first_change));
 
     inputs.tables.remove(inputs.removals);
     auto const local_ids{entities_.entity_ids()};

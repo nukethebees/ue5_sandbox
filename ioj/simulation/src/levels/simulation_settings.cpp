@@ -68,11 +68,6 @@ auto validate_settings(settings::Settings const& settings)
           "Expected a finite nonnegative spawn delay");
 
     auto const& launch_points{settings.entity_geometry.fighter_launch_points};
-    if (!settings.entity_definitions.capital_ship.launch_point_pattern.empty()) {
-        check(!launch_points.empty(),
-              "entity-geometry.fighter-launch-points",
-              "Export capital launch sockets for the configured pattern");
-    }
     check(std::in_range<std::uint16_t>(launch_points.size()),
           "entity-geometry.fighter-launch-points",
           "A launch wave supports up to 65535 points");
@@ -147,7 +142,7 @@ void apply_settings(settings::Settings const& settings,
     target.collision.entity_bounds = make_entity_bounds(geometry);
     target.column_launch_count = 0;
     target.fighter_launch_points.clear();
-    if (settings.entity_definitions.capital_ship.launch_point_pattern.empty()) {
+    if (geometry.fighter_launch_points.empty()) {
         target.column_launch_count = default_column_launch_count;
     } else {
         target.fighter_launch_points = geometry.fighter_launch_points;
