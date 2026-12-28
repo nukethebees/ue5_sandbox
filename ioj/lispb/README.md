@@ -18,29 +18,30 @@ Edit a [schema](../../lispb/schema/) or add a new `.lispb` file to the
   (header "include/game/point.h" (namespace game point)))
 ```
 
-## Bind local values
+## Numbers and arithmetic
 
-Use `let` for a single body expression. Each initializer sees the enclosing
-scope, so the inner `height` uses the outer `width`. This defines `area` as 24.
+Every number needs a suffix. Use `i1` through `i64` for signed integers and
+`u1` through `u64` for unsigned integers, as in `-3i8` and `0xffu8`.
+Floats require `f32` or `f64`, as in `0.5f32` and `1e3f64`.
+
+`+`, `-`, `*` and `/` require at least two operands of the same fundamental
+numeric type. The result keeps that exact type.
+
+## Bind values and call functions
+
+`define` and `let` can bind any symbol to a value, including a built-in function.
+Schema names still require valid identifiers. A `let` exposes its bindings only
+to its single body expression, so `height` uses the outer `width` here.
 
 ```lisp
 (define area
-  (let ((width 4))
-    (let ((width 6) (height width))
-      (* width height))))
-```
+  (let ((width 4u32))
+    (let ((width 6u32) (height width))
+      (* width height))))                     ; 24u32
 
-## Call built-in functions
-
-`define` and `let` accept any symbol as a binding name. Schema names still
-require valid identifiers. You can bind `+`, `-`, `*` and `/` or compute the
-function at the head of a call.
-
-```lisp
 (define add +)
-(define sum (add 4 8))                       ; 12
-(define product (let ((op *)) (op 4 8)))     ; 32
-(define total ((let ((op +)) op) 4 8))       ; 12
+(define sum (add 4i8 8i8))                    ; 12i8
+(define total ((let ((op +)) op) 4f32 8f32))  ; 12f32
 ```
 
 ## Format, generate and check

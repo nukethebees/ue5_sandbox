@@ -53,22 +53,44 @@ initializers in source order, then exposes all bindings to the single body.
 Popping the frame truncates both binding columns. The result expression
 remains in the evaluation context.
 
-## Expression lists
+## Expressions and arithmetic
 
 ```mermaid
-flowchart LR
+flowchart TD
     List["Nonempty list"] --> Special{"Direct special form?"}
     Special -->|Yes| Syntax["Handle syntax"]
     Special -->|No| Head["Evaluate head"]
     Head --> Args["Evaluate arguments left to right"]
-    Args --> Apply["Apply head to argument IDs"]
+    Args --> Exprs["Exprs indexed by kind and local index"]
+    Exprs --> Type["Semantic TypeId"]
+    Exprs --> Origin["Producing FormId"]
+    Exprs --> Payload["Kind-specific payload when present"]
+    Exprs -->|Publish definition| Constants["Constants owns a copy"]
+    Constants -->|Materialize in the current context| Exprs
+    Type -->|Arithmetic call| Check{"At least two operands of the same fundamental numeric type?"}
+    Check -->|No| Error["Source diagnostic"]
+    Check -->|Yes| Known{"All values known?"}
+    Known -->|No| Unknown["Return Unknown without folding"]
+    Known -->|Yes| Fold["Fold left and check each step"]
+    Fold -->|Division by zero| Error
+    Fold -->|Overflow| Fail["Fail fast via ioj::require"]
+    Fold -->|Success| Result["Exact operand type and call origin"]
+    Unknown --> Result
 ```
 
 `let`, `quote`, `splice`, `unquote` and `unquote-splicing` use direct syntax.
-Arithmetic functions are compile-time values. `Exprs` holds them during
-evaluation and `Constants` preserves definitions and their origins across
-contexts. A function has no C++ representation and cannot serve as a
-member initializer or an exported type.
+Arithmetic functions are compile-time values. A function has no C++
+representation and cannot serve as a member initializer or an exported type.
+
+`Nil` marks the absence of a semantic type for strings, syntax, type expressions
+and built-in functions. A type expression carries the represented type in its
+payload. Ordinary C++ ID equality makes `Nil` equal to itself, but it never
+establishes language compatibility. `Unknown` has a valid non-Nil type and
+no value payload.
+
+Arithmetic preserves integer width and signedness or floating-point format
+at every step. A concrete zero divisor produces a source diagnostic during
+folding. An out-of-range integer or non-finite floating result fails immediately.
 
 ## Declaration evaluation
 
