@@ -87,8 +87,7 @@ class IojWorkflowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="sandbox lean ioj ") as directory:
             build = Path(directory) / "build"
             self.run_cmake("--preset", "ioj-lean", "-S", str(self.source_dir), "-B", str(build),
-                           "-DUE_CONFIGURATION=Shipping", "-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF",
-                           "-DCMAKE_UNITY_BUILD=OFF", "-DIOJ_POLICY=OFF")
+                           "-DUE_CONFIGURATION=Shipping", "-DCMAKE_UNITY_BUILD=OFF", "-DIOJ_POLICY=OFF")
             cache = (build / "CMakeCache.txt").read_text()
             self.assertRegex(cache, r"IOJ_ENABLE_PROFILING:BOOL=(ON|TRUE)")
             graph = (build / "build.ninja").read_text()
@@ -96,7 +95,6 @@ class IojWorkflowTests(unittest.TestCase):
             self.assertNotIn("cargo test", graph)
             commands = self.run_cmake("--build", str(build), "--target", "ioj", "--", "-t", "commands")
             self.assertNotIn("clang-scan-deps", commands)
-            self.assertNotIn(" /WX", commands)
             self.assertNotIn(" /O2", commands)
             self.assertNotIn("-DNDEBUG", commands)
             generated = self.run_cmake("--build", str(build), "--target", "check-generated-ioj-soa-fixture",
@@ -276,10 +274,8 @@ class IojWorkflowTests(unittest.TestCase):
 function(check_simulation_policy)
   foreach(target IN ITEMS ioj ioj-simulation-tests)
     get_target_property(runtime ${target} MSVC_RUNTIME_LIBRARY)
-    get_target_property(warnings ${target} COMPILE_WARNING_AS_ERROR)
-    if(NOT runtime STREQUAL "MultiThreadedDLL" OR
-       (NOT warnings AND NOT DEFINED CMAKE_COMPILE_WARNING_AS_ERROR))
-      message(FATAL_ERROR "${target} omitted first-party target policy")
+    if(NOT runtime STREQUAL "MultiThreadedDLL")
+      message(FATAL_ERROR "${target} must use the DLL runtime")
     endif()
   endforeach()
   file(WRITE "${CMAKE_BINARY_DIR}/policy_fixture.cpp" "void policy_fixture() {}\n")
@@ -327,22 +323,27 @@ cmake_language(DEFER CALL check_simulation_policy)
             self.assertIn("cxx_std_26", consumer_policy)
             self.assertIn("_ITERATOR_DEBUG_LEVEL=0", consumer_policy)
             self.assertIn("/permissive-", consumer_policy)
-            self.assertNotRegex(consumer_policy, r"/W4|/WX|-Werror|-Wpedantic")
+            self.assertIn("/WX", consumer_policy)
+            self.assertNotRegex(consumer_policy, r"/W4|-Wpedantic|-Wno-missing-(designated-)?field-initializers")
             self.assertNotIn("ioj-policy", consumer_policy)
 
             policy_available = (build_directory / "policy-available").read_text() == "TRUE"
             entries = json.loads((build_directory / "compile_commands.json").read_text())
             for target, first_party_cpp in (
                 ("ioj", True), ("ioj-app-input-tests", True),
-                ("ioj-ismc-highway-avx2", True),
+                ("ioj-simulation-tests", True), ("ioj-ismc-highway-avx2", True),
+                ("tbb", False),
                 ("sandbox-s7-third-party", True), ("gtest", False),
                 ("policy-c-consumer", False), ("policy-consumer", False),
             ):
                 commands = [entry["command"] for entry in entries
-                            if f"CMakeFiles/{target}.dir/" in entry["output"].replace("\\", "/")]
+                            if f"CMakeFiles/{target}.dir/" in entry["output"].replace("\\", "/")
+                            and not entry["file"].endswith(".rc")]
                 with self.subTest(target=target):
                     self.assertTrue(commands, target)
                     for command in commands:
+                        if target in ("ioj", "ioj-simulation-tests", "tbb"):
+                            self.assertIn("/WX", command.split())
                         self.assertEqual("-add-plugin" in command, policy_available and first_party_cpp, command)
                         self.assertEqual("-Wioj-policy" in command, policy_available and first_party_cpp, command)
 
