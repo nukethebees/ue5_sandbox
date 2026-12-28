@@ -12,6 +12,7 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 namespace lispb {
 struct TypeLocalIdx : ioj::PackedValueBase<TypeLocalIdx, ioj::PackedStorage<std::uint32_t, 24>{}> {
   public:
@@ -308,6 +309,37 @@ struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 3
     }
     [[nodiscard]] static constexpr TypeId make_nil() noexcept {
         return from_raw(ioj::packed_pack<decltype(kind_layout)>(TypeKind::Nil));
+    }
+
+    [[nodiscard]] constexpr auto metadata_row() const noexcept -> std::uint32_t {
+        switch (kind()) {
+            case TypeKind::Boolean:
+            case TypeKind::Macro:
+            case TypeKind::ExportCpp:
+            case TypeKind::ExportS7:
+                return 0;
+            case TypeKind::FloatingPointScalar:
+                return floating_point_scalar().value();
+            case TypeKind::Enumeration:
+                return enumeration().value();
+            case TypeKind::IntegerScalar:
+                return integer_scalar().value();
+            case TypeKind::Record:
+                return record().value();
+            case TypeKind::Table:
+                return table().value();
+            case TypeKind::TaggedUnion:
+                return tagged_union().value();
+            case TypeKind::EnumArray:
+                return enum_array().value();
+            case TypeKind::SignedInteger:
+            case TypeKind::UnsignedInteger:
+            case TypeKind::FloatingPoint:
+            case TypeKind::Nil:
+                std::unreachable();
+        }
+
+        std::unreachable();
     }
 };
 } // namespace lispb
