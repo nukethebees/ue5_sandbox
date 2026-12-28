@@ -1,7 +1,6 @@
 #pragma once
 
 #include <ioj/enum_array.h>
-#include <ioj/require.h>
 
 #include <lispb/builtin_function.h>
 #include <lispb/expr_id.h>
@@ -75,8 +74,7 @@ class Exprs {
     }
 
     auto add_unknown(FormId form, TypeId type) -> ExprId {
-        ioj::require(type.is_valid() && type != TypeId::make_nil(),
-                     "Unknown requires a valid non-Nil type");
+        assert(type.is_valid() && type != TypeId::make_nil());
         return append(ExprKind::Unknown, form, type);
     }
 

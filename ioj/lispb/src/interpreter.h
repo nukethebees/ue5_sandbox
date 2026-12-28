@@ -109,7 +109,8 @@ class Interpreter {
                     TypeUse use = TypeUse::operand) -> ErrorOr<TypeId>;
 
     auto analyze_type(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
-    auto analyze_initializer(EvalContext& context, FormId form) -> ErrorOr<Initializer>;
+    auto analyze_initializer(EvalContext& context, FormId form, TypeId type)
+        -> ErrorOr<Initializer>;
     auto analyze_soa(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
     auto analyze_enumerator(EvalContext& context,
                             ModuleSymbolId symbol,
@@ -132,7 +133,6 @@ class Interpreter {
 
     auto resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8_t> requested_width)
         -> DiagnosticId;
-    auto resolve_initializer(TypeId record, std::uint32_t member) -> DiagnosticId;
     auto resolve_record(TypeId record) -> DiagnosticId;
     auto analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId;
     auto validate_enum_array(TypeId array) -> DiagnosticId;

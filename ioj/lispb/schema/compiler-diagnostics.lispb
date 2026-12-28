@@ -155,13 +155,10 @@
   (diagnostic diagnostic-string module-header-must-not-be-empty
     "Module '{}' header must not be empty")
   (diagnostic diagnostic-string unsupported-type-default "{} has no zero-argument default")
-  (diagnostic diagnostic-string incompatible-scalar-initializer "{} cannot use a scalar initializer")
-  (diagnostic diagnostic-string requires-a-boolean-initializer "{} requires a boolean initializer")
-  (diagnostic diagnostic-string requires-an-integer-initializer "{} requires an integer initializer")
+  (diagnostic diagnostic-string incompatible-scalar-initializer
+    "scalar initializer is incompatible with type '{}'")
   (diagnostic diagnostic-string integer-initializer-is-out-of-range
     "{} integer initializer is out of range")
-  (diagnostic diagnostic-string requires-a-numeric-initializer "{} requires a numeric initializer")
-  (diagnostic diagnostic-string initializer-exceeds-float-range "{} initializer exceeds float range")
   (diagnostic diagnostic-string has-an-invalid-or-duplicate-helper
     "{} has an invalid or duplicate helper")
   (diagnostic diagnostic-string enum-formatter-requires-the-to-string-helper

@@ -1,7 +1,6 @@
 #include <lispb/type_graph.h>
 
 #include "semantic_columns.h"
-#include <ioj/require.h>
 
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
@@ -78,7 +77,7 @@ auto TypeGraph::declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId {
 
 auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
     assert(!is_fundamental_integer(kind) && kind != TypeKind::FloatingPoint);
-    ioj::require(kind != TypeKind::Nil, "Nil cannot be registered");
+    assert(kind != TypeKind::Nil);
 
     auto& names{names_[kind]};
     auto const size{names.size()};

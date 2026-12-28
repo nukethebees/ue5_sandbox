@@ -26,6 +26,7 @@ Floats require `f32` or `f64`, as in `0.5f32` and `1e3f64`.
 
 `+`, `-`, `*` and `/` require at least two operands of the same fundamental
 numeric type. The result keeps that exact type.
+Scalar member initializers must match the member's underlying fundamental type exactly.
 
 ## Bind values and call functions
 
