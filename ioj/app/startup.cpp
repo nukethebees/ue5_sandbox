@@ -14,6 +14,7 @@
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_main.h>
+#include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_video.h>
 
 #include <expected>
@@ -111,10 +112,37 @@ auto run_game(CliArgs args, ApplicationErrors& errors) -> ApplicationResult {
         return std::unexpected{errors.add(InitializeSdl, SDL_GetError())};
     }
 
-    Window window{SDL_CreateWindow("Isle of Jebbers", window_size.width, window_size.height, 0),
+    auto const on_top{args.display_mode == DisplayMode::WindowedOnTop};
+    SDL_WindowFlags flags{};
+    if (on_top) {
+        if (!SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, "0")) {
+            return std::unexpected{errors.add(ConfigureWindow, "Cannot disable window activation")};
+        }
+        flags = SDL_WINDOW_HIDDEN | SDL_WINDOW_ALWAYS_ON_TOP;
+    }
+
+    Window window{SDL_CreateWindow("Isle of Jebbers", window_size.width, window_size.height, flags),
                   SDL_DestroyWindow};
     if (!window) {
         return std::unexpected{errors.add(ConfigureWindow, SDL_GetError())};
+    }
+
+    if (on_top) {
+        auto const display{SDL_GetPrimaryDisplay()};
+        SDL_Rect bounds{};
+        int left{};
+        int bottom{};
+        if (!display || !SDL_GetDisplayUsableBounds(display, &bounds) ||
+            !SDL_GetWindowBordersSize(window.get(), nullptr, &left, &bottom, nullptr)) {
+            return std::unexpected{errors.add(ConfigureWindow, SDL_GetError())};
+        }
+
+        // SDL positions the client area. Align the outer frame with the work area.
+        auto const x{bounds.x + left};
+        auto const y{bounds.y + bounds.h - window_size.height - bottom};
+        if (!SDL_SetWindowPosition(window.get(), x, y) || !SDL_ShowWindow(window.get())) {
+            return std::unexpected{errors.add(ConfigureWindow, SDL_GetError())};
+        }
     }
 
     Application application{errors,

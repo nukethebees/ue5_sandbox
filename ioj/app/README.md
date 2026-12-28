@@ -10,6 +10,8 @@ Keep `render.dxil` and the runtime DLLs beside `ioj.exe`.
 | `ioj.exe observe <level> --position X Y Z --orientation PITCH YAW ROLL` | Override the viewpoint in centimetres and degrees. Each omitted triple defaults to zero. |
 | `ioj.exe play <level> --exit-when-ready` | Exit after submitting a level frame to the GPU. Also works with `observe`. |
 
+The menu, `play` and `observe` default to `--display-mode windowed`. Use `--display-mode windowed-on-top` to open above other windows at the bottom left of the primary desktop without taking focus. Click the window to focus it.
+
 Relative level paths start at the working directory. The game loads shared scripts from the checkout used to build it.
 Keyboard and gamepad navigation remain active in the pause window. Completing a direct launch exits the game.
 

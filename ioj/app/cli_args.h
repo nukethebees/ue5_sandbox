@@ -10,9 +10,11 @@
 
 namespace ioj {
 enum class CliCommand : std::uint8_t { MainMenu, Play, Observe, Reset };
+enum class DisplayMode : std::uint8_t { Windowed, WindowedOnTop };
 
 struct CliArgs {
     CliCommand command{CliCommand::MainMenu};
+    DisplayMode display_mode{DisplayMode::Windowed};
     std::filesystem::path level;
     levels::ObserverCameraPose camera;
     PlayerResets resets{};

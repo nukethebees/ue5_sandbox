@@ -58,6 +58,10 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
     app.set_version_flag("--version", std::string{game_version()});
 
     CliArgs args{};
+    std::string display_mode;
+    app.add_option("--display-mode", display_mode, "Select the window mode (default windowed)")
+        ->check(CLI::IsMember({"windowed", "windowed-on-top"}));
+
     app.add_flag_callback(
         "--exit-when-ready",
         [&] { args.run_mode = RunMode::ExitWhenReady; },
@@ -108,6 +112,9 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
         return ioj::err<CliResult>(exit_code);
     }
 
+    if (display_mode == "windowed-on-top") {
+        args.display_mode = DisplayMode::WindowedOnTop;
+    }
     return args;
 }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
