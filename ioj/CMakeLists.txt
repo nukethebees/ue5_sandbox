@@ -217,7 +217,7 @@ function(ioj_unreal_optimized_sources)
       TARGET_DIRECTORY ioj
       PROPERTIES
         SKIP_PRECOMPILE_HEADERS ON
-        COMPILE_OPTIONS "$<TARGET_PROPERTY:ioj_release_optimization,INTERFACE_COMPILE_OPTIONS>"
+        COMPILE_OPTIONS "${release_optimization_options}"
     )
   endif()
 endfunction()

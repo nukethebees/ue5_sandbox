@@ -38,34 +38,41 @@ endif()
 add_library(ioj_release_optimization INTERFACE)
 add_library(ioj::release_optimization ALIAS ioj_release_optimization)
 
-set(ioj_release_configuration
-  "$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>"
+set(genex_release "$<CONFIG:Release,RelWithDebInfo>")
+if(IOJ_IS_CLANG_CL)
+  set(release_optimization_options
+    "$<${genex_release}:/O2>"
+    "$<${genex_release}:/Ot>"
+    "$<${genex_release}:/Ob3>"
+  )
+else()
+  set(release_optimization_options "$<${genex_release}:-O3>")
+endif()
+target_compile_options(ioj_release_optimization
+  INTERFACE
+    ${release_optimization_options}
 )
 
 add_library(ioj_fp_precise INTERFACE)
 add_library(ioj::fp_precise ALIAS ioj_fp_precise)
 
+set(fp_precise_options -ffp-contract=off)
+if(IOJ_IS_CLANG_CL)
+  list(PREPEND fp_precise_options -Xclang)
+endif()
+list(JOIN fp_precise_options " " fp_precise_group)
+target_compile_options(ioj_fp_precise
+  INTERFACE
+    "SHELL:${fp_precise_group}"
+)
+
 add_library(ioj_debug_symbols INTERFACE)
 add_library(ioj::debug_symbols ALIAS ioj_debug_symbols)
 
 if(IOJ_IS_CLANG_CL)
-  target_compile_options(ioj_release_optimization INTERFACE
-    "$<${ioj_release_configuration}:/O2>"
-    "$<${ioj_release_configuration}:/Ot>"
-    "$<${ioj_release_configuration}:/Ob3>"
-  )
-
-  target_compile_options(ioj_fp_precise INTERFACE "SHELL:-Xclang -ffp-contract=off")
-
   target_compile_options(ioj_debug_symbols INTERFACE /Zi)
   target_link_options(ioj_debug_symbols INTERFACE /DEBUG)
 else()
-  target_compile_options(ioj_release_optimization INTERFACE
-    "$<${ioj_release_configuration}:-O3>"
-  )
-
-  target_compile_options(ioj_fp_precise INTERFACE -ffp-contract=off)
-
   target_compile_options(ioj_debug_symbols INTERFACE -g)
   if(WIN32)
     target_compile_options(ioj_debug_symbols INTERFACE -gcodeview)

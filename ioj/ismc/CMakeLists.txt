@@ -16,7 +16,7 @@ set_source_files_properties(src/transform_packer.cpp src/packing_scalar.cpp
   TARGET_DIRECTORY ioj
   PROPERTIES
     SKIP_UNITY_BUILD_INCLUSION ON
-    COMPILE_OPTIONS "$<$<BOOL:${IOJ_IS_CLANG_CL}>:-Xclang>;-ffp-contract=off"
+    COMPILE_OPTIONS "${fp_precise_options}"
 )
 ioj_link_private_libraries(hwy)
 target_link_libraries(ioj
