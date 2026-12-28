@@ -12,7 +12,8 @@
   (value string-literal)
   (value syntax)
   (value type)
-  (value builtin-function))
+  (value builtin-function)
+  (value unknown))
 (integer-scalar expr-local-idx :bit-width 32)
 (packed-record expr-id (member index expr-local-idx) (member kind expr-kind))
 
@@ -42,7 +43,8 @@
   (case enum-array type-local-idx)
   (case signed-integer bit-width :groups (fundamental-integer integer))
   (case unsigned-integer bit-width :groups (fundamental-integer integer))
-  (case floating-point floating-point-format :groups (floating-point)))
+  (case floating-point floating-point-format :groups (floating-point))
+  (case nil))
 
 (enum form-kind
   (value symbol :groups (leaf))

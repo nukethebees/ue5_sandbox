@@ -1,6 +1,7 @@
 #include <lispb/type_graph.h>
 
 #include "semantic_columns.h"
+#include <ioj/require.h>
 
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
@@ -37,6 +38,7 @@ auto metadata_row(TypeId id) -> std::uint32_t {
         case TypeKind::SignedInteger:
         case TypeKind::UnsignedInteger:
         case TypeKind::FloatingPoint:
+        case TypeKind::Nil:
             std::unreachable();
     }
     std::unreachable();
@@ -68,6 +70,7 @@ auto TypeGraph::declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId {
         case TypeKind::SignedInteger:
         case TypeKind::UnsignedInteger:
         case TypeKind::FloatingPoint:
+        case TypeKind::Nil:
             std::unreachable();
     }
     std::unreachable();
@@ -75,6 +78,8 @@ auto TypeGraph::declaration_id(TypeKind kind, TypeLocalIdx index) -> TypeId {
 
 auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
     assert(!is_fundamental_integer(kind) && kind != TypeKind::FloatingPoint);
+    ioj::require(kind != TypeKind::Nil, "Nil cannot be registered");
+
     auto& names{names_[kind]};
     auto const size{names.size()};
     assert(size <= TypeLocalIdx::value_layout.value_mask);
@@ -126,6 +131,7 @@ auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
         case TypeKind::SignedInteger:
         case TypeKind::UnsignedInteger:
         case TypeKind::FloatingPoint:
+        case TypeKind::Nil:
             std::unreachable();
     }
 
