@@ -21,6 +21,7 @@
 #include <ioj/levels/level_definition_components.h>
 #include <ioj/levels/logic_payloads.h>
 #include <ioj/levels/team.h>
+#include <ioj/s7/ast_error_code.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/reader.h>
 #include <ioj/s7/sources.h>
@@ -430,7 +431,7 @@ TEST(IojSettings, AccumulatesStructuralAndNestedErrorsWithoutChangingTheBase) {
     EXPECT_EQ(result.error().size(), 2u) << format_diagnostics(result.error());
 }
 
-TEST(IojSettings, RejectsMalformedPresentationAtTheTypedDecodingBoundary) {
+TEST(IojSettings, ReportsPresentationDecodingAndValidationErrors) {
     for (auto const value : {"3", "#f", "'(1 2)", "'( :entity-overlay )"}) {
         EXPECT_FALSE(read_test_settings(std::format("(copy-with base (:presentation {}))", value)))
             << value;
@@ -452,6 +453,9 @@ TEST(IojSettings, RejectsMalformedPresentationAtTheTypedDecodingBoundary) {
           Case{"(:gpu-sparks (:capacity 1.5))",
                DiagnosticCode::InvalidNumber,
                "presentation.gpu-sparks.capacity"},
+          Case{"(:laser-projectiles (:impact-sparks (:speed (:min -1))))",
+               DiagnosticCode::InvalidNumber,
+               "presentation.laser-projectiles.impact-sparks.speed.min"},
           Case{"(:turrets (:debug-status-text-offset #(1 2 1e100)))",
                DiagnosticCode::InvalidNumber,
                "presentation.turrets.debug-status-text-offset[2]"},
@@ -578,6 +582,17 @@ TEST(IojLevelAuthoringReader, GeneratedRecordsComposeWithLogicAndSettings) {
               (ChangePointsEffect{Team::Red, -3}));
     ASSERT_EQ(effects[1].kind(), EffectKind::Win);
     EXPECT_EQ(level->logic().payloads.wins[effects[1].index()].team, Team::Blue);
+}
+
+TEST(IojLevelAuthoringReader, ValidatesSharedSettingsAtTheLevelInputPath) {
+    auto const ast{read_test_value(R"((level :id 'sky :title "Sky"
+        :settings (copy-with game-settings (:starfield (:star (:scale 0))))))")};
+    ASSERT_TRUE(ast) << format_diagnostics(ast.error());
+    auto const input{read_level_input(*ast, ast->root, "preview")};
+    ASSERT_FALSE(input);
+    ASSERT_EQ(input.error().size(), 1u);
+    EXPECT_EQ(input.error().front().code, s7::AstErrorCode::InvalidNumber);
+    EXPECT_EQ(input.error().front().node_path, "preview.settings.starfield.star.scale");
 }
 
 TEST(IojLevelAuthoringReader, DecodesGraphInputsBeforeResolvingReferences) {

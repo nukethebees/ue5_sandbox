@@ -32,6 +32,18 @@ TEST(SimulationSettingsReader, AppliesNestedOverridesIncludingExplicitDefaults) 
     EXPECT_TRUE(validate_settings(*source));
 }
 
+TEST(SimulationSettingsReader, RejectsNegativeSpawnDelayBeforeSimulation) {
+    auto const source{levels::authoring::tests::read_test_settings(
+        "(copy-with base (:capital-ships (:spawn-delay -1)))")};
+    ASSERT_TRUE(source) << levels::format_diagnostics(source.error());
+
+    auto const valid{validate_settings(*source)};
+    ASSERT_FALSE(valid);
+    ASSERT_EQ(valid.error().size(), 1u);
+    EXPECT_EQ(valid.error().front().code, levels::DiagnosticCode::InvalidNumber);
+    EXPECT_EQ(valid.error().front().node_path, "capital-ships.spawn-delay");
+}
+
 TEST(SimulationSettingsReader, AppliesSharedCarrierAndTurretGeometry) {
     auto source{levels::authoring::tests::read_test_settings(R"(
       (copy-with base
