@@ -78,7 +78,7 @@
 (export-s7
   (constructors "LevelScripts/Libraries/settings.scm"
     (s7-type screen-resolution (form 'positional))
-    (s7-type video-settings (field 'resolution (allow-none true))) audio-settings
+    (s7-type video-settings (allow-none 'resolution)) audio-settings
     (s7-type controls-settings (reader-includes "ioj/settings/binding_value_reader.h"))
     game-settings-state))
 

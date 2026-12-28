@@ -338,8 +338,6 @@ auto Interpreter::apply(EvalContext& context,
             return apply_post(context, form, arguments);
         case BuiltinFunction::ExportCpp:
             return apply_export_cpp(context, form, arguments);
-        case BuiltinFunction::Field:
-            return apply_s7_field(context, form, arguments);
         case BuiltinFunction::S7Type:
             return apply_s7_type(context, form, arguments);
         case BuiltinFunction::Constructors:
@@ -790,15 +788,6 @@ auto Interpreter::boolean(EvalContext& context, FormId const form, std::string_v
 
     ExprId id;
     ASSIGN_OR_RETURN(id, eval(context, form));
-    return boolean_value(context, id, form, purpose);
-}
-
-auto Interpreter::boolean_value(EvalContext const& context,
-                                ExprId id,
-                                FormId form,
-                                std::string_view purpose) -> ErrorOr<bool> {
-    using Result = ErrorOr<bool>;
-
     if (id.kind() != ExprKind::BooleanLiteral) {
         return err<Result>(
             diagnostics_.add<DiagnosticKind::MustBeTrueOrFalse>(forms_.span(form), purpose));
@@ -2111,14 +2100,19 @@ auto Interpreter::apply_export_option(EvalContext& context,
                 bounded_integer_value(context, argument, source, "mapped record alignment"));
             break;
         case BuiltinFunction::AllowNone:
-            RETURN_IF_ERROR(boolean_value(context, argument, source, to_serialized_string(op)));
-            break;
         case BuiltinFunction::Form: {
             if (argument.kind() != ExprKind::Syntax) {
                 return err<Result>(incompatible_operand(context, op, argument, source));
             }
 
-            auto const style{keyword(exprs.quoted(argument), "S7 form", is_s7_form)};
+            auto const quoted{exprs.quoted(argument)};
+            if (op == BuiltinFunction::AllowNone) {
+                auto const name{forms_.identifier(diagnostics_, quoted, "S7 field")};
+                RETURN_IF_ERROR(name);
+                return ok<Result>(exprs.add_export_config(form, {op, name->value}));
+            }
+
+            auto const style{keyword(quoted, "S7 form", is_s7_form)};
             RETURN_IF_ERROR(style);
             return ok<Result>(
                 store_config(exprs, form, op, s7_forms_, S7ExportFlags{*style == P::Positional}));
@@ -2442,69 +2436,6 @@ auto Interpreter::validate_enum_array_keys(TypeId enumeration) -> DiagnosticId {
     return {};
 }
 
-auto Interpreter::apply_s7_field(EvalContext& context,
-                                 FormId form,
-                                 std::span<ExprId const> arguments) -> ErrorOr<ExprId> {
-    using Result = ErrorOr<ExprId>;
-    constexpr auto op{BuiltinFunction::Field};
-    auto const count{arguments.size()};
-    RETURN_IF_ERROR(require_operands(form, op, count, 1));
-
-    auto& exprs{context.exprs};
-    auto const sources{forms_.children(form).subspan(1)};
-    if (arguments[0].kind() != ExprKind::Syntax) {
-        return err<Result>(incompatible_operand(context, op, arguments[0], sources[0]));
-    }
-
-    S7Field field;
-    field.form = form;
-    ASSIGN_OR_RETURN(field.name,
-                     forms_.identifier(diagnostics_, exprs.quoted(arguments[0]), "S7 field"));
-
-    ExportOptions seen;
-    for (std::size_t i{1}; i < count; ++i) {
-        auto const argument{arguments[i]};
-        auto const source{sources[i]};
-        if (argument.kind() != ExprKind::ExportConfig) {
-            return err<Result>(incompatible_operand(context, op, argument, source));
-        }
-
-        auto const config{exprs.export_config(argument)};
-        if (config.operation != BuiltinFunction::AllowNone) {
-            return err<Result>(incompatible_operand(context, op, argument, source));
-        }
-
-        RETURN_IF_ERROR(unique_option(seen, config.operation, source));
-        field.allow_none = exprs.boolean(constants_.materialize(ConstantId{config.row}, exprs));
-    }
-
-    return ok<Result>(store_config(exprs, form, op, s7_fields_, field));
-}
-
-auto Interpreter::resolve_s7_field(S7Type& type, S7Field const& field) -> DiagnosticId {
-    auto const& records{graph.records_};
-    auto const members{records.members(type.target)};
-    auto const member{std::ranges::find(
-        members, field.name, [&](std::uint32_t id) { return records.member_name[id]; })};
-    if (member == members.end()) {
-        return diagnostics_.add<DiagnosticKind::InvalidS7FieldName>(forms_.token_span(field.form),
-                                                                    field.name);
-    }
-
-    if (!field.allow_none) {
-        return {};
-    }
-
-    auto const ordinal{*member - members.front()};
-    if (std::ranges::contains(type.allows_none, ordinal)) {
-        return diagnostics_.add<DiagnosticKind::DuplicateS7FieldName>(forms_.token_span(field.form),
-                                                                      field.name);
-    }
-
-    type.allows_none.push_back(ordinal);
-    return {};
-}
-
 auto Interpreter::s7_target(EvalContext const& context, ExprId id, FormId form) -> ErrorOr<TypeId> {
     using Result = ErrorOr<TypeId>;
     auto const type{type_value(context, id, form)};
@@ -2544,8 +2475,24 @@ auto Interpreter::apply_s7_type(EvalContext& context,
         }
 
         auto const config{context.exprs.export_config(argument)};
-        if (config.operation == BuiltinFunction::Field) {
-            RETURN_IF_ERROR(resolve_s7_field(type, s7_fields_[config.row]));
+        if (config.operation == BuiltinFunction::AllowNone) {
+            StringId const name{config.row};
+            auto const& records{graph.records_};
+            auto const members{records.members(type.target)};
+            auto const member{std::ranges::find(
+                members, name, [&](std::uint32_t id) { return records.member_name[id]; })};
+            if (member == members.end()) {
+                return err<Result>(diagnostics_.add<DiagnosticKind::InvalidS7FieldName>(
+                    forms_.token_span(context.exprs.origin(argument)), name));
+            }
+
+            auto const ordinal{*member - members.front()};
+            if (std::ranges::contains(type.allows_none, ordinal)) {
+                return err<Result>(diagnostics_.add<DiagnosticKind::DuplicateS7FieldName>(
+                    forms_.token_span(context.exprs.origin(argument)), name));
+            }
+
+            type.allows_none.push_back(ordinal);
             continue;
         }
 

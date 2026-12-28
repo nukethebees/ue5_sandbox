@@ -92,12 +92,6 @@ class Interpreter {
         StringId fragment;
     };
 
-    struct S7Field {
-        StringId name;
-        FormId form;
-        std::uint8_t allow_none{};
-    };
-
     struct S7Type {
         TypeId target;
         S7ExportFlags flags;
@@ -134,8 +128,6 @@ class Interpreter {
         -> ErrorOr<SignedMagnitude>;
     auto spelling(EvalContext const& context, ExprId id) const -> std::string;
     auto boolean(EvalContext& context, FormId form, std::string_view purpose) -> ErrorOr<bool>;
-    auto boolean_value(EvalContext const& context, ExprId id, FormId form, std::string_view purpose)
-        -> ErrorOr<bool>;
     auto bounded_integer_value(EvalContext const& context,
                                ExprId id,
                                FormId form,
@@ -220,9 +212,6 @@ class Interpreter {
         -> ErrorOr<ExprId>;
 
     auto validate_enum_array_keys(TypeId enumeration) -> DiagnosticId;
-    auto apply_s7_field(EvalContext& context, FormId form, std::span<ExprId const> arguments)
-        -> ErrorOr<ExprId>;
-    auto resolve_s7_field(S7Type& type, S7Field const& field) -> DiagnosticId;
     auto s7_target(EvalContext const& context, ExprId id, FormId form) -> ErrorOr<TypeId>;
     auto apply_s7_type(EvalContext& context, FormId form, std::span<ExprId const> arguments)
         -> ErrorOr<ExprId>;
@@ -248,7 +237,6 @@ class Interpreter {
     std::vector<CppMap> cpp_maps_;
     std::vector<CppPost> cpp_posts_;
     std::vector<S7ExportFlags> s7_forms_;
-    std::vector<S7Field> s7_fields_;
     std::vector<S7Type> s7_types_;
     std::vector<S7Group> s7_groups_;
 };
