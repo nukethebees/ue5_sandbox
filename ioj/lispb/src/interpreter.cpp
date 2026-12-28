@@ -1984,12 +1984,20 @@ auto Interpreter::analyze_namespace(FormId form, StringId header_path) -> ErrorO
 
 auto Interpreter::claim_cpp_export(EvalContext& context, FormId form) -> ErrorOr<TypeId> {
     using Result = ErrorOr<TypeId>;
+
     auto type{evaluate_type(context, form)};
     RETURN_IF_ERROR(type);
+
+    if (type->kind() == TypeKind::Boolean) {
+        return err<Result>(diagnostics_.add<DiagnosticKind::InvalidExport>(
+            forms_.token_span(form), "C++", graph.name(*type)));
+    }
+
     if (!assigned_.insert(*type).second) {
         return err<Result>(diagnostics_.add<DiagnosticKind::DuplicateExport>(
             forms_.token_span(form), "C++", graph.name(*type)));
     }
+
     return type;
 }
 
@@ -2049,13 +2057,14 @@ auto Interpreter::analyze_header(EvalContext& context, FormId form) -> Diagnosti
     auto& file{request.file};
     ASSIGN_OR_RETURN(file.header, forms_.text_id(diagnostics_, args->front(), "header path"));
 
-    auto const append = [&](FormId name) -> DiagnosticId {
-        auto binding{claim_cpp_export(context, name)};
+    auto const append = [&](FormId target) -> DiagnosticId {
+        auto binding{claim_cpp_export(context, target)};
         RETURN_IF_ERROR(binding);
+
         auto const type{*binding};
-        if (type.kind() == TypeKind::FloatingPointScalar) {
+        if (is_fundamental_integer(type.kind()) || is_floating_point(type.kind())) {
             return diagnostics_.add<DiagnosticKind::InvalidExport>(
-                forms_.token_span(name), "C++", graph.name(type));
+                forms_.token_span(target), "C++", graph.name(type));
         }
 
         if (type.kind() == TypeKind::TaggedUnion) {
@@ -2068,15 +2077,6 @@ auto Interpreter::analyze_header(EvalContext& context, FormId form) -> Diagnosti
     auto const span{forms_.token_span(form)};
     KeywordMask seen;
     for (auto child : args->subspan(1)) {
-        if (is_leaf(child.kind())) {
-            if (file.namespace_name.value) {
-                return diagnostics_.add<DiagnosticKind::InvalidExport>(span, "C++", "namespace");
-            }
-
-            RETURN_IF_ERROR(append(child));
-            continue;
-        }
-
         if (forms_.head_keyword(child) == P::Namespace) {
             auto const body{forms_.children(child)};
             if (!request.declarations.empty() || body.size() < 3) {
@@ -2084,20 +2084,30 @@ auto Interpreter::analyze_header(EvalContext& context, FormId form) -> Diagnosti
             }
 
             ASSIGN_OR_RETURN(file.namespace_name, analyze_namespace(body[1], file.header));
-            for (auto name : body.subspan(2)) {
-                RETURN_IF_ERROR(append(name));
+            for (auto target : body.subspan(2)) {
+                RETURN_IF_ERROR(append(target));
             }
             continue;
         }
 
-        auto key{unique_property(diagnostics_, tokens_, forms_, child, seen)};
-        RETURN_IF_ERROR(key);
-        if (*key != P::Prelude && *key != P::Epilogue) {
-            return unexpected_child(diagnostics_, tokens_, forms_, child);
+        if (child.kind() == FormKind::List &&
+            property_key(tokens_, forms_, forms_.children(child))) {
+            auto key{unique_property(diagnostics_, tokens_, forms_, child, seen)};
+            RETURN_IF_ERROR(key);
+            if (*key != P::Prelude && *key != P::Epilogue) {
+                return unexpected_child(diagnostics_, tokens_, forms_, child);
+            }
+
+            auto& lines{*key == P::Prelude ? file.prelude_lines : file.epilogue_lines};
+            ASSIGN_OR_RETURN(lines, cpp_lines(forms_.children(child)[1], *key));
+            continue;
         }
 
-        auto& lines{*key == P::Prelude ? file.prelude_lines : file.epilogue_lines};
-        ASSIGN_OR_RETURN(lines, cpp_lines(forms_.children(child)[1], *key));
+        if (file.namespace_name.value) {
+            return diagnostics_.add<DiagnosticKind::InvalidExport>(span, "C++", "namespace");
+        }
+
+        RETURN_IF_ERROR(append(child));
     }
 
     if (request.declarations.empty() || !file.header.value) {
@@ -2312,8 +2322,13 @@ auto Interpreter::bind_s7_type(EvalContext& context, FormId form) -> DiagnosticI
             forms_.token_span(form));
     }
 
-    auto type{evaluate_type(context, list ? children.front() : form)};
+    auto const wrapper{children.size() == 1 ||
+                       (children.size() > 1 && children[1].kind() == FormKind::List &&
+                        (forms_.head_keyword(children[1]) == P::Field ||
+                         property_key(tokens_, forms_, forms_.children(children[1]))))};
+    auto type{evaluate_type(context, wrapper ? children.front() : form)};
     RETURN_IF_ERROR(type);
+
     auto const array{type->kind() == TypeKind::EnumArray};
     if (!array &&
         (type->kind() != TypeKind::Record || graph.records_.packed[type->record().value()])) {
@@ -2333,7 +2348,7 @@ auto Interpreter::bind_s7_type(EvalContext& context, FormId form) -> DiagnosticI
     auto const row{static_cast<std::uint32_t>(exports.types.size())};
     exports.types.push_back(*type);
     detail::append_defaults(exports.flags, exports.reader_includes);
-    if (list) {
+    if (wrapper) {
         KeywordMask seen;
         for (auto child : children.subspan(1)) {
             if (array) {

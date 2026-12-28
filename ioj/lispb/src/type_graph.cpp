@@ -9,6 +9,7 @@
 
 #include <cassert>
 #include <cstdint>
+#include <format>
 #include <utility>
 
 namespace lispb {
@@ -127,6 +128,16 @@ auto TypeGraph::floating_point_format(TypeId id) const -> FloatingPointFormat {
 }
 
 auto TypeGraph::name(TypeId const id) const -> StringId {
+    if (is_fundamental_integer(id.kind())) {
+        return strings_.intern(
+            std::format("{}{}", is_signed_integer(id) ? 'i' : 'u', bit_width(id)));
+    }
+
+    if (id.kind() == TypeKind::FloatingPoint) {
+        return strings_.intern(
+            floating_point_format(id) == FloatingPointFormat::Ieee754Binary32 ? "f32" : "f64");
+    }
+
     auto const row{id.metadata_row()};
     assert(row < names_[id.kind()].size());
     return names_[id.kind()][row];
