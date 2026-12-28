@@ -155,7 +155,7 @@ void pause_menu(ImVec2 display) {
 
 void timing_overlay(ImVec2 display, MenuScreen screen, FrameTimings const& timings) {
     constexpr auto labels{
-        "FPS\nFrame\n\n"
+        "Submissions/s\nTicks/s\nFrame\n\n"
         "CPU\nSimulation\nFrame prep\nFence wait\nDXGI wait\nExtraction\n"
         "Upload\nTLAS prep\nRecording\nSubmission\nPresent\n\n"
         "GPU (completed)\nInstances\nGPU total\nTLAS + UAV\nRay dispatch\nCopy + transitions\n"
@@ -172,9 +172,12 @@ void timing_overlay(ImVec2 display, MenuScreen screen, FrameTimings const& timin
     };
 
     if (ready) {
-        std::format_to(std::back_inserter(values), "{:7.0f}", 1000.f / timings.frame_ms);
+        std::format_to(std::back_inserter(values),
+                       "{:7.0f}\n{:7.0f}",
+                       1000.f / timings.frame_ms,
+                       timings.ticks_per_second);
     } else {
-        values += "     --";
+        values += "     --\n     --";
     }
     duration(timings.frame_ms, ready);
 

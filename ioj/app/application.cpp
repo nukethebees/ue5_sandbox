@@ -231,6 +231,7 @@ void Application::record_submission(FrameTimings& sample) {
     sample.frame_ms = FrameMilliseconds{now - previous}.count();
     auto& total{timing_window_.total};
     ++timing_window_.submissions;
+    total.completed_ticks += sample.completed_ticks;
     total.frame_ms += sample.frame_ms;
     total.simulation_ms += sample.simulation_ms;
     total.frame_prep_ms += sample.frame_prep_ms;
@@ -271,6 +272,7 @@ void Application::record_submission(FrameTimings& sample) {
     }
 
     auto const count{static_cast<float>(timing_window_.submissions)};
+    total.ticks_per_second = 1000.f * static_cast<float>(total.completed_ticks) / total.frame_ms;
     total.frame_ms /= count;
     total.simulation_ms /= count;
     total.frame_prep_ms /= count;
@@ -439,14 +441,14 @@ auto Application::run_level_turns(ActiveLevel& level,
         }
 
         FrameTimings sample{};
-        auto const simulation_seconds{
-            mode == RunMode::Unpaced ? level.simulation.clock().tick_period() : seconds};
-#ifdef IOJ_WITH_TRACY
-        auto const before{level.simulation.clock().get_completed_ticks().value()};
-#endif
+        auto const& clock{level.simulation.clock()};
+        auto const simulation_seconds{mode == RunMode::Unpaced ? clock.tick_period() : seconds};
+        auto const before{clock.get_completed_ticks().value()};
         auto const simulation_start{Clock::now()};
         result = level.simulation.advance(simulation_seconds);
         sample.simulation_ms = FrameMilliseconds{Clock::now() - simulation_start}.count();
+        auto const after{clock.get_completed_ticks().value()};
+        sample.completed_ticks = after - before;
 
         {
             SANDBOX_PROFILE_SCOPE("Application::follow_player");
@@ -462,8 +464,7 @@ auto Application::run_level_turns(ActiveLevel& level,
         if (*rendered == FrameStatus::Submitted) {
             ZoneTextF("before=%llu after=%llu submission=%llu",
                       static_cast<unsigned long long>(before),
-                      static_cast<unsigned long long>(
-                          level.simulation.clock().get_completed_ticks().value()),
+                      static_cast<unsigned long long>(after),
                       sample.submission);
         }
 #endif

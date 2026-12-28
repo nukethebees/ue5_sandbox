@@ -24,6 +24,8 @@ struct GpuTimings {
 
 struct FrameTimings {
     std::uint64_t submission{};
+    std::uint64_t completed_ticks{};
+    float ticks_per_second{};
     float frame_ms{};
     float simulation_ms{};
     float frame_prep_ms{};
