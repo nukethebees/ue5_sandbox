@@ -22,7 +22,7 @@ class FormatterTests(unittest.TestCase):
         source = self.root / "sample.lispb"
         original = b"(record   foo)"
         source.write_bytes(original)
-        (self.root / ".lispb-format").write_text("(format :line-length 0)")
+        (self.root / ".lispb-format").write_text("(format :line-length 0u32)")
         error = self.fmt(source, status=2).stderr
         self.assertIn(b".lispb-format:1:", error)
         self.assertIn(b"expected a positive integer", error)
@@ -32,19 +32,19 @@ class FormatterTests(unittest.TestCase):
         directory = self.root / "sub"
         directory.mkdir()
         source = directory / "input.lispb"
-        source.write_bytes(b'(record   foo :value (item   x) :other 0x001)\n\n\n(short   expr); keep\n')
-        (self.root / ".lispb-format").write_text("(format :line-length 0x18 :indent-width 0b11)")
+        source.write_bytes(b'(record   foo :value (item   x) :other 0x001u32)\n\n\n(short   expr); keep\n')
+        (self.root / ".lispb-format").write_text("(format :line-length 0x18u32 :indent-width 0b11u32)")
         (directory / ".lispb-format").write_text("(invalid)")
         self.fmt(source)
         self.assertEqual(source.read_bytes(),
-                         b'(record foo\n   :value (item x)\n   :other 0x001)\n\n(short expr) ; keep\n')
+                         b'(record foo\n   :value (item x)\n   :other 0x001u32)\n\n(short expr) ; keep\n')
         timestamp = source.stat().st_mtime_ns
         self.fmt(source)
         self.assertEqual(source.stat().st_mtime_ns, timestamp)
 
     def test_list_width_does_not_replace_leaf_width(self):
         source = self.root / "widths.lispb"
-        (self.root / ".lispb-format").write_text("(format :line-length 16)")
+        (self.root / ".lispb-format").write_text("(format :line-length 16u32)")
         source.write_bytes(b"(one two (three four))")
         for _ in range(2):
             self.fmt(source)
@@ -52,7 +52,7 @@ class FormatterTests(unittest.TestCase):
 
     def test_long_import(self):
         source = self.root / "imports.lispb"
-        (self.root / ".lispb-format").write_text("(format :line-length 24)")
+        (self.root / ".lispb-format").write_text("(format :line-length 24u32)")
         source.write_text("(import provider first second third)\n(import other single)\n")
         self.fmt(source)
         self.assertEqual(source.read_text(),
@@ -60,12 +60,12 @@ class FormatterTests(unittest.TestCase):
 
     def test_reader_prefixes_round_trip(self):
         source = self.root / "quote.lispb"
-        source.write_bytes(b"(expression   `(/ input ,(* 2 4)))\n(quote 'name)\n"
-                           b"(one :value  \t(+  1 2) ((quote other)  3))\n"
-                           b"(two :value  ; keep  \n\t(+  3 4) :other\n5)\n")
-        expected = (b"(expression `(/ input ,(* 2 4)))\n(quote 'name)\n"
-                    b"(one :value  \t(+ 1 2) ((quote other) 3))\n"
-                    b"(two\n  :value  ; keep  \n\t(+ 3 4)\n  :other\n5)\n")
+        source.write_bytes(b"(expression   `(/ input ,(* 2u32 4u32)))\n(quote 'name)\n"
+                           b"(one :value  \t(+  1u32 2u32) ((quote other)  3u32))\n"
+                           b"(two :value  ; keep  \n\t(+  3u32 4u32) :other\n5u32)\n")
+        expected = (b"(expression `(/ input ,(* 2u32 4u32)))\n(quote 'name)\n"
+                    b"(one :value  \t(+ 1u32 2u32) ((quote other) 3u32))\n"
+                    b"(two\n  :value  ; keep  \n\t(+ 3u32 4u32)\n  :other\n5u32)\n")
         for _ in range(2):
             self.fmt(source)
             self.assertEqual(source.read_bytes(), expected)
@@ -94,19 +94,19 @@ class FormatterTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), broken)
 
     def test_invalid_configuration(self):
-        for config in ["(format :unknown 1)", "(format :indent-width 0)",
-                       "(format :line-length 2 :line-length 3)", "(format :indent-width)",
-                       "(format :line-length 999999999999)", "(format) (format)",
-                       "(format :line-length 1e2)", "(format :indent-width -3)",
+        for config in ["(format :unknown 1u32)", "(format :indent-width 0u32)",
+                       "(format :line-length 2u32 :line-length 3u32)", "(format :indent-width)",
+                       "(format :line-length 999999999999u64)", "(format) (format)",
+                       "(format :line-length 1e2f64)", "(format :indent-width -3i32)",
                        "(format :indent-width 3f64)"]:
             (self.root / ".lispb-format").write_text(config)
             self.assertIn(b".lispb-format", self.fmt(".", status=2).stderr)
 
     def test_numeric_spellings(self):
         source = self.root / "numbers.lispb"
-        source.write_bytes(b"(values   010 -0xFF +0b1010 .5f32 5f64 1e3 1e3f32)\n")
+        source.write_bytes(b"(values   010u32 -0xFFi32 +0b1010u32 .5f32 5f64 1e3f64 1e3f32)\n")
         self.fmt(source)
-        self.assertEqual(source.read_bytes(), b"(values 010 -0xFF +0b1010 .5f32 5f64 1e3 1e3f32)\n")
+        self.assertEqual(source.read_bytes(), b"(values 010u32 -0xFFi32 +0b1010u32 .5f32 5f64 1e3f64 1e3f32)\n")
         source.write_bytes(b"(values 5.0f)\n")
         self.assertIn(b"numbers.lispb:1:9:", self.fmt(source, status=2).stderr)
         self.assertEqual(source.read_bytes(), b"(values 5.0f)\n")

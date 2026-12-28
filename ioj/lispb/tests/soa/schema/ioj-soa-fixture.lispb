@@ -4,9 +4,9 @@
 (table counts (column count uint32))
 (record pair (member x float32) (member y float32))
 (record node (member weight float32))
-(integer-scalar sequence :bit-width 9)
-(integer-scalar native-index :bit-width 5)
-(integer-scalar signed-index :bit-width 5 :signed true)
+(integer-scalar sequence :bit-width 9u32)
+(integer-scalar native-index :bit-width 5u32)
+(integer-scalar signed-index :bit-width 5u32 :signed true)
 (record envelope
   (member pair pair)
   (member node node)

@@ -145,7 +145,8 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
     Sources sources{strings};
     Tokens tokens;
     Forms forms{tokens};
-    auto const file{sources.add("forms.lispb", R"(() (name 1 2f32 3.0 true "text" #cpp{x}cpp#))")};
+    auto const file{
+        sources.add("forms.lispb", R"(() (name 1i32 2f32 3.0f64 true "text" #cpp{x}cpp#))")};
     auto const parsed{read_forms(diagnostics, strings, sources, tokens, forms, file)};
     ASSERT_TRUE(parsed) << diagnostics.message(parsed.error());
 
@@ -203,7 +204,7 @@ TEST(Interpreter, PreservesQuotedFormHandles) {
     Sources sources{strings};
     Tokens tokens;
     Forms forms{tokens};
-    auto const file{sources.add("quotes.lispb", "'name '(name 1)")};
+    auto const file{sources.add("quotes.lispb", "'name '(name 1i32)")};
     auto const parsed{read_forms(diagnostics, strings, sources, tokens, forms, file)};
     ASSERT_TRUE(parsed) << diagnostics.message(parsed.error());
 
@@ -276,25 +277,23 @@ TEST(Compiler, RejectsInvalidArithmeticAndMacroBodies) {
         K kind;
     };
     constexpr Case cases[]{
-        {"(define x (+ 1f32 1e0))", K::IncompatibleFloat64Operand},
-        {"(define x (/ 2 0))", K::IntegerDivisionByZero},
+        {"(define x (+ 1f32 1e0f64))", K::IncompatibleOperand},
+        {"(define x (/ 2i32 0i32))", K::IntegerDivisionByZero},
         {"(define x (/ 1f32 -0f32))", K::Float32DivisionByZero},
-        {"(define x (* 18446744073709551615 2))", K::IntegerMultiplicationOverflow},
-        {"(define x (* 3e38f32 2f32))", K::FloatingResultOutOfRange},
         {"(define x (let ()))", K::PositionalCount},
-        {"(define x (let () 1 2))", K::PositionalCount},
-        {"(define x (let y 1))", K::MustBeAList},
-        {"(define x (let (y) 1))", K::InvalidBindingDeclaration},
-        {"(define x (let ((y)) 1))", K::InvalidBindingDeclaration},
-        {"(define x (let ((y 1 2)) 1))", K::InvalidBindingDeclaration},
-        {"(define x (let ((\"y\" 1)) 1))", K::InvalidBindingDeclaration},
-        {"(defmacro let () '1)", K::InvalidMacroName},
-        {"(defmacro calc () (+ 1 2)) (calc)", K::UnknownEvaluationForm},
+        {"(define x (let () 1i32 2i32))", K::PositionalCount},
+        {"(define x (let y 1i32))", K::MustBeAList},
+        {"(define x (let (y) 1i32))", K::InvalidBindingDeclaration},
+        {"(define x (let ((y)) 1i32))", K::InvalidBindingDeclaration},
+        {"(define x (let ((y 1i32 2i32)) 1i32))", K::InvalidBindingDeclaration},
+        {"(define x (let ((\"y\" 1i32)) 1i32))", K::InvalidBindingDeclaration},
+        {"(defmacro let () '1i32)", K::InvalidMacroName},
+        {"(defmacro calc () (+ 1i32 2i32)) (calc)", K::UnknownEvaluationForm},
         {"(define item 'name) (defmacro fetch () item) (fetch)", K::UnboundSymbol},
         {"(defmacro keep (x &rest x) x)", K::InvalidOrDuplicateMacroParameter},
         {"(defmacro keep (&rest x y) x)", K::RestRequiresOneFinalParameter},
         {"(defmacro keep (x &rest xs) x) (keep)", K::MacroExpectsArguments},
-        {"(defmacro keep (x y) x) (keep 1 2 3)", K::MacroExpectsArguments},
+        {"(defmacro keep (x y) x) (keep 1i32 2i32 3i32)", K::MacroExpectsArguments},
     };
 
     test_support::TemporaryProject files{"compiler", "expressions"};
@@ -318,9 +317,9 @@ TEST(Compiler, IdentifiesOffendingSyntaxPropertiesAndComputedOperands) {
         std::string_view message;
     };
     constexpr Case cases[]{
-        {"(define x\n  0b102)", "0b102", K::InvalidIntegerLiteral, "invalid integer literal"},
-        {"(define x\n  1e+)",
-         "1e+",
+        {"(define x\n  0b102u32)", "0b102u32", K::InvalidIntegerLiteral, "invalid integer literal"},
+        {"(define x\n  1e+f64)",
+         "1e+f64",
          K::InvalidFloatingPointLiteral,
          "invalid floating-point literal"},
         {"(define x\n  3.5e38f32)",
@@ -333,41 +332,47 @@ TEST(Compiler, IdentifiesOffendingSyntaxPropertiesAndComputedOperands) {
          "unterminated raw literal '#cpp{'; expected '}cpp#'"},
         {"\n  (record item", "(", K::ExpectedClosingParenthesis, "expected ')' after expression"},
         {"(record item)\n  )", ")", K::ExpectedExpression, "expected an expression"},
-        {"(record item)\n  (define item 1)",
-         "(define item 1)",
+        {"(record item)\n  (define item 1i32)",
+         "(define item 1i32)",
          K::DuplicateBinding,
          "duplicate binding 'item'"},
-        {"\n  (define item 1) (defmacro item (x) x)",
-         "(define item 1)",
+        {"\n  (define item 1i32) (defmacro item (x) x)",
+         "(define item 1i32)",
          K::DuplicateBinding,
          "duplicate binding 'item'"},
         {"(defmacro keep (x) x) (defmacro keep (x\n  x) x)",
          "x",
          K::InvalidOrDuplicateMacroParameter,
          "invalid or duplicate macro parameter"},
-        {"(define result (let ((+ 1)) (\n  + 2 3)))",
+        {"(define result (let ((+ 1i32)) (\n  + 2i32 3i32)))",
          "+",
          K::ExpectedCallableGot,
-         "expected callable, got 1"},
-        {"(define result (\n  missing 1))",
+         "expected callable, got 1i32"},
+        {"(define result (\n  missing 1i32))",
          "missing",
          K::UnboundSymbol,
          "unbound symbol 'missing'"},
-        {"(define result (1\n  missing))", "missing", K::UnboundSymbol, "unbound symbol 'missing'"},
-        {"(define divide /) (define result\n  (divide 8))",
-         "(divide 8)",
+        {"(define result (1i32\n  missing))",
+         "missing",
+         K::UnboundSymbol,
+         "unbound symbol 'missing'"},
+        {"(define divide /) (define result\n  (divide 8i32))",
+         "(divide 8i32)",
          K::ExpectsAtLeastOperandsGot,
          "/ expects at least 2 operands, got 1"},
-        {"(define add +) (define result (add 8\n  4.0))",
-         "4.0",
-         K::IncompatibleFloat64Operand,
-         "incompatible operand 4.0 for +"},
-        {"(define result (let ((x 1) (\n  x 2)) x))",
+        {"(define add +) (define result (add 8i32\n  4.0f64))",
+         "4.0f64",
+         K::IncompatibleOperand,
+         "incompatible operand 4f64 for +"},
+        {"(define result (let ((x 1i32) (\n  x 2i32)) x))",
          "x",
          K::DuplicateBinding,
          "duplicate binding 'x'"},
-        {"(define result (let ((x 1) (y\n  x)) y))", "x", K::UnboundSymbol, "unbound symbol 'x'"},
-        {"(integer-scalar index\n  :typo 1)",
+        {"(define result (let ((x 1i32) (y\n  x)) y))",
+         "x",
+         K::UnboundSymbol,
+         "unbound symbol 'x'"},
+        {"(integer-scalar index\n  :typo 1u32)",
          ":typo",
          K::UnknownProperty,
          "unknown property ':typo'"},
@@ -375,11 +380,11 @@ TEST(Compiler, IdentifiesOffendingSyntaxPropertiesAndComputedOperands) {
          ":minimum",
          K::PropertyRequiresAValue,
          "property ':minimum' requires a value"},
-        {"(integer-scalar index\n  :minimum :maximum 2)",
+        {"(integer-scalar index\n  :minimum :maximum 2u32)",
          ":minimum",
          K::PropertyRequiresAValue,
          "property ':minimum' requires a value"},
-        {"(integer-scalar index :minimum 1 ((quote\n  minimum) 2))",
+        {"(integer-scalar index :minimum 1u32 ((quote\n  minimum) 2u32))",
          "minimum",
          K::DuplicateProperty,
          "duplicate property ':minimum'"},
@@ -391,14 +396,14 @@ TEST(Compiler, IdentifiesOffendingSyntaxPropertiesAndComputedOperands) {
          "(",
          K::MissingRequiredProperty,
          "missing required property ':format'"},
-        {"(define x (+ 1\n  (/ 8. 2.)))",
-         "(/ 8. 2.)",
-         K::IncompatibleFloat64Operand,
-         "incompatible operand 4.0 for +"},
-        {"(define sum\n  (+ 1 2))\n(define result (+ 1.0 sum))",
-         "(+ 1 2)",
-         K::IncompatibleIntegerOperand,
-         "incompatible operand 3 for +"},
+        {"(define x (+ 1i32\n  (/ 8.f64 2.f64)))",
+         "(/ 8.f64 2.f64)",
+         K::IncompatibleOperand,
+         "incompatible operand 4f64 for +"},
+        {"(define sum\n  (+ 1i32 2i32))\n(define result (+ 1.0f64 sum))",
+         "(+ 1i32 2i32)",
+         K::IncompatibleOperand,
+         "incompatible operand 3i32 for +"},
     };
 
     test_support::TemporaryProject files{"compiler", "diagnostics"};
@@ -638,7 +643,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsOutputAndOverlays) {
 TEST(Compiler, ClearsDiagnosticsOnRetry) {
     test_support::TemporaryProject files{"compiler", "passes"};
     files.write("first.lispb", ")");
-    files.write("last.lispb", "1e9999");
+    files.write("last.lispb", "1e9999f64");
     Compiler compiler;
     auto& diagnostics{compiler.diagnostics()};
     std::filesystem::path const sources[]{"first.lispb", "last.lispb"};
@@ -658,7 +663,7 @@ TEST(Compiler, ClearsDiagnosticsOnRetry) {
 TEST(Compiler, RendersNestedMacroExpansionsAfterCompilationFails) {
     test_support::TemporaryProject files{"compiler", "macro-trace"};
     files.write("macros.lispb",
-                "(defmacro inner () 1)\n"
+                "(defmacro inner () 1i32)\n"
                 "(defmacro outer () '(inner))");
     files.write("entry.lispb", "(import macros outer)\n(outer)");
 

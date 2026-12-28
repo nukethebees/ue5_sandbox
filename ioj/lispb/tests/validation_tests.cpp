@@ -47,36 +47,38 @@ TEST(Validation, RequiresEnumArrayTypesAndIntegerCodeValues) {
     expect_rejected("(enum-array values :value bool)", K::MissingRequiredProperty);
     expect_rejected("(enum key :enum-array true (value idle)) (enum-array values :index key)",
                     K::MissingRequiredProperty);
-    expect_rejected("(integer-scalar count :bit-width 8 (code missing))",
+    expect_rejected("(integer-scalar count :bit-width 8u32 (code missing))",
                     K::MissingRequiredProperty);
 }
 
 TEST(Validation, RejectsInvalidWidthsAndIntegerDomains) {
     for (auto width : {0, 65, 257}) {
-        expect_rejected(std::format("(enum choice :bit-width {} (value first))", width),
+        expect_rejected(std::format("(enum choice :bit-width {}u32 (value first))", width),
                         K::MustBeInTheRangeGot);
     }
 
-    expect_rejected("(integer-scalar index :minimum -1 :maximum 10)",
+    expect_rejected("(integer-scalar index :minimum -1i32 :maximum 10u32)",
                     K::UnsignedDomainContainsANegativeValue);
+    expect_rejected("(integer-scalar index :minimum 0u32 :maximum 7u32 :bit-width 3u32 (code "
+                    "missing :value 8u32))",
+                    K::BitWidthIsSmallerThanTheRequiredBits);
     expect_rejected(
-        "(integer-scalar index :minimum 0 :maximum 7 :bit-width 3 (code missing :value 8))",
-        K::BitWidthIsSmallerThanTheRequiredBits);
-    expect_rejected("(integer-scalar index :bit-width 4 (code a :value 0) (code a :value 1))",
-                    K::HasDuplicateCode);
-    expect_rejected("(integer-scalar index :bit-width 4 (code a :value 0) (code b :value 0))",
-                    K::HasDuplicateCodeValue);
+        "(integer-scalar index :bit-width 4u32 (code a :value 0u32) (code a :value 1u32))",
+        K::HasDuplicateCode);
+    expect_rejected(
+        "(integer-scalar index :bit-width 4u32 (code a :value 0u32) (code b :value 0u32))",
+        K::HasDuplicateCodeValue);
     expect_rejected("(floating-point half :format ieee754-binary16)", K::UnknownKeyword);
 }
 
 TEST(Validation, RejectsIncompatibleNativeMappings) {
     for (
         auto source : {
-            R"((integer-scalar index :signed true :minimum 0 :maximum 5 (code missing :value 2147483648))
+            R"((integer-scalar index :signed true :minimum 0u32 :maximum 5u32 (code missing :value 2147483648u32))
            (export-cpp (map index "int")))",
-            R"((integer-scalar index :bit-width 16) (export-cpp (map index "signed int")))",
-            R"((integer-scalar index :bit-width 16) (export-cpp (map index "std::uint8_t")))",
-            R"((integer-scalar index :bit-width 8) (export-cpp (map index "float")))",
+            R"((integer-scalar index :bit-width 16u32) (export-cpp (map index "signed int")))",
+            R"((integer-scalar index :bit-width 16u32) (export-cpp (map index "std::uint8_t")))",
+            R"((integer-scalar index :bit-width 8u32) (export-cpp (map index "float")))",
             R"((floating-point f :format ieee754-binary32) (export-cpp (map f "double")))",
             R"((floating-point f :format ieee754-binary64) (export-cpp (map f "float")))"}) {
         expect_rejected(source, K::ConflictingScalarDescriptionsForCppType);
@@ -86,22 +88,23 @@ TEST(Validation, RejectsIncompatibleNativeMappings) {
 TEST(Validation, RejectsInvalidMappedAlignment) {
     for (auto alignment : {-1, 0, 3}) {
         expect_rejected(
-            std::format(R"((record item) (export-cpp (map item "Item" :alignment {})))", alignment),
+            std::format(R"((record item) (export-cpp (map item "Item" :alignment {}i32)))",
+                        alignment),
             K::InvalidMappedAlignment);
     }
 
     expect_rejected(R"((record item)
-        (export-cpp (map item "Item" :alignment 8 :alignment 16)))",
+        (export-cpp (map item "Item" :alignment 8u32 :alignment 16u32)))",
                     K::DuplicateProperty);
-    expect_rejected(R"((integer-scalar item :bit-width 8)
-        (export-cpp (map item "Item" :alignment 8)))",
+    expect_rejected(R"((integer-scalar item :bit-width 8u32)
+        (export-cpp (map item "Item" :alignment 8u32)))",
                     K::InvalidMappedAlignment);
     expect_rejected(R"((packed-record item (member flag bool))
-        (export-cpp (map item "Item" :alignment 8)))",
+        (export-cpp (map item "Item" :alignment 8u32)))",
                     K::InvalidMappedAlignment);
     expect_rejected(R"((import common-scalars uint32)
         (record item (member value uint32))
-        (export-cpp (map item "Item" :alignment 2)))",
+        (export-cpp (map item "Item" :alignment 2u32)))",
                     K::InvalidMappedAlignment,
                     "natural alignment is 4 bytes");
 }
@@ -128,11 +131,11 @@ TEST(Validation, RejectsInvalidDefaults) {
                     K::UnsupportedTypeDefault);
     expect_rejected(R"(
         (import common-scalars float32)
-        (record values (member x float32 :default -1e39)))",
+        (record values (member x float32 :default -1e39f64)))",
                     K::InitializerExceedsFloatRange);
     expect_rejected(R"(
         (import common-scalars int32)
-        (record values (member x int32 :default 2147483648)))",
+        (record values (member x int32 :default 2147483648i64)))",
                     K::IntegerInitializerIsOutOfRange);
     expect_rejected(R"((record values (member x bool :default "true")))",
                     K::ExpectedAScalarInitializerOrCppExpression);
@@ -145,7 +148,7 @@ TEST(Validation, RejectsInvalidDefaults) {
 
 TEST(Validation, RejectsUnknownTypesDuplicateBindingsAndByValueRecursion) {
     for (auto source : {"(record item (member value missing))",
-                        "(define size 4) (record item (member value size))",
+                        "(define size 4u32) (record item (member value size))",
                         "(table rows (column items missing))",
                         R"((define add +) (export-cpp (header "A.h" add)))",
                         R"((export-cpp (header "A.h" missing)))"}) {
@@ -163,13 +166,14 @@ TEST(Validation, RejectsUnknownTypesDuplicateBindingsAndByValueRecursion) {
 
 TEST(Validation, RejectsInvalidEnumDomainsAndIndices) {
     expect_rejected("(enum mode)", K::MustHaveValues);
-    expect_rejected("(enum mode (value low :value -1) (value high :value 9223372036854775808))",
-                    K::EnumDomainOverflow);
-    expect_rejected("(enum mode (value last :value 18446744073709551615) (value overflow))",
+    expect_rejected(
+        "(enum mode (value low :value -1i32) (value high :value 9223372036854775808u64))",
+        K::EnumDomainOverflow);
+    expect_rejected("(enum mode (value last :value 18446744073709551615u64) (value overflow))",
                     K::ImplicitEnumeratorOverflow);
-    expect_rejected("(enum mode :bit-width 3 (value low :value -1) (value high :value 7))",
+    expect_rejected("(enum mode :bit-width 3u32 (value low :value -1i32) (value high :value 7u32))",
                     K::InsufficientEnumBitWidth);
-    expect_rejected("(enum mode :enum-array true (value first) (value second :value 2))",
+    expect_rejected("(enum mode :enum-array true (value first) (value second :value 2u32))",
                     K::EnumArrayEnumValueMustHaveTheZeroBasedContiguous);
     expect_rejected("(enum key (value idle)) (enum-array values :index key :value bool)",
                     K::IndexMustBeAnEnumWithEnumArrayTrue);
@@ -180,7 +184,7 @@ TEST(Validation, RejectsInvalidHelpersAndAmbiguousEnumStrings) {
                     K::HasAnInvalidOrDuplicateHelper);
     expect_rejected("(enum mode :helpers (formatter) (value idle))",
                     K::EnumFormatterRequiresTheToStringHelper);
-    expect_rejected("(enum mode :helpers (to-string) (value idle) (value alias :value 0))",
+    expect_rejected("(enum mode :helpers (to-string) (value idle) (value alias :value 0u32))",
                     K::EnumStringConversionsRequireKnownUniqueCodes);
     for (auto helper : {"to-serialized-string", "try-parse-serialized"}) {
         expect_rejected(std::format("(enum mode :helpers ({}) (value idle))", helper),
@@ -194,7 +198,7 @@ TEST(Validation, RejectsInvalidHelpersAndAmbiguousEnumStrings) {
 
 TEST(Validation, RejectsInvalidEnumGroups) {
     expect_rejected("(enum mode (value one :groups (a a)))", K::ContainsDuplicateName);
-    expect_rejected("(enum mode (value one :groups (a)) (value alias :value 0))",
+    expect_rejected("(enum mode (value one :groups (a)) (value alias :value 0u32))",
                     K::AliasesWithTheSameNumericValueMustHaveIdenticalGroups);
     expect_rejected("(enum mode :contiguous-groups (missing) (value one :groups (a)))",
                     K::IsUnknown);
@@ -209,7 +213,7 @@ TEST(Validation, RequiresOneTagAndUniqueNonnegativeCaseCodes) {
     expect_rejected("(tagged-union r (tag BadName) (case a))", K::InvalidLogicalIdentifier);
     expect_rejected("(tagged-union r (tag kind) (tag other) (case a))",
                     K::TaggedUnionHasMoreThanOneTag);
-    for (auto cases : {"(case a :value -1)", "(case a) (case b :value 0)"}) {
+    for (auto cases : {"(case a :value -1i32)", "(case a) (case b :value 0u32)"}) {
         expect_rejected(std::format("(tagged-union r (tag kind) {})", cases),
                         K::TaggedUnionNeedsUniqueNonnegativeNumericTagCodes);
     }
@@ -230,14 +234,14 @@ TEST(Validation, RejectsInvalidPackedEncodings) {
         (export-cpp (header "Pair.h" pair)))",
                     K::PackedCppOwnersRequireAnEncodingBetween1And64);
     expect_rejected(R"(
-        (enum direction (value reverse :value -1) (value forward :value 1))
+        (enum direction (value reverse :value -1i32) (value forward :value 1u32))
         (packed-record payload (member direction direction))
         (tagged-union action (tag action-kind) (case move payload))
         (export-cpp (header "Action.h" action)))",
                     K::PackedEnumMembersRequireAnUnsignedEncoding);
     expect_rejected(R"(
         (import common-scalars uint8)
-        (packed-record counts :invalid-value 256 (member count uint8))
+        (packed-record counts :invalid-value 256u32 (member count uint8))
         (export-cpp (header "Counts.h" counts)))",
                     K::InvalidValueExceedsTheOwningStorage);
 }
@@ -295,7 +299,7 @@ TEST(Validation, RejectsElementsOutsideTheFixedColumnLayout) {
     expect_rejected(R"(
         (record aligned256 (member flag bool))
         (table rows (column values aligned256))
-        (export-cpp (map aligned256 "Aligned256" :alignment 256) (header "Rows.h" rows)))",
+        (export-cpp (map aligned256 "Aligned256" :alignment 256u32) (header "Rows.h" rows)))",
                     K::InvalidTableLayout,
                     "'aligned256' requires unsupported alignment of 256 bytes");
 }
@@ -396,7 +400,7 @@ TEST(Validation, RejectsUnknownAndAliasedAccessorKeys) {
         (packed-record flags (member ready bool :enum-accessor (key missing))))",
                     K::UnknownAccessorEnumerator);
     expect_rejected(R"(
-        (enum key (value first :value -3) (value alias :value -3))
+        (enum key (value first :value -3i32) (value alias :value -3i32))
         (packed-record flags (member a bool :enum-accessor (key first))
                              (member b bool :enum-accessor (key alias))))",
                     K::DuplicateEnumAccessorKey);
@@ -417,7 +421,7 @@ TEST(Validation, RejectsInvalidS7FieldsAndBounds) {
         (import common-scalars float64)
         (record config (member x float64))
         (export-cpp (header "Config.h" config))
-        (export-s7 (readers (config (field x :minimum 9007199254740993 :maximum 9007199254740992.0)))))",
+        (export-s7 (readers (config (field x :minimum 9007199254740993u64 :maximum 9007199254740992.0f64)))))",
                     K::S7FieldMinimumExceedsMaximum);
     expect_rejected(R"(
         (enum mapping :enum-array true (value first :serialized-name "second") (value second))

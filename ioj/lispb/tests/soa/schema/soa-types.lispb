@@ -1,10 +1,10 @@
 (import common-scalars uint8 int32)
 
 (record odd-bytes (member first uint8) (member second uint8) (member third uint8))
-(record aligned32 (member value int32 :default 32))
-(record aligned64 (member value int32 :default 64))
+(record aligned32 (member value int32 :default 32i32))
+(record aligned64 (member value int32 :default 64i32))
 
 (export-cpp
   (map odd-bytes "OddBytes" :header "soa/odd_bytes.h")
-  (map aligned32 "Aligned32" :header "soa/aligned32.h" :alignment 32)
-  (map aligned64 "Aligned64" :header "soa/aligned64.h" :alignment 64))
+  (map aligned32 "Aligned32" :header "soa/aligned32.h" :alignment 32u32)
+  (map aligned64 "Aligned64" :header "soa/aligned64.h" :alignment 64u32))

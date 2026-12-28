@@ -1,12 +1,12 @@
 (import common-scalars int32 uint16)
 
-(integer-scalar count :minimum 3 (code missing :value 0) :maximum 10)
-(integer-scalar engine-integer :signed true :bit-width 32)
+(integer-scalar count :minimum 3u32 (code missing :value 0u32) :maximum 10u32)
+(integer-scalar engine-integer :signed true :bit-width 32u32)
 
 (record outer (member inner inner :default 'default))
 (record inner
   (member count count :default 'default)
-  (member sentinel count :default 0)
+  (member sentinel count :default 0u32)
   (member active bool :default 'default))
 (record node (member engine-value engine-integer) (member unsigned-value uint16))
 (record alpha)
