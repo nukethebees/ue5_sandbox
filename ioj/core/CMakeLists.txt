@@ -58,6 +58,7 @@ target_sources(ioj-core-tests
     tests/virtual_array_tests.cpp
     tests/countdown_tests.cpp
     tests/enum_array_tests.cpp
+    tests/index_span_tests.cpp
     tests/linear_container_tests.cpp
     tests/loop_bounds_tests.cpp
     tests/projectile_intercept_tests.cpp
