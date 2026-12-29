@@ -8,6 +8,7 @@
 #include <CoreMinimal.h>
 #include <Engine/DataAsset.h>
 #include <Engine/EngineTypes.h>
+#include <Templates/SubclassOf.h>
 
 #include "SpaceGameLevelConfig.generated.h"
 
@@ -72,6 +73,9 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FScenarioClassConfig classes;
+
+    UPROPERTY(EditAnywhere, Category = "Level")
+    TSubclassOf<ATestSpaceShip> player_ship_class{nullptr};
 
     UPROPERTY(EditAnywhere, Category = "Level")
     FLaserProjectileConfig laser_projectiles;
