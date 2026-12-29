@@ -2,7 +2,7 @@
 
 #include <ioj/memory/chunk_resource.h>
 #include <ioj/memory/page_allocator.h>
-#include <ioj/memory/virtual_array.h>
+#include <ioj/virtual_array.h>
 
 #include <cstdint>
 

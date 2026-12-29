@@ -2,10 +2,10 @@
 
 #include <ioj/enum_range_array.h>
 #include <ioj/levels/team.h>
-#include <ioj/memory/virtual_array.h>
 #include <ioj/require.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_type.h>
+#include <ioj/virtual_array.h>
 
 #include <cstdint>
 #include <span>
@@ -34,6 +34,6 @@ class TeamTable {
     auto size(EntityType type) const noexcept -> std::uint32_t { return arrays_[type].size(); }
 
   private:
-    EnumRangeArray<memory::VirtualArray<Team>, entity_type_team_agent_range> arrays_;
+    EnumRangeArray<VirtualArray<Team>, entity_type_team_agent_range> arrays_;
 };
 } // namespace ioj::sim

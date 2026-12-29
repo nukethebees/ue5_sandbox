@@ -1,10 +1,10 @@
 #pragma once
 
 #include <ioj/enum_range_array.h>
-#include <ioj/memory/virtual_array.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/health_type.h>
+#include <ioj/virtual_array.h>
 
 #include <algorithm>
 #include <cassert>
@@ -40,6 +40,6 @@ class HealthTable {
     auto size(EntityType type) const noexcept -> std::uint32_t { return arrays_[type].size(); }
 
   private:
-    EnumRangeArray<memory::VirtualArray<Health>, entity_type_health_bearing_range> arrays_;
+    EnumRangeArray<VirtualArray<Health>, entity_type_health_bearing_range> arrays_;
 };
 } // namespace ioj::sim

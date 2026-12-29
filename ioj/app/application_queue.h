@@ -2,10 +2,10 @@
 
 #include "app/application_work.h"
 #include "app/launch_request.h"
-#include <ioj/memory/virtual_array.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
 #include <ioj/require.h>
+#include <ioj/virtual_array.h>
 
 #include <utility>
 
@@ -38,7 +38,7 @@ struct ApplicationQueue {
         launches.clear();
     }
 
-    memory::VirtualArray<ApplicationWork> order;
-    memory::VirtualArray<LaunchRequest> launches;
+    VirtualArray<ApplicationWork> order;
+    VirtualArray<LaunchRequest> launches;
 };
 }
