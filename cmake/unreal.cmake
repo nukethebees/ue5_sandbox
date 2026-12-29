@@ -4,8 +4,6 @@ include("${CMAKE_CURRENT_LIST_DIR}/validate_arguments.cmake")
 # Cache variables
 # <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
 
-option(IOJ_ENABLE_UBA_CACHE "Start and use the local Unreal Build Accelerator cache" ON)
-set(IOJ_UBA_CACHE_CAPACITY_GB 500 CACHE STRING "Local UBA cache capacity in GB")
 set(UE_ROOT "$ENV{UE_ROOT}" CACHE PATH "Root directory of the Unreal Engine installation")
 set(UE_PLATFORM Win64 CACHE STRING "Unreal target platform passed to UnrealBuildTool")
 set(UE_CONFIGURATION Development CACHE STRING "Unreal target configuration and ioj artifact configuration")
@@ -17,19 +15,11 @@ set_property(CACHE UE_CONFIGURATION PROPERTY STRINGS Debug DebugGame Development
 
 function(add_unreal_target target_name unreal_target)
   cmake_parse_arguments(PARSE_ARGV 2 build "" "" "BYPRODUCTS")
-  set(build_command coj unreal-build)
-  if(IOJ_ENABLE_UBA_CACHE)
-    set(build_command
-      pwsh -NoProfile -File "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/build_with_uba_cache.ps1"
-        -EngineRoot "${UE_ROOT_ABSOLUTE}"
-        -CapacityGB "${IOJ_UBA_CACHE_CAPACITY_GB}"
-    )
-  endif()
 
   add_custom_target(${target_name}
     BYPRODUCTS ${build_BYPRODUCTS}
     COMMAND
-      ${build_command}
+      coj unreal-build
       --build-script "${UE_BUILD_SCRIPT}"
       --target ${unreal_target}
       --platform ${UE_PLATFORM}
