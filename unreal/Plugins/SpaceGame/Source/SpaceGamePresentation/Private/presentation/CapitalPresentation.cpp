@@ -2,7 +2,7 @@
 
 #include <ioj/profiling/scope.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
-#include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
+#include <SpaceGamePresentation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCore/array_checks.h>
 #include <SandboxCoreEngine/RotatorConversion.h>

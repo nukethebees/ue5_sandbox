@@ -1,7 +1,7 @@
 #include "SpaceGame/ships/player/TestSpaceShip.h"
 
 #include <SpaceGame/UnrealEndpoint.h>
-#include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
+#include <SpaceGamePresentation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCoreEngine/VectorConversion.h>
 #include <SandboxShaders/SpaceDust/SpaceDustComponent.h>

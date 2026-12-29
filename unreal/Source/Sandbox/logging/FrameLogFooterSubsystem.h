@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Sandbox/logging/FrameLogTracker.h"
-#include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
+#include "SpaceGamePresentation/support/logging/SandboxLogCategories.h"
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"

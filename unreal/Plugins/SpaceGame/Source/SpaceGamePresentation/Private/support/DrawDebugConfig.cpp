@@ -1,6 +1,6 @@
 #include "SpaceGamePresentation/support/DrawDebugConfig.h"
 
-#include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
+#include "SpaceGamePresentation/support/logging/SandboxLogCategories.h"
 
 #include <DrawDebugHelpers.h>
 

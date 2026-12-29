@@ -1,7 +1,7 @@
 #include <SpaceGamePresentation/presentation/PlayerPresentation.h>
 
 #include <ioj/profiling/scope.h>
-#include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
+#include <SpaceGamePresentation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCore/SrgbColourConversion.h>
 #include <SandboxCoreEngine/TransformConversion.h>

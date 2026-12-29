@@ -3,7 +3,7 @@
 #include <ioj/profiling/scope.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/lasers/laser_source.h>
-#include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
+#include <SpaceGamePresentation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCoreEngine/RotatorConversion.h>
 #include <SandboxCoreEngine/VectorConversion.h>

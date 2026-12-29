@@ -20,7 +20,7 @@ public class Sandbox : ModuleRules
         CppCompileWarningSettings.UnreachableCodeWarningLevel = WarningLevel.Error;
 
         PublicDependencyModuleNames.AddRange(new string[] {
-            "SpaceGame", "SpaceGameSimulation", "SpaceGamePresentation",
+            "SpaceGame", "SpaceGamePresentation",
             "SandboxGameShared",
             "SandboxCore",
             "Ioj",

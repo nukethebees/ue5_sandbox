@@ -1,4 +1,4 @@
-#include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
+#include "SpaceGamePresentation/support/logging/SandboxLogCategories.h"
 
 #include "HAL/IConsoleManager.h"
 
@@ -66,11 +66,7 @@ static void cmd_sandbox_log(TArray<FString> const& args) {
     }};
 
     if (valid_verbosity) {
-        set(LogSandboxFrameCount,
-            LogSandbox,
-            LogSandboxSubsystem,
-            LogSandboxGameMode,
-            LogSandboxLearning);
+        set(LogSandboxFrameCount, LogSandbox, LogSandboxSubsystem, LogSandboxLearning);
 
         UE_LOG(
             LogSandbox, Display, TEXT("Set all sandbox log categories to %s"), *verbosity_string);

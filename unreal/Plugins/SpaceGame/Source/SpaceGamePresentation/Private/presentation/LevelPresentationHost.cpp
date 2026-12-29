@@ -2,8 +2,8 @@
 
 #include <ioj/profiling/scope.h>
 #include <ioj/vector_views.h>
+#include <SpaceGamePresentation/support/logging/SandboxLogCategories.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
-#include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCoreEngine/VectorConversion.h>
 #include <SandboxShaders/ExplosionEffect/ExplosionEffectRendererComponent.h>

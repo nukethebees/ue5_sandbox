@@ -32,7 +32,6 @@
 		}
 	],
 	"Modules": [
-        {"Name": "SpaceGameSimulation", "Type": "Runtime", "LoadingPhase": "Default"},
         {"Name": "SpaceGamePresentation", "Type": "Runtime", "LoadingPhase": "Default"},
 		{
 			"Name": "SpaceGameRendering",

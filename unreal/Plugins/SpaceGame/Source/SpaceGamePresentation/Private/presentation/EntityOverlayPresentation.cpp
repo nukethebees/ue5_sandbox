@@ -6,9 +6,9 @@
 #include <ioj/team_array.h>
 #include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
+#include <SpaceGamePresentation/support/logging/SandboxLogCategories.h>
 #include <SpaceGameRendering/ColourConversion.h>
 #include <SpaceGameRendering/EntityOverlay/EntityOverlayRenderer.h>
-#include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCore/SrgbColourConversion.h>
 #include <SandboxCoreEngine/VectorConversion.h>

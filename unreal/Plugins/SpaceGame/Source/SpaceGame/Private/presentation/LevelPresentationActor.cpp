@@ -4,8 +4,8 @@
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGame/UnrealEndpoint.h>
+#include <SpaceGamePresentation/support/logging/SandboxLogCategories.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
-#include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/TransformConversion.h>

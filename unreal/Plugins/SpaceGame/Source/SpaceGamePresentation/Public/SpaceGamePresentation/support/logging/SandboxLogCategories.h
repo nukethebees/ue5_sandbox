@@ -1,0 +1,10 @@
+#pragma once
+
+#include "Logging/LogMacros.h"
+
+// Don't forget to update SandboxConsoleCommands.cpp
+
+SPACEGAMEPRESENTATION_API DECLARE_LOG_CATEGORY_EXTERN(LogSandboxFrameCount, Log, All);
+SPACEGAMEPRESENTATION_API DECLARE_LOG_CATEGORY_EXTERN(LogSandbox, Log, All);
+SPACEGAMEPRESENTATION_API DECLARE_LOG_CATEGORY_EXTERN(LogSandboxSubsystem, Log, All);
+SPACEGAMEPRESENTATION_API DECLARE_LOG_CATEGORY_EXTERN(LogSandboxLearning, Log, All);
