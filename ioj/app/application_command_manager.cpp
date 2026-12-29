@@ -39,8 +39,12 @@ void ApplicationCommandManager::quit() {
     commands_.push_back(ApplicationCommand::make_quit());
 }
 
-void ApplicationCommandManager::recover_to_main_menu(ErrorHandle error) {
-    commands_.push_back(ApplicationCommand::make_recover_to_main_menu(error));
+void ApplicationCommandManager::toggle_fullscreen() {
+    commands_.push_back(ApplicationCommand::make_toggle_fullscreen());
+}
+
+void ApplicationCommandManager::synchronize_resize() {
+    commands_.push_back(ApplicationCommand::make_synchronize_resize());
 }
 
 void ApplicationCommandManager::navigate(MenuDestination destination) {
@@ -56,59 +60,6 @@ void ApplicationCommandManager::close_settings_prompt(MainMenu& menu, SettingsPr
     }
 }
 
-auto ApplicationCommandManager::dispatch_menu(MainMenu& menu,
-                                              PlayerSettings const& settings,
-                                              ApplicationErrors& errors,
-                                              RunMode mode)
-    -> std::expected<DispatchResult, ErrorHandle> {
-    return dispatch(DispatchContext::Menu, menu, settings, errors, mode, nullptr, false, nullptr);
-}
-
-auto ApplicationCommandManager::dispatch_editor(MainMenu& menu,
-                                                PlayerSettings const& settings,
-                                                ApplicationErrors& errors,
-                                                RunMode mode)
-    -> std::expected<DispatchResult, ErrorHandle> {
-    return dispatch(DispatchContext::Editor, menu, settings, errors, mode, nullptr, false, nullptr);
-}
-
-auto ApplicationCommandManager::dispatch_game(MainMenu& menu,
-                                              PlayerSettings const& settings,
-                                              ApplicationErrors& errors,
-                                              RunMode mode,
-                                              ActiveLevel& level,
-                                              bool presenting)
-    -> std::expected<DispatchResult, ErrorHandle> {
-    return dispatch(
-        DispatchContext::Game, menu, settings, errors, mode, &level, presenting, nullptr);
-}
-
-auto ApplicationCommandManager::dispatch_benchmark(MainMenu& menu,
-                                                   PlayerSettings const& settings,
-                                                   ApplicationErrors& errors,
-                                                   ActiveLevel& level,
-                                                   bool presenting)
-    -> std::expected<DispatchResult, ErrorHandle> {
-    return dispatch(DispatchContext::Benchmark,
-                    menu,
-                    settings,
-                    errors,
-                    RunMode::Benchmark,
-                    &level,
-                    presenting,
-                    nullptr);
-}
-
-auto ApplicationCommandManager::dispatch_after_leaving_child(MainMenu& menu,
-                                                             PlayerSettings const& settings,
-                                                             ApplicationErrors& errors,
-                                                             RunMode mode,
-                                                             LaunchRequest& request)
-    -> std::expected<DispatchResult, ErrorHandle> {
-    return dispatch(
-        DispatchContext::Outside, menu, settings, errors, mode, nullptr, false, &request);
-}
-
 auto ApplicationCommandManager::dispatch(DispatchContext context,
                                          MainMenu& menu,
                                          PlayerSettings const& settings,
@@ -119,15 +70,28 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                                          LaunchRequest* request)
     -> std::expected<DispatchResult, ErrorHandle> {
     auto const benchmark{context != DispatchContext::Menu && mode == RunMode::Benchmark};
+    auto const consume = [&](std::uint32_t count, DispatchResult result) {
+        commands_.remove_prefix(count);
+        if (commands_.empty()) {
+            launches_.clear();
+        }
+        return result;
+    };
+
     std::uint32_t i{};
     for (; i < commands_.size(); ++i) {
-        if (context == DispatchContext::Editor) {
+        auto const command{commands_[i]};
+        if (context == DispatchContext::Editor && command.kind() != LoopControl::ToggleFullscreen &&
+            command.kind() != LoopControl::SynchronizeResize) {
             break;
         }
 
         // Continue consumes the command. Break leaves it for the session.
-        auto const command{commands_[i]};
         switch (command.kind()) {
+            case LoopControl::ToggleFullscreen:
+                return consume(i + 1, DispatchResult::ToggleFullscreen);
+            case LoopControl::SynchronizeResize:
+                return consume(i + 1, DispatchResult::SynchronizeResize);
             case LoopControl::Navigate: {
                 auto const destination{command.navigate()};
                 if (context == DispatchContext::Menu && menu.screen() == MenuScreen::Main &&
@@ -149,11 +113,7 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                 }
                 if (context == DispatchContext::Outside) {
                     *request = std::move(launches_[command.launch().value()]);
-                    commands_.remove_prefix(i + 1);
-                    if (commands_.empty()) {
-                        launches_.clear();
-                    }
-                    return DispatchResult::Launch;
+                    return consume(i + 1, DispatchResult::Launch);
                 }
                 break;
             case LoopControl::ReturnToMainMenu:
@@ -169,35 +129,17 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                     menu.remember_level(level->simulation.level_metadata().id.value);
                 }
                 break;
-            case LoopControl::RecoverToMainMenu:
-                if (benchmark || context == DispatchContext::Outside) {
-                    return std::unexpected{command.recover_to_main_menu()};
-                }
-                if (context == DispatchContext::Game) {
-                    menu.remember_level(level->simulation.level_metadata().id.value);
-                }
-                break;
             case LoopControl::Quit:
                 if (benchmark) {
                     return std::unexpected{errors.add(ApplicationError::AwaitReadiness,
                                                       "Engine exited before readiness")};
-                }
-                if (context == DispatchContext::Outside) {
-                    return DispatchResult::Leave;
                 }
                 break;
         }
         break;
     }
 
-    if (i < commands_.size()) {
-        commands_.remove_prefix(i);
-        return DispatchResult::Leave;
-    }
-
-    commands_.clear();
-    launches_.clear();
-    return DispatchResult::Continue;
+    return consume(i, i < commands_.size() ? DispatchResult::Leave : DispatchResult::Continue);
 }
 
 void ApplicationCommandManager::dispatch_navigation(MenuDestination destination,

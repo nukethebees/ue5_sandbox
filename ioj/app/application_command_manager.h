@@ -15,7 +15,13 @@ class ApplicationErrors;
 class MainMenu;
 class PlayerSettings;
 
-enum class DispatchResult : std::uint8_t { Continue, Leave, Launch };
+enum class DispatchResult : std::uint8_t {
+    Continue,
+    Leave,
+    Launch,
+    ToggleFullscreen,
+    SynchronizeResize
+};
 enum class DispatchContext : std::uint8_t { Menu, Editor, Game, Benchmark, Outside };
 
 class ApplicationCommandManager {
@@ -24,38 +30,12 @@ class ApplicationCommandManager {
     void launch(LaunchRequest request);
     void return_to_main_menu();
     void quit();
-    void recover_to_main_menu(ErrorHandle error);
+    void toggle_fullscreen();
+    void synchronize_resize();
     void navigate(MenuDestination destination);
     void close_settings_prompt(MainMenu& menu, SettingsPromptResult result);
 
-    auto dispatch_menu(MainMenu& menu,
-                       PlayerSettings const& settings,
-                       ApplicationErrors& errors,
-                       RunMode mode) -> std::expected<DispatchResult, ErrorHandle>;
-    auto dispatch_editor(MainMenu& menu,
-                         PlayerSettings const& settings,
-                         ApplicationErrors& errors,
-                         RunMode mode) -> std::expected<DispatchResult, ErrorHandle>;
-    auto dispatch_game(MainMenu& menu,
-                       PlayerSettings const& settings,
-                       ApplicationErrors& errors,
-                       RunMode mode,
-                       ActiveLevel& level,
-                       bool presenting) -> std::expected<DispatchResult, ErrorHandle>;
-    auto dispatch_benchmark(MainMenu& menu,
-                            PlayerSettings const& settings,
-                            ApplicationErrors& errors,
-                            ActiveLevel& level,
-                            bool presenting) -> std::expected<DispatchResult, ErrorHandle>;
-    // The output request is valid only on Launch.
-    auto dispatch_after_leaving_child(MainMenu& menu,
-                                      PlayerSettings const& settings,
-                                      ApplicationErrors& errors,
-                                      RunMode mode,
-                                      LaunchRequest& request)
-        -> std::expected<DispatchResult, ErrorHandle>;
-
-  private:
+    // Outside requires a request output. Only Launch writes it.
     auto dispatch(DispatchContext context,
                   MainMenu& menu,
                   PlayerSettings const& settings,
@@ -64,6 +44,8 @@ class ApplicationCommandManager {
                   ActiveLevel* level,
                   bool presenting,
                   LaunchRequest* request) -> std::expected<DispatchResult, ErrorHandle>;
+
+  private:
     void dispatch_navigation(MenuDestination destination,
                              MainMenu& menu,
                              PlayerSettings const& settings,

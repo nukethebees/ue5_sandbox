@@ -50,7 +50,8 @@
   (case launch launch-request-index)
   (case return-to-main-menu)
   (case quit)
-  (case recover-to-main-menu error-handle)
+  (case toggle-fullscreen)
+  (case synchronize-resize)
   (case close-settings-prompt settings-prompt-result)
   (case navigate menu-destination))
 

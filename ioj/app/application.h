@@ -28,6 +28,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <memory>
 #include <memory_resource>
@@ -78,7 +79,8 @@ class Application {
     auto run_level_editor(host::UnrealMessages& incoming,
                           std::chrono::steady_clock::time_point& previous_input)
         -> ApplicationResult;
-    auto present_menu_frame(host::UnrealMessages& incoming) -> ApplicationResult;
+    auto present_menu_frame(host::UnrealMessages& incoming, DispatchContext context)
+        -> std::expected<DispatchResult, ErrorHandle>;
     auto queue_direct_launch(CliArgs const& args) -> ApplicationResult;
     auto tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult;
     auto run_level_session(LaunchRequest request,
@@ -110,6 +112,8 @@ class Application {
         -> ApplicationResult;
     auto consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
         -> ApplicationResult;
+    auto dispatch_commands(DispatchContext context, ActiveLevel* level, LaunchRequest* request)
+        -> std::expected<DispatchResult, ErrorHandle>;
     auto synchronize_resize() -> ApplicationResult;
     auto process_input(std::chrono::steady_clock::time_point& previous_input) -> ApplicationResult;
     auto process_input(std::chrono::steady_clock::time_point& previous_input, ActiveLevel& level)
