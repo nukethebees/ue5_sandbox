@@ -4,8 +4,9 @@
 
 ```mermaid
 flowchart TD
-    subgraph Native
-        A["Application<br/>Owns the NativeEndpoint outbox"] -->|owns| L[ActiveLevel]
+    subgraph IOJ
+        A[Application] -->|owns| I[IojEndpoint]
+        A -->|owns| L[ActiveLevel]
         A -->|owns and advances during the editor loop| Editor[LevelEditor]
         L -->|owns| S[LevelSim]
         L -->|owns| V[LevelPresentationSystems]
@@ -14,7 +15,7 @@ flowchart TD
         S -->|frame data| A
         A -->|owns| P["ProfileManager<br/>Active profile and scores"]
         A -->|owns and supplies mouse input| UI[Dear ImGui menu UI]
-        Menu[Native menu navigation and settings] -->|screen and selected page| UI
+        Menu[IOJ menu navigation and settings] -->|screen and selected page| UI
         A -->|owns and calls named producers| Commands[ApplicationCommandManager]
         UI -->|navigate or quit| Commands
         A -->|dispatch in child or between children| Commands
@@ -34,26 +35,26 @@ flowchart TD
     end
     SDL[SDL input] --> A
     A --> Menu
-    A -->|Host API commands| U
-    U -->|LevelWorldReady and other replies| A
-    A -->|ImDrawData* borrowed for one tick| Canvas
+    I -->|MessagesFromIojToUnrealView| U
+    U -->|MessagesFromUnrealToIojView| A
+    I -->|ImDrawData* borrowed for one tick| Canvas
 ```
 
-## Native and Unreal message queues
+## IOJ and Unreal message queues
 
-> **Invariant:** Native/Unreal turns strictly alternate without reentrancy. Receive messages in order. Each endpoint exclusively owns its outbox, cleared at turn start. Both directions expose read-only sender-owned views, including nested strings/collections, valid through the receiving turn.
+> **Invariant** Each synchronous host call runs without reentrancy. IojEndpoint and UnrealEndpoint each own an outbox and expose a read-only view in send order. IOJ consumes replies before the next call. Reply text borrows Unreal's character column.
 
 ```mermaid
 sequenceDiagram
-    participant N as Native application
-    participant U as Unreal
-    loop Each host tick
-        N->>N: Clear native outbox, read Unreal replies
-        N->>N: Handle input, advance simulation, queue output
-        N->>U: Hand off frames and presentation commands
-        U->>U: Clear Unreal outbox, dispatch native messages
-        U->>U: Tick engine and queue replies
-        U-->>N: Return ordered Unreal replies
+    participant I as IOJ / IojEndpoint
+    participant U as UnrealEndpoint
+    loop Start, Tick or Shutdown
+        I->>U: Pass ordered command view
+        U->>U: Clear Unreal outbox on entry
+        U->>U: Dispatch commands, run engine operation, report status
+        U-->>I: Return ordered reply view
+        I->>I: Clear IOJ outbox immediately on return
+        I->>I: Check status and consume replies
     end
 ```
 
