@@ -70,28 +70,26 @@
 
 namespace ioj {
 namespace {
-auto capture_exceptions(ApplicationErrors& errors, auto operation) -> ApplicationResult {
+void capture_exceptions(ApplicationErrors& errors, auto operation) {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-exceptions"
 #endif
     try {
-        return operation();
+        operation();
     } catch (std::exception const& error) {
-        return std::unexpected{
-            errors.fatal(ApplicationErrorKind::UnexpectedException, error.what())};
+        errors.fatal(ApplicationErrorKind::UnexpectedException, error.what());
     } catch (...) {
-        return std::unexpected{errors.fatal(ApplicationErrorKind::UnexpectedException,
-                                            "Unexpected exception while running the game")};
+        errors.fatal(ApplicationErrorKind::UnexpectedException,
+                     "Unexpected exception while running the game");
     }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
 }
 
-auto record_critical_error(ApplicationErrors& errors) -> ErrorHandle {
-    return errors.fatal(ApplicationErrorKind::CriticalEngineFailure,
-                        "Unreal reported a critical error");
+void record_critical_error(ApplicationErrors& errors) {
+    errors.fatal(ApplicationErrorKind::CriticalEngineFailure, "Unreal reported a critical error");
 }
 
 void record_critical_replies(ApplicationErrors& errors,
@@ -143,9 +141,9 @@ Application::Application(ApplicationErrors& errors,
     menu_.settings_draft().begin(settings_.applied(), settings_.defaults());
 }
 
-auto Application::run(std::wstring const& engine_command_line,
+void Application::run(std::wstring const& engine_command_line,
                       CliArgs const& args,
-                      StartupTimings& timings) -> ApplicationResult {
+                      StartupTimings& timings) {
     if (run_mode_ == RunMode::Play &&
         settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
         audio_.initialize();
@@ -159,74 +157,66 @@ auto Application::run(std::wstring const& engine_command_line,
         !result) {
         errors_.fatal(ApplicationErrorKind::StartEngine, result.error());
         record_critical_replies(errors_, incoming);
-        return handle_errors();
+        return;
     }
 
     capture_exceptions(errors_, [&] {
         timings.mark("Start Unreal");
-        return run_application_session(args, incoming, timings);
+        run_application_session(args, incoming, timings);
     });
-    handle_errors();
 
-    capture_exceptions(errors_, [&]() -> ApplicationResult {
+    capture_exceptions(errors_, [&] {
         if (auto saved{window_.save_position()}; !saved) {
             errors_.fatal(ApplicationErrorKind::SaveSettings, saved.error());
         }
-        return {};
     });
 
     incoming = {};
-    capture_exceptions(errors_, [&]() -> ApplicationResult {
+    capture_exceptions(errors_, [&] {
         if (auto status{shutdown_engine(window_, endpoint_, incoming)}; !status) {
             errors_.fatal(ApplicationErrorKind::ShutdownEngine, status.error());
         }
-        return {};
     });
     record_critical_replies(errors_, incoming);
-    return handle_errors();
-}
-
-auto Application::handle_errors() -> ApplicationResult {
-    auto const batch{errors_.report_pending()};
-    if (outcome_ && !batch) {
-        outcome_ = batch;
-    }
-
-    return outcome_;
 }
 
 /* **************************************** */
 // Game loop
 /* **************************************** */
-auto Application::run_application_session(CliArgs const& args,
+void Application::run_application_session(CliArgs const& args,
                                           host::MessagesFromUnrealToIojView& incoming,
-                                          StartupTimings& timings) -> ApplicationResult {
+                                          StartupTimings& timings) {
     auto previous_input{std::chrono::steady_clock::now()};
     for (auto const handle : incoming.order) {
-        if (auto result{consume_reply(incoming, handle)}; !result) {
-            return result;
+        consume_reply(incoming, handle);
+        if (!errors_.pending().empty()) {
+            return;
         }
     }
     timings.mark("Consume initial engine replies");
     if (commands_.empty()) {
         menu_.open(args.command == CliCommand::MainMenu ? MenuScreen::Main : MenuScreen::Closed);
-        if (auto result{start_presentation()}; !result) {
-            return result;
+        start_presentation();
+        if (!errors_.pending().empty()) {
+            return;
         }
         window_.queue_activations(endpoint_);
-        if (auto result{tick_presentation(incoming)}; !result) {
-            return result;
+        tick_presentation(incoming);
+        if (!errors_.pending().empty()) {
+            return;
         }
         timings.mark("First Unreal tick");
         timings.report();
         for (auto const handle : incoming.order) {
-            if (auto result{consume_reply(incoming, handle)}; !result) {
-                return result;
+            consume_reply(incoming, handle);
+            if (!errors_.pending().empty()) {
+                return;
             }
         }
         if (commands_.empty() && args.command != CliCommand::MainMenu) {
-            if (auto result{queue_direct_launch(args)}; !result) {
-                return result;
+            queue_direct_launch(args);
+            if (!errors_.pending().empty()) {
+                return;
             }
         }
     }
@@ -234,19 +224,19 @@ auto Application::run_application_session(CliArgs const& args,
     for (;;) {
         LaunchRequest request{};
         auto const dispatch{dispatch_commands(DispatchContext::Outside, nullptr, &request)};
-        if (!handle_errors()) {
-            return outcome_;
+        if (!errors_.pending().empty()) {
+            return;
         }
 
         switch (dispatch) {
             case DispatchResult::Leave:
-                return {};
+                return;
             case DispatchResult::Launch: {
                 auto const* benchmark{args.command == CliCommand::Benchmark ? &args.benchmark
                                                                             : nullptr};
                 run_level_session(std::move(request), benchmark, incoming, previous_input);
-                if (!handle_errors() || benchmark) {
-                    return outcome_;
+                if (!errors_.pending().empty() || benchmark) {
+                    return;
                 }
                 continue;
             }
@@ -256,7 +246,7 @@ auto Application::run_application_session(CliArgs const& args,
         }
 
         if (menu_.screen() != MenuScreen::Main) {
-            return {};
+            return;
         }
 
         if (menu_.page() == MainMenuItem::LevelEditor) {
@@ -265,28 +255,26 @@ auto Application::run_application_session(CliArgs const& args,
             run_main_menu(incoming, previous_input);
         }
 
-        if (!handle_errors()) {
-            return outcome_;
+        if (!errors_.pending().empty()) {
+            return;
         }
     }
 }
 
-auto Application::start_presentation() -> ApplicationResult {
+void Application::start_presentation() {
     if (phase_ != PresentationPhase::Initializing) {
-        return std::unexpected{
-            errors_.fatal(ApplicationErrorKind::InitializeLevel,
-                          "Unreal did not initialize a playable world. See the game log.")};
+        errors_.fatal(ApplicationErrorKind::InitializeLevel,
+                      "Unreal did not initialize a playable world. See the game log.");
+        return;
     }
 
     endpoint_.apply_settings(
         {host::PreferenceOperation::Startup, settings_.view().applied_values.video});
     if (settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
         if (auto result{window_.show(settings_, endpoint_)}; !result) {
-            return std::unexpected{
-                errors_.fatal(ApplicationErrorKind::ConfigureWindow, result.error())};
+            errors_.fatal(ApplicationErrorKind::ConfigureWindow, result.error());
         }
     }
-    return {};
 }
 
 void Application::run_main_menu(host::MessagesFromUnrealToIojView& incoming,
@@ -321,25 +309,27 @@ void Application::run_level_editor(host::MessagesFromUnrealToIojView& incoming,
 auto Application::present_menu_frame(host::MessagesFromUnrealToIojView& incoming,
                                      DispatchContext context) -> DispatchResult {
     auto const dispatch{dispatch_commands(context, nullptr, nullptr)};
-    if (!handle_errors() || dispatch == DispatchResult::Leave) {
+    if (!errors_.pending().empty() || dispatch == DispatchResult::Leave) {
         return DispatchResult::Leave;
     }
 
-    if (!tick_presentation(incoming)) {
+    tick_presentation(incoming);
+    if (!errors_.pending().empty()) {
         return DispatchResult::Leave;
     }
 
     for (auto const handle : incoming.order) {
-        if (!consume_reply(incoming, handle)) {
+        consume_reply(incoming, handle);
+        if (!errors_.pending().empty()) {
             return DispatchResult::Leave;
         }
     }
 
     auto const after_frame{dispatch_commands(context, nullptr, nullptr)};
-    return handle_errors() ? after_frame : DispatchResult::Leave;
+    return errors_.pending().empty() ? after_frame : DispatchResult::Leave;
 }
 
-auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult {
+void Application::queue_direct_launch(CliArgs const& args) {
     auto const& level_path{args.command == CliCommand::Benchmark ? args.benchmark.level_path
                            : args.command == CliCommand::Observe ? args.observe.level
                                                                  : args.play.level};
@@ -352,8 +342,9 @@ auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult 
                                                 level_path);
             })};
     if (!definition) {
-        return std::unexpected{errors_.fatal(ApplicationErrorKind::LoadLevel,
-                                             levels::format_diagnostics(definition.error()))};
+        errors_.fatal(ApplicationErrorKind::LoadLevel,
+                      levels::format_diagnostics(definition.error()));
+        return;
     }
     levels::LaunchOptions options;
     if (args.command == CliCommand::Observe) {
@@ -368,18 +359,16 @@ auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult 
     }
     auto const count{level_definitions_.size() + 1};
     if (count > LevelIndex::invalid) {
-        return std::unexpected{errors_.fatal(ApplicationErrorKind::LoadLevel,
-                                             "Too many loaded levels (maximum 65535).")};
+        errors_.fatal(ApplicationErrorKind::LoadLevel, "Too many loaded levels (maximum 65535).");
+        return;
     }
     level_definitions_.reserve(count);
     level_sources_.reserve(count);
     auto const handle{append_level(std::move(*definition), source)};
     commands_.launch({handle, options});
-    return {};
 }
 
-auto Application::tick_presentation(host::MessagesFromUnrealToIojView& incoming)
-    -> ApplicationResult {
+void Application::tick_presentation(host::MessagesFromUnrealToIojView& incoming) {
     IOJ_PROFILE_SCOPE("Application::tick_presentation");
     ImDrawData* frame{};
     if (run_mode_ == RunMode::Play &&
@@ -390,8 +379,8 @@ auto Application::tick_presentation(host::MessagesFromUnrealToIojView& incoming)
         if (screen == MenuScreen::Main || screen == MenuScreen::Pause) {
             auto* const window{window_.sdl_window()};
             if (!SDL_GetWindowSizeInPixels(window, &size.width, &size.height)) {
-                return std::unexpected{
-                    errors_.fatal(ApplicationErrorKind::SynchronizeViewport, SDL_GetError())};
+                errors_.fatal(ApplicationErrorKind::SynchronizeViewport, SDL_GetError());
+                return;
             }
             pixel_density = SDL_GetWindowPixelDensity(window);
         }
@@ -404,21 +393,18 @@ auto Application::tick_presentation(host::MessagesFromUnrealToIojView& incoming)
         frame = menu_frame.draw_data;
     }
     if (auto engine{tick_engine(endpoint_, frame, incoming)}; !engine) {
-        auto const failure{errors_.fatal(ApplicationErrorKind::TickEngine, engine.error())};
+        errors_.fatal(ApplicationErrorKind::TickEngine, engine.error());
         record_critical_replies(errors_, incoming);
-        return std::unexpected{failure};
     }
-    return {};
 }
 
 /* **************************************** */
 // Level lifecycle
 /* **************************************** */
-auto Application::run_level_session(LaunchRequest request,
+void Application::run_level_session(LaunchRequest request,
                                     simulation_benchmark::BenchmarkOptions const* benchmark,
                                     host::MessagesFromUnrealToIojView& incoming,
-                                    std::chrono::steady_clock::time_point& previous_input)
-    -> ApplicationResult {
+                                    std::chrono::steady_clock::time_point& previous_input) {
     auto const index{resolve_level(request.level_handle)};
     auto const& definition{level_definitions()[index.value()]};
     auto const& options{request.options};
@@ -434,29 +420,28 @@ auto Application::run_level_session(LaunchRequest request,
             errors.append(message).push_back('\n');
         }
 
-        return std::unexpected{errors_.fatal(ApplicationErrorKind::InitializeLevel, errors)};
+        errors_.fatal(ApplicationErrorKind::InitializeLevel, errors);
+        return;
     }
 
-    return capture_exceptions(errors_, [&]() -> ApplicationResult {
+    capture_exceptions(errors_, [&] {
         std::optional<sim::LevelResult> level_result;
         ActiveLevel level{memory_, request.options, std::move(*built), level_result};
-        capture_exceptions(errors_, [&]() -> ApplicationResult {
+        capture_exceptions(errors_, [&] {
             menu_.begin_level();
-            return run_level_turns(level, level_result, index, benchmark, incoming, previous_input);
+            run_level_turns(level, level_result, index, benchmark, incoming, previous_input);
         });
-        handle_errors();
+
         close_level(level, level_result);
-        return handle_errors();
     });
 }
 
-auto Application::run_level_turns(ActiveLevel& level,
+void Application::run_level_turns(ActiveLevel& level,
                                   std::optional<sim::LevelResult>& level_result,
                                   LevelIndex index,
                                   simulation_benchmark::BenchmarkOptions const* benchmark,
                                   host::MessagesFromUnrealToIojView& incoming,
-                                  std::chrono::steady_clock::time_point& previous_input)
-    -> ApplicationResult {
+                                  std::chrono::steady_clock::time_point& previous_input) {
     constexpr std::chrono::minutes readiness_timeout{2};
     auto const readiness_deadline{std::chrono::steady_clock::now() + readiness_timeout};
     if (phase_ != PresentationPhase::Initializing) {
@@ -467,16 +452,16 @@ auto Application::run_level_turns(ActiveLevel& level,
     auto const source_path{path_to_utf8(sources_.path(level_sources_[index.value()]))};
     for (;;) {
         auto const dispatch{dispatch_commands(DispatchContext::Game, &level, nullptr)};
-        if (!handle_errors() || dispatch == DispatchResult::Leave) {
-            return outcome_;
+        if (!errors_.pending().empty() || dispatch == DispatchResult::Leave) {
+            return;
         }
 
         if ((phase_ == PresentationPhase::AwaitingWorld ||
              phase_ == PresentationPhase::Initializing) &&
             std::chrono::steady_clock::now() >= readiness_deadline) {
-            return std::unexpected{
-                errors_.fatal(ApplicationErrorKind::AwaitReadiness,
-                              "Timed out waiting for level readiness. See the game log.")};
+            errors_.fatal(ApplicationErrorKind::AwaitReadiness,
+                          "Timed out waiting for level readiness. See the game log.");
+            return;
         }
 
         if (benchmark && phase_ == PresentationPhase::Presenting) {
@@ -487,44 +472,49 @@ auto Application::run_level_turns(ActiveLevel& level,
         window_.queue_activations(endpoint_);
         prepare_level_frame(level, level_result, index, source_path);
         auto const final_frame{phase_ == PresentationPhase::Presenting && level_result};
-        if (auto result{tick_presentation(incoming)}; !result) {
-            return result;
+        tick_presentation(incoming);
+        if (!errors_.pending().empty()) {
+            return;
         }
-        if (auto result{consume_level_replies(incoming, level)}; !result) {
-            return result;
+        consume_level_replies(incoming, level);
+        if (!errors_.pending().empty()) {
+            return;
         }
 
         process_input(input_seconds(previous_input), &level);
         window_.queue_activations(endpoint_);
 
         if (final_frame) {
-            return {};
+            return;
         }
     }
 }
 
-auto Application::run_rendered_benchmark(ActiveLevel& level,
+void Application::run_rendered_benchmark(ActiveLevel& level,
                                          levels::LevelDefinition const& definition,
                                          simulation_benchmark::BenchmarkOptions const& benchmark,
                                          host::MessagesFromUnrealToIojView& incoming,
-                                         std::chrono::steady_clock::time_point& previous_input)
-    -> ApplicationResult {
+                                         std::chrono::steady_clock::time_point& previous_input) {
     auto present = [&](double seconds) -> std::expected<void, std::string> {
         for (;;) {
             auto frame{bridge::level_frame(level.simulation, level.frame_storage)};
             level.presentation.update(level.simulation.clock(), seconds, frame);
             endpoint_.present_frame({seconds, frame});
-            if (!tick_presentation(incoming) || !consume_level_replies(incoming, level)) {
-                handle_errors();
-                return std::unexpected{std::string{errors_.message(outcome_.error())}};
+            tick_presentation(incoming);
+            if (errors_.pending().empty()) {
+                consume_level_replies(incoming, level);
+            }
+
+            if (auto const pending{errors_.pending()}; !pending.empty()) {
+                return std::unexpected{std::string{errors_.message(pending.front())}};
             }
 
             process_input(input_seconds(previous_input), &level);
             window_.queue_activations(endpoint_);
 
             dispatch_commands(DispatchContext::Benchmark, &level, nullptr);
-            if (!handle_errors()) {
-                return std::unexpected{std::string{errors_.message(outcome_.error())}};
+            if (auto const pending{errors_.pending()}; !pending.empty()) {
+                return std::unexpected{std::string{errors_.message(pending.front())}};
             }
 
             if (level.simulation.requested_state() != sim::LevelState::Paused) {
@@ -536,32 +526,32 @@ auto Application::run_rendered_benchmark(ActiveLevel& level,
     };
     auto result{simulation_benchmark::measure_workload(
         benchmark, definition, level.simulation, memory_, frame_presenter(present))};
-    if (!outcome_) {
-        return outcome_;
+    if (!errors_.pending().empty()) {
+        return;
     }
 
     if (!result) {
-        return std::unexpected{errors_.fatal(ApplicationErrorKind::TickEngine, result.error())};
+        errors_.fatal(ApplicationErrorKind::TickEngine, result.error());
+        return;
     }
     if (!simulation_benchmark::write_result(benchmark.output, *result)) {
-        return std::unexpected{errors_.fatal(ApplicationErrorKind::TickEngine,
-                                             "Could not write benchmark JSON to stdout")};
+        errors_.fatal(ApplicationErrorKind::TickEngine, "Could not write benchmark JSON to stdout");
     }
-    return {};
 }
 
 void Application::close_level(ActiveLevel& level, std::optional<sim::LevelResult>& level_result) {
-    if (!outcome_) {
+    if (!errors_.pending().empty()) {
         endpoint_.clear();
     }
 
-    auto finalized{capture_exceptions(errors_, [&]() -> ApplicationResult {
+    bool finalized{};
+    capture_exceptions(errors_, [&] {
         auto& simulation{level.simulation};
         auto const benchmark{run_mode_ == RunMode::Benchmark};
         if (!level_result && simulation.state() != sim::LevelState::Stopped) {
-            level_result =
-                simulation.stop_run(benchmark && outcome_ ? sim::RunOutcome::make_finished()
-                                                          : sim::RunOutcome::make_quit());
+            level_result = simulation.stop_run(benchmark && errors_.pending().empty()
+                                                   ? sim::RunOutcome::make_finished()
+                                                   : sim::RunOutcome::make_quit());
         }
 
         assert(benchmark || level_result);
@@ -581,8 +571,8 @@ void Application::close_level(ActiveLevel& level, std::optional<sim::LevelResult
             endpoint_.finish_level();
         }
 
-        return {};
-    })};
+        finalized = true;
+    });
     if (!finalized) {
         endpoint_.clear();
     }
@@ -631,8 +621,8 @@ void Application::prepare_level_frame(ActiveLevel& level,
 /* **************************************** */
 // Endpoint replies
 /* **************************************** */
-auto Application::consume_reply(host::MessagesFromUnrealToIojView const& incoming,
-                                host::MessageFromUnrealToIojHandle handle) -> ApplicationResult {
+void Application::consume_reply(host::MessagesFromUnrealToIojView const& incoming,
+                                host::MessageFromUnrealToIojHandle handle) {
     auto const index{handle.index};
     using enum host::MessageFromUnrealToIojKind;
     switch (handle.kind) {
@@ -643,16 +633,16 @@ auto Application::consume_reply(host::MessagesFromUnrealToIojView const& incomin
             phase_ = PresentationPhase::Released;
             break;
         case LevelInitialized:
-            return std::unexpected{errors_.fatal(ApplicationErrorKind::InitializeLevel,
-                                                 incoming.string(incoming.level_results[index]))};
+            errors_.fatal(ApplicationErrorKind::InitializeLevel,
+                          incoming.string(incoming.level_results[index]));
+            return;
         case ExitRequested:
             commands_.quit();
             break;
         case ViewportApplied:
             if (!incoming.viewport_results[index].synchronized) {
-                return std::unexpected{
-                    errors_.fatal(ApplicationErrorKind::SynchronizeViewport,
-                                  "Slate or Unreal viewport differs from the host client area")};
+                errors_.fatal(ApplicationErrorKind::SynchronizeViewport,
+                              "Slate or Unreal viewport differs from the host client area");
             }
             break;
         case Applied: {
@@ -660,8 +650,7 @@ auto Application::consume_reply(host::MessagesFromUnrealToIojView const& incomin
             auto const error{incoming.string(reply.error)};
             if (reply.operation == host::PreferenceOperation::Startup) {
                 if (!error.empty()) {
-                    return std::unexpected{
-                        errors_.fatal(ApplicationErrorKind::ApplySettings, error)};
+                    errors_.fatal(ApplicationErrorKind::ApplySettings, error);
                 }
             } else {
                 finish_preferences(GameSettingCategory::Video, reply.operation, error);
@@ -669,13 +658,13 @@ auto Application::consume_reply(host::MessagesFromUnrealToIojView const& incomin
             break;
         }
         case CriticalError:
-            return std::unexpected{record_critical_error(errors_)};
+            record_critical_error(errors_);
+            return;
     }
-    return {};
 }
 
-auto Application::consume_level_replies(host::MessagesFromUnrealToIojView const& incoming,
-                                        ActiveLevel& level) -> ApplicationResult {
+void Application::consume_level_replies(host::MessagesFromUnrealToIojView const& incoming,
+                                        ActiveLevel& level) {
     IOJ_PROFILE_SCOPE("Application::consume_level_replies");
     for (auto const handle : incoming.order) {
         auto const index{handle.index};
@@ -690,8 +679,9 @@ auto Application::consume_level_replies(host::MessagesFromUnrealToIojView const&
                 if (phase_ == PresentationPhase::Initializing ||
                     phase_ == PresentationPhase::Presenting) {
                     phase_ = PresentationPhase::Released;
-                    return std::unexpected{errors_.fatal(ApplicationErrorKind::ReleaseLevelWorld,
-                                                         "Level world was released unexpectedly")};
+                    errors_.fatal(ApplicationErrorKind::ReleaseLevelWorld,
+                                  "Level world was released unexpectedly");
+                    return;
                 }
                 break;
             case LevelInitialized: {
@@ -702,8 +692,8 @@ auto Application::consume_level_replies(host::MessagesFromUnrealToIojView const&
                 auto const error{incoming.string(incoming.level_results[index])};
                 if (!error.empty()) {
                     phase_ = PresentationPhase::Released;
-                    return std::unexpected{
-                        errors_.fatal(ApplicationErrorKind::InitializeLevel, error)};
+                    errors_.fatal(ApplicationErrorKind::InitializeLevel, error);
+                    return;
                 }
                 phase_ = PresentationPhase::Presenting;
                 level.previous_frame = std::chrono::steady_clock::now();
@@ -720,13 +710,13 @@ auto Application::consume_level_replies(host::MessagesFromUnrealToIojView const&
                 break;
             }
             default:
-                if (auto result{consume_reply(incoming, handle)}; !result) {
-                    return result;
+                consume_reply(incoming, handle);
+                if (!errors_.pending().empty()) {
+                    return;
                 }
                 break;
         }
     }
-    return {};
 }
 
 /* **************************************** */

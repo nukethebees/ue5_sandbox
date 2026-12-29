@@ -29,23 +29,16 @@ auto main(int argc, char** argv) -> int {
         StartupTimings timings{main_entry, !cli_args->startup_trace.empty()};
         timings.mark("Parse command line");
         auto directory{game_project_directory(errors)};
-        if (!directory) {
-            errors.report_pending();
-            return 1;
+        if (directory) {
+            auto const run{cli_args->command == CliCommand::Benchmark ? run_game_benchmark
+                                                                      : run_game};
+            run(std::move(*cli_args), *directory, errors, timings);
         }
-        auto const run{cli_args->command == CliCommand::Benchmark ? run_game_benchmark : run_game};
-        if (auto result{run(std::move(*cli_args), *directory, errors, timings)}; !result) {
-            errors.report_pending();
-            return 1;
-        }
-
-        return 0;
     } catch (std::exception const& error) {
         errors.fatal(ApplicationErrorKind::UnexpectedException, error.what());
-        errors.report_pending();
-        return 1;
     }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
+    return errors.report_pending() ? 0 : 1;
 }

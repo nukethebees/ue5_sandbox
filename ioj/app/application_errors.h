@@ -52,23 +52,22 @@ class ApplicationErrors {
 
     auto report_pending() -> ApplicationResult {
         auto const batch{pending()};
-        ApplicationResult result;
-        for (std::size_t i{}; i < batch.size(); ++i) {
-            auto const& error{batch[i]};
+        if (batch.empty()) {
+            return {};
+        }
+
+        auto const first{ErrorHandle{static_cast<ErrorHandle::value_type>(addressed_)}};
+        for (auto const& error : batch) {
             if (error.severity() == ApplicationErrorSeverity::Warning) {
                 std::println(stderr, "{}", message(error));
                 continue;
             }
 
             std::println(stderr, "[{}] {}", to_string(error.kind()), message(error));
-            if (result) {
-                result = std::unexpected{
-                    ErrorHandle{static_cast<ErrorHandle::value_type>(addressed_ + i)}};
-            }
         }
 
         acknowledge(batch.size());
-        return result;
+        return std::unexpected{first};
     }
 
   private:

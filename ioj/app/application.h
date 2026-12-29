@@ -59,8 +59,7 @@ class Application {
     Application(Application&&) = delete;
     auto operator=(Application const&) -> Application& = delete;
     auto operator=(Application&&) -> Application& = delete;
-    auto run(std::wstring const& engine_command_line, CliArgs const& args, StartupTimings& timings)
-        -> ApplicationResult;
+    void run(std::wstring const& engine_command_line, CliArgs const& args, StartupTimings& timings);
   private:
     enum class PresentationPhase : std::uint8_t {
         Starting,
@@ -70,46 +69,42 @@ class Application {
         Released,
     };
 
-    auto handle_errors() -> ApplicationResult;
-    auto run_application_session(CliArgs const& args,
+    void run_application_session(CliArgs const& args,
                                  host::MessagesFromUnrealToIojView& incoming,
-                                 StartupTimings& timings) -> ApplicationResult;
-    auto start_presentation() -> ApplicationResult;
+                                 StartupTimings& timings);
+    void start_presentation();
     void run_main_menu(host::MessagesFromUnrealToIojView& incoming,
                        std::chrono::steady_clock::time_point& previous_input);
     void run_level_editor(host::MessagesFromUnrealToIojView& incoming,
                           std::chrono::steady_clock::time_point& previous_input);
     auto present_menu_frame(host::MessagesFromUnrealToIojView& incoming, DispatchContext context)
         -> DispatchResult;
-    auto queue_direct_launch(CliArgs const& args) -> ApplicationResult;
-    auto tick_presentation(host::MessagesFromUnrealToIojView& incoming) -> ApplicationResult;
-    auto run_level_session(LaunchRequest request,
+    void queue_direct_launch(CliArgs const& args);
+    void tick_presentation(host::MessagesFromUnrealToIojView& incoming);
+    void run_level_session(LaunchRequest request,
                            simulation_benchmark::BenchmarkOptions const* benchmark,
                            host::MessagesFromUnrealToIojView& incoming,
-                           std::chrono::steady_clock::time_point& previous_input)
-        -> ApplicationResult;
-    auto run_level_turns(ActiveLevel& level,
+                           std::chrono::steady_clock::time_point& previous_input);
+    void run_level_turns(ActiveLevel& level,
                          std::optional<sim::LevelResult>& level_result,
                          LevelIndex index,
                          simulation_benchmark::BenchmarkOptions const* benchmark,
                          host::MessagesFromUnrealToIojView& incoming,
-                         std::chrono::steady_clock::time_point& previous_input)
-        -> ApplicationResult;
-    auto run_rendered_benchmark(ActiveLevel& level,
+                         std::chrono::steady_clock::time_point& previous_input);
+    void run_rendered_benchmark(ActiveLevel& level,
                                 levels::LevelDefinition const& definition,
                                 simulation_benchmark::BenchmarkOptions const& benchmark,
                                 host::MessagesFromUnrealToIojView& incoming,
-                                std::chrono::steady_clock::time_point& previous_input)
-        -> ApplicationResult;
+                                std::chrono::steady_clock::time_point& previous_input);
     void close_level(ActiveLevel& level, std::optional<sim::LevelResult>& level_result);
     void prepare_level_frame(ActiveLevel& level,
                              std::optional<sim::LevelResult>& level_result,
                              LevelIndex index,
                              std::string_view source_path);
-    auto consume_reply(host::MessagesFromUnrealToIojView const& incoming,
-                       host::MessageFromUnrealToIojHandle handle) -> ApplicationResult;
-    auto consume_level_replies(host::MessagesFromUnrealToIojView const& incoming,
-                               ActiveLevel& level) -> ApplicationResult;
+    void consume_reply(host::MessagesFromUnrealToIojView const& incoming,
+                       host::MessageFromUnrealToIojHandle handle);
+    void consume_level_replies(host::MessagesFromUnrealToIojView const& incoming,
+                               ActiveLevel& level);
     auto dispatch_commands(DispatchContext context, ActiveLevel* level, LaunchRequest* request)
         -> DispatchResult;
     void process_input(double seconds, ActiveLevel* level);
@@ -135,7 +130,6 @@ class Application {
     void profile_action(MenuControl action);
 
     ApplicationErrors& errors_;
-    ApplicationResult outcome_{};
     std::pmr::memory_resource& memory_;
     ApplicationCommandManager commands_;
     Window window_;

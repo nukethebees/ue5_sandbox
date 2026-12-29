@@ -84,13 +84,14 @@ auto open_benchmark_output(bool redirect_engine_output)
 
 }
 
-auto run_game_benchmark(CliArgs args,
+void run_game_benchmark(CliArgs args,
                         std::filesystem::path const& project_directory,
                         ApplicationErrors& errors,
-                        StartupTimings& timings) -> ApplicationResult {
+                        StartupTimings& timings) {
     auto output{open_benchmark_output(args.launch_display_mode != LaunchDisplayMode::Headless)};
     if (!output) {
-        return std::unexpected{errors.fatal(ApplicationErrorKind::LocateFiles, output.error())};
+        errors.fatal(ApplicationErrorKind::LocateFiles, output.error());
+        return;
     }
 
     args.benchmark.output = output->get();
@@ -99,11 +100,10 @@ auto run_game_benchmark(CliArgs args,
                                                   : project_directory / path;
     if (args.launch_display_mode == LaunchDisplayMode::Headless) {
         if (simulation_benchmark::run_headless(args.benchmark) != 0) {
-            return std::unexpected{
-                errors.fatal(ApplicationErrorKind::LoadLevel, "Headless benchmark failed")};
+            errors.fatal(ApplicationErrorKind::LoadLevel, "Headless benchmark failed");
         }
-        return {};
+        return;
     }
-    return run_game(std::move(args), project_directory, errors, timings);
+    run_game(std::move(args), project_directory, errors, timings);
 }
 }

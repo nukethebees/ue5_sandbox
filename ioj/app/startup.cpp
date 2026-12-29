@@ -37,32 +37,31 @@ struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
 };
 
-auto reset_player_data(PlayerResets targets,
+void reset_player_data(PlayerResets targets,
                        std::filesystem::path const& settings_path,
                        std::filesystem::path const& save_directory,
-                       ApplicationErrors& errors) -> ApplicationResult {
+                       ApplicationErrors& errors) {
     std::error_code error;
     if (targets.preferences()) {
         std::filesystem::remove(settings_path, error);
         if (error) {
-            return std::unexpected{errors.fatal(ApplicationErrorKind::LoadSettings,
-                                                std::format("Removing preferences {}: {}",
-                                                            path_to_utf8(settings_path),
-                                                            error.message()))};
+            errors.fatal(ApplicationErrorKind::LoadSettings,
+                         std::format("Removing preferences {}: {}",
+                                     path_to_utf8(settings_path),
+                                     error.message()));
+            return;
         }
     }
 
     if (targets.profiles()) {
         std::filesystem::remove_all(save_directory, error);
         if (error) {
-            return std::unexpected{errors.fatal(ApplicationErrorKind::OpenProfiles,
-                                                std::format("Removing profile saves {}: {}",
-                                                            path_to_utf8(save_directory),
-                                                            error.message()))};
+            errors.fatal(ApplicationErrorKind::OpenProfiles,
+                         std::format("Removing profile saves {}: {}",
+                                     path_to_utf8(save_directory),
+                                     error.message()));
         }
     }
-
-    return {};
 }
 
 }
@@ -79,10 +78,10 @@ auto game_project_directory(ApplicationErrors& errors)
     return binary_directory.parent_path().parent_path();
 }
 
-auto run_game(CliArgs args,
+void run_game(CliArgs args,
               std::filesystem::path const& project_directory,
               ApplicationErrors& errors,
-              StartupTimings& timings) -> ApplicationResult {
+              StartupTimings& timings) {
     using enum ApplicationErrorKind;
 
     if (!args.user_directory.empty()) {
@@ -94,15 +93,17 @@ auto run_game(CliArgs args,
                                                              : args.play.level};
         level_path = (project_directory / level_path).lexically_normal();
         if (!std::filesystem::is_regular_file(level_path)) {
-            return std::unexpected{errors.fatal(
-                LoadLevel, std::format("Level file does not exist: {}", path_to_utf8(level_path)))};
+            errors.fatal(LoadLevel,
+                         std::format("Level file does not exist: {}", path_to_utf8(level_path)));
+            return;
         }
     }
 
     auto const scripts_directory{paths::level_scripts(project_directory)};
     auto local_data{local_app_data()};
     if (!local_data) {
-        return std::unexpected{errors.fatal(LocateFiles, local_data.error())};
+        errors.fatal(LocateFiles, local_data.error());
+        return;
     }
 
     auto const settings_path{paths::personal_preferences(args.user_directory, *local_data)};
@@ -116,9 +117,10 @@ auto run_game(CliArgs args,
 
     auto profile_manager{ProfileManager::open(save_directory, scripts_directory)};
     if (!profile_manager) {
-        return std::unexpected{errors.fatal(
+        errors.fatal(
             OpenProfiles,
-            std::format("{} in {}", profile_manager.error(), path_to_utf8(save_directory)))};
+            std::format("{} in {}", profile_manager.error(), path_to_utf8(save_directory)));
+        return;
     }
 
     timings.mark("Open profiles");
@@ -126,7 +128,8 @@ auto run_game(CliArgs args,
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     SdlLifetime const sdl;
     if (!SDL_Init(SDL_INIT_VIDEO)) {
-        return std::unexpected{errors.fatal(InitializeSdl, SDL_GetError())};
+        errors.fatal(InitializeSdl, SDL_GetError());
+        return;
     }
 
     timings.mark("Initialize SDL video");
@@ -136,19 +139,22 @@ auto run_game(CliArgs args,
     }
 
     if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
-        return std::unexpected{errors.fatal(InitializeSdl, SDL_GetError())};
+        errors.fatal(InitializeSdl, SDL_GetError());
+        return;
     }
 
     timings.mark("Initialize SDL input");
     auto window{Window::create(paths::window_position(settings_path.parent_path()))};
     if (!window) {
-        return std::unexpected{errors.fatal(ConfigureWindow, window.error())};
+        errors.fatal(ConfigureWindow, window.error());
+        return;
     }
 
     timings.mark("Create hidden window");
     auto desktop{window->desktop_resolution()};
     if (!desktop) {
-        return std::unexpected{errors.fatal(ConfigureWindow, desktop.error())};
+        errors.fatal(ConfigureWindow, desktop.error());
+        return;
     }
 
     timings.mark("Query desktop resolution");
@@ -157,7 +163,8 @@ auto run_game(CliArgs args,
     if (auto result{
             settings.load(sources, scripts_directory, settings_path, *desktop, requested_mode)};
         !result) {
-        return std::unexpected{errors.fatal(LoadSettings, result.error())};
+        errors.fatal(LoadSettings, result.error());
+        return;
     }
 
     timings.mark("Load settings");
@@ -165,13 +172,15 @@ auto run_game(CliArgs args,
             initial_display(requested_mode, args.initial_window_size, settings.saved_display())}) {
         if (display->mode == GameWindowMode::Windowed) {
             if (auto result{window->restore_position(args.initial_window_position)}; !result) {
-                return std::unexpected{errors.fatal(ConfigureWindow, result.error())};
+                errors.fatal(ConfigureWindow, result.error());
+                return;
             }
         }
 
         auto actual{window->configure(*display)};
         if (!actual) {
-            return std::unexpected{errors.fatal(ConfigureWindow, actual.error())};
+            errors.fatal(ConfigureWindow, actual.error());
+            return;
         }
 
         settings.set_running_display(*actual);
@@ -210,6 +219,6 @@ auto run_game(CliArgs args,
                             scripts_directory,
                             args.run_mode};
     timings.mark("Prepare application and input");
-    return application.run(arguments, args, timings);
+    application.run(arguments, args, timings);
 }
 }

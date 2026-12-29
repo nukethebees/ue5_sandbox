@@ -11,8 +11,8 @@ class StartupTimings;
 
 auto game_project_directory(ApplicationErrors& errors)
     -> std::expected<std::filesystem::path, ErrorHandle>;
-auto run_game(CliArgs args,
+void run_game(CliArgs args,
               std::filesystem::path const& project_directory,
               ApplicationErrors& errors,
-              StartupTimings& timings) -> ApplicationResult;
+              StartupTimings& timings);
 }
