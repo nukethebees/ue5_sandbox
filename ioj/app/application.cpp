@@ -110,6 +110,12 @@ void include_lifecycle_failures(ApplicationErrors& errors,
     }
 }
 
+auto input_seconds(std::chrono::steady_clock::time_point& previous_input) -> double {
+    auto const now{std::chrono::steady_clock::now()};
+    return std::min(
+        0.1, std::chrono::duration<double>{now - std::exchange(previous_input, now)}.count());
+}
+
 using simulation_benchmark::FramePresenter;
 
 template <class Callback>
@@ -285,9 +291,9 @@ auto Application::run_main_menu(host::UnrealMessages& incoming,
                                 std::chrono::steady_clock::time_point& previous_input)
     -> ApplicationResult {
     for (;;) {
-        if (auto result{process_input(previous_input)}; !result) {
-            return result;
-        }
+        process_input(input_seconds(previous_input), nullptr);
+        window_.queue_activations(endpoint_);
+
         auto const dispatch{present_menu_frame(incoming, DispatchContext::Menu)};
         if (!dispatch) {
             return std::unexpected{dispatch.error()};
@@ -303,17 +309,11 @@ auto Application::run_level_editor(host::UnrealMessages& incoming,
     -> ApplicationResult {
     LevelEditor editor;
     for (;;) {
-        auto input_result{process_input(
-            previous_input,
-            menu_route(),
-            [](host::PlayerAction) {},
-            [&](double seconds) {
-                if (commands_.empty()) {
-                    editor.advance(seconds);
-                }
-            })};
-        if (!input_result) {
-            return input_result;
+        auto const seconds{input_seconds(previous_input)};
+        process_input(seconds, nullptr);
+        window_.queue_activations(endpoint_);
+        if (commands_.empty()) {
+            editor.advance(seconds);
         }
 
         auto const dispatch{present_menu_frame(incoming, DispatchContext::Editor)};
@@ -502,9 +502,9 @@ auto Application::run_level_turns(ActiveLevel& level,
         if (auto result{consume_level_replies(incoming, level)}; !result) {
             return result;
         }
-        if (auto result{process_input(previous_input, level)}; !result) {
-            return result;
-        }
+
+        process_input(input_seconds(previous_input), &level);
+        window_.queue_activations(endpoint_);
 
         if (final_frame) {
             return {};
@@ -529,9 +529,9 @@ auto Application::run_rendered_benchmark(ActiveLevel& level,
             if (auto result{consume_level_replies(incoming, level)}; !result) {
                 return std::unexpected{errors_.message(result.error())};
             }
-            if (auto result{process_input(previous_input, level)}; !result) {
-                return std::unexpected{errors_.message(result.error())};
-            }
+
+            process_input(input_seconds(previous_input), &level);
+            window_.queue_activations(endpoint_);
 
             if (auto result{dispatch_commands(DispatchContext::Benchmark, &level, nullptr)};
                 !result) {
@@ -803,49 +803,17 @@ auto Application::synchronize_resize() -> ApplicationResult {
 /* **************************************** */
 // Input and menu navigation
 /* **************************************** */
-auto Application::process_input(std::chrono::steady_clock::time_point& previous_input)
-    -> ApplicationResult {
-    return process_input(previous_input, menu_route(), [](host::PlayerAction) {}, [](double) {});
-}
-
-auto Application::process_input(std::chrono::steady_clock::time_point& previous_input,
-                                ActiveLevel& level) -> ApplicationResult {
+void Application::process_input(double seconds, ActiveLevel* level) {
     IOJ_PROFILE_SCOPE("Application::process_input");
-    auto const route{level_route(level)};
-    return process_input(
-        previous_input,
-        route,
-        [&](host::PlayerAction action) {
-            if (phase_ == PresentationPhase::Presenting) {
-                handle_action(action, level);
-            }
-        },
-        [&](double const seconds) {
-            if (route.context == InputContext::Observer &&
-                level_route(level).context == InputContext::Observer) {
-                level.presentation.advance_camera(input_.observer_input(), seconds);
-            }
-        });
-}
-
-auto Application::process_input(std::chrono::steady_clock::time_point& previous_input,
-                                InputRoute route,
-                                auto on_action,
-                                auto on_routed_input) -> ApplicationResult {
-    auto const now{std::chrono::steady_clock::now()};
-    auto const seconds{std::min(
-        0.1, std::chrono::duration<double>{now - std::exchange(previous_input, now)}.count())};
+    auto const route{level ? level_route(*level) : menu_route()};
     auto const window{input_.poll(devices_)};
-    window_.queue_activations(endpoint_);
     if (window.close_requested()) {
         commands_.quit();
-        return {};
+        return;
     }
 
     if (window.viewport_changed()) {
-        if (auto result{synchronize_resize()}; !result) {
-            return result;
-        }
+        commands_.synchronize_resize();
     }
 
     input_.synchronize(devices_, route, menu_.input_mode());
@@ -859,22 +827,13 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
             continue;
         }
         switch (command.kind()) {
-            case InputCommandKind::ToggleFullscreen: {
-                if (settings_.launch_display_mode() == LaunchDisplayMode::Headless ||
-                    menu_.transaction() != SettingsTransaction::Editing) {
-                    break;
-                }
-                if (auto result{window_.toggle_fullscreen()}; !result) {
-                    show_error(ApplicationError::ConfigureWindow, std::move(result.error()));
-                    break;
-                }
-                if (auto result{synchronize_resize()}; !result) {
-                    return result;
-                }
+            case InputCommandKind::ToggleFullscreen:
+                commands_.toggle_fullscreen();
                 break;
-            }
             case InputCommandKind::Action:
-                on_action(command.action());
+                if (level && phase_ == PresentationPhase::Presenting) {
+                    handle_action(command.action(), *level);
+                }
                 break;
             case InputCommandKind::Capture: {
                 auto& draft{menu_.settings_draft()};
@@ -887,8 +846,10 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         }
     }
 
-    on_routed_input(seconds);
-    return {};
+    if (level && route.context == InputContext::Observer &&
+        level_route(*level).context == InputContext::Observer) {
+        level->presentation.advance_camera(input_.observer_input(), seconds);
+    }
 }
 
 void Application::dispatch_menu_command(MenuCommand navigation) {

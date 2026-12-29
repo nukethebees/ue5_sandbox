@@ -115,13 +115,7 @@ class Application {
     auto dispatch_commands(DispatchContext context, ActiveLevel* level, LaunchRequest* request)
         -> std::expected<DispatchResult, ErrorHandle>;
     auto synchronize_resize() -> ApplicationResult;
-    auto process_input(std::chrono::steady_clock::time_point& previous_input) -> ApplicationResult;
-    auto process_input(std::chrono::steady_clock::time_point& previous_input, ActiveLevel& level)
-        -> ApplicationResult;
-    auto process_input(std::chrono::steady_clock::time_point& previous_input,
-                       InputRoute route,
-                       auto on_action,
-                       auto on_routed_input) -> ApplicationResult;
+    void process_input(double seconds, ActiveLevel* level);
     void dispatch_menu_command(MenuCommand navigation);
     auto menu_route() const -> InputRoute;
     auto level_route(ActiveLevel const& level) const -> InputRoute;
