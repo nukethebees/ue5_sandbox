@@ -1,8 +1,8 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/enum_array.h>
 #include <ioj/enum_traits.h>
-#include <ioj/memory/virtual_array.h>
 #include <ioj/memory/virtual_region.h>
+#include <ioj/virtual_array.h>
 
 #include <gtest/gtest.h>
 
@@ -44,7 +44,9 @@ constexpr auto ioj::enum_count<ArrayKey>() noexcept -> std::size_t {
     return 2;
 }
 
-namespace ioj::memory::tests {
+namespace ioj::tests {
+using memory::commitment_granularity;
+
 struct ThrowingCopy {
     explicit ThrowingCopy(int&) noexcept;
     explicit ThrowingCopy(int&&);
@@ -479,8 +481,9 @@ TEST(VirtualArrayDeathTest, RejectsReservationBeyondRegion) {
 
 TEST(VirtualArrayDeathTest, RejectsUnrepresentablePageCount) {
     using LargeElement = std::array<std::byte, 12 * 1024>;
-    ASSERT_GT(sizeof(LargeElement), os_page_size);
-    constexpr Size limit{VirtualRegion::max_capacity_pages * os_page_size / sizeof(LargeElement)};
+    ASSERT_GT(sizeof(LargeElement), memory::os_page_size);
+    constexpr Size limit{memory::VirtualRegion::max_capacity_pages * memory::os_page_size /
+                         sizeof(LargeElement)};
     VirtualArray<LargeElement> values{Positive<Size>{limit}};
     EXPECT_EQ(values.max_size(), limit);
     EXPECT_EQ(values.data(), nullptr);

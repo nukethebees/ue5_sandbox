@@ -1,5 +1,5 @@
-#include <ioj/memory/virtual_array.h>
 #include <ioj/require.h>
+#include <ioj/virtual_array.h>
 
 #include <benchmark/benchmark.h>
 
@@ -265,7 +265,7 @@ void register_bulk_cases(std::string const& name) {
             assign_rows<T>({array.data(), count});
         });
 
-        if constexpr (std::is_same_v<Container, ioj::memory::VirtualArray<T>>) {
+        if constexpr (std::is_same_v<Container, ioj::VirtualArray<T>>) {
             add("unchecked_calculated_append", [](Container& array, std::uint32_t count) {
                 for (std::size_t row{}; row < count; ++row) {
                     array.unchecked_push_back(row_value<T>(row));
@@ -330,9 +330,9 @@ void register_cases(std::string const& name) {
 }
 
 auto register_benchmarks() -> bool {
-    register_cases<float, ioj::memory::VirtualArray<float>>("VirtualArray/float");
+    register_cases<float, ioj::VirtualArray<float>>("VirtualArray/float");
     register_cases<float, std::vector<float>>("vector/float");
-    register_cases<Component, ioj::memory::VirtualArray<Component>>("VirtualArray/Component");
+    register_cases<Component, ioj::VirtualArray<Component>>("VirtualArray/Component");
     register_cases<Component, std::vector<Component>>("vector/Component");
     return true;
 }
