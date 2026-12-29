@@ -13,6 +13,7 @@ target_link_libraries(ioj_defaults
     ioj::abi
     ioj::asan
     ioj::werror
+    "$<BUILD_LOCAL_INTERFACE:ioj::policy>"
 )
 
 if(IOJ_IS_CLANG_CL)
@@ -34,26 +35,6 @@ target_include_directories(ioj-core-headers
   INTERFACE
     core/include
 )
-
-# Apply privately after all ioj targets exist, including the first-party S7 wrapper.
-function(ioj_apply_directory_policy directory)
-  get_property(targets DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
-  foreach(target IN LISTS targets)
-    get_target_property(type "${target}" TYPE)
-    if(type MATCHES "^(EXECUTABLE|STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY)$")
-      target_link_libraries("${target}"
-        PRIVATE
-          "$<BUILD_LOCAL_INTERFACE:ioj::policy>"
-      )
-    endif()
-  endforeach()
-  get_property(children DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
-  foreach(child IN LISTS children)
-    if(NOT child MATCHES "/ioj/third_party(/|$)")
-      ioj_apply_directory_policy("${child}")
-    endif()
-  endforeach()
-endfunction()
 
 function(ioj_add_generated_static_checks target)
   set(patterns "")
@@ -83,9 +64,6 @@ endfunction()
 
 if(IOJ_LISPB_HOST_BUILD)
   add_subdirectory(lispb)
-  if(IOJ_POLICY_AVAILABLE)
-    ioj_apply_directory_policy("${CMAKE_CURRENT_SOURCE_DIR}")
-  endif()
   return()
 endif()
 
@@ -280,8 +258,4 @@ if(IOJ_WITH_UNREAL)
     ARCHIVE_OUTPUT_DIRECTORY "${ioj_output}"
     RUNTIME_OUTPUT_DIRECTORY "${ioj_output}"
   )
-endif()
-
-if(IOJ_POLICY_AVAILABLE)
-  ioj_apply_directory_policy("${CMAKE_CURRENT_SOURCE_DIR}")
 endif()
