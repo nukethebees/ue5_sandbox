@@ -30,12 +30,11 @@ class IojWorkflowTests(unittest.TestCase):
                 f'include("{self.source_dir.as_posix()}/cmake/unreal.cmake")\n'
                 'set(UE_BUILD_SCRIPT "${CMAKE_SOURCE_DIR}/Engine Root/Build.bat")\n'
                 'set(IOJ_UPROJECT "${CMAKE_SOURCE_DIR}/Game Root/Game.uproject")\n'
-                'set(UE_PLATFORM Win64)\n'
-                'set(UE_CONFIGURATION DebugGame)\n'
                 'add_unreal_target(editor SandboxEditor)\n', encoding="utf-8",
             )
             build = fixture / "build"
-            self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja", "-DIOJ_ENABLE_UBA_CACHE=OFF")
+            self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja",
+                           "-DIOJ_ENABLE_UBA_CACHE=OFF", "-DUE_CONFIGURATION=DebugGame")
             commands = self.run_cmake("--build", str(build), "--target", "editor", "--", "-t", "commands")
             self.assertIn("coj unreal-build", commands)
             for argument in ("--target SandboxEditor", "--platform Win64", "--configuration DebugGame"):
@@ -50,11 +49,9 @@ class IojWorkflowTests(unittest.TestCase):
                 'cmake_minimum_required(VERSION 4.4.2)\n'
                 'project(UnrealCache NONE)\nenable_testing()\n'
                 f'include("{self.source_dir.as_posix()}/cmake/unreal.cmake")\n'
-                f'include("{self.source_dir.as_posix()}/cmake/unreal_packaging.cmake")\n'
                 'set(UE_EDITOR_CMD_EXE "UnrealEditor-Cmd.exe")\n'
                 'set(IOJ_UPROJECT "Game Root/Game.uproject")\n'
                 'set(UE_RUN_UAT_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/Engine Root/RunUAT.bat")\n'
-                'set(UE_PLATFORM Win64)\nset(UE_CONFIGURATION Development)\n'
                 'add_unreal_automation_test(Ordinary FILTERS Sandbox.UnitTests Sandbox.LevelTests LABELS unit)\n'
                 'add_unreal_build_cook_run_target(cook COMMENT "Cooking" ARGUMENTS -cook)\n'
                 f'configure_file("{self.source_dir.as_posix()}/cmake/unreal-paths.json.in" '
