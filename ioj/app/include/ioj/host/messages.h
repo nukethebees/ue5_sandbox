@@ -1,16 +1,29 @@
 #pragma once
 
+#include <ioj/diagnostics.h>
+#include <ioj/index_span.h>
 #include <ioj/presentation/level_frame.h>
 #include <ioj/presentation/level_init.h>
 #include <ioj/settings/video_settings.h>
+#include <ioj/try_numeric_cast.h>
+#include <ioj/virtual_array.h>
 
 #include <cstdint>
 #include <span>
 #include <string_view>
-
-struct ImDrawData;
+#include <utility>
 
 namespace ioj::host {
+inline auto append_message_payload(auto& payloads, auto&&... values) -> std::uint16_t {
+    auto const index{try_numeric_cast<std::uint16_t>(payloads.size())};
+    if (!index) {
+        fatal_error("Cannot enqueue message: payload column exceeds the 16-bit index range");
+    }
+
+    payloads.emplace_back(std::forward<decltype(values)>(values)...);
+    return *index;
+}
+
 struct LevelInitialization {
     presentation::LevelInit level;
     presentation::LevelFrame frame;
@@ -47,11 +60,11 @@ struct ApplySettings {
     PreferenceOperation operation;
     VideoSettings values;
 };
-struct SettingsAppliedView {
+struct SettingsApplied {
     PreferenceOperation operation;
-    std::string_view error;
+    IndexSpan error;
 };
-enum class NativeMessageKind : std::uint8_t {
+enum class MessageFromIojToUnrealKind : std::uint8_t {
     InitializeLevel,
     Frame,
     Finish,
@@ -60,21 +73,11 @@ enum class NativeMessageKind : std::uint8_t {
     Viewport,
     Activation
 };
-struct NativeMessageHandle {
-    NativeMessageKind kind;
+struct MessageFromIojToUnrealHandle {
+    MessageFromIojToUnrealKind kind;
     std::uint16_t index;
 };
-struct NativeMessages {
-    std::span<NativeMessageHandle const> order;
-    std::span<LevelInitialization const> initializations;
-    std::span<LevelPresentation const> frames;
-    std::span<ApplySettings const> preferences;
-    std::span<ViewportUpdate const> viewports;
-    std::span<WindowActivation const> activations;
-    // Borrowed from the native ImGui context for this host tick only.
-    ImDrawData* menu{};
-};
-enum class UnrealMessageKind : std::uint8_t {
+enum class MessageFromUnrealToIojKind : std::uint8_t {
     Applied,
     ViewportApplied,
     LevelInitialized,
@@ -83,14 +86,48 @@ enum class UnrealMessageKind : std::uint8_t {
     ExitRequested,
     CriticalError
 };
-struct UnrealMessageHandle {
-    UnrealMessageKind kind;
+struct MessageFromUnrealToIojHandle {
+    MessageFromUnrealToIojKind kind;
     std::uint16_t index;
 };
-struct UnrealMessages {
-    std::span<UnrealMessageHandle const> order;
-    std::span<SettingsAppliedView const> settings_results;
-    std::span<std::string_view const> level_results;
-    std::span<ViewportResult const> viewport_results;
+
+struct MessagesFromIojToUnreal {
+    void clear() noexcept {
+        order.clear();
+        initializations.clear();
+        frames.clear();
+        preferences.clear();
+        viewports.clear();
+        activations.clear();
+    }
+
+    VirtualArray<MessageFromIojToUnrealHandle> order;
+    VirtualArray<LevelInitialization> initializations;
+    VirtualArray<LevelPresentation> frames;
+    VirtualArray<ApplySettings> preferences;
+    VirtualArray<ViewportUpdate> viewports;
+    VirtualArray<WindowActivation> activations;
+};
+
+struct MessagesFromUnrealToIoj {
+    void clear() noexcept {
+        order.clear();
+        settings_results.clear();
+        level_results.clear();
+        viewport_results.clear();
+        characters.clear();
+    }
+
+    auto append_text(std::string_view text) -> IndexSpan {
+        auto const first{characters.size()};
+        characters.push_back(std::span<char const>{text});
+        return IndexSpan::from_half_open(first, characters.size());
+    }
+
+    VirtualArray<MessageFromUnrealToIojHandle> order;
+    VirtualArray<SettingsApplied> settings_results;
+    VirtualArray<IndexSpan> level_results;
+    VirtualArray<ViewportResult> viewport_results;
+    VirtualArray<char> characters;
 };
 }

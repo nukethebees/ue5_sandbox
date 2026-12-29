@@ -1,54 +1,62 @@
 #pragma once
 
-#include <ioj/host/message_storage.h>
-#include <ioj/virtual_array.h>
+#include <ioj/host/messages.h>
+#include <ioj/index_span.h>
 
-#include <array>
-#include <cstddef>
-#include <memory>
-#include <memory_resource>
 #include <span>
-#include <string>
 #include <string_view>
-#include <type_traits>
+
+struct ImDrawData;
 
 namespace ioj::host {
-// The sender builds descriptors after enqueueing finishes. Payloads stay in its outbox.
-class MessageViews {
-  public:
-    explicit MessageViews(std::pmr::memory_resource& upstream)
-        : memory_{local_.data(), local_.size(), &upstream} {}
-
-    void clear() { memory_.release(); }
-
-    template <typename T>
-    auto column(VirtualArray<T> const& values) {
-        if constexpr (requires(T const& value) { element(value); }) {
-            using View = decltype(element(values[0]));
-            static_assert(std::is_trivially_destructible_v<View>);
-            if (values.empty()) {
-                return std::span<View const>{};
-            }
-
-            auto* const first{
-                std::pmr::polymorphic_allocator<View>{&memory_}.allocate(values.size())};
-            auto* next{first};
-            for (auto const& value : values) {
-                std::construct_at(next++, element(value));
-            }
-            return std::span<View const>{first, values.size()};
-        } else {
-            static_assert(std::is_trivially_copyable_v<T>, "Provide a read-only payload view");
-            return std::span<T const>{values};
-        }
-    }
-
-  private:
-    static auto element(std::string const& text) -> std::string_view { return text; }
-    static auto element(SettingsApplied const& result) -> SettingsAppliedView {
-        return {result.operation, result.error};
-    }
-    alignas(std::max_align_t) std::array<std::byte, 1024> local_;
-    std::pmr::monotonic_buffer_resource memory_;
+struct MessagesFromIojToUnrealView {
+    std::span<MessageFromIojToUnrealHandle const> order;
+    std::span<LevelInitialization const> initializations;
+    std::span<LevelPresentation const> frames;
+    std::span<ApplySettings const> preferences;
+    std::span<ViewportUpdate const> viewports;
+    std::span<WindowActivation const> activations;
+    // Borrowed from the native ImGui context for this host tick only.
+    ImDrawData* menu{};
 };
+
+struct MessagesFromUnrealToIojView {
+    auto string(IndexSpan range) const noexcept -> std::string_view {
+        if (range.is_empty()) {
+            return {};
+        }
+
+        return {characters.data() + range.offset, range.count};
+    }
+
+    std::span<MessageFromUnrealToIojHandle const> order;
+    std::span<SettingsApplied const> settings_results;
+    std::span<IndexSpan const> level_results;
+    std::span<ViewportResult const> viewport_results;
+    std::span<char const> characters;
+};
+
+inline auto make_view(MessagesFromIojToUnreal const& messages, ImDrawData* menu = nullptr) noexcept
+    -> MessagesFromIojToUnrealView {
+    return {
+        messages.order,
+        messages.initializations,
+        messages.frames,
+        messages.preferences,
+        messages.viewports,
+        messages.activations,
+        menu,
+    };
+}
+
+inline auto make_view(MessagesFromUnrealToIoj const& messages) noexcept
+    -> MessagesFromUnrealToIojView {
+    return {
+        messages.order,
+        messages.settings_results,
+        messages.level_results,
+        messages.viewport_results,
+        messages.characters,
+    };
+}
 }
