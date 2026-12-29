@@ -544,21 +544,19 @@ void Application::run_level_session(LaunchRequest request,
                 return tick_unreal();
             };
 
-            do {
+            while (!level_result) {
                 IOJ_PROFILE_SCOPE("Application::run_level_session::frame");
                 if (!process_frame_input()) {
                     return;
                 }
 
                 auto const seconds{capped_elapsed_seconds(previous_frame)};
-                if (!level_result) {
-                    level_result = simulation.advance(seconds);
-                }
+                level_result = simulation.advance(seconds);
 
                 if (!present_frame(seconds)) {
                     return;
                 }
-            } while (!level_result);
+            }
 
             poll_and_route_input();
         });
