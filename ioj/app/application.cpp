@@ -390,7 +390,7 @@ auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult 
     level_definitions_.reserve(count);
     level_sources_.reserve(count);
     auto const handle{append_level(std::move(*definition), source)};
-    commands_.launch({handle, options, true});
+    commands_.launch({handle, options});
     return {};
 }
 
@@ -435,15 +435,6 @@ auto Application::run_level_session(LaunchRequest request,
                                     host::UnrealMessages& incoming,
                                     std::chrono::steady_clock::time_point& previous_input)
     -> ApplicationResult {
-    auto const launch_failure =
-        [this, direct = request.direct](std::string message) -> ApplicationResult {
-        auto const error{errors_.add(ApplicationError::InitializeLevel, std::move(message))};
-        if (direct) {
-            return std::unexpected{error};
-        }
-        commands_.recover_to_main_menu(error);
-        return {};
-    };
     auto const index{resolve_level(request.level_handle)};
     auto const& definition{level_definitions()[index.value()]};
     auto const& options{request.options};
@@ -459,24 +450,19 @@ auto Application::run_level_session(LaunchRequest request,
             errors.append(message).push_back('\n');
         }
 
-        return launch_failure(std::move(errors));
+        return std::unexpected{errors_.add(ApplicationError::InitializeLevel, std::move(errors))};
     }
 
-    ApplicationResult result;
-    auto const constructed{capture_exceptions(errors_, [&]() -> ApplicationResult {
+    return capture_exceptions(errors_, [&]() -> ApplicationResult {
         std::optional<sim::LevelResult> level_result;
         ActiveLevel level{memory_, request.options, std::move(*built), level_result};
-        result = capture_exceptions(errors_, [&]() -> ApplicationResult {
+        auto result{capture_exceptions(errors_, [&]() -> ApplicationResult {
             menu_.begin_level();
             return run_level_turns(level, level_result, index, benchmark, incoming, previous_input);
-        });
+        })};
         close_level(level, level_result, result);
-        return {};
-    })};
-    if (!constructed) {
-        return launch_failure(errors_.message(constructed.error()));
-    }
-    return result;
+        return result;
+    });
 }
 
 auto Application::run_level_turns(ActiveLevel& level,
@@ -507,10 +493,9 @@ auto Application::run_level_turns(ActiveLevel& level,
         if ((phase_ == PresentationPhase::AwaitingWorld ||
              phase_ == PresentationPhase::Initializing) &&
             std::chrono::steady_clock::now() >= readiness_deadline) {
-            commands_.recover_to_main_menu(
+            return std::unexpected{
                 errors_.add(ApplicationError::AwaitReadiness,
-                            "Timed out waiting for level readiness. See the game log."));
-            continue;
+                            "Timed out waiting for level readiness. See the game log.")};
         }
 
         if (benchmark && phase_ == PresentationPhase::Presenting) {
@@ -732,9 +717,8 @@ auto Application::consume_level_replies(host::UnrealMessages const& incoming, Ac
                 if (phase_ == PresentationPhase::Initializing ||
                     phase_ == PresentationPhase::Presenting) {
                     phase_ = PresentationPhase::Released;
-                    commands_.recover_to_main_menu(
-                        errors_.add(ApplicationError::ReleaseLevelWorld,
-                                    "Level world was released unexpectedly"));
+                    return std::unexpected{errors_.add(ApplicationError::ReleaseLevelWorld,
+                                                       "Level world was released unexpectedly")};
                 }
                 break;
             case LevelInitialized: {
@@ -745,9 +729,8 @@ auto Application::consume_level_replies(host::UnrealMessages const& incoming, Ac
                 auto const& error{incoming.level_results[index]};
                 if (!error.empty()) {
                     phase_ = PresentationPhase::Released;
-                    commands_.recover_to_main_menu(
-                        errors_.add(ApplicationError::InitializeLevel, std::string{error}));
-                    break;
+                    return std::unexpected{
+                        errors_.add(ApplicationError::InitializeLevel, std::string{error})};
                 }
                 phase_ = PresentationPhase::Presenting;
                 level.previous_frame = std::chrono::steady_clock::now();
@@ -1012,8 +995,8 @@ void Application::apply_menu(MenuUpdate update) {
                 return;
             }
             if (entry == definitions.end()) {
-                commands_.recover_to_main_menu(errors_.add(
-                    ApplicationError::LoadLevel, "The selected level is no longer available."));
+                show_error(ApplicationError::LoadLevel,
+                           "The selected level is no longer available.");
                 return;
             }
             auto const index{static_cast<std::uint16_t>(entry - definitions.begin())};
