@@ -27,8 +27,8 @@ TEST(ApplicationCommandManager, ResolvesLeavePromptOnceAndNavigatesOnlyAfterDisc
         ASSERT_TRUE(menu.confirm_navigation(destination));
         commands.close_settings_prompt(menu, result);
         EXPECT_EQ(menu.transaction(), SettingsTransaction::Closing);
-        EXPECT_FALSE(menu.activate(MenuControl::Discard, {}, {}));
-        EXPECT_FALSE(menu.navigate(MenuCommand::Back, {}, {}));
+        EXPECT_FALSE(menu.activate(MenuControl::Discard, {}));
+        EXPECT_FALSE(menu.navigate(MenuCommand::Back, {}));
 
         auto const dispatched{commands.dispatch_menu(menu, settings, errors, RunMode::Play)};
         ASSERT_TRUE(dispatched);
@@ -41,30 +41,28 @@ TEST(ApplicationCommandManager, ResolvesLeavePromptOnceAndNavigatesOnlyAfterDisc
     }
 }
 
-TEST(ApplicationCommandManager, SaveAfterFailureOrDisplayRevertHasNoLeaveDestination) {
+TEST(ApplicationCommandManager, SaveAfterFailureHasNoLeaveDestination) {
     PlayerSettings const settings{};
     ApplicationErrors errors;
 
-    for (auto interrupted : {SettingsTransaction::Saving, SettingsTransaction::ConfirmDisplay}) {
-        MainMenu menu;
-        menu.select_page(MainMenuItem::Video);
-        ASSERT_TRUE(menu.settings_draft().set_setting(
-            GameSetting::VSync, !menu.settings_draft().value<bool>(GameSetting::VSync)));
-        ASSERT_TRUE(menu.confirm_navigation(MenuDestination::make_page(MainMenuItem::Audio)));
-        menu.set_transaction(interrupted);
-        menu.set_transaction(SettingsTransaction::Editing);
+    MainMenu menu;
+    menu.select_page(MainMenuItem::Video);
+    ASSERT_TRUE(menu.settings_draft().set_setting(
+        GameSetting::VSync, !menu.settings_draft().value<bool>(GameSetting::VSync)));
+    ASSERT_TRUE(menu.confirm_navigation(MenuDestination::make_page(MainMenuItem::Audio)));
+    menu.set_transaction(SettingsTransaction::Saving);
+    menu.set_transaction(SettingsTransaction::Editing);
 
-        ApplicationCommandManager commands;
-        menu.set_transaction(SettingsTransaction::Saving);
-        commands.close_settings_prompt(menu, SettingsPromptResult::Saved);
+    ApplicationCommandManager commands;
+    menu.set_transaction(SettingsTransaction::Saving);
+    commands.close_settings_prompt(menu, SettingsPromptResult::Saved);
 
-        auto const dispatched{commands.dispatch_menu(menu, settings, errors, RunMode::Play)};
-        ASSERT_TRUE(dispatched);
-        EXPECT_EQ(*dispatched, DispatchResult::Continue);
-        EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
-        EXPECT_EQ(menu.page(), MainMenuItem::Video);
-        EXPECT_TRUE(commands.empty());
-    }
+    auto const dispatched{commands.dispatch_menu(menu, settings, errors, RunMode::Play)};
+    ASSERT_TRUE(dispatched);
+    EXPECT_EQ(*dispatched, DispatchResult::Continue);
+    EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
+    EXPECT_EQ(menu.page(), MainMenuItem::Video);
+    EXPECT_TRUE(commands.empty());
 }
 
 TEST(ApplicationCommandManager, PreservesLaunchOrderAndPayloadsAcrossChildBoundaries) {

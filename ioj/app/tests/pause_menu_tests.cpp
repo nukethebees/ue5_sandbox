@@ -67,7 +67,7 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
 }
 
-TEST(PauseMenu, SaveCarriesResumeThroughDisplayConfirmation) {
+TEST(PauseMenu, SaveResumesAfterClosingSettingsPrompt) {
     std::optional<sim::LevelResult> initial_result;
     ActiveLevel level{*std::pmr::new_delete_resource(), {}, level_data(), initial_result};
     ASSERT_EQ(level.simulation.requested_state(), sim::LevelState::Paused);
@@ -80,8 +80,6 @@ TEST(PauseMenu, SaveCarriesResumeThroughDisplayConfirmation) {
     ASSERT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
     ASSERT_TRUE(
         menu.confirm_navigation(MenuDestination::make_pause_item(host::PauseMenuItem::Resume)));
-    menu.set_transaction(SettingsTransaction::Saving);
-    menu.set_transaction(SettingsTransaction::ConfirmDisplay);
     menu.set_transaction(SettingsTransaction::Saving);
     commands.close_settings_prompt(menu, SettingsPromptResult::Saved);
     ASSERT_EQ(menu.transaction(), SettingsTransaction::Closing);

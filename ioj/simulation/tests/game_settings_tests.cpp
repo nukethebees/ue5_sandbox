@@ -4,16 +4,15 @@
 #include <ioj/settings/game_setting.h>
 #include <ioj/settings/game_setting_availability_provider.h>
 #include <ioj/settings/game_setting_category.h>
-#include <ioj/settings/game_setting_option_provider.h>
 #include <ioj/settings/game_settings.h>
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/game_settings_state.h>
+#include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/player_settings_view.h>
 #include <ioj/settings/screen_resolution.h>
 
 #include <gtest/gtest.h>
 
-#include <array>
 #include <limits>
 #include <vector>
 
@@ -55,6 +54,10 @@ TEST(GameSettings, RunningDisplayPreservesPendingEdits) {
     ScreenResolution const desktop{1920, 1080};
     state.set_running_display({GameWindowMode::Borderless, desktop});
     EXPECT_FALSE(state.is_dirty(GameSettingCategory::Video));
+    ASSERT_TRUE(state.set_setting(GameSetting::VSync, !applied.video.vsync));
+    state.reset_category(GameSettingCategory::Video);
+    EXPECT_TRUE(state.is_at_defaults(GameSettingCategory::Video));
+    EXPECT_FALSE(state.is_dirty(GameSettingCategory::Video));
     EXPECT_EQ(state.pending().video.window_mode, GameWindowMode::Borderless);
     EXPECT_EQ(state.pending().video.resolution, desktop);
     EXPECT_EQ(state.pending().audio.master_volume, 0.5f);
@@ -94,7 +97,7 @@ TEST(GameSettings, GraphicsPresetUpdatesOnlyQualityGroups) {
     EXPECT_EQ(state.pending(), expected);
 }
 
-TEST(GameSettings, NormalizesRangesAndChecksSuppliedCapabilities) {
+TEST(GameSettings, NormalizesRangesAndChecksAvailability) {
     GameSettingsState state;
     EXPECT_FALSE(game_setting_is_available(GameSettingAvailabilityProvider::AAQuality, state));
     state.video.aa_method = GameAntiAliasingMethod::Taa;
@@ -103,23 +106,12 @@ TEST(GameSettings, NormalizesRangesAndChecksSuppliedCapabilities) {
     EXPECT_EQ(normalize_game_setting_value(volume, 4.f), 1.f);
     EXPECT_FALSE(normalize_game_setting_value(volume, true));
     EXPECT_FALSE(normalize_game_setting_value(volume, std::numeric_limits<float>::quiet_NaN()));
-    std::array<ScreenResolution, 2> const supported{ScreenResolution{1920, 1080},
-                                                    ScreenResolution{1280, 720}};
-    PlayerSettingsView view{};
-    view.launch_mode = LaunchDisplayMode::Windowed;
-    GameSettingsEditState draft;
+
+    PlayerSettingsView const view{};
     state.video.window_mode = GameWindowMode::Windowed;
-    draft.begin(state, state);
-    EXPECT_TRUE(view.set_setting(draft, GameSetting::Resolution, supported.front(), supported));
-    EXPECT_FALSE(
-        view.set_setting(draft, GameSetting::Resolution, ScreenResolution{1, 1}, supported));
-    std::array<ScreenResolution, 4> const resolutions{
-        {{1920, 1080}, {1280, 720}, {1920, 1080}, {0, 0}}};
-    auto const choices{game_setting_choices<ScreenResolution>(
-        GameSettingOptionProvider::SupportedResolutions, resolutions)};
-    ASSERT_EQ(choices.size(), 2);
-    EXPECT_EQ(choices[0].value, (ScreenResolution{1280, 720}));
-    EXPECT_EQ(choices[1].value, (ScreenResolution{1920, 1080}));
+    EXPECT_FALSE(view.is_available(state, GameSetting::Resolution));
+    EXPECT_FALSE(view.is_available(state, GameSetting::WindowMode));
+    EXPECT_TRUE(view.is_available(state, GameSetting::VSync));
 }
 
 TEST(GameSettings, BindingConflictsReplaceOnlyTheOtherMapping) {
