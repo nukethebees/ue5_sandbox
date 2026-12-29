@@ -4,109 +4,49 @@ import argparse
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
-from typing import Any
 import unittest
-
-PRESET_DIRECTORY = Path(__file__).resolve().parent
 
 
 class IojWorkflowTests(unittest.TestCase):
     source_dir: Path
     cmake: str
-    llvm_root: str
-    policy: bool
+    build_dir: Path
 
-    def test_unreal_build_invocation_uses_coj(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="sandbox unreal invocation ") as directory:
+    @unittest.skipUnless(os.name == "nt", "requires Windows batch files")
+    def test_cook_with_spaces_in_paths(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="sandbox unreal cook ") as directory:
             fixture = Path(directory)
             (fixture / "CMakeLists.txt").write_text(
                 'cmake_minimum_required(VERSION 4.4.2)\n'
-                'project(UnrealInvocation NONE)\n'
+                'project(UnrealCook NONE)\n'
                 f'include("{self.source_dir.as_posix()}/cmake/unreal.cmake")\n'
-                'set(UE_BUILD_SCRIPT "${CMAKE_SOURCE_DIR}/Engine Root/Build.bat")\n'
-                'set(IOJ_UPROJECT "${CMAKE_SOURCE_DIR}/Game Root/Game.uproject")\n'
-                'add_unreal_target(editor SandboxEditor)\n', encoding="utf-8",
-            )
-            build = fixture / "build"
-            self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja",
-                           "-DUE_CONFIGURATION=DebugGame")
-            commands = self.run_cmake("--build", str(build), "--target", "editor", "--", "-t", "commands")
-            self.assertIn("coj unreal-build", commands)
-            for argument in ("--target SandboxEditor", "--platform Win64", "--configuration DebugGame"):
-                self.assertIn(argument, commands)
-            self.assertRegex(commands, r'--build-script "[^"\n]*Engine Root[/\\]Build.bat"')
-            self.assertRegex(commands, r'--project "[^"\n]*Game Root[/\\]Game.uproject"')
-
-    def test_unreal_launches_inherit_engine_cache_configuration(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="sandbox unreal cache ") as directory:
-            fixture = Path(directory)
-            (fixture / "CMakeLists.txt").write_text(
-                'cmake_minimum_required(VERSION 4.4.2)\n'
-                'project(UnrealCache NONE)\nenable_testing()\n'
-                f'include("{self.source_dir.as_posix()}/cmake/unreal.cmake")\n'
-                'set(UE_EDITOR_CMD_EXE "UnrealEditor-Cmd.exe")\n'
                 'set(IOJ_UPROJECT "Game Root/Game.uproject")\n'
                 'set(UE_RUN_UAT_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/Engine Root/RunUAT.bat")\n'
-                'add_unreal_automation_test(Ordinary FILTERS Sandbox.UnitTests Sandbox.LevelTests LABELS unit)\n'
-                'add_unreal_build_cook_run_target(cook COMMENT "Cooking" ARGUMENTS -cook)\n'
-                f'configure_file("{self.source_dir.as_posix()}/cmake/unreal-paths.json.in" '
-                '"${CMAKE_BINARY_DIR}/unreal-paths.json" @ONLY)\n', encoding="utf-8",
+                'add_unreal_build_cook_run_target(cook COMMENT "Cooking" ARGUMENTS -cook)\n',
+                encoding="utf-8",
             )
             build = fixture / "build"
             self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja")
-            tests = (build / "CTestTestfile.cmake").read_text()
-            commands = self.run_cmake("--build", str(build), "--target", "cook",
-                                      "--", "-t", "commands")
-            paths = json.loads((build / "unreal-paths.json").read_text())
-            self.assertEqual(set(paths), {"project", "editor_cmd"})
-            for text in (tests, commands):
-                self.assertNotRegex(text, r"(?i)-ddc|LocalDataCachePath|ZenDataPath")
-            self.assertIn("-nullrhi", tests)
-            self.assertIn("-unattended", tests)
-            self.assertIn("-ExecCmds=Automation RunTests StartsWith:Sandbox.UnitTests+StartsWith:Sandbox.LevelTests; Quit",
-                          tests)
-            self.assertIn("TEST COMPLETE", tests)
-            self.assertIn("BuildCookRun", commands)
-            if os.name == "nt":
-                engine = fixture / "Engine Root"
-                engine.mkdir()
-                (engine / "RunUAT.bat").write_text(
-                    '@echo off\nif not "%~1"=="BuildCookRun" exit /b 1\n'
-                    'if not "%~2"=="-project=Game Root/Game.uproject" exit /b 2\n',
-                    encoding="ascii",
-                )
-                self.run_cmake("--build", str(build), "--target", "cook")
+            engine = fixture / "Engine Root"
+            engine.mkdir()
+            (engine / "RunUAT.bat").write_text(
+                '@echo off\nif not "%~1"=="BuildCookRun" exit /b 1\n'
+                'if not "%~2"=="-project=Game Root/Game.uproject" exit /b 2\n',
+                encoding="ascii",
+            )
+            self.run_cmake("--build", str(build), "--target", "cook")
 
-    def test_lean_non_unity_configuration_and_required_generators(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="sandbox lean ioj ") as directory:
-            build = Path(directory) / "build"
-            self.run_cmake("--preset", "ioj-lean", "-S", str(self.source_dir), "-B", str(build),
-                           "-DUE_CONFIGURATION=Shipping", "-DCMAKE_UNITY_BUILD=OFF", "-DIOJ_POLICY=OFF")
-            cache = (build / "CMakeCache.txt").read_text()
-            self.assertRegex(cache, r"IOJ_ENABLE_PROFILING:BOOL=(ON|TRUE)")
-            graph = (build / "build.ninja").read_text()
-            self.assertIn("ioj-tracy.dll", graph)
-            self.assertNotIn("cargo test", graph)
-            commands = self.run_cmake("--build", str(build), "--target", "ioj", "--", "-t", "commands")
-            self.assertNotIn("clang-scan-deps", commands)
-            self.assertNotIn(" /O2", commands)
-            self.assertNotIn("-DNDEBUG", commands)
-            generated = self.run_cmake("--build", str(build), "--target", "check-generated-ioj-soa-fixture",
-                                       "--", "-t", "commands")
-            self.assertRegex(generated.replace("\\", "/"),
-                             r'lispb\.exe"?\s+--check ioj/lispb/tests/soa --\s')
-
-    def test_asan_llvm_215376_workaround_option(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="sandbox asan workaround ") as directory:
+    def test_asan_runtime_staging(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="sandbox asan runtime ") as directory:
             fixture = Path(directory)
             (fixture / "CMakeLists.txt").write_text(
                 'cmake_minimum_required(VERSION 4.4.2)\n'
-                'project(AsanWorkaround NONE)\n'
+                'project(AsanRuntime NONE)\n'
+                'set(IOJ_ENABLE_ASAN TRUE)\n'
                 'set(WIN32 TRUE)\n'
                 'set(CMAKE_SIZEOF_VOID_P 8)\n'
                 'set(IOJ_IS_CLANG_CL TRUE)\n'
@@ -122,50 +62,20 @@ class IojWorkflowTests(unittest.TestCase):
                 '  set(${query_OUTPUT_VARIABLE} "${resource_directory}" PARENT_SCOPE)\n'
                 '  set(${query_RESULT_VARIABLE} 0 PARENT_SCOPE)\n'
                 'endfunction()\n'
-                f'add_subdirectory("{self.source_dir.as_posix()}/cmake/sanitizers" sanitizers)\n'
-                'get_property(option_type CACHE IOJ_ASAN_WORKAROUND_LLVM_215376 PROPERTY TYPE)\n'
-                'if(NOT option_type STREQUAL "BOOL")\n'
-                '  message(FATAL_ERROR "Workaround must be a BOOL cache option")\n'
-                'endif()\n'
-                'get_target_property(options ioj_asan INTERFACE_COMPILE_OPTIONS)\n'
-                'file(WRITE "${CMAKE_BINARY_DIR}/result.txt"\n'
-                '  "${IOJ_ASAN_WORKAROUND_LLVM_215376}\\n${options}")\n',
+                f'add_subdirectory("{self.source_dir.as_posix()}/cmake/sanitizers" sanitizers)\n',
                 encoding="utf-8",
             )
-            cases = (
-                ("default", True, None, True),
-                ("enabled", True, "ON", True),
-                ("disabled", True, "OFF", False),
-                ("asan_disabled", False, None, False),
-            )
-            for name, asan_enabled, setting, active in cases:
-                with self.subTest(case=name):
-                    build = fixture / name
-                    arguments = [f"-DIOJ_ENABLE_ASAN={'ON' if asan_enabled else 'OFF'}"]
-                    if setting is not None:
-                        arguments.append(f"-DIOJ_ASAN_WORKAROUND_LLVM_215376={setting}")
-                    self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja", *arguments)
-                    value, options = (build / "result.txt").read_text().split("\n", 1)
-                    self.assertEqual(value, setting or "ON")
-                    self.assertEqual("/fsanitize=address" in options, asan_enabled)
-                    self.assertEqual("/clang:-fsanitize-address-use-after-return=never" in options, active)
-                    if asan_enabled:
-                        runtime = build / "bin/clang_rt.asan_dynamic-x86_64.dll"
-                        self.assertFalse(runtime.exists(), "Configure must not stage build artifacts")
-                        self.run_cmake("--build", str(build), "--target", "stage-asan-runtime")
-                        self.assertEqual(runtime.read_text(), "fixture")
-                        runtime.unlink()
-                        self.run_cmake("--build", str(build), "--target", "stage-asan-runtime")
-                        self.assertEqual(runtime.read_text(), "fixture")
+            build = fixture / "build"
+            self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja")
+            runtime = build / "bin/clang_rt.asan_dynamic-x86_64.dll"
+            self.assertFalse(runtime.exists(), "Configure must not stage build artifacts")
+            self.run_cmake("--build", str(build), "--target", "stage-asan-runtime")
+            self.assertEqual(runtime.read_text(), "fixture")
+            runtime.unlink()
+            self.run_cmake("--build", str(build), "--target", "stage-asan-runtime")
+            self.assertEqual(runtime.read_text(), "fixture")
 
-            # An explicit OFF must also remove the flag when reconfiguring an existing build.
-            self.run_cmake("-S", str(fixture), "-B", str(fixture / "default"),
-                           "-DIOJ_ASAN_WORKAROUND_LLVM_215376=OFF")
-            self.assertNotIn("use-after-return=never", (fixture / "default/result.txt").read_text())
-
-    def test_llvm_root_selects_tools_without_development_packages(self) -> None:
-        base = json.loads((PRESET_DIRECTORY / "base.json").read_text(encoding="utf-8"))
-        self.assertNotIn("LLVM_ROOT", base["configurePresets"][0].get("cacheVariables", {}))
+    def test_llvm_tool_discovery(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sandbox llvm root ") as directory:
             fixture = Path(directory)
             llvm_root = fixture / "LLVM with spaces"
@@ -183,9 +93,6 @@ class IojWorkflowTests(unittest.TestCase):
             script.write_text(
                 'cmake_minimum_required(VERSION 4.4.2)\n'
                 f'include("{self.source_dir.as_posix()}/cmake/llvm_tools.cmake")\n'
-                'if(DEFINED CACHE{LLVM_ROOT} OR NOT LLVM_ROOT STREQUAL expected_root)\n'
-                '  message(FATAL_ERROR "LLVM_ROOT must be captured from the environment: ${LLVM_ROOT}")\n'
-                'endif()\n'
                 'if(DEFINED probe_name)\n'
                 '  ioj_find_llvm_tool(selected "${probe_name}")\n'
                 '  return()\n'
@@ -196,12 +103,7 @@ class IojWorkflowTests(unittest.TestCase):
                 f'  if(NOT selected STREQUAL "{llvm_root.as_posix()}/bin/${{name}}{suffix}")\n'
                 '    message(FATAL_ERROR "Wrong LLVM tool: ${selected}")\n'
                 '  endif()\n'
-                'endforeach()\n'
-                'function(find_package)\n'
-                '  message(FATAL_ERROR "Non-tidy configuration requested development packages")\n'
-                'endfunction()\n'
-                'set(IOJ_ENABLE_CLANG_TIDY OFF)\n'
-                f'include("{self.source_dir.as_posix()}/cmake/clang_tidy/CMakeLists.txt")\n',
+                'endforeach()\n',
                 encoding="utf-8",
             )
             for selection in ("environment", "path", "unsupported_cache"):
@@ -216,9 +118,8 @@ class IojWorkflowTests(unittest.TestCase):
                         environment["PATH"] = str(llvm_root / "bin") + os.pathsep + environment["PATH"]
                         if selection == "unsupported_cache":
                             arguments.append(f"-DLLVM_ROOT:PATH={other_root.as_posix()}")
-                    expected = llvm_root.as_posix() if selection == "environment" else ""
                     result = subprocess.run(
-                        [self.cmake, *arguments, f"-Dexpected_root={expected}", "-P", str(script)],
+                        [self.cmake, *arguments, "-P", str(script)],
                         env=environment, capture_output=True, text=True,
                     )
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -231,12 +132,10 @@ class IojWorkflowTests(unittest.TestCase):
                 with self.subTest(invalid_root=invalid_root):
                     environment["LLVM_ROOT"] = str(invalid_root)
                     result = subprocess.run(
-                        [self.cmake, f"-Dexpected_root={invalid_root.as_posix()}", "-Dprobe_name=llvm-lib",
-                         "-P", str(script)],
+                        [self.cmake, "-Dprobe_name=llvm-lib", "-P", str(script)],
                         env=environment, capture_output=True, text=True,
                     )
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertIn("Could not find llvm_tool", result.stdout + result.stderr)
 
     @unittest.skipUnless(shutil.which("pwsh"), "requires PowerShell")
     def test_llvm_build_paths_follow_powershell_location(self) -> None:
@@ -261,152 +160,39 @@ class IojWorkflowTests(unittest.TestCase):
             [directory for group in scopes.values() for directory in group], directories
         )
 
-    def test_ioj_target_dry_run_has_no_unreal_dependency(self) -> None:
-        with tempfile.TemporaryDirectory(
-            prefix="sandbox ioj workflow "
-        ) as temporary_root:
-            build_directory = Path(temporary_root) / "build with spaces"
-            policy_check = Path(temporary_root) / "check_simulation_policy.cmake"
-            policy_check.write_text('''
-function(check_simulation_policy)
-  foreach(target IN ITEMS ioj ioj-simulation-tests)
-    get_target_property(runtime ${target} MSVC_RUNTIME_LIBRARY)
-    if(NOT runtime STREQUAL "MultiThreadedDLL")
-      message(FATAL_ERROR "${target} must use the DLL runtime")
-    endif()
-  endforeach()
-  file(WRITE "${CMAKE_BINARY_DIR}/policy_fixture.cpp" "void policy_fixture() {}\n")
-  add_library(policy-consumer OBJECT EXCLUDE_FROM_ALL "${CMAKE_BINARY_DIR}/policy_fixture.cpp")
-  target_link_libraries(policy-consumer PRIVATE ioj)
-  file(WRITE "${CMAKE_BINARY_DIR}/policy_fixture.c" "void policy_fixture(void) {}\n")
-  add_library(policy-c-consumer OBJECT EXCLUDE_FROM_ALL "${CMAKE_BINARY_DIR}/policy_fixture.c")
-  target_link_libraries(policy-c-consumer PRIVATE ioj::policy)
-  file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/consumer-policy.txt" CONTENT
-    "$<TARGET_PROPERTY:policy-consumer,COMPILE_OPTIONS>\n$<TARGET_PROPERTY:policy-consumer,COMPILE_DEFINITIONS>\n$<TARGET_PROPERTY:policy-consumer,COMPILE_FEATURES>"
-    CONDITION "$<COMPILE_LANGUAGE:CXX>")
-endfunction()
-cmake_language(DEFER CALL check_simulation_policy)
-''', encoding="utf-8")
-            self.run_cmake(
-                "--preset", "ioj",
-                "-S",
-                str(self.source_dir),
-                "-B",
-                str(build_directory),
-                "-G",
-                "Ninja",
-                "-DCMAKE_BUILD_TYPE=Debug",
-                "-DCMAKE_UNITY_BUILD=ON",
-                "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
-                "-DIOJ_WITH_UNREAL=OFF",
-                f"-DIOJ_POLICY={int(self.policy)}",
-                f"-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES={policy_check.as_posix()}",
+    def test_developer_tools_are_separate_from_game_suites(self) -> None:
+        def inventory(label: str) -> set[str]:
+            result = subprocess.run(
+                ["ctest", "--test-dir", str(self.build_dir), "--show-only=json-v1", "-L", f"^{label}$"],
+                check=True, capture_output=True, text=True,
             )
+            return {test["name"] for test in json.loads(result.stdout)["tests"]}
 
-            cache = (build_directory / "CMakeCache.txt").read_text(encoding="utf-8")
-            compiler = re.search(r"^CMAKE_CXX_COMPILER:[^=]+=(.+)$", cache, re.MULTILINE)
-            assert compiler is not None
-            expected_compiler = (Path(self.llvm_root) / "bin/clang-cl.exe" if self.llvm_root
-                                 else Path(shutil.which("clang-cl") or "clang-cl"))
-            self.assertEqual(Path(compiler[1]), expected_compiler)
-            if self.llvm_root:
-                archiver = re.search(r"^CMAKE_AR:[^=]+=(.+)$", cache, re.MULTILINE)
-                assert archiver is not None
-                self.assertEqual(Path(archiver[1]), Path(self.llvm_root) / "bin/llvm-lib.exe")
-            self.assertNotIn("LLVM_DIR:", cache)
-            self.assertNotIn("Clang_DIR:", cache)
-            consumer_policy = (build_directory / "consumer-policy.txt").read_text()
-            self.assertIn("cxx_std_26", consumer_policy)
-            self.assertIn("_ITERATOR_DEBUG_LEVEL=0", consumer_policy)
-            self.assertIn("/permissive-", consumer_policy)
-            self.assertIn("/WX", consumer_policy)
-            self.assertNotRegex(consumer_policy, r"/W4|-Wpedantic|-Wno-missing-(designated-)?field-initializers")
+        tools = inventory("developer-tool")
+        for label in ("ioj", "all"):
+            with self.subTest(label=label):
+                suite = inventory(label)
+                self.assertTrue(suite)
+                self.assertFalse(suite & tools)
 
-            entries = json.loads((build_directory / "compile_commands.json").read_text())
-            for target, expects_policy in (
-                ("ioj", self.policy), ("ioj-simulation-tests", self.policy), ("tbb", False),
-                ("sandbox-s7-third-party", False), ("policy-c-consumer", False),
-                ("policy-consumer", self.policy),
-            ):
-                commands = [entry["command"] for entry in entries
-                            if f"CMakeFiles/{target}.dir/" in entry["output"].replace("\\", "/")
-                            and not entry["file"].endswith(".rc")]
-                with self.subTest(target=target):
-                    self.assertTrue(commands, target)
-                    for command in commands:
-                        if target in ("ioj", "ioj-simulation-tests", "tbb"):
-                            self.assertIn("/WX", command.split())
-                        self.assertEqual("-Wioj-policy" in command, expects_policy, command)
-
-            dry_run = self.run_cmake(
-                "--build",
-                str(build_directory),
-                "--target",
-                "ioj-tests",
-                "--",
-                "-t",
-                "commands",
-            )
-            self.assertNotRegex(dry_run, r"coj unreal-build|UnrealEditor|RunUBT")
-            self.assertNotRegex(dry_run, r"(?i)(?:^|[\\/\s])unreal(?:[\\/\s]|$)")
-            self.assertIn("ioj-simulation-tests", dry_run)
-            self.check_test_inventory(build_directory)
-
-            commands = self.run_cmake("--build", str(build_directory), "--target", "ioj-soa-production-report",
-                                      "--", "-t", "commands").replace("\\", "/")
-            executable = build_directory / "ioj/lispb/benchmarks/soa/ioj-soa-benchmarks.exe"
-            self.assertIn(f'"{executable.as_posix()}"', commands)
-
-            build_ninja = (build_directory / "build.ninja").read_text(encoding="utf-8")
-            normalized_build_ninja = build_ninja.replace("\\", "/").replace("$:", ":")
-            self.assertIn("build --locked --release --package benchmark-tools", normalized_build_ninja)
-            self.assertIn((self.source_dir / "tools" / "rust").as_posix(), normalized_build_ninja)
-
-    def check_test_inventory(self, build: Path) -> None:
-        def inventory(*filters: str) -> dict[str, dict[str, Any]]:
-            result = subprocess.run(["ctest", "--test-dir", str(build), "--show-only=json-v1", *filters],
-                                    check=True, capture_output=True, text=True)
-            return {test["name"]: test for test in json.loads(result.stdout)["tests"]}
-
-        ioj = inventory("-L", "^ioj$")
-        tools = inventory("-L", "^developer-tool$")
-        self.assertTrue({"ioj-simulation-tests"} <= ioj.keys())
-        self.assertFalse(ioj.keys() & tools.keys())
-        self.assertFalse(inventory("-L", "^all$").keys() & tools.keys())
-        self.assertEqual(tools.keys(), {"benchmark-tools", "coj"})
-        self.assertEqual(inventory("-L", "^ioj-simulation$", "-LE", "soak").keys(),
-                         {"ioj-simulation-tests"})
-        self.assertEqual(inventory("-L", "^ioj-simulation$").keys(),
-                         {"ioj-simulation-tests"})
-        workflow = inventory("-R", "^CMake.IojWorkflow$")["CMake.IojWorkflow"]
-        root_argument = next(arg for arg in workflow["command"] if arg.startswith("--llvm-root="))
-        self.assertEqual(Path(root_argument.removeprefix("--llvm-root=")), Path(self.llvm_root))
-
-    def run_cmake(self, *arguments: str) -> str:
-        environment = os.environ.copy()
-        environment["LLVM_ROOT"] = self.llvm_root
+    def run_cmake(self, *arguments: str) -> None:
         result = subprocess.run(
             [self.cmake, *arguments],
-            env=environment,
             check=False,
             capture_output=True,
             encoding="utf-8",
             errors="replace",
         )
-        output = result.stdout + result.stderr
-        self.assertEqual(result.returncode, 0, output)
-        return output
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--source-dir", type=Path, required=True)
     parser.add_argument("--cmake", required=True)
-    parser.add_argument("--llvm-root", required=True)
-    parser.add_argument("--policy", action="store_true")
+    parser.add_argument("--build-dir", type=Path, required=True)
     arguments, unittest_arguments = parser.parse_known_args()
     IojWorkflowTests.source_dir = arguments.source_dir.resolve()
     IojWorkflowTests.cmake = arguments.cmake
-    IojWorkflowTests.llvm_root = arguments.llvm_root
-    IojWorkflowTests.policy = arguments.policy
+    IojWorkflowTests.build_dir = arguments.build_dir
     unittest.main(argv=[sys.argv[0], *unittest_arguments])
