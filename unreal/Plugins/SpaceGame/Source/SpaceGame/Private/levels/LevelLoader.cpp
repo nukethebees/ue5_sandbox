@@ -46,7 +46,7 @@ auto spawn_player(UWorld& world,
     }
 
     player->AutoPossessPlayer = EAutoReceiveInput::Disabled;
-    player->present_player(entity.team, entity.velocity);
+    player->present_player(entity.velocity);
 
     if (!finish_spawn(*player, transform)) {
         add_error(result,

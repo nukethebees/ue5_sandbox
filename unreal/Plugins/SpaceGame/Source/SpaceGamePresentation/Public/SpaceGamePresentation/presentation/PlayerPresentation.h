@@ -16,8 +16,6 @@ struct FPlayerPresentationResources {
     TWeakObjectPtr<UNiagaraComponent> pulse;
     TWeakObjectPtr<UNiagaraComponent> engine;
     TWeakObjectPtr<USpaceDustComponent> space_dust;
-    bool debug_forward_socket_direction{};
-    bool debug_forward_direction{};
 };
 struct SPACEGAMEPRESENTATION_API FPlayerPresentation {
     FPlayerPresentation(FPlayerPresentationResources resources,

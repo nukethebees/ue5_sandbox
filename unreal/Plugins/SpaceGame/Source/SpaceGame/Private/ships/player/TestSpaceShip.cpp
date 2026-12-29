@@ -1,6 +1,5 @@
 #include "SpaceGame/ships/player/TestSpaceShip.h"
 
-#include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCoreEngine/VectorConversion.h>
@@ -9,7 +8,6 @@
 #include <Camera/CameraComponent.h>
 #include <Components/SceneComponent.h>
 #include <Components/StaticMeshComponent.h>
-#include <Engine/StaticMesh.h>
 #include <Engine/World.h>
 #include <EngineUtils.h>
 #include <HAL/IConsoleManager.h>
@@ -64,8 +62,7 @@ ATestSpaceShip::ATestSpaceShip()
     configure_ship_mesh();
 }
 
-void ATestSpaceShip::present_player(Team player_team, Vector3f velocity) {
-    team = to_unreal(player_team);
+void ATestSpaceShip::present_player(Vector3f velocity) {
     velocity_.emplace(to_unreal(velocity));
 }
 
@@ -77,22 +74,6 @@ void ATestSpaceShip::configure_ship_mesh() {
     ship_mesh->SetCanEverAffectNavigation(false);
     ship_mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     ship_mesh->SetGenerateOverlapEvents(false);
-}
-
-/* **************************************** */
-// Entity identity and configuration
-/* **************************************** */
-auto ATestSpaceShip::get_team() const noexcept -> ETestTeam {
-    return team;
-}
-
-void ATestSpaceShip::set_team(ETestTeam const new_team) noexcept {
-    checkf(!velocity_, TEXT("Set the authored team before binding the ship"));
-    team = new_team;
-}
-
-auto ATestSpaceShip::get_collision_mesh() const -> UStaticMesh const* {
-    return ship_mesh ? ship_mesh->GetStaticMesh() : nullptr;
 }
 
 /* **************************************** */

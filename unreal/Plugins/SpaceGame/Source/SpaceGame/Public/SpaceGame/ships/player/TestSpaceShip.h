@@ -1,7 +1,5 @@
 #pragma once
-#include <ioj/levels/team.h>
 #include <ioj/vector.h>
-#include <SpaceGamePresentation/entities/TestTeam.h>
 #include <SpaceGamePresentation/presentation/PlayerPresentation.h>
 
 #include <CoreMinimal.h>
@@ -13,7 +11,6 @@
 
 class UCameraComponent;
 class UNiagaraComponent;
-class UStaticMesh;
 class UStaticMeshComponent;
 
 namespace ioj {
@@ -23,30 +20,9 @@ UCLASS()
 class SPACEGAME_API ATestSpaceShip : public APawn {
     GENERATED_BODY()
   public:
-    struct Sockets {
-        inline static FName const left{"Left"};
-        inline static FName const right{"Right"};
-        inline static FName const middle{"Middle"};
-    };
-
-    /* **************************************** */
-    // Lifecycle and simulation binding
-    /* **************************************** */
     ATestSpaceShip();
-    void present_player(Team player_team, Vector3f velocity);
+    void present_player(Vector3f velocity);
     void clear_player_frame();
-
-    /* **************************************** */
-    // Entity identity and configuration
-    /* **************************************** */
-    auto get_team() const noexcept -> ETestTeam;
-    void set_team(ETestTeam new_team) noexcept;
-
-    auto get_collision_mesh() const -> UStaticMesh const*;
-
-    /* **************************************** */
-    // Presentation
-    /* **************************************** */
     auto get_presentation_resources() const -> FPlayerPresentationResources;
 
 #if !UE_BUILD_SHIPPING
@@ -54,19 +30,8 @@ class SPACEGAME_API ATestSpaceShip : public APawn {
 #endif
 
   private:
-    /* **************************************** */
-    // Simulation access and presentation
-    /* **************************************** */
     auto GetVelocity() const -> FVector override;
-
     void configure_ship_mesh();
-
-    /* **************************************** */
-    // State
-    /* **************************************** */
-
-    UPROPERTY(EditAnywhere, Category = "Level Authoring")
-    ETestTeam team{ETestTeam::White};
 
     UPROPERTY(EditAnywhere, Category = "Sandbox", meta = (AllowPrivateAccess))
     UCameraComponent* camera{nullptr};
@@ -80,17 +45,6 @@ class SPACEGAME_API ATestSpaceShip : public APawn {
     UNiagaraComponent* boost_engine_effect{nullptr};
 
     std::optional<FVector> velocity_;
-
-  public:
-#if WITH_EDITORONLY_DATA
-    UPROPERTY(EditInstanceOnly,
-              Category = "Level Authoring",
-              meta = (DisplayName = "Export", ToolTip = "Save this entity to editor-config.scm."))
-    bool export_to_script{true};
-#endif
-
-    UPROPERTY(EditAnywhere, Category = "Level Authoring", meta = (ClampMin = "1"))
-    TOptional<int32> health_override;
 };
 
 } // namespace ioj

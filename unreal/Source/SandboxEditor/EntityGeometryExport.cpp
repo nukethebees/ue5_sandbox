@@ -24,6 +24,7 @@
 #include <Misc/Paths.h>
 #include <PhysicsEngine/AggregateGeom.h>
 #include <PhysicsEngine/BodySetup.h>
+#include <UObject/NameTypes.h>
 
 #include <filesystem>
 #include <utility>
@@ -244,8 +245,10 @@ auto export_entity_geometry(FString const& path) -> std::expected<void, FString>
 
     geometry.fighter_fire_point_distance = static_cast<float>(gun->RelativeLocation.Size());
 
-    using Sockets = ATestSpaceShip::Sockets;
-    for (auto const socket : {Sockets::left, Sockets::middle, Sockets::right}) {
+    FName const left{TEXT("Left")};
+    FName const middle{TEXT("Middle")};
+    FName const right{TEXT("Right")};
+    for (auto const socket : {left, middle, right}) {
         if (!mesh->DoesSocketExist(socket)) {
             return std::unexpected{
                 FString::Printf(TEXT("Missing player socket %s."), *socket.ToString())};
@@ -257,12 +260,9 @@ auto export_entity_geometry(FString const& path) -> std::expected<void, FString>
         return {value.location, value.rotation.components};
     };
     geometry.player_body = attachment(mesh->GetRelativeTransform());
-    geometry.player_left_socket =
-        attachment(mesh->GetSocketTransform(Sockets::left, RTS_Component));
-    geometry.player_middle_socket =
-        attachment(mesh->GetSocketTransform(Sockets::middle, RTS_Component));
-    geometry.player_right_socket =
-        attachment(mesh->GetSocketTransform(Sockets::right, RTS_Component));
+    geometry.player_left_socket = attachment(mesh->GetSocketTransform(left, RTS_Component));
+    geometry.player_middle_socket = attachment(mesh->GetSocketTransform(middle, RTS_Component));
+    geometry.player_right_socket = attachment(mesh->GetSocketTransform(right, RTS_Component));
 
     if (auto valid{sim::validate_entity_geometry(settings)}; !valid) {
         return std::unexpected{to_fstring(valid.error().front())};
