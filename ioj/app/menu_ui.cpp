@@ -16,9 +16,9 @@
 
 namespace ioj {
 namespace {
-void process_imgui_input(ImGuiIO& io, PhysicalInputBatch const& events, float pixel_density) {
+void process_imgui_input(ImGuiIO& io, PhysicalInputBatch const& events) {
     auto const move_mouse = [&](Vector2f position) {
-        io.AddMousePosEvent(position.x() * pixel_density, position.y() * pixel_density);
+        io.AddMousePosEvent(position.x(), position.y());
     };
 
     for (auto const [kind, row] : events.order) {
@@ -127,7 +127,6 @@ void MenuUi::DestroyContext::operator()(ImGuiContext* context) const {
 auto MenuUi::draw(MainMenu const& menu,
                   ScreenResolution size,
                   PhysicalInputBatch const& events,
-                  float pixel_density,
                   ApplicationCommandManager& commands) -> MenuFrame {
     if (size.width <= 0 || size.height <= 0) {
         reset_frame_time();
@@ -161,7 +160,7 @@ auto MenuUi::draw(MainMenu const& menu,
     }
     previous_frame_ = now;
 
-    process_imgui_input(io, events, pixel_density);
+    process_imgui_input(io, events);
     ImGui::NewFrame();
 
     auto event{MenuUiEvent::None};

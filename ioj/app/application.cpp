@@ -40,7 +40,6 @@
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/player_settings.h>
-#include <ioj/settings/screen_resolution.h>
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -49,9 +48,6 @@
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/time/sim_clock.h>
-
-#include <SDL3/SDL_error.h>
-#include <SDL3/SDL_video.h>
 
 #include <algorithm>
 #include <cassert>
@@ -193,12 +189,7 @@ void Application::run_application_session(CliArgs const& args,
             return;
         }
         window_.queue_activations(ioj_to_unreal_messages_);
-        auto* const draw_data{draw_menu()};
-        if (errors_.has_fatal()) {
-            return;
-        }
-
-        tick_presentation(draw_data, incoming);
+        tick_presentation(draw_menu(), incoming);
         if (errors_.has_fatal()) {
             return;
         }
@@ -313,12 +304,7 @@ auto Application::present_menu_frame(host::UnrealToIojMessagesView& incoming,
         return DispatchResult::Leave;
     }
 
-    auto* const draw_data{draw_menu()};
-    if (errors_.has_fatal()) {
-        return DispatchResult::Leave;
-    }
-
-    tick_presentation(draw_data, incoming);
+    tick_presentation(draw_menu(), incoming);
     if (errors_.has_fatal()) {
         return DispatchResult::Leave;
     }
@@ -385,15 +371,8 @@ auto Application::draw_menu() -> ImDrawData* {
         return nullptr;
     }
 
-    auto* const window{window_.sdl_window()};
-    ScreenResolution size{};
-    if (!SDL_GetWindowSizeInPixels(window, &size.width, &size.height)) {
-        errors_.fatal(ApplicationErrorKind::SynchronizeViewport, SDL_GetError());
-        return nullptr;
-    }
-
-    auto const pixel_density{SDL_GetWindowPixelDensity(window)};
-    auto const frame{menu_ui_.draw(menu_, size, devices_.events(), pixel_density, commands_)};
+    auto const frame{
+        menu_ui_.draw(menu_, settings_.applied().video.resolution, devices_.events(), commands_)};
     if (run_mode_ == RunMode::Play && frame.event == MenuUiEvent::ButtonPressed) {
         audio_.play_button_pressed(settings_.applied().audio);
     }
@@ -496,12 +475,7 @@ void Application::run_level_turns(ActiveLevel& level,
         window_.queue_activations(ioj_to_unreal_messages_);
         prepare_level_frame(level, level_result, index, source_path);
         auto const final_frame{phase_ == PresentationPhase::Presenting && level_result};
-        auto* const draw_data{draw_menu()};
-        if (errors_.has_fatal()) {
-            return;
-        }
-
-        tick_presentation(draw_data, incoming);
+        tick_presentation(draw_menu(), incoming);
         if (errors_.has_fatal()) {
             return;
         }

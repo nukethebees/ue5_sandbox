@@ -27,7 +27,6 @@ class MenuUi {
     auto draw(MainMenu const& menu,
               ScreenResolution size,
               PhysicalInputBatch const& events,
-              float pixel_density,
               ApplicationCommandManager& commands) -> MenuFrame;
 
   private:
