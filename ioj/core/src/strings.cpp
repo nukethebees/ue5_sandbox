@@ -4,9 +4,7 @@
 #include <ioj/string_id.h>
 
 #include <cassert>
-#include <cstdint>
 #include <functional>
-#include <limits>
 #include <span>
 #include <string_view>
 
@@ -61,8 +59,7 @@ auto Strings::intern(std::string_view const text, IndexSpan source) -> StringId 
         source = append_text(text);
     }
 
-    assert(slices_.size() < std::numeric_limits<std::uint32_t>::max());
-    auto const id{StringId{static_cast<std::uint32_t>(slices_.size())}};
+    auto const id{StringId{slices_.size()}};
     slices_.push_back(source);
     interned_.emplace(hash, id);
     return id;

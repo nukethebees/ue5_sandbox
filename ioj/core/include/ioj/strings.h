@@ -10,13 +10,14 @@
 #include <limits>
 #include <string_view>
 #include <unordered_map>
-#include <vector>
 
 namespace ioj {
 
 // Grow without relocating existing text.
 class Strings {
   public:
+    Strings() { slices_.emplace_back(); } // StringId{} denotes the empty string.
+
     // Equal text, including source slices, shares one ID for the lifetime of the store.
     [[nodiscard]] auto intern(std::string_view text) -> StringId;
     [[nodiscard]] auto slice(StringId source, IndexSpan range) -> StringId;
@@ -27,9 +28,11 @@ class Strings {
     [[nodiscard]] auto append_text(std::string_view text) -> IndexSpan;
     [[nodiscard]] auto intern(std::string_view text, IndexSpan source) -> StringId;
 
-    VirtualArray<char> bytes_{
-        Positive<std::uint32_t>::make(std::numeric_limits<std::uint32_t>::max())};
-    std::vector<IndexSpan> slices_{{}};
+    static constexpr Positive<std::uint32_t> max_capacity{
+        std::numeric_limits<std::uint32_t>::max()};
+
+    VirtualArray<char> bytes_{max_capacity};
+    VirtualArray<IndexSpan> slices_{max_capacity};
     std::unordered_multimap<std::size_t, StringId> interned_;
 };
 
