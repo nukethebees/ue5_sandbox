@@ -108,7 +108,6 @@ if(NOT msvc_toolchain_directory STREQUAL expected_toolchain_directory
     OR NOT msvc_sdk_version STREQUAL windows_WindowsSDKVersion)
   message(FATAL_ERROR "Visual Studio setup did not select the project's pinned MSVC and SDK versions.")
 endif()
-cmake_path(APPEND msvc_toolchain_directory bin Hostx64 x64 cl.exe OUTPUT_VARIABLE msvc_cl)
 
 set(CMAKE_C_STANDARD_INCLUDE_DIRECTORIES "${msvc_INCLUDE}"
   CACHE STRING "MSVC system include directories" FORCE)

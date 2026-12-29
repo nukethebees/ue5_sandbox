@@ -11,6 +11,8 @@ A C++ space combat game using Unreal Engine 5.8 for presentation.
 - CMake 4.4.2+, Ninja, ccache, Git, Python 3, and PowerShell 7
 - Rust via rustup (project-pinned toolchain)
 
+After replacing Clang or MSVC in place, manually clean the affected `out/build/<preset>` directories and the shared `out/host-tools/lispb` build before reconfiguring.
+
 ## Environment variables
 
 | Variable | Value | Required |

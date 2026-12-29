@@ -1,33 +1,4 @@
-if(IOJ_IS_CLANG_CL AND DEFINED msvc_cl)
-  # clang-cl derives its MSVC compatibility version from this executable.
-  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${msvc_cl}")
-  file(SHA256 "${msvc_cl}" pch_msvc_compiler_hash)
-endif()
-
 foreach(language IN ITEMS C CXX)
-  if(NOT CMAKE_${language}_COMPILER_LOADED)
-    continue()
-  endif()
-
-  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    "${CMAKE_${language}_COMPILER}"
-  )
-  if(NOT CMAKE_${language}_COMPILER STREQUAL pch_compiler)
-    set(pch_compiler "${CMAKE_${language}_COMPILER}")
-    file(SHA256 "${pch_compiler}" pch_compiler_hash)
-  endif()
-  set(ioj_${language}_compiler_sha256 "${pch_compiler_hash}")
-  # Replacing the compiler at the same path must invalidate its serialized PCH format.
-  list(APPEND CMAKE_${language}_COMPILE_OPTIONS_CREATE_PCH
-    "-DIOJ_PCH_COMPILER_SHA256=${pch_compiler_hash}"
-  )
-
-  if(DEFINED pch_msvc_compiler_hash)
-    list(APPEND CMAKE_${language}_COMPILE_OPTIONS_CREATE_PCH
-      "-DIOJ_PCH_MSVC_SHA256=${pch_msvc_compiler_hash}"
-    )
-  endif()
-
   if(NOT IOJ_IS_CLANG_CL OR NOT CMAKE_${language}_COMPILER_LAUNCHER)
     continue()
   endif()

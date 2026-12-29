@@ -60,8 +60,3 @@ target_compile_options(ioj_policy
   INTERFACE
     "$<${genex_cxx}:SHELL:${policy_flags}>"
 )
-# Replacing the policy compiler must also rebuild ordinary objects.
-target_compile_definitions(ioj_policy
-  INTERFACE
-    "$<${genex_cxx}:IOJ_POLICY_COMPILER_SHA256=${ioj_CXX_compiler_sha256}>"
-)
