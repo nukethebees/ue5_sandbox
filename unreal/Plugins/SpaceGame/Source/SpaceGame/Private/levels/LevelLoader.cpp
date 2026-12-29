@@ -12,7 +12,6 @@
 #include <Camera/CameraActor.h>
 #include <CoreGlobals.h>
 #include <Engine/World.h>
-#include <EngineUtils.h>
 #include <GameFramework/PlayerController.h>
 #include <Kismet/GameplayStatics.h>
 
@@ -20,15 +19,6 @@ namespace ioj {
 namespace {
 void add_error(FLevelLoadErrors& result, ELevelLoadErrorCode const code, FString message) {
     result.errors.Add(FLevelLoadError{.code = code, .message = MoveTemp(message)});
-}
-
-template <typename T>
-auto world_contains(UWorld& world) -> bool {
-    for (TActorIterator<T> it{&world}; it; ++it) {
-        return true;
-    }
-
-    return false;
 }
 
 auto finish_spawn(AActor& actor, FTransform const& transform) -> bool {
@@ -47,7 +37,7 @@ auto spawn_player(UWorld& world,
                   FLevelLoadErrors& result) -> ATestSpaceShip* {
     auto const transform{to_unreal(entity.transform)};
     auto* const player{
-        world.SpawnActorDeferred<ATestSpaceShip>(config.classes.player_ship_class, transform)};
+        world.SpawnActorDeferred<ATestSpaceShip>(config.player_ship_class, transform)};
     if (!IsValid(player)) {
         add_error(result,
                   ELevelLoadErrorCode::ActorSpawnFailed,
@@ -109,17 +99,16 @@ auto FLevelLoader::load(FLevelActorLoadRequest const& request) -> FLevelLoadResu
         return result;
     }
 
-    if (has_player && visual && !IsValid(config.classes.player_ship_class)) {
-        add_error(errors,
-                  ELevelLoadErrorCode::InvalidLevelConfig,
-                  TEXT("Level configuration or required actor classes are invalid"));
+    if (has_player && visual && !IsValid(config.player_ship_class)) {
+        add_error(
+            errors, ELevelLoadErrorCode::InvalidLevelConfig, TEXT("Player ship class is invalid"));
         return result;
     }
 
-    if (IsValid(request.player) || world_contains<ATestSpaceShip>(world)) {
+    if (IsValid(request.player)) {
         add_error(errors,
                   ELevelLoadErrorCode::ExistingLevelActors,
-                  TEXT("World already contains authored gameplay actors"));
+                  TEXT("A player ship has already been spawned"));
         return result;
     }
 

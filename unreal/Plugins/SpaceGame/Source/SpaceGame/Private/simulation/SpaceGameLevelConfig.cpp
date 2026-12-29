@@ -1,10 +1,7 @@
 #include "SpaceGame/simulation/SpaceGameLevelConfig.h"
 
-#include <SandboxCoreEngine/VectorConversion.h>
-
-#if WITH_EDITOR
-#include <Misc/DataValidation.h>
-#endif
+#include <UObject/SoftObjectPath.h>
+#include <UObject/SoftObjectPtr.h>
 
 namespace ioj {
 auto s7_level_config::load_canonical() -> USpaceGameLevelConfig* {
@@ -44,22 +41,5 @@ void
 
 #undef REQUIRE_CONFIG
 }
-
-#if WITH_EDITOR
-EDataValidationResult USpaceGameLevelConfig::IsDataValid(FDataValidationContext& context) const {
-    auto result{Super::IsDataValid(context)};
-
-    TArray<FString> errors;
-    get_validation_errors(errors);
-    for (auto const& error : errors) {
-        context.AddError(FText::FromString(error));
-    }
-
-    if (!errors.IsEmpty()) {
-        return EDataValidationResult::Invalid;
-    }
-    return result == EDataValidationResult::NotValidated ? EDataValidationResult::Valid : result;
-}
-#endif
 
 } // namespace ioj

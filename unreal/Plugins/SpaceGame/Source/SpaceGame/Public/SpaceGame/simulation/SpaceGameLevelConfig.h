@@ -7,43 +7,20 @@
 
 #include <CoreMinimal.h>
 #include <Engine/DataAsset.h>
-#include <Engine/EngineTypes.h>
 #include <Templates/SubclassOf.h>
 
 #include "SpaceGameLevelConfig.generated.h"
 
-class UMaterialInterface;
 class UStaticMesh;
 namespace ioj {
-class ATestCapitalShipProxy;
-class ATestStaticTurretsProxy;
 class ATestSpaceShip;
 class USpaceGameLevelConfig;
 
 namespace s7_level_config {
-inline constexpr TCHAR canonical_package_name[]{
-    TEXT("/SpaceGame/Levels/DA_GameRuntimeLevelConfig")};
-inline constexpr TCHAR canonical_asset_name[]{TEXT("DA_GameRuntimeLevelConfig")};
 inline constexpr TCHAR canonical_object_path[]{
     TEXT("/SpaceGame/Levels/DA_GameRuntimeLevelConfig.DA_GameRuntimeLevelConfig")};
 SPACEGAME_API auto load_canonical() -> USpaceGameLevelConfig*;
 }
-
-USTRUCT(BlueprintType)
-struct SPACEGAME_API FScenarioClassConfig {
-    GENERATED_BODY()
-
-    FScenarioClassConfig();
-
-    UPROPERTY(EditAnywhere, Category = "Classes")
-    TSubclassOf<ATestSpaceShip> player_ship_class{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Classes")
-    TSubclassOf<ATestCapitalShipProxy> capital_ship_proxy_class{nullptr};
-
-    UPROPERTY(EditAnywhere, Category = "Classes")
-    TSubclassOf<ATestStaticTurretsProxy> static_turret_proxy_class{nullptr};
-};
 
 UCLASS(BlueprintType)
 class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
@@ -66,13 +43,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
     void get_validation_errors(TArray<FString>& errors,
                                bool require_presentation = true,
                                settings::Presentation const& presentation = {}) const;
-
-#if WITH_EDITOR
-    EDataValidationResult IsDataValid(FDataValidationContext& context) const override;
-#endif
-
-    UPROPERTY(EditAnywhere, Category = "Level")
-    FScenarioClassConfig classes;
 
     UPROPERTY(EditAnywhere, Category = "Level")
     TSubclassOf<ATestSpaceShip> player_ship_class{nullptr};
