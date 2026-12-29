@@ -325,15 +325,15 @@ cmake_language(DEFER CALL check_simulation_policy)
             self.assertIn("/permissive-", consumer_policy)
             self.assertIn("/WX", consumer_policy)
             self.assertNotRegex(consumer_policy, r"/W4|-Wpedantic|-Wno-missing-(designated-)?field-initializers")
-            self.assertNotIn("ioj-policy", consumer_policy)
 
             policy_available = (build_directory / "policy-available").read_text() == "TRUE"
+            self.assertEqual("-Wioj-policy" in consumer_policy, policy_available)
             entries = json.loads((build_directory / "compile_commands.json").read_text())
-            for target, first_party_cpp in (
+            for target, expects_policy in (
                 ("ioj", True), ("ioj-app-input-tests", True),
                 ("ioj-simulation-tests", True), ("tbb", False),
-                ("sandbox-s7-third-party", True), ("gtest", False),
-                ("policy-c-consumer", False), ("policy-consumer", False),
+                ("sandbox-s7-third-party", False), ("gtest", False),
+                ("policy-c-consumer", False), ("policy-consumer", True),
             ):
                 commands = [entry["command"] for entry in entries
                             if f"CMakeFiles/{target}.dir/" in entry["output"].replace("\\", "/")
@@ -343,8 +343,8 @@ cmake_language(DEFER CALL check_simulation_policy)
                     for command in commands:
                         if target in ("ioj", "ioj-simulation-tests", "tbb"):
                             self.assertIn("/WX", command.split())
-                        self.assertEqual("-add-plugin" in command, policy_available and first_party_cpp, command)
-                        self.assertEqual("-Wioj-policy" in command, policy_available and first_party_cpp, command)
+                        self.assertEqual("-add-plugin" in command, policy_available and expects_policy, command)
+                        self.assertEqual("-Wioj-policy" in command, policy_available and expects_policy, command)
 
             dry_run = self.run_cmake(
                 "--build",
