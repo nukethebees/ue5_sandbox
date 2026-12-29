@@ -1,15 +1,15 @@
 #pragma once
 
 #include "ioj/frame_array.h"
+#include "ioj/memory/memory_resource.h"
 #include "ioj/sim/collision/collision_data.h"
 #include "ioj/sim/collision/trace_scratch.h"
 
 #include <cstdint>
-#include <memory_resource>
 
 namespace ioj::sim::fighters {
 struct NavigationScratch {
-    explicit NavigationScratch(std::pmr::memory_resource* const scratch_resource)
+    explicit NavigationScratch(memory::MemoryResource* const scratch_resource) noexcept
         : ready_fighter_indices{scratch_resource}
         , line_of_sight_starts{scratch_resource}
         , line_of_sight_ends{scratch_resource}

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/memory/memory_resource.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/sim_tick.h>
 
@@ -29,7 +30,7 @@ struct ActionInputs {
     HealthManager& health_manager;
     SpatialQueryManager const& spatial_query_manager;
     EntityTables const& tables;
-    std::pmr::memory_resource& scratch_resource;
+    memory::MemoryResource& scratch_resource;
     std::pmr::vector<LaserIndex>& pending_removals;
 };
 

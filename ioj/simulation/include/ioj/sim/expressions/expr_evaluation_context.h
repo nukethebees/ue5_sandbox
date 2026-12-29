@@ -1,8 +1,8 @@
 #pragma once
 
+#include <ioj/memory/memory_resource.h>
 #include <ioj/sim/entities/entity_tables.h>
 
-#include <memory_resource>
 #include <span>
 
 namespace ioj::sim {
@@ -15,6 +15,6 @@ struct ExprEvaluationContext {
     Timers const& timers;
     std::span<EntityId const> entities;
     EntityTables const& tables;
-    std::pmr::memory_resource& scratch;
+    memory::MemoryResource& scratch;
 };
 }

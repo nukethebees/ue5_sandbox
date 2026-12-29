@@ -1,7 +1,7 @@
 #include <ioj/sim/tasks/task_manager.h>
 
 #include <ioj/enum_traits.h>
-#include <ioj/linear_set.h>
+#include <ioj/frame_array.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_life_state.h>
@@ -14,8 +14,8 @@
 
 #include <algorithm>
 #include <cassert>
-#include <memory_resource>
-#include <vector>
+#include <cstdint>
+#include <limits>
 
 namespace ioj::sim::tasks {
 
@@ -88,21 +88,24 @@ void TaskManager::unregister_dead_fighters(EntityLedger const& ledger) {
 namespace task_manager_detail {
 void collect_live_targets(ExprHandle const condition,
                           TaskAllocationContext const ctx,
-                          std::pmr::vector<ExprHandle>& pending_exprs,
-                          LinearSet<ExprHandle>& visited_exprs,
-                          std::pmr::vector<EntityId>& targets) {
+                          FrameArray<ExprHandle>& pending_exprs,
+                          FrameArray<ExprHandle>& visited_exprs,
+                          FrameArray<EntityId>& targets) {
     pending_exprs.clear();
     visited_exprs.clear();
     targets.clear();
-    pending_exprs.push_back(condition);
+    pending_exprs.add(condition);
 
-    while (!pending_exprs.empty()) {
-        auto const expression{pending_exprs.back()};
-        pending_exprs.pop_back();
-        if (!visited_exprs.insert(expression)) {
+    while (!pending_exprs.is_empty()) {
+        auto const last{pending_exprs.num() - 1};
+        auto const expression{pending_exprs[last]};
+        pending_exprs.remove_at_swap(last);
+
+        if (std::ranges::contains(visited_exprs, expression)) {
             continue;
         }
 
+        visited_exprs.add(expression);
         auto const expr_kind{expression.kind()};
         switch (expr_kind) {
             case ExprKind::All:
@@ -116,11 +119,15 @@ void collect_live_targets(ExprHandle const condition,
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-                pending_exprs.insert(pending_exprs.end(), children.rbegin(), children.rend());
+                auto const end{children.rend()};
+                for (auto child{children.rbegin()}; child != end; ++child) {
+                    pending_exprs.add(*child);
+                }
+
                 break;
             }
             case ExprKind::LatchedTrue:
-                pending_exprs.push_back(ctx.conditions.latched_true_value(expression));
+                pending_exprs.add(ctx.conditions.latched_true_value(expression));
                 break;
             case ExprKind::EntityDestroyed: {
                 auto const entity{ctx.conditions.destroyed_entity(expression)};
@@ -134,7 +141,7 @@ void collect_live_targets(ExprHandle const condition,
                 }
 
                 if (!std::ranges::contains(targets, target)) {
-                    targets.push_back(target);
+                    targets.add(target);
                 }
                 break;
             }
@@ -162,20 +169,21 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
         TeamArray<TaskValue> task_values{};
     };
 
-    std::pmr::vector<RootTaskValues> roots{scratch};
-    auto const add_value{
-        [&roots](ExprHandle const condition, Team const team, TaskValue const value) {
-            if (value == 0) {
-                return;
-            }
+    FrameArray<RootTaskValues> roots{scratch};
+    auto const add_value{[&roots](
+                             ExprHandle const condition, Team const team, TaskValue const value) {
+        if (value == 0) {
+            return;
+        }
 
-            auto const root{std::ranges::find(roots, condition, &RootTaskValues::condition)};
-            if (root == roots.end()) {
-                roots.emplace_back(condition).task_values[team] = value;
-            } else {
-                root->task_values[team] += value;
-            }
-        }};
+        auto const root{std::ranges::find(roots, condition, &RootTaskValues::condition)};
+        if (root == roots.end()) {
+            roots.add(RootTaskValues{.condition = condition, .task_values = {}}).task_values[team] =
+                value;
+        } else {
+            root->task_values[team] += value;
+        }
+    }};
 
     auto const active_triggers{ctx.events.active_triggers()};
     auto const triggers{ctx.events.triggers()};
@@ -214,14 +222,16 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     next_trigger_definition_ = triggers.size();
 
     // Merge contributions by team and target.
-    std::pmr::vector<ExprHandle> pending_exprs{scratch};
-    LinearSet<ExprHandle> visited_exprs{scratch};
-    std::pmr::vector<EntityId> targets{scratch};
-    if (!roots.empty()) {
-        constexpr std::size_t initial_capacity{8};
+    FrameArray<ExprHandle> pending_exprs{scratch};
+    FrameArray<ExprHandle> visited_exprs{scratch};
+    FrameArray<EntityId> targets{scratch};
+    if (!roots.is_empty()) {
+        auto const count{ctx.conditions.num_expressions()};
+        assert(count < std::numeric_limits<std::uint32_t>::max());
+
+        constexpr std::uint32_t initial_capacity{8};
         pending_exprs.reserve(initial_capacity);
-        // A shared expression can be revisited after all expressions have been seen.
-        visited_exprs.reserve(ctx.conditions.num_expressions() + 1);
+        visited_exprs.reserve(static_cast<std::uint32_t>(count) + 1);
         targets.reserve(initial_capacity);
     }
 

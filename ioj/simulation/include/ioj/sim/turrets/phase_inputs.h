@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/memory/memory_resource.h>
 #include <ioj/sim/entities/entity_id.h>
 
 #include <memory_resource>
@@ -22,7 +23,7 @@ struct ThinkingInputs {
     SimClock const& clock;
     SpatialQueryManager const& spatial_query_manager;
     lasers::Sim& laser_simulation;
-    std::pmr::memory_resource& scratch_resource;
+    memory::MemoryResource& scratch_resource;
 };
 
 struct ResolutionCommitInputs {

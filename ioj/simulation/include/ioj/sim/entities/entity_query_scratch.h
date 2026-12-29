@@ -1,18 +1,18 @@
 #pragma once
 
 #include <ioj/frame_array.h>
+#include <ioj/memory/memory_resource.h>
 #include <ioj/sim/entities/entity_runs.h>
 
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
-#include <memory_resource>
 #include <span>
 #include <utility>
 
 namespace ioj::sim {
 struct EntityQueryScratch {
-    explicit EntityQueryScratch(std::pmr::memory_resource* memory)
+    explicit EntityQueryScratch(memory::MemoryResource* memory) noexcept
         : sorted{memory}
         , order{memory} {}
     auto prepare(std::span<EntityId const> ids) -> EntityRuns {

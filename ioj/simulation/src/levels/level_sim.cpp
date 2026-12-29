@@ -2,6 +2,7 @@
 
 #include <ioj/enum_array.h>
 #include <ioj/frame_array.h>
+#include <ioj/memory/memory_resource.h>
 #include <ioj/parallel_for.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
@@ -439,7 +440,7 @@ void LevelSim::advance_tick(float const tick_period) {
 // Spatial queries and collision damage
 /* **************************************** */
 
-void LevelSim::detect_and_handle_overlaps(std::pmr::memory_resource& scratch) {
+void LevelSim::detect_and_handle_overlaps(memory::MemoryResource& scratch) {
     assert(is_lookup_allowed(clock_));
 
     IOJ_PROFILE_SCOPE("Refresh spatial index and detect overlaps");

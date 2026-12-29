@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/frame_array.h>
+#include <ioj/memory/memory_resource.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/vector_views.h>
 
@@ -38,7 +39,7 @@ struct ThinkingInputs {
     tasks::TaskManager& task_manager;
     float collision_radius;
     SpatialQueryManager const& spatial_query_manager;
-    std::pmr::memory_resource& scratch_resource;
+    memory::MemoryResource& scratch_resource;
     FrameArray<EntityId>& pending_fire_ids;
 };
 

@@ -1,15 +1,15 @@
 #pragma once
 
 #include <ioj/frame_array.h>
+#include <ioj/memory/memory_resource.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/vector_views.h>
 
 #include <cstdint>
-#include <memory_resource>
 
 namespace ioj::sim {
 struct TracePositions {
-    explicit TracePositions(std::pmr::memory_resource* const resource)
+    explicit TracePositions(memory::MemoryResource* const resource) noexcept
         : xs{resource}
         , ys{resource}
         , zs{resource} {}
@@ -36,7 +36,7 @@ struct TracePositions {
 };
 
 struct TraceHitScratch {
-    explicit TraceHitScratch(std::pmr::memory_resource* const resource)
+    explicit TraceHitScratch(memory::MemoryResource* const resource) noexcept
         : locations{resource}
         , entities{resource} {}
 

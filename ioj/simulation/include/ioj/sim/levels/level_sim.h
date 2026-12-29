@@ -1,4 +1,5 @@
 #pragma once
+#include <ioj/memory/memory_resource.h>
 #include <ioj/memory/scratch_memory.h>
 #include <ioj/sim/capital_ships/sim.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
@@ -123,7 +124,7 @@ struct LevelSim {
     // Tick phases
     /* **************************************** */
     void advance_tick(float tick_period);
-    void detect_and_handle_overlaps(std::pmr::memory_resource& scratch);
+    void detect_and_handle_overlaps(memory::MemoryResource& scratch);
 
     LevelState state_{LevelState::Uninitialised};
     TeamArray<TeamPoints> points_{};
