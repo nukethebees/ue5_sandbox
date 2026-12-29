@@ -1,5 +1,3 @@
-include("${PROJECT_SOURCE_DIR}/cmake/validate_arguments.cmake")
-
 find_program(IOJ_DXC_EXECUTABLE
   NAMES dxc dxc.exe
   REQUIRED
@@ -8,8 +6,6 @@ find_program(IOJ_DXC_EXECUTABLE
 
 function(sandbox_add_dxc_shader_test)
   cmake_parse_arguments(PARSE_ARGV 0 shader "" "NAME;SOURCE;ENTRY_POINT;PROFILE" "")
-
-  ioj_validate_arguments(shader "sandbox_add_dxc_shader_test" NAME SOURCE PROFILE)
 
   set(dxc_command
     "${IOJ_DXC_EXECUTABLE}"

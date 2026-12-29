@@ -1,5 +1,3 @@
-include("${CMAKE_CURRENT_LIST_DIR}/validate_arguments.cmake")
-
 # >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 # Cache variables
 # <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
@@ -64,8 +62,6 @@ endfunction()
 function(add_unreal_editor_test test_name)
   cmake_parse_arguments(PARSE_ARGV 1 editor_test "" "TIMEOUT" "ARGUMENTS;LABELS")
 
-  ioj_validate_arguments(editor_test "add_unreal_editor_test(${test_name})" ARGUMENTS LABELS TIMEOUT)
-
   add_test(
     NAME "${test_name}"
     COMMAND "${UE_EDITOR_CMD_EXE}" "${IOJ_UPROJECT}"
@@ -85,8 +81,6 @@ endfunction()
 function(add_unreal_automation_test test_name)
   cmake_parse_arguments(PARSE_ARGV 1 automation_test "" "" "FILTERS;LABELS")
 
-  ioj_validate_arguments(automation_test "add_unreal_automation_test(${test_name})" FILTERS LABELS)
-
   sandbox_make_automation_exec_commands(automation_exec_commands ${automation_test_FILTERS})
   add_unreal_editor_test("${test_name}"
     ARGUMENTS
@@ -103,8 +97,6 @@ endfunction()
 
 function(add_unreal_build_cook_run_target target_name)
   cmake_parse_arguments(PARSE_ARGV 1 uat "" "COMMENT" "ARGUMENTS;PRE_COMMAND")
-
-  ioj_validate_arguments(uat "add_unreal_build_cook_run_target(${target_name})" COMMENT)
 
   add_custom_target(${target_name}
     ${uat_PRE_COMMAND}
