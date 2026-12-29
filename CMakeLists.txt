@@ -64,7 +64,6 @@ endif()
 
 enable_testing()
 include(cmake/game_version.cmake)
-include(cmake/test_environment.cmake)
 include(cmake/runtime_dependencies.cmake)
 include(cmake/rust_host_tools.cmake)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
