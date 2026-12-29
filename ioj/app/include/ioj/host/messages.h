@@ -19,7 +19,7 @@ struct LevelPresentation {
     double seconds;
     presentation::LevelFrame frame;
 };
-enum class ViewportOperation : std::uint8_t { Show, Resize, Preview, Revert, Rollback };
+enum class ViewportOperation : std::uint8_t { Show, Resize };
 struct ViewportUpdate {
     ViewportOperation operation;
     int x;
@@ -31,7 +31,6 @@ struct ViewportUpdate {
 #pragma clang diagnostic ignored "-Wioj-bool-member"
 #endif
 struct ViewportResult {
-    ViewportOperation operation;
     bool synchronized;
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

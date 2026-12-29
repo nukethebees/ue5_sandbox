@@ -92,9 +92,6 @@ auto MainMenu::navigation_blocked() const -> bool {
            draft_.binding_edit().prompt != BindingPrompt::Closed ||
            profile_page_ == ProfilePage::Create;
 }
-void MainMenu::restart_display_deadline() {
-    display_deadline_ = std::chrono::steady_clock::now() + std::chrono::seconds{15};
-}
 void MainMenu::replace_catalog(std::vector<CatalogControl> entries,
                                PlayerSettingsView const& settings) {
     levels_ = std::move(entries);
@@ -222,14 +219,6 @@ auto MainMenu::close_settings_prompt(SettingsPromptResult result) -> MenuUpdate 
                                                   : MenuOperation::Focus};
 }
 
-auto MainMenu::display_seconds_remaining() const -> int {
-    return static_cast<int>(
-        std::max<std::int64_t>(0,
-                               std::chrono::ceil<std::chrono::seconds>(
-                                   display_deadline_ - std::chrono::steady_clock::now())
-                                   .count()));
-}
-
 void MainMenu::set_transaction(SettingsTransaction next) {
     if (next == transaction_) {
         return;
@@ -241,9 +230,8 @@ void MainMenu::set_transaction(SettingsTransaction next) {
         if (transaction_ == SettingsTransaction::Editing) {
             settings_prompt_.return_focus = focus_;
         }
-        if (next != SettingsTransaction::Saving) {
-            focus_ = next == SettingsTransaction::ConfirmLeave ? MenuControl::Save
-                                                               : MenuControl::KeepDisplay;
+        if (next == SettingsTransaction::ConfirmLeave) {
+            focus_ = MenuControl::Save;
         }
     }
     transaction_ = next;
@@ -268,9 +256,6 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings) const
     }
     if (transaction_ == SettingsTransaction::ConfirmLeave) {
         return {Save, Discard, Stay};
-    }
-    if (transaction_ == SettingsTransaction::ConfirmDisplay) {
-        return {KeepDisplay, RevertDisplay};
     }
     if (profile_page_ == ProfilePage::Create) {
         return {ProfileName, CancelCreate, ConfirmCreate};
@@ -509,9 +494,6 @@ auto MainMenu::navigate(MenuCommand command,
     if (command == Back) {
         if (transaction_ == SettingsTransaction::ConfirmLeave) {
             return activate(MenuControl::Stay, settings, resolutions);
-        }
-        if (transaction_ == SettingsTransaction::ConfirmDisplay) {
-            return activate(MenuControl::RevertDisplay, settings, resolutions);
         }
         if (profile_page_ == ProfilePage::Create) {
             return activate(MenuControl::CancelCreate, settings, resolutions);

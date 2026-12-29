@@ -10,7 +10,6 @@
 #include <SDL3/SDL_video.h>
 
 #include <algorithm>
-#include <cassert>
 #include <cstdio>
 #include <expected>
 #include <format>
@@ -31,24 +30,10 @@ Window::~Window() {
 
 Window::Window(Window&& other) noexcept
     : activations_{std::move(other.activations_)}
-    , preview_{std::exchange(other.preview_, {})}
     , window_{std::exchange(other.window_, nullptr)}
     , position_file_{std::move(other.position_file_)}
     , floating_position_{other.floating_position_}
     , supported_resolutions_{std::move(other.supported_resolutions_)} {}
-
-auto Window::operator=(Window&& other) noexcept -> Window& {
-    if (this != &other) {
-        Window previous{std::move(*this)};
-        window_ = std::exchange(other.window_, nullptr);
-        activations_ = std::move(other.activations_);
-        preview_ = std::exchange(other.preview_, {});
-        position_file_ = std::move(other.position_file_);
-        floating_position_ = other.floating_position_;
-        supported_resolutions_ = std::move(other.supported_resolutions_);
-    }
-    return *this;
-}
 
 auto Window::create(std::filesystem::path position_file) -> std::expected<Window, std::string> {
     Window result{
@@ -120,19 +105,12 @@ auto Window::restore_position(WindowPosition requested) -> PlatformResult {
 
 auto Window::save_position() -> PlatformResult {
     auto const flags{SDL_GetWindowFlags(window_)};
-    if (flags & SDL_WINDOW_HIDDEN) {
+    if (flags & (SDL_WINDOW_HIDDEN | SDL_WINDOW_FULLSCREEN)) {
         return {};
     }
 
-    if (preview_) {
-        if (preview_->flags & SDL_WINDOW_FULLSCREEN) {
-            return {};
-        }
-        floating_position_ = {preview_->floating.x, preview_->floating.y};
-    } else if (flags & SDL_WINDOW_FULLSCREEN) {
-        return {};
-    } else if (!(flags & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_MAXIMIZED)) &&
-               !SDL_GetWindowPosition(window_, &floating_position_.x, &floating_position_.y)) {
+    if (!(flags & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_MAXIMIZED)) &&
+        !SDL_GetWindowPosition(window_, &floating_position_.x, &floating_position_.y)) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
 
@@ -166,9 +144,7 @@ auto Window::synchronize_resize(PlayerSettings& settings, host::NativeEndpoint& 
     if (!actual) {
         return std::unexpected{std::move(actual.error())};
     }
-    if (!preview_) {
-        settings.set_running_display(*actual);
-    }
+    settings.set_running_display(*actual);
     return synchronize(endpoint, host::ViewportOperation::Resize);
 }
 
@@ -180,69 +156,11 @@ auto Window::toggle_fullscreen() -> PlatformResult {
     return {};
 }
 
-auto Window::preview(WindowDisplaySettings requested, host::NativeEndpoint& endpoint)
-    -> PlatformResult {
-    Preview previous{.flags = SDL_GetWindowFlags(window_)};
-    if ((previous.flags & SDL_WINDOW_MAXIMIZED) != 0 &&
-        (!SDL_RestoreWindow(window_) || !SDL_SyncWindow(window_))) {
-        return std::unexpected{std::string{SDL_GetError()}};
-    }
-
-    if (!SDL_GetWindowPosition(window_, &previous.floating.x, &previous.floating.y) ||
-        !SDL_GetWindowSize(window_, &previous.floating.w, &previous.floating.h)) {
-        return std::unexpected{std::string{SDL_GetError()}};
-    }
-    preview_ = previous;
-    auto actual{configure(requested)};
-    if (!actual) {
-        return std::unexpected{std::move(actual.error())};
-    }
-    preview_->requested = *actual;
-    return synchronize(endpoint, host::ViewportOperation::Preview);
-}
-
-auto Window::revert_preview(host::NativeEndpoint& endpoint, host::ViewportOperation operation)
-    -> PlatformResult {
-    assert(preview_);
-    auto const& previous{*preview_};
-    auto const fullscreen{(previous.flags & SDL_WINDOW_FULLSCREEN) != 0};
-    auto const maximized{(previous.flags & SDL_WINDOW_MAXIMIZED) != 0};
-    if (!SDL_SetWindowFullscreen(window_, fullscreen) ||
-        (!fullscreen &&
-         (!SDL_SetWindowSize(window_, previous.floating.w, previous.floating.h) ||
-          !SDL_SetWindowPosition(window_, previous.floating.x, previous.floating.y))) ||
-        (maximized && !SDL_MaximizeWindow(window_)) || !SDL_SyncWindow(window_)) {
-        return std::unexpected{std::string{SDL_GetError()}};
-    }
-    return synchronize(endpoint, operation);
-}
-
 void Window::queue_activations(host::NativeEndpoint& endpoint) {
     for (auto const& event : activations_) {
         endpoint.activate_window(event);
     }
     activations_.clear();
-}
-
-auto Window::verify_preview() const -> PlatformResult {
-    if (preview_) {
-        auto actual{display()};
-        if (!actual) {
-            return std::unexpected{std::move(actual.error())};
-        }
-        if (actual->mode != preview_->requested.mode ||
-            actual->resolution != preview_->requested.resolution) {
-            return std::unexpected{"The display changed during confirmation"};
-        }
-    }
-    return {};
-}
-
-void Window::keep_preview(PlayerSettings& settings) {
-    if (preview_) {
-        settings.set_running_display(preview_->requested);
-        preview_.reset();
-    }
 }
 
 auto Window::configure(WindowDisplaySettings requested)
@@ -272,8 +190,8 @@ auto Window::synchronize(host::NativeEndpoint& endpoint, host::ViewportOperation
     if (!SDL_GetWindowPosition(window_, &x, &y)) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
-    if (!preview_ && !(SDL_GetWindowFlags(window_) &
-                       (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MINIMIZED | SDL_WINDOW_MAXIMIZED))) {
+    if (!(SDL_GetWindowFlags(window_) &
+          (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MINIMIZED | SDL_WINDOW_MAXIMIZED))) {
         floating_position_ = {x, y};
     }
 

@@ -6,12 +6,10 @@
 #include <ioj/settings/window_display_settings.h>
 #include <ioj/settings/window_position.h>
 
-#include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_video.h>
 
 #include <expected>
 #include <filesystem>
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -21,10 +19,6 @@ namespace host {
 struct NativeEndpoint;
 }
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
 class Window {
   public:
     ~Window();
@@ -32,7 +26,6 @@ class Window {
     auto operator=(Window const&) -> Window& = delete;
 
     Window(Window&& other) noexcept;
-    auto operator=(Window&& other) noexcept -> Window&;
     static auto create(std::filesystem::path position_file) -> std::expected<Window, std::string>;
     auto desktop_resolution() const -> std::expected<ScreenResolution, std::string>;
     auto sdl_window() const -> SDL_Window* { return window_; }
@@ -46,15 +39,8 @@ class Window {
     auto synchronize_resize(PlayerSettings& settings, host::NativeEndpoint& endpoint)
         -> PlatformResult;
     auto toggle_fullscreen() -> PlatformResult;
-    auto preview(WindowDisplaySettings requested, host::NativeEndpoint& endpoint) -> PlatformResult;
-    auto revert_preview(host::NativeEndpoint& endpoint, host::ViewportOperation operation)
-        -> PlatformResult;
-    auto has_preview() const -> bool { return preview_.has_value(); }
-    void finish_revert() { preview_.reset(); }
     auto activations() -> std::vector<host::WindowActivation>& { return activations_; }
     void queue_activations(host::NativeEndpoint& endpoint);
-    auto verify_preview() const -> PlatformResult;
-    void keep_preview(PlayerSettings& settings);
     auto configure(WindowDisplaySettings requested)
         -> std::expected<WindowDisplaySettings, std::string>;
 
@@ -65,19 +51,11 @@ class Window {
         -> PlatformResult;
 
     auto display() const -> std::expected<WindowDisplaySettings, std::string>;
-    struct Preview {
-        SDL_Rect floating;
-        SDL_WindowFlags flags;
-        WindowDisplaySettings requested;
-    };
+
     std::vector<host::WindowActivation> activations_;
-    std::optional<Preview> preview_;
     SDL_Window* window_{};
     std::filesystem::path position_file_;
     WindowPosition floating_position_;
     std::vector<ScreenResolution> supported_resolutions_;
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 }

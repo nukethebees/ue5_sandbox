@@ -83,9 +83,7 @@
   (value apply)
   (value save)
   (value discard)
-  (value stay)
-  (value keep-display)
-  (value revert-display))
+  (value stay))
 (enum main-menu-item
   :helpers (traits cycle-next cycle-previous)
   (value select-level)

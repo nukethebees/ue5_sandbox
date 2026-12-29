@@ -125,7 +125,7 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
             }
             case Viewport: {
                 auto const& update{messages.viewports[index]};
-                viewport_applied({update.operation, synchronize_viewport(update)});
+                viewport_applied({synchronize_viewport(update)});
                 break;
             }
             case Activation: {

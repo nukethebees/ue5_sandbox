@@ -112,7 +112,6 @@ class Application {
         -> ApplicationResult;
     auto consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
         -> ApplicationResult;
-    auto finish_viewport(host::ViewportResult result) -> ApplicationResult;
     auto synchronize_resize() -> ApplicationResult;
     auto process_input(std::chrono::steady_clock::time_point& previous_input) -> ApplicationResult;
     auto process_input(std::chrono::steady_clock::time_point& previous_input, ActiveLevel& level)
@@ -129,7 +128,6 @@ class Application {
     void request_navigation(MenuDestination destination);
     void apply_menu(MenuUpdate update);
     void apply_preferences();
-    void revert_display(host::ViewportOperation operation);
     void finish_preferences(GameSettingCategory category, host::SettingsAppliedView reply);
     void show_error(ApplicationError reason, std::string message);
     void publish_catalog();

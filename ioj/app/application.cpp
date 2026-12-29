@@ -713,8 +713,10 @@ auto Application::consume_reply(host::UnrealMessages const& incoming,
             commands_.quit();
             break;
         case ViewportApplied:
-            if (auto result{finish_viewport(incoming.viewport_results[index])}; !result) {
-                return result;
+            if (!incoming.viewport_results[index].synchronized) {
+                return std::unexpected{
+                    errors_.add(ApplicationError::SynchronizeViewport,
+                                "Slate or Unreal viewport differs from the host client area")};
             }
             break;
         case Applied: {
@@ -795,54 +797,14 @@ auto Application::consume_level_replies(host::UnrealMessages const& incoming, Ac
 /* **************************************** */
 // Viewport
 /* **************************************** */
-auto Application::finish_viewport(host::ViewportResult result) -> ApplicationResult {
-    using enum host::ViewportOperation;
-    constexpr auto mismatch{"Slate or Unreal viewport differs from the host client area"};
-    switch (result.operation) {
-        case Show:
-        case Resize:
-            if (!result.synchronized) {
-                return std::unexpected{
-                    errors_.add(ApplicationError::SynchronizeViewport, mismatch)};
-            }
-            break;
-        case Preview:
-            if (!result.synchronized) {
-                show_error(ApplicationError::SynchronizeViewport, mismatch);
-                menu_.set_transaction(SettingsTransaction::Editing);
-                revert_display(host::ViewportOperation::Rollback);
-                break;
-            }
-            menu_.restart_display_deadline();
-            menu_.set_transaction(SettingsTransaction::ConfirmDisplay);
-            break;
-        case Revert:
-        case Rollback:
-            if (result.synchronized) {
-                window_.finish_revert();
-                if (result.operation == Revert) {
-                    menu_.settings_draft().cancel();
-                }
-                menu_.set_transaction(SettingsTransaction::Editing);
-            } else {
-                show_error(ApplicationError::SynchronizeViewport, mismatch);
-                menu_.set_transaction(SettingsTransaction::ConfirmDisplay);
-                menu_.restart_display_deadline();
-            }
-            break;
-    }
-    return {};
-}
-
 auto Application::synchronize_resize() -> ApplicationResult {
     if (auto result{window_.synchronize_resize(settings_, endpoint_)}; !result) {
         return std::unexpected{
             errors_.add(ApplicationError::SynchronizeViewport, std::move(result.error()))};
     }
-    if (!window_.has_preview()) {
-        auto const& video{settings_.applied().video};
-        menu_.settings_draft().set_running_display({video.window_mode, video.resolution});
-    }
+
+    auto const& video{settings_.applied().video};
+    menu_.settings_draft().set_running_display({video.window_mode, video.resolution});
     return {};
 }
 
@@ -888,11 +850,6 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         return {};
     }
 
-    if (menu_.transaction() == SettingsTransaction::ConfirmDisplay &&
-        now >= menu_.display_deadline()) {
-        revert_display(host::ViewportOperation::Revert);
-    }
-
     if (window.display_changed() && menu_.screen() == MenuScreen::Main &&
         menu_.page() == MainMenuItem::Video) {
         if (auto result{window_.refresh_resolutions()}; !result) {
@@ -919,7 +876,7 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         switch (command.kind()) {
             case InputCommandKind::ToggleFullscreen: {
                 if (settings_.launch_display_mode() == LaunchDisplayMode::Headless ||
-                    menu_.transaction() != SettingsTransaction::Editing || window_.has_preview() ||
+                    menu_.transaction() != SettingsTransaction::Editing ||
                     menu_.settings_draft().has_display_edits()) {
                     break;
                 }
@@ -1095,11 +1052,7 @@ void Application::apply_menu(MenuUpdate update) {
         }
         case Save:
         case Apply:
-        case KeepDisplay:
             apply_preferences();
-            break;
-        case RevertDisplay:
-            revert_display(host::ViewportOperation::Revert);
             break;
         case Stay:
         case Discard:
@@ -1120,48 +1073,22 @@ void Application::apply_menu(MenuUpdate update) {
 }
 
 /* **************************************** */
-// Preferences and display confirmation
+// Preferences
 /* **************************************** */
 void Application::apply_preferences() {
     auto& draft{menu_.settings_draft()};
     auto const category{settings_category(menu_.page())};
-    auto const transaction{menu_.transaction()};
-    if (!category || transaction == SettingsTransaction::Saving || !draft.is_dirty()) {
+    if (!category || menu_.transaction() == SettingsTransaction::Saving || !draft.is_dirty()) {
         return;
     }
+
     auto const& values{draft.pending()};
-    if (transaction != SettingsTransaction::ConfirmDisplay &&
-        *category == GameSettingCategory::Video && draft.has_display_edits()) {
-        auto result{
-            window_.preview({values.video.window_mode, values.video.resolution}, endpoint_)};
-        if (!result) {
-            show_error(ApplicationError::ConfigureWindow, std::move(result.error()));
-            menu_.set_transaction(SettingsTransaction::Editing);
-            if (window_.has_preview()) {
-                revert_display(host::ViewportOperation::Rollback);
-            }
-        } else {
-            menu_.set_transaction(SettingsTransaction::Saving);
-        }
-        return;
-    }
     menu_.set_transaction(SettingsTransaction::Saving);
     if (*category == GameSettingCategory::Video) {
         endpoint_.apply_settings({host::PreferenceOperation::Save, values.video});
         return;
     }
     finish_preferences(*category, {host::PreferenceOperation::Save, {}});
-}
-
-void Application::revert_display(host::ViewportOperation operation) {
-    auto result{window_.revert_preview(endpoint_, operation)};
-    if (result) {
-        menu_.set_transaction(SettingsTransaction::Saving);
-    } else {
-        show_error(ApplicationError::ConfigureWindow, std::move(result.error()));
-        menu_.set_transaction(SettingsTransaction::ConfirmDisplay);
-        menu_.restart_display_deadline();
-    }
 }
 
 void Application::finish_preferences(GameSettingCategory category,
@@ -1180,12 +1107,6 @@ void Application::finish_preferences(GameSettingCategory category,
         result =
             std::unexpected{errors_.add(ApplicationError::ApplySettings, std::string{reply.error})};
     }
-    if (result && category == GameSettingCategory::Video) {
-        if (auto verified{window_.verify_preview()}; !verified) {
-            result = std::unexpected{
-                errors_.add(ApplicationError::ConfigureWindow, std::move(verified.error()))};
-        }
-    }
     if (result) {
         if (auto saved{settings_.save_category(category, values, original)}; !saved) {
             result = std::unexpected{
@@ -1194,9 +1115,6 @@ void Application::finish_preferences(GameSettingCategory category,
     }
     if (!result) {
         menu_.set_transaction(SettingsTransaction::Editing);
-        if (category == GameSettingCategory::Video && window_.has_preview()) {
-            revert_display(host::ViewportOperation::Rollback);
-        }
         if (category == GameSettingCategory::Video) {
             endpoint_.apply_settings({host::PreferenceOperation::Restore, original.video});
         }
@@ -1205,7 +1123,6 @@ void Application::finish_preferences(GameSettingCategory category,
         switch (category) {
             case GameSettingCategory::Video:
                 settings_.apply(values.video);
-                window_.keep_preview(settings_);
                 break;
             case GameSettingCategory::Audio:
                 settings_.apply(values.audio);
