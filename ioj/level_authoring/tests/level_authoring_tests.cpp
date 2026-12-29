@@ -128,7 +128,7 @@ static_assert(!std::is_default_constructible_v<LevelDefinition>);
 static_assert(std::is_same_v<decltype(std::declval<LevelDefinition&>().entities()),
                              std::span<EntitySpawnDefinition const>>);
 
-TEST(IojSettings, WindowedLaunchPreservesSavedDisplayAcrossAnAudioSave) {
+TEST(IojSettings, ApplySavesAllEditsAndPreservesOverriddenDisplay) {
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const path{directory.path() / "Config/preferences.scm"};
@@ -153,18 +153,26 @@ TEST(IojSettings, WindowedLaunchPreservesSavedDisplayAcrossAnAudioSave) {
     auto edited{first.applied()};
     edited.audio.master_volume = saved.audio.master_volume == 0.25f ? 0.75f : 0.25f;
     auto const before{first.applied()};
-    first.apply(edited.audio);
+    edited.video.vsync = !saved.video.vsync;
+    auto const mapping{FlightMapping::FlightBoostKeyboardMouse};
+    edited.controls.bindings[mapping] =
+        saved.controls.bindings[mapping] == PhysicalKey::B ? PhysicalKey::Unbound : PhysicalKey::B;
 
     auto const backup{directory.path() / "previous.scm"};
     std::filesystem::rename(path, backup);
     std::filesystem::create_directory(path);
-    EXPECT_FALSE(first.save_category(GameSettingCategory::Audio, edited, before));
+    EXPECT_TRUE(first.save_and_apply(before));
+    EXPECT_FALSE(first.save_and_apply(edited));
+    EXPECT_EQ(first.applied(), before);
     std::filesystem::remove(path);
     std::filesystem::rename(backup, path);
 
-    ASSERT_TRUE(first.save_category(GameSettingCategory::Audio, edited, before));
+    ASSERT_TRUE(first.save_and_apply(edited));
+    EXPECT_EQ(first.applied(), edited);
     EXPECT_EQ(second.applied(), saved);
-    saved.audio.master_volume = edited.audio.master_volume;
+    saved.audio = edited.audio;
+    saved.video.vsync = edited.video.vsync;
+    saved.controls = edited.controls;
     auto persisted{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop)};
     ASSERT_TRUE(persisted) << persisted.error();
     EXPECT_EQ(persisted->applied, saved);
@@ -184,15 +192,14 @@ TEST(IojSettings, ReboundClearedAndResetKeysSurviveReload) {
                                    {FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::B},
                                    {FlightMapping::FlightFirePrimaryGamepad, PhysicalKey::Unbound},
                                });
-    auto saved{settings.save_category(GameSettingCategory::Controls, edited, settings.applied())};
+    auto saved{settings.save_and_apply(edited)};
     ASSERT_TRUE(saved) << saved.error();
     auto loaded{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop)};
     ASSERT_TRUE(loaded) << loaded.error();
     EXPECT_EQ(loaded->applied.controls.bindings, edited.controls.bindings);
 
-    settings.apply(edited.controls);
     edited.controls.bindings = settings.defaults().controls.bindings;
-    saved = settings.save_category(GameSettingCategory::Controls, edited, settings.applied());
+    saved = settings.save_and_apply(edited);
     ASSERT_TRUE(saved) << saved.error();
     loaded = read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop);
     ASSERT_TRUE(loaded) << loaded.error();

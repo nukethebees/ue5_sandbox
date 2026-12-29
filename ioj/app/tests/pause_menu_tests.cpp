@@ -165,8 +165,9 @@ TEST(PauseMenu, PausedLaunchPointerSelectionPreservesPendingSettings) {
     menu.select(menu.primary_target({}));
 
     auto& draft{menu.settings_draft()};
+    EXPECT_TRUE(std::ranges::contains(menu.content_targets({}), MenuTarget{MenuControl::Apply}));
     ASSERT_TRUE(draft.set_setting(GameSetting::MasterVolume, 0.4f));
-    EXPECT_FALSE(std::ranges::contains(menu.content_targets({}), MenuTarget{MenuControl::Apply}));
+    EXPECT_TRUE(std::ranges::contains(menu.content_targets({}), MenuTarget{MenuControl::Apply}));
     EXPECT_TRUE(menu.select_pause_item(Quit));
     EXPECT_EQ(menu.focus().pause_item(), Quit);
     EXPECT_EQ(menu.navigate_pause(MenuCommand::Accept), Quit);

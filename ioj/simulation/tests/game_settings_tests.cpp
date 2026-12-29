@@ -17,34 +17,22 @@
 #include <vector>
 
 namespace ioj::tests {
-TEST(GameSettings, TracksCategoryResetAndApplication) {
+TEST(GameSettings, ResetOnlyChangesTheSelectedCategory) {
     GameSettingsState applied;
-    applied.audio.master_volume = 0.25f;
     auto defaults{applied};
     defaults.video.vsync = true;
     defaults.audio.master_volume = 1.f;
     GameSettingsEditState state;
     state.initialize(applied, defaults);
-    EXPECT_FALSE(state.is_dirty(GameSettingCategory::Audio));
 
     ASSERT_TRUE(state.set_setting(GameSetting::MasterVolume, 0.5f));
-    EXPECT_TRUE(state.is_dirty(GameSettingCategory::Audio));
-    EXPECT_FALSE(state.is_dirty(GameSettingCategory::Video));
-
     state.reset_category(GameSettingCategory::Video);
     EXPECT_TRUE(state.is_at_defaults(GameSettingCategory::Video));
     EXPECT_EQ(state.pending().audio.master_volume, 0.5f);
-    EXPECT_TRUE(state.is_dirty(GameSettingCategory::Video));
-    ASSERT_TRUE(state.set_setting(GameSetting::MotionBlur, true));
-
-    state.update_applied(GameSettingCategory::Audio, state.pending());
-    EXPECT_FALSE(state.is_dirty(GameSettingCategory::Audio));
-    EXPECT_EQ(state.applied().audio.master_volume, 0.5f);
-    EXPECT_TRUE(state.is_dirty(GameSettingCategory::Video));
-    EXPECT_TRUE(state.pending().video.motion_blur);
+    EXPECT_TRUE(state.pending().video.vsync);
 
     ASSERT_TRUE(state.set_setting(GameSetting::InvertGamepadPitch, true));
-    EXPECT_TRUE(state.is_dirty(GameSettingCategory::Controls));
+    EXPECT_TRUE(state.pending().controls.invert_gamepad_pitch);
     state.reset_category(GameSettingCategory::Controls);
     EXPECT_FALSE(state.pending().controls.invert_gamepad_pitch);
 }
@@ -59,36 +47,26 @@ TEST(GameSettings, RunningDisplayPreservesPendingEdits) {
     ASSERT_TRUE(state.set_setting(GameSetting::MasterVolume, 0.5f));
 
     ScreenResolution const desktop{1920, 1080};
-    state.set_running_display({GameWindowMode::Borderless, desktop});
-    EXPECT_FALSE(state.is_dirty(GameSettingCategory::Video));
+    state.set_running_display({applied.video.window_mode, applied.video.resolution},
+                              {GameWindowMode::Borderless, desktop});
     ASSERT_TRUE(state.set_setting(GameSetting::VSync, !applied.video.vsync));
     state.reset_category(GameSettingCategory::Video);
     EXPECT_TRUE(state.is_at_defaults(GameSettingCategory::Video));
-    EXPECT_FALSE(state.is_dirty(GameSettingCategory::Video));
     EXPECT_EQ(state.pending().video.window_mode, GameWindowMode::Borderless);
     EXPECT_EQ(state.pending().video.resolution, desktop);
     EXPECT_EQ(state.pending().audio.master_volume, 0.5f);
 
-    auto changed{state.pending()};
-    changed.video.window_mode = GameWindowMode::Windowed;
-    state.update_applied(GameSettingCategory::Video, changed);
     ScreenResolution const resized{1600, 900};
-    state.set_running_display({GameWindowMode::Fullscreen, resized});
-    EXPECT_EQ(state.applied().video.window_mode, GameWindowMode::Fullscreen);
-    EXPECT_EQ(state.applied().video.resolution, resized);
+    state.set_running_display({GameWindowMode::Windowed, desktop},
+                              {GameWindowMode::Fullscreen, resized});
     EXPECT_EQ(state.pending().video.window_mode, GameWindowMode::Borderless);
     EXPECT_EQ(state.pending().video.resolution, resized);
 
-    changed = state.pending();
-    changed.video.resolution = desktop;
-    state.update_applied(GameSettingCategory::Video, changed);
-    state.set_running_display({GameWindowMode::Windowed, applied.video.resolution});
-    EXPECT_EQ(state.applied().video.window_mode, GameWindowMode::Windowed);
-    EXPECT_EQ(state.applied().video.resolution, applied.video.resolution);
+    state.set_running_display({GameWindowMode::Borderless, desktop},
+                              {GameWindowMode::Windowed, applied.video.resolution});
     EXPECT_EQ(state.pending().video.window_mode, GameWindowMode::Windowed);
     EXPECT_EQ(state.pending().video.resolution, resized);
     EXPECT_EQ(state.pending().audio.master_volume, 0.5f);
-    EXPECT_TRUE(state.is_dirty(GameSettingCategory::Audio));
 }
 
 TEST(GameSettings, GraphicsPresetUpdatesOnlyQualityGroups) {
@@ -160,13 +138,5 @@ TEST(GameSettings, BindingConflictsReplaceOnlyTheOtherMapping) {
     EXPECT_EQ(draft.pending().controls.bindings[FlightFirePrimaryKeyboardMouse],
               PhysicalKey::Unbound);
     EXPECT_EQ(draft.pending().controls.bindings[FlightBoostKeyboardMouse], key);
-    EXPECT_TRUE(draft.is_dirty(GameSettingCategory::Controls));
-
-    draft.update_applied(GameSettingCategory::Audio, draft.pending());
-    EXPECT_TRUE(draft.is_dirty(GameSettingCategory::Controls));
-    EXPECT_EQ(draft.pending().controls.bindings[FlightBoostKeyboardMouse], key);
-
-    draft.update_applied(GameSettingCategory::Controls, draft.pending());
-    EXPECT_FALSE(draft.is_dirty(GameSettingCategory::Controls));
 }
 }
