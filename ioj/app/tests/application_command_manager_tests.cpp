@@ -12,33 +12,37 @@
 
 #include <gtest/gtest.h>
 
+#include <string>
+
 namespace ioj::tests {
 
-TEST(ApplicationErrors, AcknowledgementPreservesHistoryAndPendingOrder) {
+TEST(ApplicationErrors, FatalChecksPreserveDiagnosticHistory) {
     ApplicationErrors errors;
+    testing::internal::CaptureStderr();
+    EXPECT_FALSE(errors.has_fatal());
+
     auto const warning{errors.warn(ApplicationErrorKind::LoadLevel, "Missing level")};
+    EXPECT_FALSE(errors.has_fatal());
+    EXPECT_FALSE(errors.has_fatal());
+
     auto const fatal{errors.fatal(ApplicationErrorKind::LoadLevel, "Missing level")};
     EXPECT_NE(warning, fatal);
-
-    auto const initial{errors.pending()};
-    ASSERT_EQ(initial.size(), 2u);
-    EXPECT_EQ(initial[0].severity(), ApplicationErrorSeverity::Warning);
-    EXPECT_EQ(initial[1].severity(), ApplicationErrorSeverity::Fatal);
-    EXPECT_EQ(initial[0].message(), initial[1].message());
-
-    errors.acknowledge(1);
-    ASSERT_EQ(errors.pending().size(), 1u);
-    EXPECT_EQ(errors.pending().front().severity(), ApplicationErrorSeverity::Fatal);
+    EXPECT_TRUE(errors.has_fatal());
+    EXPECT_TRUE(errors.has_fatal());
 
     auto const latest{errors.warn(ApplicationErrorKind::SaveProfile, "Profile not saved")};
-    auto const remaining{errors.pending()};
-    ASSERT_EQ(remaining.size(), 2u);
-    EXPECT_EQ(remaining[0].severity(), ApplicationErrorSeverity::Fatal);
-    EXPECT_EQ(errors.message(remaining[0]), "Missing level");
-    EXPECT_EQ(errors.message(remaining[1]), "Profile not saved");
+    EXPECT_TRUE(errors.has_fatal());
+    EXPECT_TRUE(testing::internal::GetCapturedStderr().empty());
 
-    errors.acknowledge(remaining.size());
-    EXPECT_TRUE(errors.pending().empty());
+    for (int i = 0; i < 2; ++i) {
+        testing::internal::CaptureStderr();
+        errors.report();
+        auto output{testing::internal::GetCapturedStderr()};
+        std::erase(output, '\r');
+        EXPECT_EQ(output, "Missing level\n[LoadLevel] Missing level\nProfile not saved\n");
+        EXPECT_TRUE(errors.has_fatal());
+    }
+
     EXPECT_EQ(errors.message(warning), "Missing level");
     EXPECT_EQ(errors.message(fatal), "Missing level");
     EXPECT_EQ(errors.message(latest), "Profile not saved");
