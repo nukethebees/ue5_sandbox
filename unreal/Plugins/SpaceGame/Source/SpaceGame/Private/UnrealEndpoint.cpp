@@ -1,6 +1,8 @@
 #include "SpaceGame/UnrealEndpoint.h"
 
 #include <ioj/host/game_host_api.h>
+#include <ioj/host/message_views.h>
+#include <ioj/host/messages.h>
 #include <SpaceGame/presentation/LevelPresentationActor.h>
 
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
@@ -178,25 +180,26 @@ void report_engine_status(host::UnrealEndpoint& endpoint) {
 int IojGame_Start(void* instance,
                   void* window,
                   wchar_t const* arguments,
-                  host::NativeMessages const& native,
-                  host::UnrealMessages& unreal) {
+                  host::MessagesFromIojToUnrealView const& from_ioj,
+                  host::MessagesFromUnrealToIojView& from_unreal) {
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
-    endpoint.receive(native);
+    endpoint.receive(from_ioj);
     auto const status{
         UELibrary_InitW(static_cast<HINSTANCE>(instance), static_cast<HWND>(window), arguments)};
     report_engine_status(endpoint);
-    unreal = endpoint.messages();
+    from_unreal = endpoint.messages();
     return status;
 }
-int IojGame_Tick(host::NativeMessages const& native, host::UnrealMessages& unreal) {
+int IojGame_Tick(host::MessagesFromIojToUnrealView const& from_ioj,
+                 host::MessagesFromUnrealToIojView& from_unreal) {
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
 
     TWeakObjectPtr<USpaceGameViewportClient> const viewport{
         Cast<USpaceGameViewportClient>(GEngine ? GEngine->GameViewport.Get() : nullptr)};
     if (auto* client{viewport.Get()}) {
-        client->submit_menu(native.menu);
+        client->submit_menu(from_ioj.menu);
     }
     ON_SCOPE_EXIT {
         if (auto* client{viewport.Get()}) {
@@ -206,7 +209,7 @@ int IojGame_Tick(host::NativeMessages const& native, host::UnrealMessages& unrea
 
     {
         IOJ_PROFILE_SCOPE("IojGame_Tick::receive");
-        endpoint.receive(native);
+        endpoint.receive(from_ioj);
     }
 
     int status{};
@@ -216,16 +219,17 @@ int IojGame_Tick(host::NativeMessages const& native, host::UnrealMessages& unrea
     }
 
     report_engine_status(endpoint);
-    unreal = endpoint.messages();
+    from_unreal = endpoint.messages();
     return status;
 }
-int IojGame_Shutdown(host::NativeMessages const& native, host::UnrealMessages& unreal) {
+int IojGame_Shutdown(host::MessagesFromIojToUnrealView const& from_ioj,
+                     host::MessagesFromUnrealToIojView& from_unreal) {
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
-    endpoint.receive(native);
+    endpoint.receive(from_ioj);
     auto const status{UELibrary_Shutdown()};
     report_engine_status(endpoint);
-    unreal = endpoint.messages();
+    from_unreal = endpoint.messages();
     return status;
 }
 #endif

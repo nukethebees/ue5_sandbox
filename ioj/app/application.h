@@ -6,12 +6,14 @@
 #include "app/engine.h"
 #include "app/input/input_system.h"
 #include "app/input/physical/physical_input_system.h"
+#include "app/ioj_endpoint.h"
 #include "app/launch_request.h"
 #include "app/menu_ui.h"
-#include "app/native_endpoint.h"
 #include "app/run_mode.h"
 #include "app/window.h"
 #include <ioj/audio.h>
+#include <ioj/host/message_views.h>
+#include <ioj/host/messages.h>
 #include <ioj/input/logical/actions.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/launch_options.h>
@@ -70,33 +72,33 @@ class Application {
 
     auto handle_errors() -> ApplicationResult;
     auto run_application_session(CliArgs const& args,
-                                 host::UnrealMessages& incoming,
+                                 host::MessagesFromUnrealToIojView& incoming,
                                  StartupTimings& timings) -> ApplicationResult;
     auto start_presentation() -> ApplicationResult;
-    void run_main_menu(host::UnrealMessages& incoming,
+    void run_main_menu(host::MessagesFromUnrealToIojView& incoming,
                        std::chrono::steady_clock::time_point& previous_input);
-    void run_level_editor(host::UnrealMessages& incoming,
+    void run_level_editor(host::MessagesFromUnrealToIojView& incoming,
                           std::chrono::steady_clock::time_point& previous_input);
-    auto present_menu_frame(host::UnrealMessages& incoming, DispatchContext context)
+    auto present_menu_frame(host::MessagesFromUnrealToIojView& incoming, DispatchContext context)
         -> DispatchResult;
     auto queue_direct_launch(CliArgs const& args) -> ApplicationResult;
-    auto tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult;
+    auto tick_presentation(host::MessagesFromUnrealToIojView& incoming) -> ApplicationResult;
     auto run_level_session(LaunchRequest request,
                            simulation_benchmark::BenchmarkOptions const* benchmark,
-                           host::UnrealMessages& incoming,
+                           host::MessagesFromUnrealToIojView& incoming,
                            std::chrono::steady_clock::time_point& previous_input)
         -> ApplicationResult;
     auto run_level_turns(ActiveLevel& level,
                          std::optional<sim::LevelResult>& level_result,
                          LevelIndex index,
                          simulation_benchmark::BenchmarkOptions const* benchmark,
-                         host::UnrealMessages& incoming,
+                         host::MessagesFromUnrealToIojView& incoming,
                          std::chrono::steady_clock::time_point& previous_input)
         -> ApplicationResult;
     auto run_rendered_benchmark(ActiveLevel& level,
                                 levels::LevelDefinition const& definition,
                                 simulation_benchmark::BenchmarkOptions const& benchmark,
-                                host::UnrealMessages& incoming,
+                                host::MessagesFromUnrealToIojView& incoming,
                                 std::chrono::steady_clock::time_point& previous_input)
         -> ApplicationResult;
     void close_level(ActiveLevel& level, std::optional<sim::LevelResult>& level_result);
@@ -104,10 +106,10 @@ class Application {
                              std::optional<sim::LevelResult>& level_result,
                              LevelIndex index,
                              std::string_view source_path);
-    auto consume_reply(host::UnrealMessages const& incoming, host::UnrealMessageHandle handle)
-        -> ApplicationResult;
-    auto consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
-        -> ApplicationResult;
+    auto consume_reply(host::MessagesFromUnrealToIojView const& incoming,
+                       host::MessageFromUnrealToIojHandle handle) -> ApplicationResult;
+    auto consume_level_replies(host::MessagesFromUnrealToIojView const& incoming,
+                               ActiveLevel& level) -> ApplicationResult;
     auto dispatch_commands(DispatchContext context, ActiveLevel* level, LaunchRequest* request)
         -> DispatchResult;
     void process_input(double seconds, ActiveLevel* level);
@@ -119,7 +121,9 @@ class Application {
     void request_navigation(MenuDestination destination);
     void apply_menu(MenuUpdate update);
     void apply_preferences();
-    void finish_preferences(GameSettingCategory category, host::SettingsAppliedView reply);
+    void finish_preferences(GameSettingCategory category,
+                            host::PreferenceOperation operation,
+                            std::string_view error);
     void publish_catalog();
     void clear_levels();
     auto append_level(levels::LevelDefinition&& definition, s7::S7FileIndex source) -> LevelHandle;
@@ -141,7 +145,7 @@ class Application {
     MenuUi menu_ui_;
     ProfileManager profiles_;
     SaveGameBrowser profile_browser_;
-    host::NativeEndpoint endpoint_;
+    host::IojEndpoint endpoint_;
     PhysicalInputSystem devices_;
     InputSystem input_;
     Audio audio_;

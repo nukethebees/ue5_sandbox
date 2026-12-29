@@ -1,7 +1,8 @@
 #include "app/window.h"
 
-#include "app/native_endpoint.h"
+#include "app/ioj_endpoint.h"
 #include <ioj/files.h>
+#include <ioj/host/messages.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/player_settings.h>
 
@@ -97,7 +98,7 @@ auto Window::save_position() -> PlatformResult {
         position_file_, std::format("{} {}\n", floating_position_.x, floating_position_.y));
 }
 
-auto Window::show(PlayerSettings& settings, host::NativeEndpoint& endpoint) -> PlatformResult {
+auto Window::show(PlayerSettings& settings, host::IojEndpoint& endpoint) -> PlatformResult {
     if (!SDL_ShowWindow(window_) || !SDL_SyncWindow(window_)) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
@@ -110,7 +111,7 @@ auto Window::show(PlayerSettings& settings, host::NativeEndpoint& endpoint) -> P
     return synchronize(endpoint, host::ViewportOperation::Show);
 }
 
-auto Window::synchronize_resize(PlayerSettings& settings, host::NativeEndpoint& endpoint)
+auto Window::synchronize_resize(PlayerSettings& settings, host::IojEndpoint& endpoint)
     -> PlatformResult {
     if (SDL_GetWindowFlags(window_) & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED)) {
         return {};
@@ -132,7 +133,7 @@ auto Window::toggle_fullscreen() -> PlatformResult {
     return {};
 }
 
-void Window::queue_activations(host::NativeEndpoint& endpoint) {
+void Window::queue_activations(host::IojEndpoint& endpoint) {
     for (auto const& event : activations_) {
         endpoint.activate_window(event);
     }
@@ -155,7 +156,7 @@ auto Window::configure(WindowDisplaySettings requested)
     return actual;
 }
 
-auto Window::synchronize(host::NativeEndpoint& endpoint, host::ViewportOperation operation)
+auto Window::synchronize(host::IojEndpoint& endpoint, host::ViewportOperation operation)
     -> PlatformResult {
     int x{};
     int y{};

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/host/messages.h>
+#include <ioj/host/message_views.h>
 
 namespace ioj {
 #ifdef IOJ_GAME_EXPORTS
@@ -16,11 +16,12 @@ extern "C" {
     IOJ_GAME_API int IojGame_Start(void* instance,
                                    void* window,
                                    wchar_t const* arguments,
-                                   host::NativeMessages const& native,
-                                   host::UnrealMessages& unreal);
-    IOJ_GAME_API int IojGame_Tick(host::NativeMessages const& native, host::UnrealMessages& unreal);
-    IOJ_GAME_API int IojGame_Shutdown(host::NativeMessages const& native,
-                                      host::UnrealMessages& unreal);
+                                   host::MessagesFromIojToUnrealView const& from_ioj,
+                                   host::MessagesFromUnrealToIojView& from_unreal);
+    IOJ_GAME_API int IojGame_Tick(host::MessagesFromIojToUnrealView const& from_ioj,
+                                  host::MessagesFromUnrealToIojView& from_unreal);
+    IOJ_GAME_API int IojGame_Shutdown(host::MessagesFromIojToUnrealView const& from_ioj,
+                                      host::MessagesFromUnrealToIojView& from_unreal);
 }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

@@ -1,10 +1,11 @@
 #include "app/engine.h"
 
-#include "app/native_endpoint.h"
+#include "app/ioj_endpoint.h"
 #include "app/window.h"
 #include "app/windows/system.h"
 #include "app/windows/window.h"
 #include <ioj/host/game_host_api.h>
+#include <ioj/host/message_views.h>
 
 #include <expected>
 #include <format>
@@ -14,8 +15,8 @@ namespace ioj {
 auto start_engine(Window& window,
                   std::wstring const& arguments,
                   LaunchDisplayMode mode,
-                  host::NativeEndpoint& endpoint,
-                  host::UnrealMessages& incoming) -> PlatformResult {
+                  host::IojEndpoint& endpoint,
+                  host::MessagesFromUnrealToIojView& incoming) -> PlatformResult {
     if (mode != LaunchDisplayMode::Headless) {
         if (auto result{connect_unreal_window(window)}; !result) {
             return result;
@@ -34,8 +35,9 @@ auto start_engine(Window& window,
     return {};
 }
 
-auto tick_engine(host::NativeEndpoint& endpoint, ImDrawData* menu, host::UnrealMessages& incoming)
-    -> PlatformResult {
+auto tick_engine(host::IojEndpoint& endpoint,
+                 ImDrawData* menu,
+                 host::MessagesFromUnrealToIojView& incoming) -> PlatformResult {
     auto const status{IojGame_Tick(endpoint.messages(menu), incoming)};
     endpoint.clear();
     if (status != 0) {
@@ -44,8 +46,9 @@ auto tick_engine(host::NativeEndpoint& endpoint, ImDrawData* menu, host::UnrealM
     return {};
 }
 
-auto shutdown_engine(Window& window, host::NativeEndpoint& endpoint, host::UnrealMessages& incoming)
-    -> PlatformResult {
+auto shutdown_engine(Window& window,
+                     host::IojEndpoint& endpoint,
+                     host::MessagesFromUnrealToIojView& incoming) -> PlatformResult {
     window.queue_activations(endpoint);
     disconnect_unreal_window(window.sdl_window());
     auto const status{IojGame_Shutdown(endpoint.messages(), incoming)};

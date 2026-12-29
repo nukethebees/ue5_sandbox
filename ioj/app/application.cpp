@@ -8,10 +8,10 @@
 #include "app/cli_args.h"
 #include "app/engine.h"
 #include "app/input/input_system.h"
+#include "app/ioj_endpoint.h"
 #include "app/launch_request.h"
 #include "app/level_editor.h"
 #include "app/menu_ui.h"
-#include "app/native_endpoint.h"
 #include "app/run_mode.h"
 #include "app/startup_timings.h"
 #include "app/window.h"
@@ -19,6 +19,7 @@
 #include <ioj/bridge/level_frame.h>
 #include <ioj/bridge/level_score.h>
 #include <ioj/files.h>
+#include <ioj/host/message_views.h>
 #include <ioj/host/messages.h>
 #include <ioj/input/input_command.h>
 #include <ioj/input/observer_speed.h>
@@ -93,9 +94,10 @@ auto record_critical_error(ApplicationErrors& errors) -> ErrorHandle {
                         "Unreal reported a critical error");
 }
 
-void record_critical_replies(ApplicationErrors& errors, host::UnrealMessages const& incoming) {
+void record_critical_replies(ApplicationErrors& errors,
+                             host::MessagesFromUnrealToIojView const& incoming) {
     for (auto const message : incoming.order) {
-        if (message.kind == host::UnrealMessageKind::CriticalError) {
+        if (message.kind == host::MessageFromUnrealToIojKind::CriticalError) {
             record_critical_error(errors);
         }
     }
@@ -151,7 +153,7 @@ auto Application::run(std::wstring const& engine_command_line,
     }
 
     endpoint_.clear();
-    host::UnrealMessages incoming{};
+    host::MessagesFromUnrealToIojView incoming{};
     if (auto result{start_engine(
             window_, engine_command_line, settings_.launch_display_mode(), endpoint_, incoming)};
         !result) {
@@ -197,7 +199,7 @@ auto Application::handle_errors() -> ApplicationResult {
 // Game loop
 /* **************************************** */
 auto Application::run_application_session(CliArgs const& args,
-                                          host::UnrealMessages& incoming,
+                                          host::MessagesFromUnrealToIojView& incoming,
                                           StartupTimings& timings) -> ApplicationResult {
     auto previous_input{std::chrono::steady_clock::now()};
     for (auto const handle : incoming.order) {
@@ -287,7 +289,7 @@ auto Application::start_presentation() -> ApplicationResult {
     return {};
 }
 
-void Application::run_main_menu(host::UnrealMessages& incoming,
+void Application::run_main_menu(host::MessagesFromUnrealToIojView& incoming,
                                 std::chrono::steady_clock::time_point& previous_input) {
     for (;;) {
         process_input(input_seconds(previous_input), nullptr);
@@ -299,7 +301,7 @@ void Application::run_main_menu(host::UnrealMessages& incoming,
     }
 }
 
-void Application::run_level_editor(host::UnrealMessages& incoming,
+void Application::run_level_editor(host::MessagesFromUnrealToIojView& incoming,
                                    std::chrono::steady_clock::time_point& previous_input) {
     LevelEditor editor;
     for (;;) {
@@ -316,8 +318,8 @@ void Application::run_level_editor(host::UnrealMessages& incoming,
     }
 }
 
-auto Application::present_menu_frame(host::UnrealMessages& incoming, DispatchContext context)
-    -> DispatchResult {
+auto Application::present_menu_frame(host::MessagesFromUnrealToIojView& incoming,
+                                     DispatchContext context) -> DispatchResult {
     auto const dispatch{dispatch_commands(context, nullptr, nullptr)};
     if (!handle_errors() || dispatch == DispatchResult::Leave) {
         return DispatchResult::Leave;
@@ -376,7 +378,8 @@ auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult 
     return {};
 }
 
-auto Application::tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult {
+auto Application::tick_presentation(host::MessagesFromUnrealToIojView& incoming)
+    -> ApplicationResult {
     IOJ_PROFILE_SCOPE("Application::tick_presentation");
     ImDrawData* frame{};
     if (run_mode_ == RunMode::Play &&
@@ -413,7 +416,7 @@ auto Application::tick_presentation(host::UnrealMessages& incoming) -> Applicati
 /* **************************************** */
 auto Application::run_level_session(LaunchRequest request,
                                     simulation_benchmark::BenchmarkOptions const* benchmark,
-                                    host::UnrealMessages& incoming,
+                                    host::MessagesFromUnrealToIojView& incoming,
                                     std::chrono::steady_clock::time_point& previous_input)
     -> ApplicationResult {
     auto const index{resolve_level(request.level_handle)};
@@ -451,7 +454,7 @@ auto Application::run_level_turns(ActiveLevel& level,
                                   std::optional<sim::LevelResult>& level_result,
                                   LevelIndex index,
                                   simulation_benchmark::BenchmarkOptions const* benchmark,
-                                  host::UnrealMessages& incoming,
+                                  host::MessagesFromUnrealToIojView& incoming,
                                   std::chrono::steady_clock::time_point& previous_input)
     -> ApplicationResult {
     constexpr std::chrono::minutes readiness_timeout{2};
@@ -503,7 +506,7 @@ auto Application::run_level_turns(ActiveLevel& level,
 auto Application::run_rendered_benchmark(ActiveLevel& level,
                                          levels::LevelDefinition const& definition,
                                          simulation_benchmark::BenchmarkOptions const& benchmark,
-                                         host::UnrealMessages& incoming,
+                                         host::MessagesFromUnrealToIojView& incoming,
                                          std::chrono::steady_clock::time_point& previous_input)
     -> ApplicationResult {
     auto present = [&](double seconds) -> std::expected<void, std::string> {
@@ -628,10 +631,10 @@ void Application::prepare_level_frame(ActiveLevel& level,
 /* **************************************** */
 // Endpoint replies
 /* **************************************** */
-auto Application::consume_reply(host::UnrealMessages const& incoming,
-                                host::UnrealMessageHandle handle) -> ApplicationResult {
+auto Application::consume_reply(host::MessagesFromUnrealToIojView const& incoming,
+                                host::MessageFromUnrealToIojHandle handle) -> ApplicationResult {
     auto const index{handle.index};
-    using enum host::UnrealMessageKind;
+    using enum host::MessageFromUnrealToIojKind;
     switch (handle.kind) {
         case LevelWorldReady:
             phase_ = PresentationPhase::Initializing;
@@ -641,7 +644,7 @@ auto Application::consume_reply(host::UnrealMessages const& incoming,
             break;
         case LevelInitialized:
             return std::unexpected{errors_.fatal(ApplicationErrorKind::InitializeLevel,
-                                                 incoming.level_results[index])};
+                                                 incoming.string(incoming.level_results[index]))};
         case ExitRequested:
             commands_.quit();
             break;
@@ -654,13 +657,14 @@ auto Application::consume_reply(host::UnrealMessages const& incoming,
             break;
         case Applied: {
             auto const& reply{incoming.settings_results[index]};
+            auto const error{incoming.string(reply.error)};
             if (reply.operation == host::PreferenceOperation::Startup) {
-                if (!reply.error.empty()) {
+                if (!error.empty()) {
                     return std::unexpected{
-                        errors_.fatal(ApplicationErrorKind::ApplySettings, reply.error)};
+                        errors_.fatal(ApplicationErrorKind::ApplySettings, error)};
                 }
             } else {
-                finish_preferences(GameSettingCategory::Video, reply);
+                finish_preferences(GameSettingCategory::Video, reply.operation, error);
             }
             break;
         }
@@ -670,12 +674,12 @@ auto Application::consume_reply(host::UnrealMessages const& incoming,
     return {};
 }
 
-auto Application::consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
-    -> ApplicationResult {
+auto Application::consume_level_replies(host::MessagesFromUnrealToIojView const& incoming,
+                                        ActiveLevel& level) -> ApplicationResult {
     IOJ_PROFILE_SCOPE("Application::consume_level_replies");
     for (auto const handle : incoming.order) {
         auto const index{handle.index};
-        using enum host::UnrealMessageKind;
+        using enum host::MessageFromUnrealToIojKind;
         switch (handle.kind) {
             case LevelWorldReady:
                 if (phase_ == PresentationPhase::AwaitingWorld) {
@@ -695,7 +699,7 @@ auto Application::consume_level_replies(host::UnrealMessages const& incoming, Ac
                     phase_ != PresentationPhase::AwaitingWorld) {
                     break;
                 }
-                auto const& error{incoming.level_results[index]};
+                auto const error{incoming.string(incoming.level_results[index])};
                 if (!error.empty()) {
                     phase_ = PresentationPhase::Released;
                     return std::unexpected{
@@ -1002,22 +1006,23 @@ void Application::apply_preferences() {
         endpoint_.apply_settings({host::PreferenceOperation::Save, values.video});
         return;
     }
-    finish_preferences(*category, {host::PreferenceOperation::Save, {}});
+    finish_preferences(*category, host::PreferenceOperation::Save, {});
 }
 
 void Application::finish_preferences(GameSettingCategory category,
-                                     host::SettingsAppliedView reply) {
+                                     host::PreferenceOperation operation,
+                                     std::string_view error) {
     auto& draft{menu_.settings_draft()};
-    if (reply.operation == host::PreferenceOperation::Restore) {
-        if (!reply.error.empty()) {
-            errors_.warn(ApplicationErrorKind::ApplySettings, reply.error);
+    if (operation == host::PreferenceOperation::Restore) {
+        if (!error.empty()) {
+            errors_.warn(ApplicationErrorKind::ApplySettings, error);
         }
         return;
     }
     auto const& values{draft.pending()};
     auto const& original{draft.applied()};
-    if (!reply.error.empty()) {
-        errors_.warn(ApplicationErrorKind::ApplySettings, reply.error);
+    if (!error.empty()) {
+        errors_.warn(ApplicationErrorKind::ApplySettings, error);
     } else if (auto saved{settings_.save_category(category, values, original)}; !saved) {
         errors_.warn(ApplicationErrorKind::SaveSettings, saved.error());
     } else {

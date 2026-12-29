@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/host/messages.h>
+#include <ioj/host/message_views.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/window_display_settings.h>
@@ -13,7 +13,7 @@
 namespace ioj {
 class Window;
 namespace host {
-struct NativeEndpoint;
+struct IojEndpoint;
 }
 
 inline constexpr ScreenResolution startup_size{1280, 720};
@@ -33,11 +33,13 @@ auto initial_display(std::optional<LaunchDisplayMode> requested_mode,
 auto start_engine(Window& window,
                   std::wstring const& arguments,
                   LaunchDisplayMode mode,
-                  host::NativeEndpoint& endpoint,
-                  host::UnrealMessages& incoming) -> PlatformResult;
+                  host::IojEndpoint& endpoint,
+                  host::MessagesFromUnrealToIojView& incoming) -> PlatformResult;
 
-auto shutdown_engine(Window& window, host::NativeEndpoint& endpoint, host::UnrealMessages& incoming)
-    -> PlatformResult;
-auto tick_engine(host::NativeEndpoint& endpoint, ImDrawData* menu, host::UnrealMessages& incoming)
-    -> PlatformResult;
+auto shutdown_engine(Window& window,
+                     host::IojEndpoint& endpoint,
+                     host::MessagesFromUnrealToIojView& incoming) -> PlatformResult;
+auto tick_engine(host::IojEndpoint& endpoint,
+                 ImDrawData* menu,
+                 host::MessagesFromUnrealToIojView& incoming) -> PlatformResult;
 }
