@@ -34,12 +34,12 @@ auto start_engine(Window& window,
                   std::wstring const& arguments,
                   LaunchDisplayMode mode,
                   host::IojEndpoint& endpoint,
-                  host::MessagesFromUnrealToIojView& incoming) -> PlatformResult;
+                  host::UnrealToIojMessagesView& incoming) -> PlatformResult;
 
 auto shutdown_engine(Window& window,
                      host::IojEndpoint& endpoint,
-                     host::MessagesFromUnrealToIojView& incoming) -> PlatformResult;
+                     host::UnrealToIojMessagesView& incoming) -> PlatformResult;
 auto tick_engine(host::IojEndpoint& endpoint,
                  ImDrawData* menu,
-                 host::MessagesFromUnrealToIojView& incoming) -> PlatformResult;
+                 host::UnrealToIojMessagesView& incoming) -> PlatformResult;
 }

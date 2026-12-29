@@ -16,12 +16,12 @@ extern "C" {
     IOJ_GAME_API int IojGame_Start(void* instance,
                                    void* window,
                                    wchar_t const* arguments,
-                                   host::MessagesFromIojToUnrealView const& from_ioj,
-                                   host::MessagesFromUnrealToIojView& from_unreal);
-    IOJ_GAME_API int IojGame_Tick(host::MessagesFromIojToUnrealView const& from_ioj,
-                                  host::MessagesFromUnrealToIojView& from_unreal);
-    IOJ_GAME_API int IojGame_Shutdown(host::MessagesFromIojToUnrealView const& from_ioj,
-                                      host::MessagesFromUnrealToIojView& from_unreal);
+                                   host::IojToUnrealMessagesView const& ioj_to_unreal,
+                                   host::UnrealToIojMessagesView& unreal_to_ioj);
+    IOJ_GAME_API int IojGame_Tick(host::IojToUnrealMessagesView const& ioj_to_unreal,
+                                  host::UnrealToIojMessagesView& unreal_to_ioj);
+    IOJ_GAME_API int IojGame_Shutdown(host::IojToUnrealMessagesView const& ioj_to_unreal,
+                                      host::UnrealToIojMessagesView& unreal_to_ioj);
 }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

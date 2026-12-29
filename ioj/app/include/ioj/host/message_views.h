@@ -9,8 +9,8 @@
 struct ImDrawData;
 
 namespace ioj::host {
-struct MessagesFromIojToUnrealView {
-    std::span<MessageFromIojToUnrealHandle const> order;
+struct IojToUnrealMessagesView {
+    std::span<IojToUnrealMessageHandle const> order;
     std::span<LevelInitialization const> initializations;
     std::span<LevelPresentation const> frames;
     std::span<ApplySettings const> preferences;
@@ -20,7 +20,7 @@ struct MessagesFromIojToUnrealView {
     ImDrawData* menu{};
 };
 
-struct MessagesFromUnrealToIojView {
+struct UnrealToIojMessagesView {
     auto string(IndexSpan range) const noexcept -> std::string_view {
         if (range.is_empty()) {
             return {};
@@ -29,7 +29,7 @@ struct MessagesFromUnrealToIojView {
         return {characters.data() + range.offset, range.count};
     }
 
-    std::span<MessageFromUnrealToIojHandle const> order;
+    std::span<UnrealToIojMessageHandle const> order;
     std::span<SettingsApplied const> settings_results;
     std::span<IndexSpan const> level_results;
     std::span<ViewportResult const> viewport_results;
@@ -37,7 +37,7 @@ struct MessagesFromUnrealToIojView {
 };
 
 inline auto make_view(MessagesFromIojToUnreal const& messages, ImDrawData* menu = nullptr) noexcept
-    -> MessagesFromIojToUnrealView {
+    -> IojToUnrealMessagesView {
     return {
         messages.order,
         messages.initializations,
@@ -49,8 +49,7 @@ inline auto make_view(MessagesFromIojToUnreal const& messages, ImDrawData* menu 
     };
 }
 
-inline auto make_view(MessagesFromUnrealToIoj const& messages) noexcept
-    -> MessagesFromUnrealToIojView {
+inline auto make_view(MessagesFromUnrealToIoj const& messages) noexcept -> UnrealToIojMessagesView {
     return {
         messages.order,
         messages.settings_results,

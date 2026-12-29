@@ -61,19 +61,19 @@ void host::UnrealEndpoint::apply_space_dust_debug_preset(UWorld const& world,
 void host::UnrealEndpoint::level_world_ready(ALevelPresentationActor& actor) {
     check(!level_world_);
     level_world_ = &actor;
-    send(MessageFromUnrealToIojKind::LevelWorldReady);
+    send(UnrealToIojMessageKind::LevelWorldReady);
 }
 void host::UnrealEndpoint::release_world(ALevelPresentationActor& actor) {
     if (level_world_ == &actor) {
         level_world_ = nullptr;
-        send(MessageFromUnrealToIojKind::LevelWorldReleased);
+        send(UnrealToIojMessageKind::LevelWorldReleased);
     }
 }
-void host::UnrealEndpoint::receive(host::MessagesFromIojToUnrealView const& messages) {
+void host::UnrealEndpoint::receive(host::IojToUnrealMessagesView const& messages) {
     auto* const viewport{GEngine ? GEngine->GameViewport.Get() : nullptr};
     auto* const world{viewport ? viewport->GetWorld() : nullptr};
     for (auto const [kind, index] : messages.order) {
-        using enum host::MessageFromIojToUnrealKind;
+        using enum host::IojToUnrealMessageKind;
         switch (kind) {
             case OpenLevel:
                 UGameplayStatics::OpenLevel(world, TEXT("/SpaceGame/Levels/GameRuntime"));
@@ -180,26 +180,26 @@ void report_engine_status(host::UnrealEndpoint& endpoint) {
 int IojGame_Start(void* instance,
                   void* window,
                   wchar_t const* arguments,
-                  host::MessagesFromIojToUnrealView const& from_ioj,
-                  host::MessagesFromUnrealToIojView& from_unreal) {
+                  host::IojToUnrealMessagesView const& ioj_to_unreal,
+                  host::UnrealToIojMessagesView& unreal_to_ioj) {
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
-    endpoint.receive(from_ioj);
+    endpoint.receive(ioj_to_unreal);
     auto const status{
         UELibrary_InitW(static_cast<HINSTANCE>(instance), static_cast<HWND>(window), arguments)};
     report_engine_status(endpoint);
-    from_unreal = endpoint.messages();
+    unreal_to_ioj = endpoint.messages();
     return status;
 }
-int IojGame_Tick(host::MessagesFromIojToUnrealView const& from_ioj,
-                 host::MessagesFromUnrealToIojView& from_unreal) {
+int IojGame_Tick(host::IojToUnrealMessagesView const& ioj_to_unreal,
+                 host::UnrealToIojMessagesView& unreal_to_ioj) {
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
 
     TWeakObjectPtr<USpaceGameViewportClient> const viewport{
         Cast<USpaceGameViewportClient>(GEngine ? GEngine->GameViewport.Get() : nullptr)};
     if (auto* client{viewport.Get()}) {
-        client->submit_menu(from_ioj.menu);
+        client->submit_menu(ioj_to_unreal.menu);
     }
     ON_SCOPE_EXIT {
         if (auto* client{viewport.Get()}) {
@@ -209,7 +209,7 @@ int IojGame_Tick(host::MessagesFromIojToUnrealView const& from_ioj,
 
     {
         IOJ_PROFILE_SCOPE("IojGame_Tick::receive");
-        endpoint.receive(from_ioj);
+        endpoint.receive(ioj_to_unreal);
     }
 
     int status{};
@@ -219,17 +219,17 @@ int IojGame_Tick(host::MessagesFromIojToUnrealView const& from_ioj,
     }
 
     report_engine_status(endpoint);
-    from_unreal = endpoint.messages();
+    unreal_to_ioj = endpoint.messages();
     return status;
 }
-int IojGame_Shutdown(host::MessagesFromIojToUnrealView const& from_ioj,
-                     host::MessagesFromUnrealToIojView& from_unreal) {
+int IojGame_Shutdown(host::IojToUnrealMessagesView const& ioj_to_unreal,
+                     host::UnrealToIojMessagesView& unreal_to_ioj) {
     auto& endpoint{unreal_endpoint()};
     endpoint.clear();
-    endpoint.receive(from_ioj);
+    endpoint.receive(ioj_to_unreal);
     auto const status{UELibrary_Shutdown()};
     report_engine_status(endpoint);
-    from_unreal = endpoint.messages();
+    unreal_to_ioj = endpoint.messages();
     return status;
 }
 #endif

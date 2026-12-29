@@ -17,7 +17,7 @@ auto start_engine(Window& window,
                   std::wstring const& arguments,
                   LaunchDisplayMode mode,
                   host::IojEndpoint& endpoint,
-                  host::MessagesFromUnrealToIojView& incoming) -> PlatformResult {
+                  host::UnrealToIojMessagesView& incoming) -> PlatformResult {
     IOJ_PROFILE_SCOPE("start_engine");
     if (mode != LaunchDisplayMode::Headless) {
         if (auto result{connect_unreal_window(window)}; !result) {
@@ -39,7 +39,7 @@ auto start_engine(Window& window,
 
 auto tick_engine(host::IojEndpoint& endpoint,
                  ImDrawData* menu,
-                 host::MessagesFromUnrealToIojView& incoming) -> PlatformResult {
+                 host::UnrealToIojMessagesView& incoming) -> PlatformResult {
     auto const status{IojGame_Tick(endpoint.messages(menu), incoming)};
     endpoint.clear();
     if (status != 0) {
@@ -50,7 +50,7 @@ auto tick_engine(host::IojEndpoint& endpoint,
 
 auto shutdown_engine(Window& window,
                      host::IojEndpoint& endpoint,
-                     host::MessagesFromUnrealToIojView& incoming) -> PlatformResult {
+                     host::UnrealToIojMessagesView& incoming) -> PlatformResult {
     window.queue_activations(endpoint);
     disconnect_unreal_window(window.sdl_window());
     auto const status{IojGame_Shutdown(endpoint.messages(), incoming)};

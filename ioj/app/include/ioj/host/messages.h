@@ -64,7 +64,7 @@ struct SettingsApplied {
     PreferenceOperation operation;
     IndexSpan error;
 };
-enum class MessageFromIojToUnrealKind : std::uint8_t {
+enum class IojToUnrealMessageKind : std::uint8_t {
     InitializeLevel,
     Frame,
     Finish,
@@ -73,11 +73,11 @@ enum class MessageFromIojToUnrealKind : std::uint8_t {
     Viewport,
     Activation
 };
-struct MessageFromIojToUnrealHandle {
-    MessageFromIojToUnrealKind kind;
+struct IojToUnrealMessageHandle {
+    IojToUnrealMessageKind kind;
     std::uint16_t index;
 };
-enum class MessageFromUnrealToIojKind : std::uint8_t {
+enum class UnrealToIojMessageKind : std::uint8_t {
     Applied,
     ViewportApplied,
     LevelInitialized,
@@ -86,8 +86,8 @@ enum class MessageFromUnrealToIojKind : std::uint8_t {
     ExitRequested,
     CriticalError
 };
-struct MessageFromUnrealToIojHandle {
-    MessageFromUnrealToIojKind kind;
+struct UnrealToIojMessageHandle {
+    UnrealToIojMessageKind kind;
     std::uint16_t index;
 };
 
@@ -101,7 +101,7 @@ struct MessagesFromIojToUnreal {
         activations.clear();
     }
 
-    VirtualArray<MessageFromIojToUnrealHandle> order;
+    VirtualArray<IojToUnrealMessageHandle> order;
     VirtualArray<LevelInitialization> initializations;
     VirtualArray<LevelPresentation> frames;
     VirtualArray<ApplySettings> preferences;
@@ -124,7 +124,7 @@ struct MessagesFromUnrealToIoj {
         return IndexSpan::from_half_open(first, characters.size());
     }
 
-    VirtualArray<MessageFromUnrealToIojHandle> order;
+    VirtualArray<UnrealToIojMessageHandle> order;
     VirtualArray<SettingsApplied> settings_results;
     VirtualArray<IndexSpan> level_results;
     VirtualArray<ViewportResult> viewport_results;

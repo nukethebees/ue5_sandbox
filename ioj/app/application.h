@@ -68,40 +68,39 @@ class Application {
         Released,
     };
 
-    void run_application_session(CliArgs const& args, host::MessagesFromUnrealToIojView& incoming);
+    void run_application_session(CliArgs const& args, host::UnrealToIojMessagesView& incoming);
     void start_presentation();
-    void run_main_menu(host::MessagesFromUnrealToIojView& incoming,
+    void run_main_menu(host::UnrealToIojMessagesView& incoming,
                        std::chrono::steady_clock::time_point& previous_input);
-    void run_level_editor(host::MessagesFromUnrealToIojView& incoming,
+    void run_level_editor(host::UnrealToIojMessagesView& incoming,
                           std::chrono::steady_clock::time_point& previous_input);
-    auto present_menu_frame(host::MessagesFromUnrealToIojView& incoming, DispatchContext context)
+    auto present_menu_frame(host::UnrealToIojMessagesView& incoming, DispatchContext context)
         -> DispatchResult;
     void queue_direct_launch(CliArgs const& args);
-    void tick_presentation(host::MessagesFromUnrealToIojView& incoming);
+    void tick_presentation(host::UnrealToIojMessagesView& incoming);
     void run_level_session(LaunchRequest request,
                            simulation_benchmark::BenchmarkOptions const* benchmark,
-                           host::MessagesFromUnrealToIojView& incoming,
+                           host::UnrealToIojMessagesView& incoming,
                            std::chrono::steady_clock::time_point& previous_input);
     void run_level_turns(ActiveLevel& level,
                          std::optional<sim::LevelResult>& level_result,
                          LevelIndex index,
                          simulation_benchmark::BenchmarkOptions const* benchmark,
-                         host::MessagesFromUnrealToIojView& incoming,
+                         host::UnrealToIojMessagesView& incoming,
                          std::chrono::steady_clock::time_point& previous_input);
     void run_rendered_benchmark(ActiveLevel& level,
                                 levels::LevelDefinition const& definition,
                                 simulation_benchmark::BenchmarkOptions const& benchmark,
-                                host::MessagesFromUnrealToIojView& incoming,
+                                host::UnrealToIojMessagesView& incoming,
                                 std::chrono::steady_clock::time_point& previous_input);
     void close_level(ActiveLevel& level, std::optional<sim::LevelResult>& level_result);
     void prepare_level_frame(ActiveLevel& level,
                              std::optional<sim::LevelResult>& level_result,
                              LevelIndex index,
                              std::string_view source_path);
-    void consume_reply(host::MessagesFromUnrealToIojView const& incoming,
-                       host::MessageFromUnrealToIojHandle handle);
-    void consume_level_replies(host::MessagesFromUnrealToIojView const& incoming,
-                               ActiveLevel& level);
+    void consume_reply(host::UnrealToIojMessagesView const& incoming,
+                       host::UnrealToIojMessageHandle handle);
+    void consume_level_replies(host::UnrealToIojMessagesView const& incoming, ActiveLevel& level);
     auto dispatch_commands(DispatchContext context, ActiveLevel* level, LaunchRequest* request)
         -> DispatchResult;
     void process_input(double seconds, ActiveLevel* level);

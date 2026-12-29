@@ -92,9 +92,9 @@ void record_critical_error(ApplicationErrors& errors) {
 }
 
 void record_critical_replies(ApplicationErrors& errors,
-                             host::MessagesFromUnrealToIojView const& incoming) {
+                             host::UnrealToIojMessagesView const& incoming) {
     for (auto const message : incoming.order) {
-        if (message.kind == host::MessageFromUnrealToIojKind::CriticalError) {
+        if (message.kind == host::UnrealToIojMessageKind::CriticalError) {
             record_critical_error(errors);
         }
     }
@@ -147,7 +147,7 @@ void Application::run(std::wstring const& engine_command_line, CliArgs const& ar
     }
 
     endpoint_.clear();
-    host::MessagesFromUnrealToIojView incoming{};
+    host::UnrealToIojMessagesView incoming{};
     if (auto result{start_engine(
             window_, engine_command_line, settings_.launch_display_mode(), endpoint_, incoming)};
         !result) {
@@ -183,7 +183,7 @@ void Application::run(std::wstring const& engine_command_line, CliArgs const& ar
 // Game loop
 /* **************************************** */
 void Application::run_application_session(CliArgs const& args,
-                                          host::MessagesFromUnrealToIojView& incoming) {
+                                          host::UnrealToIojMessagesView& incoming) {
     auto previous_input{std::chrono::steady_clock::now()};
     for (auto const handle : incoming.order) {
         consume_reply(incoming, handle);
@@ -280,7 +280,7 @@ void Application::start_presentation() {
     }
 }
 
-void Application::run_main_menu(host::MessagesFromUnrealToIojView& incoming,
+void Application::run_main_menu(host::UnrealToIojMessagesView& incoming,
                                 std::chrono::steady_clock::time_point& previous_input) {
     for (;;) {
         process_input(input_seconds(previous_input), nullptr);
@@ -292,7 +292,7 @@ void Application::run_main_menu(host::MessagesFromUnrealToIojView& incoming,
     }
 }
 
-void Application::run_level_editor(host::MessagesFromUnrealToIojView& incoming,
+void Application::run_level_editor(host::UnrealToIojMessagesView& incoming,
                                    std::chrono::steady_clock::time_point& previous_input) {
     LevelEditor editor;
     for (;;) {
@@ -309,7 +309,7 @@ void Application::run_level_editor(host::MessagesFromUnrealToIojView& incoming,
     }
 }
 
-auto Application::present_menu_frame(host::MessagesFromUnrealToIojView& incoming,
+auto Application::present_menu_frame(host::UnrealToIojMessagesView& incoming,
                                      DispatchContext context) -> DispatchResult {
     auto const dispatch{dispatch_commands(context, nullptr, nullptr)};
     if (!errors_.pending().empty() || dispatch == DispatchResult::Leave) {
@@ -371,7 +371,7 @@ void Application::queue_direct_launch(CliArgs const& args) {
     commands_.launch({handle, options});
 }
 
-void Application::tick_presentation(host::MessagesFromUnrealToIojView& incoming) {
+void Application::tick_presentation(host::UnrealToIojMessagesView& incoming) {
     IOJ_PROFILE_SCOPE("Application::tick_presentation");
     ImDrawData* frame{};
     if (run_mode_ == RunMode::Play &&
@@ -406,7 +406,7 @@ void Application::tick_presentation(host::MessagesFromUnrealToIojView& incoming)
 /* **************************************** */
 void Application::run_level_session(LaunchRequest request,
                                     simulation_benchmark::BenchmarkOptions const* benchmark,
-                                    host::MessagesFromUnrealToIojView& incoming,
+                                    host::UnrealToIojMessagesView& incoming,
                                     std::chrono::steady_clock::time_point& previous_input) {
     auto const index{resolve_level(request.level_handle)};
     auto const& definition{level_definitions()[index.value()]};
@@ -443,7 +443,7 @@ void Application::run_level_turns(ActiveLevel& level,
                                   std::optional<sim::LevelResult>& level_result,
                                   LevelIndex index,
                                   simulation_benchmark::BenchmarkOptions const* benchmark,
-                                  host::MessagesFromUnrealToIojView& incoming,
+                                  host::UnrealToIojMessagesView& incoming,
                                   std::chrono::steady_clock::time_point& previous_input) {
     constexpr std::chrono::minutes readiness_timeout{2};
     auto const readiness_deadline{std::chrono::steady_clock::now() + readiness_timeout};
@@ -496,7 +496,7 @@ void Application::run_level_turns(ActiveLevel& level,
 void Application::run_rendered_benchmark(ActiveLevel& level,
                                          levels::LevelDefinition const& definition,
                                          simulation_benchmark::BenchmarkOptions const& benchmark,
-                                         host::MessagesFromUnrealToIojView& incoming,
+                                         host::UnrealToIojMessagesView& incoming,
                                          std::chrono::steady_clock::time_point& previous_input) {
     auto present = [&](double seconds) -> std::expected<void, std::string> {
         for (;;) {
@@ -624,10 +624,10 @@ void Application::prepare_level_frame(ActiveLevel& level,
 /* **************************************** */
 // Endpoint replies
 /* **************************************** */
-void Application::consume_reply(host::MessagesFromUnrealToIojView const& incoming,
-                                host::MessageFromUnrealToIojHandle handle) {
+void Application::consume_reply(host::UnrealToIojMessagesView const& incoming,
+                                host::UnrealToIojMessageHandle handle) {
     auto const index{handle.index};
-    using enum host::MessageFromUnrealToIojKind;
+    using enum host::UnrealToIojMessageKind;
     switch (handle.kind) {
         case LevelWorldReady:
             phase_ = PresentationPhase::Initializing;
@@ -666,12 +666,12 @@ void Application::consume_reply(host::MessagesFromUnrealToIojView const& incomin
     }
 }
 
-void Application::consume_level_replies(host::MessagesFromUnrealToIojView const& incoming,
+void Application::consume_level_replies(host::UnrealToIojMessagesView const& incoming,
                                         ActiveLevel& level) {
     IOJ_PROFILE_SCOPE("Application::consume_level_replies");
     for (auto const handle : incoming.order) {
         auto const index{handle.index};
-        using enum host::MessageFromUnrealToIojKind;
+        using enum host::UnrealToIojMessageKind;
         switch (handle.kind) {
             case LevelWorldReady:
                 if (phase_ == PresentationPhase::AwaitingWorld) {
