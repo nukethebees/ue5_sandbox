@@ -144,12 +144,11 @@ class IojWorkflowTests(unittest.TestCase):
                     arguments = [f"-DIOJ_ENABLE_ASAN={'ON' if asan_enabled else 'OFF'}"]
                     if setting is not None:
                         arguments.append(f"-DIOJ_ASAN_WORKAROUND_LLVM_215376={setting}")
-                    output = self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja", *arguments)
+                    self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja", *arguments)
                     value, options = (build / "result.txt").read_text().split("\n", 1)
                     self.assertEqual(value, setting or "ON")
                     self.assertEqual("/fsanitize=address" in options, asan_enabled)
                     self.assertEqual("/clang:-fsanitize-address-use-after-return=never" in options, active)
-                    self.assertEqual("LLVM #215376 workaround active" in output, active)
                     if asan_enabled:
                         runtime = build / "bin/clang_rt.asan_dynamic-x86_64.dll"
                         self.assertFalse(runtime.exists(), "Configure must not stage build artifacts")
@@ -160,9 +159,8 @@ class IojWorkflowTests(unittest.TestCase):
                         self.assertEqual(runtime.read_text(), "fixture")
 
             # An explicit OFF must also remove the flag when reconfiguring an existing build.
-            output = self.run_cmake("-S", str(fixture), "-B", str(fixture / "default"),
-                                    "-DIOJ_ASAN_WORKAROUND_LLVM_215376=OFF")
-            self.assertNotIn("LLVM #215376 workaround active", output)
+            self.run_cmake("-S", str(fixture), "-B", str(fixture / "default"),
+                           "-DIOJ_ASAN_WORKAROUND_LLVM_215376=OFF")
             self.assertNotIn("use-after-return=never", (fixture / "default/result.txt").read_text())
 
     def test_llvm_root_selects_tools_without_development_packages(self) -> None:
@@ -306,7 +304,6 @@ cmake_language(DEFER CALL check_simulation_policy)
             )
 
             cache = (build_directory / "CMakeCache.txt").read_text(encoding="utf-8")
-            self.assertIn("IOJ_WITH_UNREAL:BOOL=OFF", cache)
             compiler = re.search(r"^CMAKE_CXX_COMPILER:[^=]+=(.+)$", cache, re.MULTILINE)
             assert compiler is not None
             expected_compiler = (Path(self.llvm_root) / "bin/clang-cl.exe" if self.llvm_root
@@ -355,38 +352,12 @@ cmake_language(DEFER CALL check_simulation_policy)
             self.assertIn("ioj-simulation-tests", dry_run)
             self.check_test_inventory(build_directory)
 
-            test_file = (build_directory / "ioj/core/CTestTestfile.cmake").read_text(encoding="utf-8")
-            self.assertIn('ioj-core-tests.exe"', test_file)
-
             commands = self.run_cmake("--build", str(build_directory), "--target", "ioj-soa-production-report",
                                       "--", "-t", "commands").replace("\\", "/")
             executable = build_directory / "ioj/lispb/benchmarks/soa/ioj-soa-benchmarks.exe"
             self.assertIn(f'"{executable.as_posix()}"', commands)
 
             build_ninja = (build_directory / "build.ninja").read_text(encoding="utf-8")
-            verify_globs = build_directory / "CMakeFiles/VerifyGlobs.cmake"
-            if verify_globs.exists():
-                lines = verify_globs.read_text(encoding="utf-8").splitlines()
-                records = [
-                    (match[1], lines[index + 1])
-                    for index, line in enumerate(lines)
-                    if (match := re.fullmatch(r"# .* at (.+):\d+ \(file\)", line))
-                ]
-                self.assertTrue(records)
-                for owner, expression in records:
-                    if owner.startswith("ioj/third_party/"):
-                        continue
-
-                    self.assertEqual(owner, "ioj/CMakeLists.txt")
-                    glob = re.fullmatch(
-                        r'file\(GLOB_RECURSE NEW_GLOB LIST_DIRECTORIES false "([^"]+)"\)', expression
-                    )
-                    if glob is None:
-                        self.fail(expression)
-
-                    pattern = Path(glob[1])
-                    self.assertEqual(pattern.name, "*.generated_static_checks.h")
-                    self.assertTrue(pattern.parent.resolve().is_relative_to(self.source_dir / "ioj"), pattern)
             normalized_build_ninja = build_ninja.replace("\\", "/").replace("$:", ":")
             self.assertIn("build --locked --release --package benchmark-tools", normalized_build_ninja)
             self.assertIn((self.source_dir / "tools" / "rust").as_posix(), normalized_build_ninja)

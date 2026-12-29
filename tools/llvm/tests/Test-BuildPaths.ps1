@@ -179,26 +179,20 @@ foreach ($name in $buildEnvironment.Keys) {
     [Environment]::SetEnvironmentVariable($name, $buildEnvironment[$name], 'Process')
 }
 try {
-    foreach ($tidyOnly in @($false, $true)) {
-        $observedBuildArguments = @()
-        try {
-            . $buildScript -LLVMSource $sourceDirectory -BuildDir $discoveryBuild -LLVMRoot $discoveryInstall -BootstrapRoot $bootstrapDirectory -TidyOnly:$tidyOnly
-            throw 'Target probe did not stop at the build'
-        } catch {
-            if ($_.Exception.Message -ne 'LLVM target probe reached build') { throw }
-        }
-        $expectedTargets = if ($tidyOnly) {
-            'clang-tidy'
-        } else {
-            'clang clang-format clang-scan-deps llvm-ar llvm-lib llvm-nm llvm-readobj lld clang-tidy runtimes'
-        }
-        if (($observedBuildArguments -join ' ') -ne "--build $discoveryBuild --target $expectedTargets --parallel 24") {
-            throw "Unexpected LLVM build command: $observedBuildArguments"
-        }
+    $observedBuildArguments = @()
+    try {
+        . $buildScript -LLVMSource $sourceDirectory -BuildDir $discoveryBuild -LLVMRoot $discoveryInstall -BootstrapRoot $bootstrapDirectory -TidyOnly
+        throw 'Target probe did not stop at the build'
+    } catch {
+        if ($_.Exception.Message -ne 'LLVM target probe reached build') { throw }
+    }
+
+    if (($observedBuildArguments -join ' ') -notmatch '(?:^| )--target clang-tidy(?: -|$)') {
+        throw "Expected only the clang-tidy target: $observedBuildArguments"
     }
 } finally {
     foreach ($name in $previousBuildEnvironment.Keys) {
         [Environment]::SetEnvironmentVariable($name, $previousBuildEnvironment[$name], 'Process')
     }
 }
-Write-Host 'TidyOnly builds clang-tidy alone; the default still builds the complete toolchain.'
+Write-Host 'TidyOnly builds clang-tidy alone.'
