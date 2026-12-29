@@ -37,22 +37,21 @@ if(NOT IOJ_IS_CLANG_CL)
   message(FATAL_ERROR "IOJ_ENABLE_ASAN requires the Windows clang-cl toolchain.")
 endif()
 
-target_compile_options(ioj_asan INTERFACE
+set(asan_options
   /fsanitize=address
   /clang:-fno-omit-frame-pointer
   /RTC-
 )
-
 if(IOJ_ASAN_WORKAROUND_LLVM_215376)
   # Upstream workaround, not project ASAN policy: Windows catch-handler rethrows
   # corrupt the stack with runtime/always use-after-return instrumentation.
   # https://github.com/llvm/llvm-project/issues/215376
-  target_compile_options(ioj_asan INTERFACE /clang:-fsanitize-address-use-after-return=never)
+  list(APPEND asan_options /clang:-fsanitize-address-use-after-return=never)
   message(STATUS "ASAN: LLVM #215376 workaround active (stack-use-after-return disabled)")
 endif()
-
-target_link_options(ioj_asan INTERFACE
-  /INCREMENTAL:NO
+target_compile_options(ioj_asan
+  INTERFACE
+    ${asan_options}
 )
 
 execute_process(
@@ -81,10 +80,12 @@ foreach(asan_file IN ITEMS
 endforeach()
 
 target_link_libraries(ioj_asan INTERFACE "${asan_import_library}")
-target_link_options(ioj_asan INTERFACE
-  # CMake invokes the linker directly, so clang-cl cannot add its runtime thunk.
-  "/wholearchive:${asan_runtime_thunk}"
-  /INFERASANLIBS:NO
+target_link_options(ioj_asan
+  INTERFACE
+    /INCREMENTAL:NO
+    # CMake invokes the linker directly, so clang-cl cannot add its runtime thunk.
+    "/wholearchive:${asan_runtime_thunk}"
+    /INFERASANLIBS:NO
 )
 
 set(runtime_output_directory "${CMAKE_BINARY_DIR}/bin")
