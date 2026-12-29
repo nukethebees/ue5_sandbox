@@ -195,8 +195,7 @@ TEST(PlayerFlight, PlayerProjectilesClearLauncher) {
         if (input == Input::FireSecondaryPressed) {
             EXPECT_EQ(simulation.missiles().size(), 1u);
         } else {
-            EXPECT_EQ(simulation.lasers().get_number_spawned(),
-                      mode == ShipLaserMode::Single ? 1u : 2u);
+            EXPECT_EQ(simulation.lasers().num_instances(), mode == ShipLaserMode::Single ? 1u : 2u);
         }
         EXPECT_EQ(player_sim(simulation).health(simulation.entity_tables()).health,
                   fixture.player.health.health);

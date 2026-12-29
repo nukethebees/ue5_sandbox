@@ -33,6 +33,8 @@ auto make_world() -> SimulationScenario {
 void add_moving_player(SimulationScenario& data) {
     player::PlayerSpawnData spawn{};
     spawn.config.cruise_speed = NonNegativeFinite<float>::make(0.f);
+    // Keep every shot alive and inside the grid for the three-second observation window.
+    spawn.config.laser.projectile_speed = PositiveFinite<float>::make(1000.f);
     spawn.health = {Health{100}, Health{100}};
     spawn.team = Team::Green;
 
@@ -58,13 +60,13 @@ TEST(TickPhases, CompletedBurstsStopUntilTheNextFirePress) {
         simulation.advance(1.0);
 
         auto const shots{rate == ShipTriggerMode::Single ? 1u : 3u};
-        EXPECT_EQ(simulation.lasers().get_number_spawned(), shots);
+        EXPECT_EQ(simulation.lasers().num_instances(), shots);
         simulation.advance(1.0);
-        EXPECT_EQ(simulation.lasers().get_number_spawned(), shots);
+        EXPECT_EQ(simulation.lasers().num_instances(), shots);
 
         simulation.append_player_input({.events = fire_input});
         simulation.advance(1.0);
-        EXPECT_EQ(simulation.lasers().get_number_spawned(), shots * 2);
+        EXPECT_EQ(simulation.lasers().num_instances(), shots * 2);
     }
 }
 
@@ -82,14 +84,14 @@ TEST(TickPhases, AutomaticFireContinuesUntilReleased) {
     constexpr std::array fire_input{player::PlayerInputKind::FirePressed};
     simulation.append_player_input({.events = fire_input});
     simulation.advance(1.0);
-    EXPECT_GT(simulation.lasers().get_number_spawned(), 3u);
+    EXPECT_GT(simulation.lasers().num_instances(), 3u);
 
     constexpr std::array release_input{player::PlayerInputKind::FireReleased};
     simulation.append_player_input({.events = release_input});
     simulation.advance(1.0);
-    auto const shots{simulation.lasers().get_number_spawned()};
+    auto const shots{simulation.lasers().num_instances()};
     simulation.advance(1.0);
-    EXPECT_EQ(simulation.lasers().get_number_spawned(), shots);
+    EXPECT_EQ(simulation.lasers().num_instances(), shots);
 }
 
 TEST(TickPhases, CarrierSpawnClearsTheCarrier) {

@@ -45,7 +45,7 @@ void run_worldless_turret_acquisition_regression(
         EXPECT_TRUE(!target.is_valid()) << "Invalid candidate does not become a target";
     }
 
-    EXPECT_EQ(0, simulation.lasers().get_number_spawned())
+    EXPECT_EQ(0, simulation.lasers().num_instances())
         << "Turrets without valid targets do not fire";
 }
 

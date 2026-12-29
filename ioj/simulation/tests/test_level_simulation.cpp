@@ -150,7 +150,7 @@ TEST(IojSimulation, FighterAndTurretFireClearOfTheirLaunchers) {
 
     // Each launcher can fire once before its 330 ms cooldown expires.
     simulation.advance(0.3);
-    EXPECT_EQ(simulation.lasers().get_number_spawned(), 2u);
+    EXPECT_EQ(simulation.lasers().num_instances(), 2u);
     EXPECT_EQ(observe_entity(simulation, fighter)->health, fighter_health);
     EXPECT_EQ(observe_entity(simulation, turret)->health, turret_health);
 }
