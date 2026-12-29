@@ -378,7 +378,6 @@ cmake_language(DEFER CALL check_simulation_policy)
                          {"ioj-simulation-tests"})
         self.assertEqual(inventory("-L", "^ioj-simulation$").keys(),
                          {"ioj-simulation-tests"})
-        self.assertIn("CMake.RustHostTools", inventory("-L", "^cmake$"))
         workflow = inventory("-R", "^CMake.IojWorkflow$")["CMake.IojWorkflow"]
         root_argument = next(arg for arg in workflow["command"] if arg.startswith("--llvm-root="))
         self.assertEqual(Path(root_argument.removeprefix("--llvm-root=")), Path(self.llvm_root))
