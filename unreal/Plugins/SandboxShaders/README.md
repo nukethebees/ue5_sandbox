@@ -4,7 +4,7 @@
 
 | System | Use |
 | --- | --- |
-| GPU Starfield | Set `starfield` in level settings. For an editor preview, set `settings_file` on the actor and click **Load Preview Settings**. |
+| GPU Starfield | Set `default-starfield` in [presentation.scm](../../../LevelScripts/Settings/presentation.scm) or override `:starfield` in the level settings. Each visual level spawns a starfield and applies those settings at initialization. |
 | Celestial Backdrop | Place `ACelestialBackdropActor`, set radius and sun direction, then assign an appearance profile. Layered mode supports opaque depth. Analytic mode draws one translucent proxy. |
 | Space Dust | Tune the player camera's velocity streaks in the `space-dust` record in `LevelScripts/Settings/presentation.scm`. In a non-shipping build, try `space_dust.preset off`, `default`, or `strong`. |
 

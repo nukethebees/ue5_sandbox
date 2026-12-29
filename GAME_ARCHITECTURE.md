@@ -20,18 +20,19 @@ flowchart TD
         A -->|owns and plays button beep at applied volume| Audio["Audio<br/>miniaudio"]
     end
     subgraph Unreal
-        U[UnrealEndpoint] -->|dispatches frame| O[ATestBatchOrchestrator]
-        U -->|ImDrawData* for this tick| Canvas[SpaceGameViewportClient]
-        Canvas -->|indexed RHI draws| GPU[GPU menu rendering]
-        O -->|world ready or released| U
-        O -->|owns and ticks| H[Level presentation host]
-        H --> Visuals[Level visuals and entity overlays]
-        H --> R["SandboxISMC<br/>Fighter and laser rendering"]
-
+        Map["/SpaceGame/Levels/GameRuntime"] --> Mode[ASpaceShipGameMode]
+        Mode -->|StartPlay spawns| Actor[ALevelPresentationActor]
+        Config[DA_GameRuntimeLevelConfig] --> Actor
+        Actor -->|register after BeginPlay with config and controller| U[UnrealEndpoint]
+        U -->|InitializeLevel, Frame, Finish| Actor
+        U -->|OpenLevel| Map
+        Canvas[SpaceGameViewportClient] -->|indexed RHI draws| GPU[GPU menu rendering]
     end
     SDL[SDL input] --> A
     A --> Menu
-    A <-->|Host API| U
+    A -->|Host API commands| U
+    U -->|LevelWorldReady and other replies| A
+    A -->|ImDrawData* borrowed for one tick| Canvas
 ```
 
 ## Native and Unreal message queues
@@ -64,13 +65,20 @@ flowchart LR
         Input[Observer input] --> P
     end
     subgraph Unreal
-        P -->|explosion packets| E[Explosion renderer]
+        Sim -->|entity frames| U[UnrealEndpoint]
+        P -->|camera, HUD, effects| U
+        U --> Actor[ALevelPresentationActor]
+        Actor -->|simulation only| Ready[Acknowledge without visuals]
+        Actor -->|visual level| Sky[GPU starfield]
+        Actor -->|when present| Player[Player ship]
+        Actor -->|observer or playerless| C[Camera actor]
+        Actor -->|visual level| Host[LevelPresentationHost]
         Host --> Hex[Soft-target mesh instances]
         Host --> Bars[Health bar shader] --> Canvas[Viewport canvas]
-        P -->|pose/speed| C[Camera actor]
-        P -->|spark bursts| S[Spark renderer]
-        Sim -->|entity frames| Host[Presentation host]
-        Host --> Instances[Ship/laser instances]
+        Host --> Instances[Entity instances]
+        Host --> R[SandboxISMC fighter and laser rendering]
+        Host --> E[Explosion renderer]
+        Host --> S[Spark renderer]
     end
     subgraph GPU["GPU — active effects"]
         E --> Explosions[Explosions]
@@ -87,11 +95,23 @@ flowchart LR
 
 Visual time freezes while paused unless the frame contains completed ticks.
 
+### Viewport drawing
+
+```mermaid
+flowchart LR
+    Draw[SpaceGameViewportClient.Draw] --> Base[Super.Draw]
+    Base --> Match{UnrealEndpoint has a level<br/>in this viewport world?}
+    Match -->|yes| Overlay[Presentation actor draws entity overlay]
+    Match -->|no| Menu
+    Overlay --> Menu[Draw native menu if submitted]
+```
+
 ## Level lifecycle
 
 ```mermaid
 flowchart TD
-    Launch[Direct launch] --> World[GameRuntime ready] --> Build[Construct ActiveLevel]
+    Launch[Start game] --> World[LevelWorldReady]
+    World -->|menu selection or direct launch| Build[Construct ActiveLevel]
     Build -->|tick-zero result| Keep[Level session keeps first LevelResult]
     Build -->|unfinished| Ready[Await world and initialization]
     Ready --> Run[Advance and present]
@@ -107,6 +127,25 @@ flowchart TD
     Score -->|yes| Save[Append score once] --> Release[Finish presentation and destroy ActiveLevel]
     Score -->|no| Release
     Release --> Next[Process pending commands or shut down]
+    Next -->|another level| Build
+```
+
+### World reuse and travel
+
+```mermaid
+sequenceDiagram
+    participant App as Application
+    participant UE as UnrealEndpoint
+    participant World as Level presentation actor
+    App->>UE: Finish
+    UE->>World: Release level visuals, keep registration
+    App->>UE: OpenLevel for next session
+    UE->>UE: Reload GameRuntime
+    World->>UE: EndPlay unregisters matching actor
+    UE-->>App: LevelWorldReleased
+    World->>UE: New actor registers
+    UE-->>App: LevelWorldReady
+    App->>UE: InitializeLevel
 ```
 
 [Application failure handling](ioj/app/README.md#failure-handling).
@@ -144,18 +183,20 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A[application.scm] --> App[Application]
+    Scripts[Project LevelScripts] --> A[application.scm] --> App[Application]
     App -->|start-levels-paused| Run[Running level]
 
+    Scripts --> Defaults
     Controls[default-controls.scm] --> Defaults
     Defaults[user-defaults.scm] -->|factory values| Personal[preferences.scm]
+    Location["--user-dir or local application data"] --> Personal
     Personal -->|personal overrides applied| Player[PlayerSettings]
     Player --> Devices[Input and display]
     Player --> Volume[Stored volume settings]
 
     Sources["simulation.scm<br/>presentation.scm<br/>entity-definitions.scm<br/>entity-geometry.scm"] --> Shared[level-defaults.scm]
     Shared --> Local[Authored level script]
-    Scene["Editor placements and viewpoint<br/>editor-config.scm"] --> Local
+    Scene["Optional Scheme imports<br/>including editor-config.scm"] --> Local
     Local -->|compose complete records in Scheme| Level[Native level definition]
     Level --> Sim[Simulation setup]
     Level --> View[Presentation setup]
@@ -169,14 +210,31 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    S[Scheme level or campaign] -->|evaluate imports| R[S7 interpreter]
-    R -->|owned AST| A[Level authoring]
-    A -->|decode records| V[Level validation]
-    V --> N[Native simulation]
-    V --> U[Unreal level loader]
+    Catalog["catalog.scm"] --> S[Scheme level]
+    Direct[play or observe] --> S
+    S -->|evaluate imports| R[S7 interpreter]
+    R -->|level-definition| A[Native readers and validation]
+    A --> Definition[LevelDefinition]
+    Definition --> N[ActiveLevel]
+    N -->|InitializeLevel with setup and initial frame| U[UnrealEndpoint]
+    U -->|LevelInitialized or error| App[Application]
 ```
 
 [Level authoring guide](LevelScripts/README.md)
+
+## Entity geometry export
+
+```mermaid
+flowchart LR
+    Tools[Tools → Export Entity Geometry] --> Export[SandboxEditor exporter]
+    Console[Sandbox.ExportEntityGeometry] --> Export
+    Config[DA_GameRuntimeLevelConfig] --> Assets[Entity meshes and player Blueprint]
+    Assets -->|collision bounds and attachments| Export
+    Definitions[entity-definitions.scm] -->|launch socket pattern| Export
+    Export --> Validate[Native validation and serialization]
+    Validate -->|write only on change| File[Settings/entity-geometry.scm]
+    File --> Levels[level-defaults.scm]
+```
 
 ## Profiles and saves
 

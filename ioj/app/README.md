@@ -1,10 +1,15 @@
 # Isle of Jebbers game for Windows
 
-Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.md). Build the Development game and stage its content with `cmake --workflow --preset unreal-development-staged-game`. Use **Play Mission** in the editor to launch the current level.
+Set `UE_ROOT` to the [patched UE 5.8.4 source build](../../unreal/engine/README.md). From the repository root, build the Development editor, cook incrementally, then build and stage the game. Rerun the workflow after code, content or script changes.
 
-**Refresh & Play** cooks and stages edited content with the existing Development game. After changing C++, close the editor and rerun `cmake --workflow --preset unreal-development-staged-game` to rebuild the editor and game.
+```powershell
+cmake --workflow --preset unreal-development-staged-game
+& (Get-Content ./unreal/Saved/IojGame.path)
+```
 
-Run `ioj.exe` to open the main menu. Click a button on the left to select a page or click **Quit** to exit. Page contents are not yet displayed. You can close or resize the window and toggle fullscreen.
+Pass launch arguments after the closing parenthesis. The game reads settings from the staged project's `LevelScripts` directory. Relative `play` and `observe` paths start at the project root. Use `--user-dir <path>` to keep personal preferences in `Config/preferences.scm` and profiles in `Saved/SaveGames` under that directory.
+
+Run `ioj.exe` without arguments to open the main menu. Select **Quit** to exit.
 
 For the optional button beep, place the original WAV at `%IOJ_ROOT%\audio\sci-fi_ds_2220mb\SCICmpt_Computer Beep High 01_B00M_SFDS.wav`. Each mouse press on a main-menu button restarts the first half-second at the saved master volume multiplied by the UI volume. If the file or audio device is unavailable, the game warns once at startup and continues silently.
 
@@ -35,10 +40,10 @@ Application owns failure details and cleanup.
 
 ## Shipping installer
 
-Build a current cook with `cmake --workflow --preset unreal-development-cook`. With NSIS 3 installed on the build machine, run `cmake --workflow --preset unreal-shipping-installer`. This rebuilds the Shipping game, replaces the Shipping stage and archive, verifies the archive, and copies `IOJ-<version>-Win64-Setup.exe` to `dist/` at the repository root.
+Create a clean cook with `cmake --workflow --preset unreal-development-cook`. With NSIS 3 installed, run `cmake --workflow --preset unreal-shipping-installer`. This builds, stages and archives the Shipping game, checks the archived executable's version and copies `IOJ-<version>-Win64-Setup.exe` to `dist/`. Follow the [release checks](../../PowerShell/README.md#release-checks) before distribution.
 
 For a release, set the version in the root CMake `project()`, create the matching annotated `v<version>` tag on the approved commit, and build the installer from that clean checkout.
 
-For a local copy of the verified runtime, run `cmake --install out/build/unreal-shipping --component Game --prefix "C:/path/to/empty/directory"` after building the Shipping package.
+For a local copy of the runtime, run `cmake --install out/build/unreal-shipping --component Game --prefix "C:/path/to/empty/directory"` after building the Shipping package.
 
 Setup defaults to `%ProgramFiles%\NukeTheBees\IOJ` and adds **Isle of Jebbers** to the Start menu. Each Windows account keeps its profiles, score history and active selection in `%LOCALAPPDATA%\Sandbox\Saved\SaveGames`. Personal preferences are in `%LOCALAPPDATA%\IsleOfJebbers\Config\preferences.scm`. These files survive upgrades and uninstall.
