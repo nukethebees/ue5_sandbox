@@ -87,7 +87,7 @@ TEST(PauseMenu, SaveCarriesResumeThroughDisplayConfirmation) {
     ASSERT_EQ(menu.transaction(), SettingsTransaction::Closing);
 
     auto const dispatched{
-        commands.dispatch_game(menu, settings, errors, RunMode::Play, level, true, {})};
+        commands.dispatch_game(menu, settings, errors, RunMode::Play, level, true)};
     ASSERT_TRUE(dispatched);
     EXPECT_EQ(*dispatched, DispatchResult::Continue);
     EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
