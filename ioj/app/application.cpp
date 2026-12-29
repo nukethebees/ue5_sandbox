@@ -193,7 +193,12 @@ void Application::run_application_session(CliArgs const& args,
             return;
         }
         window_.queue_activations(ioj_to_unreal_messages_);
-        tick_presentation(incoming);
+        auto* const draw_data{draw_menu()};
+        if (errors_.has_fatal()) {
+            return;
+        }
+
+        tick_presentation(draw_data, incoming);
         if (errors_.has_fatal()) {
             return;
         }
@@ -308,7 +313,12 @@ auto Application::present_menu_frame(host::UnrealToIojMessagesView& incoming,
         return DispatchResult::Leave;
     }
 
-    tick_presentation(incoming);
+    auto* const draw_data{draw_menu()};
+    if (errors_.has_fatal()) {
+        return DispatchResult::Leave;
+    }
+
+    tick_presentation(draw_data, incoming);
     if (errors_.has_fatal()) {
         return DispatchResult::Leave;
     }
@@ -368,30 +378,32 @@ void Application::queue_direct_launch(CliArgs const& args) {
     commands_.launch({handle, options, duration});
 }
 
-void Application::tick_presentation(host::UnrealToIojMessagesView& incoming) {
-    IOJ_PROFILE_SCOPE("Application::tick_presentation");
-    ImDrawData* frame{};
-    if (settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
-        auto const screen{menu_.screen()};
-        ScreenResolution size{};
-        float pixel_density{1.f};
-        if (screen == MenuScreen::Main || screen == MenuScreen::Pause) {
-            auto* const window{window_.sdl_window()};
-            if (!SDL_GetWindowSizeInPixels(window, &size.width, &size.height)) {
-                errors_.fatal(ApplicationErrorKind::SynchronizeViewport, SDL_GetError());
-                return;
-            }
-            pixel_density = SDL_GetWindowPixelDensity(window);
-        }
-
-        auto const menu_frame{
-            menu_ui_.draw(menu_, size, devices_.events(), pixel_density, commands_)};
-        if (run_mode_ == RunMode::Play && menu_frame.event == MenuUiEvent::ButtonPressed) {
-            audio_.play_button_pressed(settings_.applied().audio);
-        }
-        frame = menu_frame.draw_data;
+auto Application::draw_menu() -> ImDrawData* {
+    auto const screen{menu_.screen()};
+    if ((screen != MenuScreen::Main && screen != MenuScreen::Pause) ||
+        settings_.launch_display_mode() == LaunchDisplayMode::Headless) {
+        return nullptr;
     }
-    if (auto engine{tick_engine(ioj_to_unreal_messages_, frame, incoming)}; !engine) {
+
+    auto* const window{window_.sdl_window()};
+    ScreenResolution size{};
+    if (!SDL_GetWindowSizeInPixels(window, &size.width, &size.height)) {
+        errors_.fatal(ApplicationErrorKind::SynchronizeViewport, SDL_GetError());
+        return nullptr;
+    }
+
+    auto const pixel_density{SDL_GetWindowPixelDensity(window)};
+    auto const frame{menu_ui_.draw(menu_, size, devices_.events(), pixel_density, commands_)};
+    if (run_mode_ == RunMode::Play && frame.event == MenuUiEvent::ButtonPressed) {
+        audio_.play_button_pressed(settings_.applied().audio);
+    }
+
+    return frame.draw_data;
+}
+
+void Application::tick_presentation(ImDrawData* menu, host::UnrealToIojMessagesView& incoming) {
+    IOJ_PROFILE_SCOPE("Application::tick_presentation");
+    if (auto engine{tick_engine(ioj_to_unreal_messages_, menu, incoming)}; !engine) {
         errors_.fatal(ApplicationErrorKind::TickEngine, engine.error());
         record_critical_replies(errors_, incoming);
     }
@@ -441,7 +453,11 @@ void Application::run_level_session(LaunchRequest request,
             }
 
             input_.set_camera_lock(run_mode_ == RunMode::Benchmark);
-            menu_.open(MenuScreen::Closed);
+            if (menu_.screen() != MenuScreen::Closed) {
+                menu_.open(MenuScreen::Closed);
+                menu_ui_.reset_frame_time();
+            }
+
             run_level_turns(level, level_result, index, incoming, previous_input);
         });
 
@@ -480,7 +496,12 @@ void Application::run_level_turns(ActiveLevel& level,
         window_.queue_activations(ioj_to_unreal_messages_);
         prepare_level_frame(level, level_result, index, source_path);
         auto const final_frame{phase_ == PresentationPhase::Presenting && level_result};
-        tick_presentation(incoming);
+        auto* const draw_data{draw_menu()};
+        if (errors_.has_fatal()) {
+            return;
+        }
+
+        tick_presentation(draw_data, incoming);
         if (errors_.has_fatal()) {
             return;
         }
@@ -682,8 +703,12 @@ auto Application::dispatch_commands(DispatchContext context,
                                     ActiveLevel* level,
                                     LaunchRequest* request) -> DispatchResult {
     for (;;) {
+        auto const previous_screen{menu_.screen()};
         auto const dispatch{commands_.dispatch(
             context, menu_, settings_, level, phase_ == PresentationPhase::Presenting, request)};
+        if (previous_screen != MenuScreen::Closed && menu_.screen() == MenuScreen::Closed) {
+            menu_ui_.reset_frame_time();
+        }
 
         switch (dispatch) {
             case DispatchResult::Continue:

@@ -74,7 +74,8 @@ class Application {
     auto present_menu_frame(host::UnrealToIojMessagesView& incoming, DispatchContext context)
         -> DispatchResult;
     void queue_direct_launch(CliArgs const& args);
-    void tick_presentation(host::UnrealToIojMessagesView& incoming);
+    auto draw_menu() -> ImDrawData*;
+    void tick_presentation(ImDrawData* menu, host::UnrealToIojMessagesView& incoming);
     void run_level_session(LaunchRequest request,
                            host::UnrealToIojMessagesView& incoming,
                            std::chrono::steady_clock::time_point& previous_input);

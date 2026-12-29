@@ -129,10 +129,8 @@ auto MenuUi::draw(MainMenu const& menu,
                   PhysicalInputBatch const& events,
                   float pixel_density,
                   ApplicationCommandManager& commands) -> MenuFrame {
-    auto const screen{menu.screen()};
-    if ((screen != MenuScreen::Main && screen != MenuScreen::Pause) || size.width <= 0 ||
-        size.height <= 0) {
-        previous_frame_ = {};
+    if (size.width <= 0 || size.height <= 0) {
+        reset_frame_time();
         return {};
     }
 
@@ -167,7 +165,7 @@ auto MenuUi::draw(MainMenu const& menu,
     ImGui::NewFrame();
 
     auto event{MenuUiEvent::None};
-    if (screen == MenuScreen::Main) {
+    if (menu.screen() == MenuScreen::Main) {
         event = main_menu(io.DisplaySize, menu.page(), commands);
     } else {
         pause_menu(io.DisplaySize);

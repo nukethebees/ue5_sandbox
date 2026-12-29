@@ -23,6 +23,7 @@ struct MenuFrame {
 
 class MenuUi {
   public:
+    void reset_frame_time() { previous_frame_ = {}; }
     auto draw(MainMenu const& menu,
               ScreenResolution size,
               PhysicalInputBatch const& events,
