@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/string_id.h>
+#include <ioj/strings.h>
 
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>

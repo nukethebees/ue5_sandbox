@@ -43,7 +43,7 @@ class ModuleAssembler : public CppIRBuilder {
                 return;
             }
 
-            if (auto const namespace_name{settings.namespace_name}; namespace_name.value) {
+            if (auto const namespace_name{settings.namespace_name}; namespace_name != StringId{}) {
                 output.add(namespace_node(namespace_name, nodes));
             } else {
                 output.append(nodes);

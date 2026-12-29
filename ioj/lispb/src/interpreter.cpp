@@ -1053,7 +1053,7 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
                 auto name{forms_.text_id(diagnostics_, value, to_serialized_string(*key))};
                 RETURN_IF_ERROR(name);
                 auto const display{*key == P::DisplayName};
-                if (!name->value) {
+                if (*name == StringId{}) {
                     return diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(
                         forms_.token_span(value),
                         std::format("Enum '{}' value '{}' {} name",
@@ -1342,7 +1342,7 @@ auto Interpreter::analyze_record_member(EvalContext& context,
         if (key != P::EnumAccessor) {
             return unexpected_child(diagnostics_, tokens_, forms_, child);
         }
-        if (member.accessor_key.value) {
+        if (member.accessor_key != StringId{}) {
             return duplicate_property(diagnostics_, tokens_, forms_, child);
         }
 
@@ -1718,7 +1718,7 @@ auto Interpreter::resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8
                     {}, name, key, ordinal);
         }
 
-        if (auto const label{enums.enumerator_serialized_name[value]}; label.value) {
+        if (auto const label{enums.enumerator_serialized_name[value]}; label != StringId{}) {
             if (std::ranges::contains(previous, label, [&](std::uint32_t prior) {
                     return enums.enumerator_serialized_name[prior];
                 })) {
@@ -1848,7 +1848,7 @@ auto Interpreter::resolve_record(TypeId record) -> DiagnosticId {
                 {}, record_name, records.member_name[member]);
         }
 
-        if (auto const key{records.member_accessor_key[member]}; key.value) {
+        if (auto const key{records.member_accessor_key[member]}; key != StringId{}) {
             auto const ctx{std::format("Record '{}' member '{}'",
                                        strings_.view(record_name),
                                        strings_.view(records.member_name[member]))};
@@ -2098,7 +2098,7 @@ auto Interpreter::apply_export_option(EvalContext& context,
             if (op == BuiltinFunction::AllowNone) {
                 auto const name{forms_.identifier(diagnostics_, quoted, "S7 field")};
                 RETURN_IF_ERROR(name);
-                return ok<Result>(exprs.add_export_config(form, {op, name->value}));
+                return ok<Result>(exprs.add_export_config(form, {op, name->value()}));
             }
 
             auto const style{keyword(quoted, "S7 form", is_s7_form)};
@@ -2238,7 +2238,7 @@ auto Interpreter::apply_header(EvalContext& context, FormId form, std::span<Expr
         auto const argument{arguments[i]};
         auto const source{sources[i]};
         if (argument.kind() != ExprKind::ExportConfig) {
-            if (file.namespace_name.value && argument.kind() == ExprKind::Type) {
+            if (file.namespace_name != StringId{} && argument.kind() == ExprKind::Type) {
                 return err<Result>(diagnostics_.add<DiagnosticKind::InvalidExport>(
                     forms_.span(source), "C++", "namespace"));
             }

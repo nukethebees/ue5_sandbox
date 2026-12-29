@@ -196,7 +196,8 @@ class Validator {
 
         auto const& settings{module.file};
         auto const namespace_name{settings.namespace_name};
-        auto const prefix{namespace_name.value ? text(namespace_name) + "::" : std::string{}};
+        auto const prefix{namespace_name != StringId{} ? text(namespace_name) + "::"
+                                                       : std::string{}};
 
         for (auto const declaration : module.declarations) {
             auto const name{graph_.name(declaration)};
@@ -284,7 +285,7 @@ class Validator {
         for (auto const& header : output.headers) {
             auto const& file{header.file};
             auto const path{text(file.header)};
-            if (file.namespace_name.value) {
+            if (file.namespace_name != StringId{}) {
                 RETURN_IF_ERROR(require_qualified_identifier(
                     view(file.namespace_name), std::format("Module '{}' namespace", path)));
             }

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <ioj/enum_array.h>
-#include <ioj/string_id.h>
+#include <ioj/strings.h>
 
 #include <lispb/enum_arrays.h>
 #include <lispb/enums.h>

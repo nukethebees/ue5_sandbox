@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/string_id.h>
+#include <ioj/strings.h>
 
 #include <lispb/error_or.h>
 #include <lispb/syntax_indices.h>

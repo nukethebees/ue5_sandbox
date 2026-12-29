@@ -113,7 +113,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
 
         auto const name{text(mapping.spelling)};
         std::vector<StringId> includes;
-        if (mapping.header.value) {
+        if (mapping.header != StringId{}) {
             includes.push_back(mapping.header);
         }
 
@@ -147,7 +147,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         auto const scope{header.file.namespace_name};
         for (auto id : header.declarations) {
             auto name{pascal_case(text(graph.name(id)))};
-            if (scope.value) {
+            if (scope != StringId{}) {
                 name = std::format("{}::{}", text(scope), name);
             }
 

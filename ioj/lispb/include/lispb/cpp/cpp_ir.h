@@ -1,7 +1,7 @@
 #pragma once
 #include <ioj/enum_array.h>
 #include <ioj/index_span.h>
-#include <ioj/string_id.h>
+#include <ioj/strings.h>
 
 #include <lispb/cpp/access_specifiers.h>
 #include <lispb/cpp/binary_exprs.h>

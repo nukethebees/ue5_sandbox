@@ -6,7 +6,7 @@
 #include <ioj/index.h>
 #include <ioj/index_span.h>
 #include <ioj/linear_map.h>
-#include <ioj/string_id.h>
+#include <ioj/strings.h>
 
 #include <lispb/builtin_function.h>
 #include <lispb/constant_id.h>

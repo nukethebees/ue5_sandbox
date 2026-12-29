@@ -80,7 +80,7 @@ auto Environments::declare(EnvironmentId environment,
 
 auto Environments::bind(EnvironmentId environment, StringId name, SymbolBinding symbol)
     -> SymbolBinding {
-    assert(name.value != 0 && !symbol.declaration.is_null());
+    assert(name != StringId{} && !symbol.declaration.is_null());
 
     auto& table{symbols_[index(environment)]};
     auto const [entry, inserted]{table.try_emplace(name, symbol)};

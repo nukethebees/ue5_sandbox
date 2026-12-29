@@ -1,7 +1,7 @@
 #pragma once
 #include "cpp_requests.h"
 #include <ioj/index.h>
-#include <ioj/string_id.h>
+#include <ioj/strings.h>
 
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>

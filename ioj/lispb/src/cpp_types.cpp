@@ -93,7 +93,7 @@ auto CppTypes::append(StringId const spelling,
     spellings_.push_back(spelling);
     shapes_.push_back(shape);
     dependencies_.push_back(range);
-    types_by_spelling_.emplace(spelling.value, result);
+    types_by_spelling_.emplace(spelling.value(), result);
 
     return result;
 }
@@ -101,7 +101,7 @@ auto CppTypes::append(StringId const spelling,
 auto CppTypes::find(StringId const spelling,
                     std::span<StringId const> const dependencies,
                     CppTypeShape const shape) const -> std::optional<CppTypeId> {
-    auto const [begin, end]{types_by_spelling_.equal_range(spelling.value)};
+    auto const [begin, end]{types_by_spelling_.equal_range(spelling.value())};
 
     for (auto current{begin}; current != end; ++current) {
         auto const candidate{current->second};
@@ -225,7 +225,7 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
     std::vector<StringId> dependencies;
 
     for (auto const part : parts) {
-        assert(part.text.value == 0 || part.type == CppTypeId{});
+        assert(part.text == StringId{} || part.type == CppTypeId{});
 
         if (part.type != CppTypeId{}) {
             auto const part_spelling{this->spelling(part.type)};

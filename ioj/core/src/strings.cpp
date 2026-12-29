@@ -32,8 +32,8 @@ auto Strings::view(StringId const id) const -> std::string_view {
 }
 
 auto Strings::slice_record(StringId const id) const -> IndexSpan {
-    assert(id.value < slices_.size());
-    return slices_[id.value];
+    assert(id.value() < slices_.size());
+    return slices_[id.value()];
 }
 
 auto Strings::append_text(std::string_view const text) -> IndexSpan {

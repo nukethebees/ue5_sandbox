@@ -2,7 +2,7 @@
 
 #include <ioj/index_span.h>
 #include <ioj/linear_set.h>
-#include <ioj/string_id.h>
+#include <ioj/strings.h>
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>

@@ -386,7 +386,7 @@ void CppRenderer::declare_name(EnvironmentId environment,
                                CppDeclarationId declaration) {
     auto& environments{state_.environments};
     auto const name{declaration_name(syntax)};
-    if (name.value != 0) {
+    if (name != StringId{}) {
         environments.declare(environment, name, declaration);
     } else {
         environments.mark_unknown(environment);
@@ -435,7 +435,7 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
             case NodeKind::Struct: {
                 auto const name{declaration_name(ir_.struct_nodes_.name[i])};
                 auto nested{EnvironmentId{}};
-                if (name.value == 0) {
+                if (name == StringId{}) {
                     environments.mark_unknown(environment);
                     ASSIGN_OR_RETURN(
                         nested,
@@ -483,7 +483,7 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
                 declare_name(environment, ir_.forward_declaration_nodes_.name[i], declaration);
                 break;
             case NodeKind::UsingDeclaration:
-                if (ir_.using_declaration_nodes_.name[i].value != 0) {
+                if (ir_.using_declaration_nodes_.name[i] != StringId{}) {
                     environments.declare(environment,
                                          ir_.using_declaration_nodes_.name[i],
                                          declaration,
@@ -1347,7 +1347,7 @@ auto CppRenderer::append_parameters(std::string& output,
         RETURN_IF_ERROR(append_type(output, view.type, ctx));
 
         auto const name{view.name};
-        if (name.value != 0) {
+        if (name != StringId{}) {
             output += ' ';
             output += ir_.strings.view(name);
             state_.environments.declare(state_.current, name, CppDeclarationId{parameter});
@@ -1677,7 +1677,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             output += ';';
             break;
         case NodeKind::UsingDeclaration:
-            if (ir_.using_declaration_nodes_.name[i].value == 0) {
+            if (ir_.using_declaration_nodes_.name[i] == StringId{}) {
                 auto const imported{ir_.using_declaration_nodes_.type[i]};
                 auto const shape{ir_.types.shapes_[imported.value]};
                 auto const components{std::span{ir_.types.name_components_}.subspan(

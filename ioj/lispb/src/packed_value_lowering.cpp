@@ -381,7 +381,7 @@ class PackedEmitter : public CppIRBuilder {
         std::vector<SwitchCase> cases;
         for (auto member : graph_.records().members(type_)) {
             auto const key{graph_.records().member_accessor_key[member]};
-            if (!key.value) {
+            if (key == StringId{}) {
                 continue;
             }
             auto const field{snake_case(context_.text(graph_.records().member_name[member]))};

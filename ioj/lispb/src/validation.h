@@ -1,7 +1,7 @@
 #pragma once
 
 #include "cpp_export.h"
-#include <ioj/string_id.h>
+#include <ioj/strings.h>
 
 #include <lispb/error_or.h>
 

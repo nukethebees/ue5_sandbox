@@ -1,7 +1,7 @@
 #pragma once
 
 #include <ioj/index_span.h>
-#include <ioj/string_id.h>
+#include <ioj/strings.h>
 
 #include <lispb/cpp/cpp_type_part.h>
 #include <lispb/cpp/cpp_type_shape.h>

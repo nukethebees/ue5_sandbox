@@ -20,7 +20,7 @@ namespace lispb {
 struct Enums {
     auto spelling(std::uint32_t value) const -> StringId {
         auto const serialized{enumerator_serialized_name[value]};
-        return serialized.value ? serialized : enumerator_name[value];
+        return serialized != StringId{} ? serialized : enumerator_name[value];
     }
 
     auto distinct_members(TypeId id, StringId group) const -> std::vector<std::uint32_t>;

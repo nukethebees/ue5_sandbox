@@ -225,7 +225,7 @@ class EnumLowering : public CppIRBuilder {
             auto const display{enums.enumerator_display_name[value]};
             if (category == "Serialized") {
                 names.push_back(ctx.text(enums.spelling(value)));
-            } else if (category == "Display" && display.value) {
+            } else if (category == "Display" && display != StringId{}) {
                 names.push_back(ctx.text(display));
             } else {
                 names.push_back(pascal_case(ctx.text(enums.enumerator_name[value])));
