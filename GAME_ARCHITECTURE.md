@@ -5,7 +5,7 @@
 ```mermaid
 flowchart TD
     subgraph IOJ
-        A[Application] -->|owns| I[IojEndpoint]
+        A[Application] -->|owns| I[IojToUnrealMessages]
         A -->|owns| L[ActiveLevel]
         A -->|owns and advances during the editor loop| Editor[LevelEditor]
         L -->|owns| S[LevelSim]
@@ -28,26 +28,26 @@ flowchart TD
         Map["/SpaceGame/Levels/GameRuntime"] --> Mode[ASpaceShipGameMode]
         Mode -->|StartPlay spawns| Actor[ALevelPresentationActor]
         Config[DA_GameRuntimeLevelConfig] --> Actor
-        Actor -->|register after BeginPlay with config and controller| U[UnrealEndpoint]
+        Actor -->|register after BeginPlay with config and controller| U[UnrealToIojMessages]
         U -->|InitializeLevel, Frame, Finish| Actor
         U -->|OpenLevel| Map
         Canvas[SpaceGameViewportClient] -->|indexed RHI draws| GPU[GPU menu rendering]
     end
     SDL[SDL input] --> A
     A --> Menu
-    I -->|MessagesFromIojToUnrealView| U
-    U -->|MessagesFromUnrealToIojView| A
+    I -->|IojToUnrealMessagesView| U
+    U -->|UnrealToIojMessagesView| A
     I -->|ImDrawData* borrowed for one tick| Canvas
 ```
 
 ## IOJ and Unreal message queues
 
-> **Invariant** Each synchronous host call runs without reentrancy. IojEndpoint and UnrealEndpoint each own an outbox and expose a read-only view in send order. IOJ consumes replies before the next call. Reply text borrows Unreal's character column.
+> **Invariant** Each synchronous host call runs without reentrancy. IojToUnrealMessages and UnrealToIojMessages each own their message arrays directly and expose a read-only view in send order. IOJ consumes replies before the next call. Reply text borrows Unreal's character column.
 
 ```mermaid
 sequenceDiagram
-    participant I as IOJ / IojEndpoint
-    participant U as UnrealEndpoint
+    participant I as IOJ / IojToUnrealMessages
+    participant U as UnrealToIojMessages
     loop Start, Tick or Shutdown
         I->>U: Pass ordered command view
         U->>U: Clear Unreal outbox on entry
@@ -70,7 +70,7 @@ flowchart LR
         Input[Observer input] --> P
     end
     subgraph Unreal
-        Sim -->|entity frames| U[UnrealEndpoint]
+        Sim -->|entity frames| U[UnrealToIojMessages]
         P -->|camera, HUD, effects| U
         U --> Actor[ALevelPresentationActor]
         Actor -->|simulation only| Ready[Acknowledge without visuals]
@@ -105,7 +105,7 @@ Visual time freezes while paused unless the frame contains completed ticks.
 ```mermaid
 flowchart LR
     Draw[SpaceGameViewportClient.Draw] --> Base[Super.Draw]
-    Base --> Match{UnrealEndpoint has a level<br/>in this viewport world?}
+    Base --> Match{UnrealToIojMessages has a level<br/>in this viewport world?}
     Match -->|yes| Overlay[Presentation actor draws entity overlay]
     Match -->|no| Menu
     Overlay --> Menu[Draw native menu if submitted]
@@ -140,7 +140,7 @@ flowchart TD
 ```mermaid
 sequenceDiagram
     participant App as Application
-    participant UE as UnrealEndpoint
+    participant UE as UnrealToIojMessages
     participant World as Level presentation actor
     App->>UE: Finish
     UE->>World: Release level visuals, keep registration
@@ -221,7 +221,7 @@ flowchart TD
     R -->|level-definition| A[Native readers and validation]
     A --> Definition[LevelDefinition]
     Definition --> N[ActiveLevel]
-    N -->|InitializeLevel with setup and initial frame| U[UnrealEndpoint]
+    N -->|InitializeLevel with setup and initial frame| U[UnrealToIojMessages]
     U -->|LevelInitialized or error| App[Application]
 ```
 
