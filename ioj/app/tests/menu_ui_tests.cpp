@@ -1,9 +1,7 @@
 #include "app/application_command_manager.h"
-#include "app/application_errors.h"
 #include "app/input/physical/physical_input_batch.h"
 #include "app/launch_request.h"
 #include "app/menu_ui.h"
-#include "app/run_mode.h"
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/physical/button_state.h>
 #include <ioj/input/physical/physical_key.h>
@@ -56,7 +54,6 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
     MenuUi ui;
     PhysicalInputBatch events;
     ApplicationCommandManager commands;
-    ApplicationErrors errors;
     PlayerSettings const settings{};
     auto const draw = [&] {
         auto const frame{ui.draw(menu, {1280, 720}, events, 1.f, commands)};
@@ -79,14 +76,8 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
 
     auto const finish_transition = [&](MainMenuItem destination) {
         LaunchRequest request;
-        auto const outside{commands.dispatch(DispatchContext::Outside,
-                                             menu,
-                                             settings,
-                                             errors,
-                                             RunMode::Play,
-                                             nullptr,
-                                             false,
-                                             &request)};
+        auto const outside{
+            commands.dispatch(DispatchContext::Outside, menu, settings, nullptr, false, &request)};
         EXPECT_EQ(outside, DispatchResult::Continue);
         EXPECT_EQ(menu.page(), destination);
         EXPECT_TRUE(commands.empty());
@@ -94,8 +85,8 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
 
     Vector2f const level_editor{60.f, 39.f};
     click(level_editor);
-    auto const entry{commands.dispatch(
-        DispatchContext::Menu, menu, settings, errors, RunMode::Play, nullptr, false, nullptr)};
+    auto const entry{
+        commands.dispatch(DispatchContext::Menu, menu, settings, nullptr, false, nullptr)};
     ASSERT_EQ(entry, DispatchResult::Leave);
     EXPECT_EQ(menu.page(), MainMenuItem::SelectLevel);
     EXPECT_FALSE(commands.empty());
@@ -106,8 +97,8 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
 
     Vector2f const select_level{60.f, 16.f};
     click(select_level);
-    auto const departure{commands.dispatch(
-        DispatchContext::Editor, menu, settings, errors, RunMode::Play, nullptr, false, nullptr)};
+    auto const departure{
+        commands.dispatch(DispatchContext::Editor, menu, settings, nullptr, false, nullptr)};
     ASSERT_EQ(departure, DispatchResult::Leave);
     EXPECT_EQ(menu.page(), MainMenuItem::LevelEditor);
     EXPECT_FALSE(commands.empty());

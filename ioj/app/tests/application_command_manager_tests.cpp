@@ -3,7 +3,6 @@
 #include "app/application_error.h"
 #include "app/application_errors.h"
 #include "app/launch_request.h"
-#include "app/run_mode.h"
 #include <ioj/input/logical/actions.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/menu/main_menu.h>
@@ -45,37 +44,8 @@ TEST(ApplicationErrors, AcknowledgementPreservesHistoryAndPendingOrder) {
     EXPECT_EQ(errors.message(latest), "Profile not saved");
 }
 
-TEST(ApplicationCommandManager, ConsumesBenchmarkCancellationBeforeAndDuringMeasurement) {
-    PlayerSettings const settings{};
-    MainMenu menu;
-    for (auto context : {DispatchContext::Game, DispatchContext::Benchmark}) {
-        for (auto command : {LoopControl::Quit, LoopControl::ReturnToMainMenu}) {
-            SCOPED_TRACE(context == DispatchContext::Game ? "Game" : "Benchmark");
-            SCOPED_TRACE(command == LoopControl::Quit ? "Quit" : "ReturnToMainMenu");
-            ApplicationCommandManager commands;
-            ApplicationErrors errors;
-            if (command == LoopControl::Quit) {
-                commands.quit();
-            } else {
-                commands.return_to_main_menu();
-            }
-
-            auto const result{commands.dispatch(
-                context, menu, settings, errors, RunMode::Benchmark, nullptr, false, nullptr)};
-            EXPECT_EQ(result, DispatchResult::Leave);
-            EXPECT_TRUE(commands.empty());
-
-            auto const pending{errors.pending()};
-            ASSERT_EQ(pending.size(), 1u);
-            EXPECT_EQ(pending.front().kind(), ApplicationErrorKind::BenchmarkCancelled);
-            EXPECT_EQ(pending.front().severity(), ApplicationErrorSeverity::Fatal);
-        }
-    }
-}
-
 TEST(ApplicationCommandManager, ResolvesLeavePromptOnceAndNavigatesOnlyAfterDiscard) {
     ApplicationCommandManager commands;
-    ApplicationErrors errors;
     PlayerSettings const settings{};
     MainMenu menu;
     menu.select_page(MainMenuItem::Audio);
@@ -89,8 +59,8 @@ TEST(ApplicationCommandManager, ResolvesLeavePromptOnceAndNavigatesOnlyAfterDisc
         EXPECT_FALSE(menu.activate(MenuControl::Discard, {}));
         EXPECT_FALSE(menu.navigate(MenuCommand::Back, {}));
 
-        auto const dispatched{commands.dispatch(
-            DispatchContext::Menu, menu, settings, errors, RunMode::Play, nullptr, false, nullptr)};
+        auto const dispatched{
+            commands.dispatch(DispatchContext::Menu, menu, settings, nullptr, false, nullptr)};
         EXPECT_EQ(dispatched, DispatchResult::Continue);
         EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
         bool const leaving{result == SettingsPromptResult::Discard};
@@ -102,7 +72,6 @@ TEST(ApplicationCommandManager, ResolvesLeavePromptOnceAndNavigatesOnlyAfterDisc
 
 TEST(ApplicationCommandManager, SaveAfterFailureHasNoLeaveDestination) {
     PlayerSettings const settings{};
-    ApplicationErrors errors;
 
     MainMenu menu;
     menu.select_page(MainMenuItem::Video);
@@ -116,8 +85,8 @@ TEST(ApplicationCommandManager, SaveAfterFailureHasNoLeaveDestination) {
     menu.set_transaction(SettingsTransaction::Saving);
     commands.close_settings_prompt(menu, SettingsPromptResult::Saved);
 
-    auto const dispatched{commands.dispatch(
-        DispatchContext::Menu, menu, settings, errors, RunMode::Play, nullptr, false, nullptr)};
+    auto const dispatched{
+        commands.dispatch(DispatchContext::Menu, menu, settings, nullptr, false, nullptr)};
     EXPECT_EQ(dispatched, DispatchResult::Continue);
     EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
     EXPECT_EQ(menu.page(), MainMenuItem::Video);
@@ -126,7 +95,6 @@ TEST(ApplicationCommandManager, SaveAfterFailureHasNoLeaveDestination) {
 
 TEST(ApplicationCommandManager, PreservesLaunchOrderAndPayloadsAcrossChildBoundaries) {
     ApplicationCommandManager commands;
-    ApplicationErrors errors;
     PlayerSettings const settings{};
     MainMenu menu;
     LaunchRequest const first{LevelHandle{3, 1}, {levels::launch::TimeScale{0.5}}};
@@ -139,24 +107,18 @@ TEST(ApplicationCommandManager, PreservesLaunchOrderAndPayloadsAcrossChildBounda
 
     LaunchRequest request;
     auto const check_launch = [&](DispatchResult window, LaunchRequest const& expected) {
-        auto const operation{commands.dispatch(
-            DispatchContext::Menu, menu, settings, errors, RunMode::Play, nullptr, false, nullptr)};
+        auto const operation{
+            commands.dispatch(DispatchContext::Menu, menu, settings, nullptr, false, nullptr)};
         ASSERT_EQ(operation, window);
         EXPECT_EQ(menu.page(), MainMenuItem::Audio);
 
-        auto const child{commands.dispatch(
-            DispatchContext::Menu, menu, settings, errors, RunMode::Play, nullptr, false, nullptr)};
+        auto const child{
+            commands.dispatch(DispatchContext::Menu, menu, settings, nullptr, false, nullptr)};
         ASSERT_EQ(child, DispatchResult::Leave);
         ASSERT_FALSE(commands.empty());
 
-        auto const outside{commands.dispatch(DispatchContext::Outside,
-                                             menu,
-                                             settings,
-                                             errors,
-                                             RunMode::Play,
-                                             nullptr,
-                                             false,
-                                             &request)};
+        auto const outside{
+            commands.dispatch(DispatchContext::Outside, menu, settings, nullptr, false, &request)};
         ASSERT_EQ(outside, DispatchResult::Launch);
         EXPECT_EQ(request.level_handle, expected.level_handle);
         EXPECT_EQ(request.options.requested_time_scale, expected.options.requested_time_scale);
@@ -165,8 +127,8 @@ TEST(ApplicationCommandManager, PreservesLaunchOrderAndPayloadsAcrossChildBounda
     check_launch(DispatchResult::ToggleFullscreen, second);
 
     EXPECT_TRUE(commands.empty());
-    auto const drained{commands.dispatch(
-        DispatchContext::Outside, menu, settings, errors, RunMode::Play, nullptr, false, &request)};
+    auto const drained{
+        commands.dispatch(DispatchContext::Outside, menu, settings, nullptr, false, &request)};
     EXPECT_EQ(drained, DispatchResult::Continue);
 }
 

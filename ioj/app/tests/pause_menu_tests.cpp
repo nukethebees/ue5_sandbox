@@ -1,8 +1,7 @@
 #include "app/active_level.h"
 #include "app/application_command_manager.h"
-#include "app/application_errors.h"
 #include "app/ioj_to_unreal_messages.h"
-#include "app/run_mode.h"
+#include "app/launch_request.h"
 #include <ioj/bridge/level_frame.h>
 #include <ioj/input/input_actions.h>
 #include <ioj/levels/collision_grid_geometry.h>
@@ -66,13 +65,42 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
 }
 
+TEST(ApplicationCommandManager, PauseMenuExitsLeaveTheCommandForTheOuterSession) {
+    PlayerSettings const settings{};
+    std::optional<sim::LevelResult> initial_result;
+    ActiveLevel level{*std::pmr::new_delete_resource(), {}, level_data(), initial_result};
+    ASSERT_FALSE(initial_result);
+
+    using enum host::PauseMenuItem;
+    for (auto item : {LevelSelect, Quit}) {
+        MainMenu menu;
+        menu.open(MenuScreen::Pause);
+        ApplicationCommandManager commands;
+        commands.navigate(MenuDestination::make_pause_item(item));
+        auto const game{
+            commands.dispatch(DispatchContext::Game, menu, settings, &level, true, nullptr)};
+        ASSERT_EQ(game, DispatchResult::Leave);
+        ASSERT_FALSE(commands.empty());
+
+        LaunchRequest request;
+        auto const outside{
+            commands.dispatch(DispatchContext::Outside, menu, settings, nullptr, false, &request)};
+        if (item == LevelSelect) {
+            EXPECT_EQ(outside, DispatchResult::Continue);
+            EXPECT_EQ(menu.screen(), MenuScreen::Main);
+            EXPECT_TRUE(commands.empty());
+        } else {
+            EXPECT_EQ(outside, DispatchResult::Leave);
+        }
+    }
+}
+
 TEST(PauseMenu, SaveResumesAfterClosingSettingsPrompt) {
     std::optional<sim::LevelResult> initial_result;
     ActiveLevel level{*std::pmr::new_delete_resource(), {}, level_data(), initial_result};
     ASSERT_EQ(level.simulation.requested_state(), sim::LevelState::Paused);
 
     ApplicationCommandManager commands;
-    ApplicationErrors errors;
     PlayerSettings const settings{};
     MainMenu menu;
     menu.open(MenuScreen::Pause);
@@ -83,8 +111,8 @@ TEST(PauseMenu, SaveResumesAfterClosingSettingsPrompt) {
     commands.close_settings_prompt(menu, SettingsPromptResult::Saved);
     ASSERT_EQ(menu.transaction(), SettingsTransaction::Closing);
 
-    auto const dispatched{commands.dispatch(
-        DispatchContext::Game, menu, settings, errors, RunMode::Play, &level, true, nullptr)};
+    auto const dispatched{
+        commands.dispatch(DispatchContext::Game, menu, settings, &level, true, nullptr)};
     EXPECT_EQ(dispatched, DispatchResult::Continue);
     EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
     EXPECT_EQ(menu.screen(), MenuScreen::Closed);
