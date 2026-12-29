@@ -31,10 +31,6 @@ else()
   target_compile_options(ioj_march INTERFACE -mavx2)
 endif()
 
-if(IOJ_LISPB_HOST_BUILD)
-  return()
-endif()
-
 add_library(ioj_release_optimization INTERFACE)
 add_library(ioj::release_optimization ALIAS ioj_release_optimization)
 

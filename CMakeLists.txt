@@ -28,13 +28,6 @@ include(cmake/policy.cmake)
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 include(cmake/llvm_tools.cmake)
-
-if(IOJ_LISPB_HOST_BUILD)
-  add_subdirectory(cmake)
-  add_subdirectory(ioj)
-  return()
-endif()
-
 include(cmake/unreal.cmake)
 option(IOJ_WITH_UNREAL "Configure Unreal Engine integration and targets" ON)
 option(IOJ_SHIPPING_BENCHMARKING "Instrument the Shipping game for benchmarks" OFF)
@@ -46,21 +39,6 @@ endif()
 option(IOJ_ENABLE_ASAN "Instrument ioj targets with AddressSanitizer" OFF)
 option(IOJ_ENABLE_CLANG_TIDY "Configure upstream clang-tidy audits for ioj targets" OFF)
 option(IOJ_BUILD_DEVELOPER_TOOLS "Configure developer applications and their test/build dependencies" ON)
-option(IOJ_LISPB_ONLY "Configure only the shared Lispb host build driver" OFF)
-
-if(IOJ_LISPB_ONLY)
-  include(cmake/lispb_host_tool.cmake)
-  include(cmake/rust_host_tools.cmake)
-  sandbox_add_rust_host_tool(coj format_driver)
-  add_custom_target(format
-    COMMAND "${format_driver}" format-files "$<TARGET_FILE:lispb-executable>"
-    DEPENDS coj-executable lispb-executable
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-    USES_TERMINAL
-    VERBATIM
-  )
-  return()
-endif()
 
 enable_testing()
 include(cmake/game_version.cmake)
@@ -72,6 +50,29 @@ add_subdirectory(cmake)
 if(IOJ_ENABLE_ASAN)
   set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 endif()
+
+include(ExternalProject)
+set(lispb_release_dir "${CMAKE_BINARY_DIR}/lispb-release")
+set(lispb_executable "${lispb_release_dir}/bin/lispb${CMAKE_EXECUTABLE_SUFFIX}")
+ExternalProject_Add(lispb-release
+  SOURCE_DIR "${PROJECT_SOURCE_DIR}"
+  BINARY_DIR "${lispb_release_dir}"
+  CONFIGURE_COMMAND "${CMAKE_COMMAND}" --preset win-x64-clangcl-release -S <SOURCE_DIR> -B <BINARY_DIR>
+  BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target lispb-executable
+  BUILD_BYPRODUCTS "${lispb_executable}"
+  BUILD_ALWAYS ON
+  INSTALL_COMMAND ""
+  EXCLUDE_FROM_ALL ON
+)
+
+sandbox_add_rust_host_tool(coj format_driver)
+add_custom_target(format
+  COMMAND "${format_driver}" format-files "${lispb_executable}"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+  USES_TERMINAL
+  VERBATIM
+)
+add_dependencies(format coj-executable lispb-release)
 
 sandbox_add_rust_host_tool(
   benchmark-tools

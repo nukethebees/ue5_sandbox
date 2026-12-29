@@ -101,10 +101,7 @@ target_link_libraries(lispb
     ioj::codegen_warnings
 )
 
-if(IOJ_LISPB_HOST_BUILD)
-  add_subdirectory(cli)
-  return()
-endif()
+add_subdirectory(cli EXCLUDE_FROM_ALL)
 
 add_library(lispb-form-output OBJECT)
 target_sources(lispb-form-output
@@ -131,8 +128,6 @@ target_link_libraries(ioj-exceptions
   PRIVATE
     lispb-form-output
 )
-
-include("${PROJECT_SOURCE_DIR}/cmake/lispb_host_tool.cmake")
 
 set(schema lispb/schema)
 set(compiler_schema ioj/lispb/schema)
@@ -203,26 +198,25 @@ function(lispb_add_target target operation)
   set(commands)
   foreach(inputs IN LISTS ARGN)
     list(APPEND commands
-      COMMAND "$<TARGET_FILE:lispb-executable>" --${operation} ${${inputs}}
+      COMMAND "${lispb_executable}" --${operation} ${${inputs}}
     )
   endforeach()
   add_custom_target(${target}
     ${commands}
-    DEPENDS lispb-executable
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
     USES_TERMINAL
     VERBATIM
   )
+  add_dependencies(${target} lispb-release)
 endfunction()
 
 add_subdirectory(tests)
 
-# The CLI normally builds in the separate host tree. The assembly probes have no build target.
+# The assembly probes have no build target.
 if(IOJ_ENABLE_CLANG_TIDY)
   add_library(lispb-tidy-sources OBJECT EXCLUDE_FROM_ALL)
   target_sources(lispb-tidy-sources
     PRIVATE
-      cli/main.cpp
       tests/entity_id_performance_probes.cpp
       tests/packed_performance_probes.cpp
   )

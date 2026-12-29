@@ -79,11 +79,11 @@ set_tests_properties(lispb-tests lispb-generated-cpp-tests PROPERTIES LABELS "un
 
 add_test(NAME LispBSourceFormatter
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/source_formatter_tests.py"
-    "$<TARGET_FILE:lispb-executable>"
+    "${lispb_executable}"
 )
 add_test(NAME LispBModules
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/module_cli_tests.py"
-    "$<TARGET_FILE:lispb-executable>"
+    "${lispb_executable}"
 )
 set_tests_properties(LispBModules LispBSourceFormatter PROPERTIES LABELS "unit;ioj;codegen")
 

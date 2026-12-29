@@ -59,11 +59,6 @@ function(ioj_add_generated_static_checks target)
   endif()
 endfunction()
 
-if(IOJ_LISPB_HOST_BUILD)
-  add_subdirectory(lispb)
-  return()
-endif()
-
 set(project_source_definitions IOJ_PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 
 add_library(ioj-common INTERFACE)
