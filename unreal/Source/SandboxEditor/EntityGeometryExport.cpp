@@ -7,6 +7,7 @@
 #include <ioj/vector.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
+#include <SpaceGamePresentation/presentation/PlayerPresentation.h>
 
 #include <SandboxCore/editor_paths.h>
 #include <SandboxCoreEngine/strings.h>
@@ -171,17 +172,27 @@ auto extract_launch_points(UStaticMesh const& mesh, FString const& pattern)
 
 auto export_entity_geometry(FString const& path) -> std::expected<void, FString> {
     auto const* config{s7_level_config::load_canonical()};
-    if (!IsValid(config) || !config->classes.player_ship_class) {
+    if (!IsValid(config)) {
         return std::unexpected{
-            FString{TEXT("Canonical level resources or player class are unavailable.")}};
+            FString::Printf(TEXT("Cannot load %s."), s7_level_config::canonical_object_path)};
     }
-    auto const* player{config->classes.player_ship_class.GetDefaultObject()};
-    auto const mesh{player->get_presentation_resources().mesh};
+
+    auto const* player{config->player_ship_class.GetDefaultObject()};
+    if (!IsValid(player)) {
+        return std::unexpected{
+            FString::Printf(TEXT("%s has no valid player ship class."), *config->GetPathName())};
+    }
+
+    auto const* mesh{player->get_presentation_resources().mesh.Get()};
+    if (!mesh) {
+        return std::unexpected{FString::Printf(TEXT("%s has no presentation mesh component."),
+                                               *player->GetPathName())};
+    }
 
     settings::Settings settings;
     auto& geometry{settings.entity_geometry};
-    if (auto result{extract_bounds(
-            player->get_collision_mesh(), TEXT("player ship"), geometry.player_ship)};
+    if (auto result{
+            extract_bounds(mesh->GetStaticMesh(), TEXT("player ship"), geometry.player_ship)};
         !result) {
         return result;
     }
@@ -215,6 +226,7 @@ auto export_entity_geometry(FString const& path) -> std::expected<void, FString>
     if (!definitions) {
         return std::unexpected{to_fstring(definitions.error())};
     }
+
     settings.entity_definitions = std::move(*definitions);
     auto points{extract_launch_points(
         *config->capital_ships.mesh,
@@ -222,12 +234,14 @@ auto export_entity_geometry(FString const& path) -> std::expected<void, FString>
     if (!points) {
         return std::unexpected{MoveTemp(points.error())};
     }
+
     geometry.fighter_launch_points = std::move(*points);
 
     auto const* gun{config->fighters.mesh->FindSocket(TEXT("Gun"))};
     if (!IsValid(gun)) {
         return std::unexpected{FString{TEXT("The fighter mesh is missing its Gun socket.")}};
     }
+
     geometry.fighter_fire_point_distance = static_cast<float>(gun->RelativeLocation.Size());
 
     using Sockets = ATestSpaceShip::Sockets;
