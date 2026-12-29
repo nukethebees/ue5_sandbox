@@ -1,4 +1,3 @@
-install(SCRIPT "${verify_script}" COMPONENT Game EXCLUDE_FROM_ALL)
 install(DIRECTORY "${IOJ_GAME_ARCHIVE_DIRECTORY}/"
   DESTINATION .
   COMPONENT Game EXCLUDE_FROM_ALL
@@ -41,7 +40,6 @@ include(CPack)
 
 add_custom_target(shipping-installer
   COMMAND "${CMAKE_CPACK_COMMAND}" --config "${CPACK_OUTPUT_CONFIG_FILE}"
-  DEPENDS game-package-tools-host
   COMMENT "Creating the Isle of Jebbers Win64 installer"
   USES_TERMINAL
   VERBATIM

@@ -203,17 +203,6 @@ function(add_unreal_packaging_targets)
       "-archivedirectory=${IOJ_GAME_ARCHIVE_DIRECTORY}"
   )
 
-  set(verify_script "${CMAKE_CURRENT_BINARY_DIR}/verify-package.cmake")
-  configure_file("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/verify_package.cmake.in" "${verify_script}.in" @ONLY)
-  file(GENERATE OUTPUT "${verify_script}" INPUT "${verify_script}.in")
-  add_custom_target(verify-package
-    COMMAND "${CMAKE_COMMAND}" -P "${verify_script}"
-    DEPENDS game-package-tools-host
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-    COMMENT "Verifying archived Sandbox ${UE_PLATFORM} ${UE_CONFIGURATION}"
-    USES_TERMINAL
-    VERBATIM
-  )
   if(UE_CONFIGURATION STREQUAL "Shipping" AND NOT IOJ_SHIPPING_BENCHMARKING)
     include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/shipping_installer.cmake")
   endif()

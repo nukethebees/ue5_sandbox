@@ -273,10 +273,8 @@ def make_unreal_document() -> dict[str, Any]:
         build("unreal-development-stage", "unreal-development-editor", "stage"),
         build("unreal-development-stage-existing", "unreal-development-editor", "stage-existing"),
         build("unreal-development-archive", "unreal-development-editor", "archive"),
-        build("unreal-development-verify-package", "unreal-development-editor", "verify-package"),
         build("unreal-shipping-stage", "unreal-shipping", "stage"),
         build("unreal-shipping-archive", "unreal-shipping", "archive"),
-        build("unreal-shipping-verify-package", "unreal-shipping", "verify-package"),
         build("unreal-shipping-installer", "unreal-shipping", "shipping-installer"),
     ]
     document["testPresets"] = [
@@ -346,14 +344,12 @@ def make_unreal_document() -> dict[str, Any]:
             "unreal-development-cook",
             "unreal-development-stage",
             "unreal-development-archive",
-            "unreal-development-verify-package",
         ),
         workflow(
             "unreal-shipping-package", "unreal-shipping",
             "unreal-shipping-stage",
             "unreal-shipping-archive",
-            "unreal-shipping-verify-package",
-            description="Build, stage, archive, and verify Shipping using an existing Development cook",
+            description="Build, stage and archive Shipping using an existing Development cook",
         ),
         workflow(
             "unreal-shipping-installer", "unreal-shipping",

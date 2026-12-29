@@ -15,7 +15,7 @@ git -C $engine rev-parse 'HEAD^{tree}'
 
 Compare the release commit and patched tree with the IDs above. Register the checkout under `{996F75A6-4508-8838-9446-19AAC3F0EB8A}` in `HKCU:\Software\Epic Games\Unreal Engine\Builds` and point `UE_ROOT` at it.
 
-The game configuration requires the engine's Development UnrealPak executable. If it is missing after setting up the Epic source checkout, build it from the game repository before configuring.
+Packaging and [manual archive inspection](../../PowerShell/README.md#release-checks) use the engine's Development UnrealPak executable. If it is missing, build it from the game repository before packaging.
 
 ```powershell
 cmake -E env coj unreal-build --build-script "$engine/Engine/Build/BatchFiles/RunUBT.bat" --target UnrealPak --platform Win64 --configuration Development --project unreal/Sandbox.uproject

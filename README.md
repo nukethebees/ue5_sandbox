@@ -5,7 +5,7 @@ A C++ space combat game using Unreal Engine 5.8 for presentation.
 ## Software prerequisites
 
 - Windows with Developer Mode enabled
-- [Patched Unreal Engine 5.8.4 source tree](unreal/engine/README.md) with Development UnrealPak
+- [Patched Unreal Engine 5.8.4 source tree](unreal/engine/README.md) with Development UnrealPak for packaging
 - Visual Studio C++ tools with MSVC 14.50.35717 and Windows SDK 10.0.22621.0 ([project pins](unreal/Config/DefaultEngine.ini))
 - Clang 24 with `clang-cl` and `clang-format`, plus DirectX Shader Compiler (`dxc`)
 - CMake 4.4.2+, Ninja, ccache, Git, Python 3, and PowerShell 7
@@ -40,7 +40,7 @@ Run from the repository root using PowerShell 7.
 | Build the game | `cmake --build --preset unreal-development-editor --target ioj-game` |
 | Stage the game | `cmake --workflow --preset unreal-development-staged-game` |
 | Launch the staged game | `& (Get-Content ./unreal/Saved/IojGame.path)` |
-| Package the game | `cmake --workflow --preset unreal-development-package` |
+| Package the game ([manual release checks](PowerShell/README.md#release-checks)) | `cmake --workflow --preset unreal-development-package` |
 | Build the Windows installer (NSIS 3 and a current Development cook) | `cmake --workflow --preset unreal-shipping-installer` |
 | Run simulation tests | `cmake --workflow --preset ioj-simulation-tests` |
 | Run all standalone tests | `cmake --workflow --preset ioj-tests` |

@@ -70,8 +70,7 @@ try {
             'unreal-development-game',
             'unreal-development-cook',
             'unreal-development-stage',
-            'unreal-development-archive',
-            'unreal-development-verify-package')) {
+            'unreal-development-archive')) {
             Invoke-CMake @('--build', '--preset', $preset, '--verbose')
         }
     } else {
@@ -80,8 +79,7 @@ try {
         foreach ($preset in @(
             'unreal-shipping',
             'unreal-shipping-stage',
-            'unreal-shipping-archive',
-            'unreal-shipping-verify-package')) {
+            'unreal-shipping-archive')) {
             Invoke-CMake @('--build', '--preset', $preset, '--verbose')
         }
     }

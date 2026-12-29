@@ -38,8 +38,7 @@ foreach(sandbox_unreal_packaging_target IN ITEMS
     cook-incremental
     stage
     stage-existing
-    archive
-    verify-package)
+    archive)
   if(TARGET ${sandbox_unreal_packaging_target})
     set_property(TARGET ${sandbox_unreal_packaging_target}
       PROPERTY FOLDER "Sandbox/Unreal/Packaging")

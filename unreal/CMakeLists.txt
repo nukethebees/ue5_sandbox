@@ -20,7 +20,6 @@ set(engine_build_dir "${UE_ROOT_ABSOLUTE}/Engine/Build")
 set(engine_bin "${UE_ROOT_ABSOLUTE}/Engine/Binaries/Win64")
 set(UE_BUILD_SCRIPT "${engine_build_dir}/BatchFiles/RunUBT.bat")
 set(UE_RUN_UAT_SCRIPT "${engine_build_dir}/BatchFiles/RunUAT.bat")
-set(UE_UNREAL_PAK_EXE "${engine_bin}/UnrealPak.exe")
 
 if(EXISTS "${engine_build_dir}/InstalledBuild.txt" OR NOT EXISTS "${UE_BUILD_SCRIPT}")
   message(FATAL_ERROR
@@ -36,11 +35,9 @@ if(NOT "${MajorVersion}.${MinorVersion}.${PatchVersion}" STREQUAL "5.8.4")
   message(FATAL_ERROR "Sandbox requires the patched Unreal Engine 5.8.4 source tree. UE_ROOT='${UE_ROOT_ABSOLUTE}' contains ${MajorVersion}.${MinorVersion}.${PatchVersion}.")
 endif()
 
-foreach(tool IN ITEMS "${UE_RUN_UAT_SCRIPT}" "${UE_UNREAL_PAK_EXE}")
-  if(NOT EXISTS "${tool}")
-    message(FATAL_ERROR "UE_ROOT='${UE_ROOT_ABSOLUTE}' is missing '${tool}'.")
-  endif()
-endforeach()
+if(NOT EXISTS "${UE_RUN_UAT_SCRIPT}")
+  message(FATAL_ERROR "UE_ROOT='${UE_ROOT_ABSOLUTE}' is missing '${UE_RUN_UAT_SCRIPT}'.")
+endif()
 
 # A source-engine editor executable is an output of the editor build.
 set(editor_name UnrealEditor)
@@ -72,12 +69,7 @@ set(IOJ_GAME_STAGE_ROOT "${IOJ_GAME_CONFIGURATION_ROOT}/stage")
 set(IOJ_GAME_STAGE_DIRECTORY "${IOJ_GAME_STAGE_ROOT}/Windows")
 set(IOJ_GAME_STAGE_EXECUTABLE "${IOJ_GAME_STAGE_DIRECTORY}/Sandbox/Binaries/Win64/ioj.exe")
 set(IOJ_GAME_ARCHIVE_DIRECTORY "${IOJ_GAME_CONFIGURATION_ROOT}/archive")
-set(IOJ_GAME_VERIFICATION_ROOT "${IOJ_GAME_CONFIGURATION_ROOT}/verification")
 
-sandbox_add_rust_host_tool(
-  game-package-tools
-  IOJ_GAME_PACKAGE_TOOLS
-)
 configure_file("${PROJECT_SOURCE_DIR}/cmake/unreal-paths.json.in"
   "${PROJECT_BINARY_DIR}/unreal-paths.json" @ONLY)
 
