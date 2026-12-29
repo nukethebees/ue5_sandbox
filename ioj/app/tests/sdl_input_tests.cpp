@@ -176,7 +176,7 @@ TEST_F(SdlPlayerInput, AltEnterConsumesEnter) {
     EXPECT_TRUE(input.ship_input().events.empty());
 }
 
-TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
+TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightAndObserver) {
     ioj::testing::set_bindings(
         settings_.bindings,
         {
@@ -220,18 +220,16 @@ TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
     ASSERT_EQ(input.ship_input().events.size(), 1u);
     EXPECT_EQ(input.ship_input().events.front(), sim::player::PlayerInputKind::BoostReleased);
 
-    key_event(SDLK_DOWN, SDL_SCANCODE_DOWN, SDL_KMOD_NONE, false);
-    view.route = {InputContext::Benchmark};
-    view.motion.reset();
-    key_event(SDLK_DOWN, SDL_SCANCODE_DOWN);
-    key_event(SDLK_RETURN, SDL_SCANCODE_RETURN);
-    key_event(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
+    key_event(SDLK_P, SDL_SCANCODE_P);
+    key_event(SDLK_L, SDL_SCANCODE_L);
     frame(devices, input);
-    EXPECT_EQ(view.actions,
-              (std::vector{host::PlayerAction::BenchmarkNext,
-                           host::PlayerAction::BenchmarkActivate,
-                           host::PlayerAction::EndBenchmark}));
-    EXPECT_FALSE(view.motion);
+    auto const actions{std::vector{host::PlayerAction::ToggleSimulationPause,
+                                   host::PlayerAction::ToggleCameraLock}};
+    EXPECT_EQ(view.actions, actions);
+    key_event(SDLK_P, SDL_SCANCODE_P, SDL_KMOD_NONE, false);
+    key_event(SDLK_L, SDL_SCANCODE_L, SDL_KMOD_NONE, false);
+    frame(devices, input);
+    EXPECT_EQ(view.actions, actions);
     EXPECT_TRUE(view.keys.empty());
 
     view.route = {InputContext::Menu};
@@ -355,6 +353,68 @@ TEST_F(SdlPlayerInput, RoutesNavigationToPauseOnTheFollowingTurn) {
     EXPECT_TRUE(view.commands.empty());
     EXPECT_EQ(menu_.focus().pause_item(), host::PauseMenuItem::Controls);
     EXPECT_TRUE(input.ship_input().events.empty());
+}
+
+TEST_F(SdlPlayerInput, ConfiguredObserverPauseTakesPriorityAndResumesFromMenu) {
+    ioj::testing::set_bindings(settings_.bindings,
+                               {{FlightMapping::GeneralPauseKeyboardMouse, PhysicalKey::P}});
+    PhysicalInputSystem devices{*window_};
+    InputSystem input{settings_, {}};
+    presentation_.route = {InputContext::Observer};
+    key_event(SDLK_P, SDL_SCANCODE_P);
+    key_event(SDLK_P, SDL_SCANCODE_P, SDL_KMOD_NONE, false);
+    frame(devices, input);
+    EXPECT_EQ(menu_.screen(), MenuScreen::Pause);
+
+    key_event(SDLK_L, SDL_SCANCODE_L);
+    key_event(SDLK_P, SDL_SCANCODE_P);
+    frame(devices, input);
+    EXPECT_EQ(presentation_.actions,
+              (std::vector{host::PlayerAction::OpenPause, host::PlayerAction::RequestResume}));
+    EXPECT_EQ(menu_.screen(), MenuScreen::Closed);
+}
+
+TEST_F(LogicalPlayerInput, CameraLockPreservesSpeedAndDiscardsLookAndReleasedMovement) {
+    PhysicalInputSystem devices{*window_};
+    InputSystem input{settings_, {.max_speed{72000.f}, .speed_step{8000.f}}};
+    input.synchronize(devices, {InputContext::Observer}, {});
+    batch_.button(PhysicalKey::D, {}, ButtonState::Pressed);
+    batch_.pointer_button({}, PhysicalKey::RightMouseButton, ButtonState::Pressed, 1);
+    batch_.pointer_button({}, PhysicalKey::RightMouseButton, ButtonState::Released, 1);
+    batch_.motion({}, {20.f, 10.f});
+    map(devices, input);
+    ASSERT_EQ(input.window_input_mode(), WindowInputMode::RelativeMouse);
+
+    input.set_camera_lock(true);
+    batch_.pointer_button({}, PhysicalKey::RightMouseButton, ButtonState::Pressed, 1);
+    batch_.motion({}, {30.f, 40.f});
+    batch_.wheel({}, 1.f);
+    map(devices, input);
+    EXPECT_EQ(input.window_input_mode(), WindowInputMode::Pointer);
+    auto const locked{input.observer_input()};
+    EXPECT_FLOAT_EQ(locked.speed, 58000.f);
+    EXPECT_FLOAT_EQ(locked.right, 0.f);
+    EXPECT_FLOAT_EQ(locked.yaw, 0.f);
+    EXPECT_FLOAT_EQ(locked.pitch, 0.f);
+
+    batch_.button(PhysicalKey::D, {}, ButtonState::Released);
+    map(devices, input);
+    input.toggle_camera_lock();
+    auto const unlocked{input.observer_input()};
+    EXPECT_FLOAT_EQ(unlocked.right, 0.f);
+    EXPECT_FLOAT_EQ(unlocked.yaw, 0.f);
+    EXPECT_FLOAT_EQ(unlocked.pitch, 0.f);
+
+    input.set_camera_lock(true);
+    input.synchronize(devices, {InputContext::Menu}, {});
+    input.synchronize(devices, {InputContext::Observer}, {});
+    batch_.order.push_back({PhysicalEventKind::FocusLost, 0});
+    batch_.order.push_back({PhysicalEventKind::FocusGained, 0});
+    batch_.button(PhysicalKey::W, {}, ButtonState::Pressed);
+    map(devices, input);
+    EXPECT_FLOAT_EQ(input.observer_input().forward, 0.f);
+    input.toggle_camera_lock();
+    EXPECT_FLOAT_EQ(input.observer_input().forward, 1.f);
 }
 
 TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {

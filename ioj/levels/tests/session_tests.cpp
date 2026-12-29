@@ -21,6 +21,10 @@ TEST(LaunchOptions, ValidatesTimeScaleAndOptionalDuration) {
     }
 
     MainMenu menu;
+    auto const tabs{menu.content_targets({})};
+    ASSERT_EQ(tabs.size(), 2u);
+    EXPECT_EQ(tabs[0], MenuTarget{authoring::LevelCatalogCategory::Playable});
+    EXPECT_EQ(tabs[1], MenuTarget{authoring::LevelCatalogCategory::BattleViewer});
     ASSERT_TRUE(menu.activate(authoring::LevelCatalogCategory::BattleViewer, {}));
     auto duration{Duration::make(1.0)};
     ASSERT_TRUE(menu.launch_options(duration));
@@ -32,7 +36,13 @@ TEST(LaunchOptions, ValidatesTimeScaleAndOptionalDuration) {
     }
 
     ASSERT_TRUE(menu.edit_text(MenuControl::BattleDuration, "1.25"));
-    ASSERT_TRUE(menu.launch_options(duration));
+    ASSERT_TRUE(menu.edit_text(MenuControl::BattleSpeed, "2.5"));
+    ASSERT_TRUE(menu.activate(MenuControl::SimulationOnly, {}));
+    auto const viewer{menu.launch_options(duration)};
+    ASSERT_TRUE(viewer);
+    EXPECT_EQ(viewer->control_context, ControlContext::Observer);
+    EXPECT_EQ(viewer->presentation_mode, PresentationMode::SimulationOnly);
+    EXPECT_DOUBLE_EQ(viewer->requested_time_scale.get(), 2.5);
     EXPECT_DOUBLE_EQ(duration.seconds(), 1.25);
 
     ASSERT_TRUE(menu.activate(authoring::LevelCatalogCategory::Playable, {}));
