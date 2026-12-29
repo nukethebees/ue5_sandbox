@@ -511,19 +511,17 @@ auto Application::run_rendered_benchmark(ActiveLevel& level,
             auto frame{bridge::level_frame(level.simulation, level.frame_storage)};
             level.presentation.update(level.simulation.clock(), seconds, frame);
             endpoint_.present_frame({seconds, frame});
-            if (auto result{tick_presentation(incoming)}; !result) {
-                return std::unexpected{std::string{errors_.message(result.error())}};
-            }
-            if (auto result{consume_level_replies(incoming, level)}; !result) {
-                return std::unexpected{std::string{errors_.message(result.error())}};
+            if (!tick_presentation(incoming) || !consume_level_replies(incoming, level)) {
+                handle_errors();
+                return std::unexpected{std::string{errors_.message(outcome_.error())}};
             }
 
             process_input(input_seconds(previous_input), &level);
             window_.queue_activations(endpoint_);
 
-            if (auto result{dispatch_commands(DispatchContext::Benchmark, &level, nullptr)};
-                !result) {
-                return std::unexpected{std::string{errors_.message(result.error())}};
+            dispatch_commands(DispatchContext::Benchmark, &level, nullptr);
+            if (!handle_errors()) {
+                return std::unexpected{std::string{errors_.message(outcome_.error())}};
             }
 
             if (level.simulation.requested_state() != sim::LevelState::Paused) {
@@ -535,6 +533,10 @@ auto Application::run_rendered_benchmark(ActiveLevel& level,
     };
     auto result{simulation_benchmark::measure_workload(
         benchmark, definition, level.simulation, memory_, frame_presenter(present))};
+    if (!outcome_) {
+        return outcome_;
+    }
+
     if (!result) {
         return std::unexpected{errors_.fatal(ApplicationErrorKind::TickEngine, result.error())};
     }
