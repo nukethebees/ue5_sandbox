@@ -3,13 +3,11 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
 #include "ioj/menu/menu_destination.h"
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
 
-#include <array>
 #include <cassert>
 #include <compare>
 #include <cstdint>
@@ -40,36 +38,6 @@ struct PlayerResets : PackedValueBase<PlayerResets, PackedStorage<std::uint8_t, 
         insert<decltype(profiles_layout)>(value);
     }
 };
-// Logical bit width: 5.
-enum class ApplicationError : std::uint8_t {
-    LocateFiles = 0,
-    LoadSettings = 1,
-    OpenProfiles = 2,
-    InitializeSdl = 3,
-    ConfigureWindow = 4,
-    SynchronizeViewport = 5,
-    StartEngine = 6,
-    TickEngine = 7,
-    ShutdownEngine = 8,
-    CriticalEngineFailure = 9,
-    LoadCatalog = 10,
-    LoadLevel = 11,
-    InitializeLevel = 12,
-    ReleaseLevelWorld = 13,
-    AwaitReadiness = 14,
-    ApplySettings = 15,
-    SaveSettings = 16,
-    SaveProfile = 17,
-    SaveScore = 18,
-    UnexpectedException = 19,
-};
-} // namespace ioj
-namespace ioj {
-template <>
-inline constexpr MinMax<ApplicationError> enum_range<ApplicationError>{
-    ApplicationError::LocateFiles, ApplicationError::UnexpectedException};
-} // namespace ioj
-namespace ioj {
 struct LevelIndex : PackedValueBase<LevelIndex, PackedStorage<std::uint16_t, 16>{}> {
   public:
     using Base = PackedValueBase<LevelIndex, PackedStorage<std::uint16_t, 16>{}>;
@@ -282,14 +250,4 @@ struct ApplicationCommand
                                           static_cast<storage_type>(navigate_value.raw_value()))));
     }
 };
-} // namespace ioj
-namespace ioj {
-template <>
-inline constexpr auto enum_strings<ApplicationError, Name>{PackedStrings{
-    "LocateFiles\000LoadSettings\000OpenProfiles\000InitializeSdl\000ConfigureWindow\000Synchronize"
-    "Viewport\000StartEngine\000TickEngine\000ShutdownEngine\000CriticalEngineFailure\000LoadCatalo"
-    "g\000LoadLevel\000InitializeLevel\000ReleaseLevelWorld\000AwaitReadiness\000ApplySettings\000S"
-    "aveSettings\000SaveProfile\000SaveScore\000UnexpectedException",
-    std::array<std::uint16_t, 21>{0,   12,  25,  38,  52,  68,  88,  100, 111, 126, 148,
-                                  160, 170, 186, 204, 219, 233, 246, 258, 268, 288}}};
 } // namespace ioj
