@@ -4,8 +4,8 @@
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/settings/settings.h>
 #include <ioj/sim/levels/level_validation.h>
+#include <ioj/vector.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
-#include <SpaceGame/simulation/LevelCollisionHost.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 
 #include <SandboxCore/editor_paths.h>
@@ -14,13 +14,92 @@
 
 #include <Algo/AllOf.h>
 #include <Components/StaticMeshComponent.h>
+#include <Engine/EngineTypes.h>
 #include <Engine/StaticMesh.h>
 #include <Engine/StaticMeshSocket.h>
 #include <HAL/FileManager.h>
+#include <Math/Box.h>
+#include <Math/Transform.h>
 #include <Misc/FileHelper.h>
 #include <Misc/Paths.h>
+#include <PhysicsEngine/AggregateGeom.h>
+#include <PhysicsEngine/BodySetup.h>
+
+#include <utility>
 
 namespace ioj::editor {
+namespace {
+auto query_collision_bounds(FKAggregateGeom const& geometry) -> FBox {
+    FBox aabb{ForceInit};
+
+    for (auto const& collision_sphere : geometry.SphereElems) {
+        if (!CollisionEnabledHasQuery(collision_sphere.GetCollisionEnabled())) {
+            continue;
+        }
+
+        auto const scaled_sphere{
+            collision_sphere.GetFinalScaled(FVector::OneVector, FTransform::Identity)};
+        auto const centre{scaled_sphere.Center};
+        auto const extent{FVector{scaled_sphere.Radius}};
+        aabb += FBox{centre - extent, centre + extent};
+    }
+
+    for (auto const& collision_box : geometry.BoxElems) {
+        if (!CollisionEnabledHasQuery(collision_box.GetCollisionEnabled())) {
+            continue;
+        }
+
+        auto scaled_box{collision_box.GetFinalScaled(FVector::OneVector, FTransform::Identity)};
+        auto box_transform{scaled_box.GetTransform()};
+        box_transform.SetScale3D(FVector::OneVector);
+        scaled_box.SetTransform(box_transform);
+        aabb += scaled_box.CalcAABB(FTransform::Identity, 1.f);
+    }
+
+    for (auto const& collision_capsule : geometry.SphylElems) {
+        if (!CollisionEnabledHasQuery(collision_capsule.GetCollisionEnabled())) {
+            continue;
+        }
+
+        auto const scaled_capsule{
+            collision_capsule.GetFinalScaled(FVector::OneVector, FTransform::Identity)};
+        aabb += scaled_capsule.CalcAABB(FTransform::Identity, 1.f);
+    }
+
+    for (auto const& collision_convex : geometry.ConvexElems) {
+        if (!CollisionEnabledHasQuery(collision_convex.GetCollisionEnabled())) {
+            continue;
+        }
+
+        aabb += collision_convex.CalcAABB(FTransform::Identity, FVector::OneVector);
+    }
+
+    return aabb;
+}
+
+auto extract_bounds(UStaticMesh const* mesh, TCHAR const* entity, settings::MeshBounds& bounds)
+    -> std::expected<void, FString> {
+    if (!IsValid(mesh)) {
+        return std::unexpected{FString::Printf(TEXT("Missing collision mesh for %s."), entity)};
+    }
+
+    auto const* body_setup{mesh->GetBodySetup()};
+    if (!IsValid(body_setup)) {
+        return std::unexpected{
+            FString::Printf(TEXT("%s has no body setup."), *mesh->GetPathName())};
+    }
+
+    auto const box{query_collision_bounds(body_setup->AggGeom)};
+    if (!box.IsValid) {
+        return std::unexpected{FString::Printf(
+            TEXT("%s has no query-enabled simple collision geometry."), *mesh->GetPathName())};
+    }
+
+    bounds = {Vector3f{box.GetCenter()}, Vector3f{box.GetExtent()}};
+    return {};
+}
+}
+
 auto extract_launch_points(UStaticMesh const& mesh, FString const& pattern)
     -> std::expected<std::vector<settings::FighterLaunchPoint>, FString> {
     std::vector<settings::FighterLaunchPoint> points;
@@ -98,39 +177,39 @@ auto export_entity_geometry(FString const& path) -> std::expected<void, FString>
     }
     auto const* player{config->classes.player_ship_class.GetDefaultObject()};
     auto const mesh{player->get_presentation_resources().mesh};
-    using enum sim::EntityType;
-    EntityMeshes meshes{};
-    meshes[PlayerShip] = player->get_collision_mesh();
-    meshes[CapitalShip] = config->capital_ships.mesh;
-    meshes[Fighter] = config->fighters.mesh;
-    meshes[Turret] = config->turrets.mesh;
-    meshes[Missile] = config->missile_mesh;
-    meshes[Mine] = config->mine_mesh;
-    for (auto const type : EnumTraits<sim::EntityType>::values) {
-        if (!IsValid(meshes[type])) {
-            return std::unexpected{FString::Printf(TEXT("Missing collision mesh for %s."),
-                                                   *to_fstring(to_serialized_string(type)))};
-        }
-    }
-    auto const bounds{extract_entity_bounds(meshes)};
-    if (!bounds) {
-        return std::unexpected{bounds.error().format()};
-    }
-    auto box = [&](sim::EntityType type) -> settings::MeshBounds {
-        return {bounds->centre(type), bounds->half_extents(type)};
-    };
-    auto attachment = [](FTransform const& input) -> settings::AttachmentTransform {
-        auto const value{to_native(input)};
-        return {value.location, value.rotation.components};
-    };
+
     settings::Settings settings;
     auto& geometry{settings.entity_geometry};
-    geometry.player_ship = box(PlayerShip);
-    geometry.capital_ship = box(CapitalShip);
-    geometry.fighter = box(Fighter);
-    geometry.turret = box(Turret);
-    geometry.missile = box(Missile);
-    geometry.mine = box(Mine);
+    if (auto result{extract_bounds(
+            player->get_collision_mesh(), TEXT("player ship"), geometry.player_ship)};
+        !result) {
+        return result;
+    }
+
+    if (auto result{extract_bounds(
+            config->capital_ships.mesh, TEXT("capital ship"), geometry.capital_ship)};
+        !result) {
+        return result;
+    }
+
+    if (auto result{extract_bounds(config->fighters.mesh, TEXT("fighter"), geometry.fighter)};
+        !result) {
+        return result;
+    }
+
+    if (auto result{extract_bounds(config->turrets.mesh, TEXT("turret"), geometry.turret)};
+        !result) {
+        return result;
+    }
+
+    if (auto result{extract_bounds(config->missile_mesh, TEXT("missile"), geometry.missile)};
+        !result) {
+        return result;
+    }
+
+    if (auto result{extract_bounds(config->mine_mesh, TEXT("mine"), geometry.mine)}; !result) {
+        return result;
+    }
 
     auto definitions{levels::authoring::read_entity_definitions(*level_scripts_directory())};
     if (!definitions) {
@@ -158,6 +237,11 @@ auto export_entity_geometry(FString const& path) -> std::expected<void, FString>
                 FString::Printf(TEXT("Missing player socket %s."), *socket.ToString())};
         }
     }
+
+    auto attachment = [](FTransform const& input) -> settings::AttachmentTransform {
+        auto const value{to_native(input)};
+        return {value.location, value.rotation.components};
+    };
     geometry.player_body = attachment(mesh->GetRelativeTransform());
     geometry.player_left_socket =
         attachment(mesh->GetSocketTransform(Sockets::left, RTS_Component));
