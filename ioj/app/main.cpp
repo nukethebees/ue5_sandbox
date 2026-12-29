@@ -30,18 +30,19 @@ auto main(int argc, char** argv) -> int {
         timings.mark("Parse command line");
         auto directory{game_project_directory(errors)};
         if (!directory) {
-            errors.print_fatal(directory.error());
+            errors.report_pending();
             return 1;
         }
         auto const run{cli_args->command == CliCommand::Benchmark ? run_game_benchmark : run_game};
         if (auto result{run(std::move(*cli_args), *directory, errors, timings)}; !result) {
-            errors.print_fatal(result.error());
+            errors.report_pending();
             return 1;
         }
 
         return 0;
     } catch (std::exception const& error) {
-        errors.print_fatal(errors.fatal(ApplicationErrorKind::UnexpectedException, error.what()));
+        errors.fatal(ApplicationErrorKind::UnexpectedException, error.what());
+        errors.report_pending();
         return 1;
     }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

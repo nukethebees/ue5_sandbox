@@ -195,6 +195,15 @@ auto Application::run(std::wstring const& engine_command_line,
     return result;
 }
 
+auto Application::handle_errors() -> ApplicationResult {
+    auto const batch{errors_.report_pending()};
+    if (outcome_ && !batch) {
+        outcome_ = batch;
+    }
+
+    return outcome_;
+}
+
 /* **************************************** */
 // Game loop
 /* **************************************** */

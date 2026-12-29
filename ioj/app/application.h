@@ -70,6 +70,7 @@ class Application {
         Released,
     };
 
+    auto handle_errors() -> ApplicationResult;
     auto run_application_session(CliArgs const& args,
                                  host::UnrealMessages& incoming,
                                  StartupTimings& timings) -> ApplicationResult;
@@ -137,6 +138,7 @@ class Application {
     void profile_action(MenuControl action);
 
     ApplicationErrors& errors_;
+    ApplicationResult outcome_{};
     std::pmr::memory_resource& memory_;
     ApplicationCommandManager commands_;
     Window window_;
