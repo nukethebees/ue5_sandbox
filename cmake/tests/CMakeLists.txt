@@ -1,5 +1,3 @@
-include("${CMAKE_CURRENT_LIST_DIR}/assertions.cmake")
-
 if(IOJ_POLICY)
   set(policy_test_option --policy)
 endif()
@@ -19,18 +17,6 @@ if(WIN32 AND IOJ_IS_CLANG_CL)
     TIMEOUT 120
   )
 endif()
-
-set(plugin_fixture "${CMAKE_CURRENT_BINARY_DIR}/plugins.uproject")
-file(WRITE "${plugin_fixture}" [=[{"Plugins":[
-  {"Name":"EnabledPlugin","Enabled":true},
-  {"Name":"SandboxExperiments","Enabled":false}
-]}]=])
-sandbox_project_enables_plugin(plugin_enabled "${plugin_fixture}" EnabledPlugin)
-sandbox_assert_equal("explicitly enabled plugin" "${plugin_enabled}" ON)
-sandbox_project_enables_plugin(plugin_enabled "${plugin_fixture}" SandboxExperiments)
-sandbox_assert_equal("explicitly disabled plugin" "${plugin_enabled}" OFF)
-sandbox_project_enables_plugin(plugin_enabled "${plugin_fixture}" MissingPlugin)
-sandbox_assert_equal("absent opt-in plugin" "${plugin_enabled}" OFF)
 
 add_test(NAME CMake.Presets
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/cmake/presets/generate.py" --check

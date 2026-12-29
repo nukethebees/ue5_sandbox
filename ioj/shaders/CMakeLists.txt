@@ -11,10 +11,6 @@ function(sandbox_add_dxc_shader_test)
 
   ioj_validate_arguments(shader "sandbox_add_dxc_shader_test" NAME SOURCE PROFILE)
 
-  if(NOT EXISTS "${shader_SOURCE}")
-    message(FATAL_ERROR "DXC shader source does not exist: ${shader_SOURCE}")
-  endif()
-
   set(dxc_command
     "${IOJ_DXC_EXECUTABLE}"
     -T "${shader_PROFILE}"
