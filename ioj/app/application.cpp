@@ -204,7 +204,7 @@ auto Application::run_application_session(CliArgs const& args,
         }
     }
     timings.mark("Consume initial engine replies");
-    if (work_.order.empty()) {
+    if (commands_.empty()) {
         menu_.open(args.command == CliCommand::MainMenu ? MenuScreen::Main : MenuScreen::Closed);
         if (auto result{start_presentation()}; !result) {
             return result;
@@ -220,7 +220,7 @@ auto Application::run_application_session(CliArgs const& args,
                 return result;
             }
         }
-        if (work_.order.empty() && args.command != CliCommand::MainMenu) {
+        if (commands_.empty() && args.command != CliCommand::MainMenu) {
             if (auto result{queue_direct_launch(args)}; !result) {
                 return result;
             }
@@ -300,11 +300,11 @@ auto Application::start_presentation() -> ApplicationResult {
 auto Application::run_main_menu(host::UnrealMessages& incoming,
                                 std::chrono::steady_clock::time_point& previous_input)
     -> ApplicationResult {
-    while (work_.order.empty()) {
+    while (commands_.empty()) {
         if (auto result{process_input(previous_input)}; !result) {
             return result;
         }
-        if (!work_.order.empty()) {
+        if (!commands_.empty()) {
             break;
         }
 
@@ -320,20 +320,20 @@ auto Application::run_level_editor(host::UnrealMessages& incoming,
                                    std::chrono::steady_clock::time_point& previous_input)
     -> ApplicationResult {
     LevelEditor editor;
-    while (work_.order.empty()) {
+    while (commands_.empty()) {
         auto input_result{process_input(
             previous_input,
             menu_route(),
             [](host::PlayerAction) {},
             [&](double seconds) {
-                if (work_.order.empty()) {
+                if (commands_.empty()) {
                     editor.advance(seconds);
                 }
             })};
         if (!input_result) {
             return input_result;
         }
-        if (!work_.order.empty()) {
+        if (!commands_.empty()) {
             break;
         }
 
@@ -394,7 +394,7 @@ auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult 
     level_definitions_.reserve(count);
     level_sources_.reserve(count);
     auto const handle{append_level(std::move(*definition), source)};
-    work_.launch({handle, options, true});
+    commands_.launch({handle, options, true});
     return {};
 }
 
@@ -415,7 +415,8 @@ auto Application::tick_presentation(host::UnrealMessages& incoming) -> Applicati
             pixel_density = SDL_GetWindowPixelDensity(window);
         }
 
-        auto const menu_frame{menu_ui_.draw(menu_, size, input_.events(), pixel_density, work_)};
+        auto const menu_frame{
+            menu_ui_.draw(menu_, size, input_.events(), pixel_density, commands_)};
         if (menu_frame.event == MenuUiEvent::ButtonPressed) {
             audio_.play_button_pressed(settings_.applied().audio);
         }
@@ -445,7 +446,7 @@ auto Application::run_level_session(LaunchRequest request,
         if (direct) {
             return std::unexpected{error};
         }
-        work_.recover_to_main_menu(error);
+        commands_.recover_to_main_menu(error);
         return {};
     };
     auto index{resolve_level(request.level_handle)};
@@ -517,7 +518,7 @@ auto Application::run_level_turns(ActiveLevel& level,
             if (direct) {
                 return std::unexpected{error};
             }
-            work_.recover_to_main_menu(error);
+            commands_.recover_to_main_menu(error);
             return {};
         }
 
@@ -551,7 +552,7 @@ auto Application::run_level_turns(ActiveLevel& level,
         if ((phase_ == PresentationPhase::AwaitingWorld ||
              phase_ == PresentationPhase::Initializing) &&
             std::chrono::steady_clock::now() >= readiness_deadline) {
-            work_.recover_to_main_menu(
+            commands_.recover_to_main_menu(
                 errors_.add(ApplicationError::AwaitReadiness,
                             "Timed out waiting for level readiness. See the game log."));
             continue;
@@ -580,8 +581,8 @@ auto Application::run_level_turns(ActiveLevel& level,
         }
 
         if (run_mode_ == RunMode::ExitWhenReady && phase_ == PresentationPhase::Presenting &&
-            !level_result && work_.order.empty()) {
-            work_.order.push_back(ApplicationCommand::make_ready());
+            !level_result && commands_.empty()) {
+            commands_.ready();
         }
     }
 }
@@ -742,7 +743,7 @@ auto Application::consume_reply(host::UnrealMessages const& incoming,
             return std::unexpected{errors_.add(ApplicationError::InitializeLevel,
                                                std::string{incoming.level_results[index]})};
         case ExitRequested:
-            work_.order.push_back(ApplicationCommand::make_quit());
+            commands_.quit();
             break;
         case ViewportApplied:
             if (auto result{finish_viewport(incoming.viewport_results[index])}; !result) {
@@ -783,7 +784,7 @@ auto Application::consume_level_replies(host::UnrealMessages const& incoming, Ac
                 if (phase_ == PresentationPhase::Initializing ||
                     phase_ == PresentationPhase::Presenting) {
                     phase_ = PresentationPhase::Released;
-                    work_.recover_to_main_menu(
+                    commands_.recover_to_main_menu(
                         errors_.add(ApplicationError::ReleaseLevelWorld,
                                     "Level world was released unexpectedly"));
                 }
@@ -796,7 +797,7 @@ auto Application::consume_level_replies(host::UnrealMessages const& incoming, Ac
                 auto const& error{incoming.level_results[index]};
                 if (!error.empty()) {
                     phase_ = PresentationPhase::Released;
-                    work_.recover_to_main_menu(
+                    commands_.recover_to_main_menu(
                         errors_.add(ApplicationError::InitializeLevel, std::string{error}));
                     break;
                 }
@@ -956,8 +957,7 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
     auto const window{input_.poll()};
     window_.queue_activations(endpoint_);
     if (window.close_requested()) {
-        work_.order.clear();
-        work_.order.push_back(ApplicationCommand::make_quit());
+        commands_.quit();
         return {};
     }
 
@@ -1097,7 +1097,7 @@ void Application::handle_action(host::PlayerAction action, ActiveLevel& level) {
             }
             break;
         case EndBenchmark:
-            work_.order.push_back(ApplicationCommand::make_return_to_main_menu());
+            commands_.return_to_main_menu();
             break;
     }
 }
@@ -1119,7 +1119,7 @@ void Application::request_navigation(MenuDestination destination) {
         return;
     }
 
-    work_.order.push_back(ApplicationCommand::make_navigate(destination));
+    commands_.navigate(destination);
 }
 
 void Application::dispatch_navigation(MenuDestination destination) {
@@ -1150,17 +1150,17 @@ void Application::dispatch_navigation(MenuDestination destination) {
             menu_.select(menu_.primary_target(settings_.view()));
             break;
         case LevelSelect:
-            work_.order.push_back(ApplicationCommand::make_return_to_main_menu());
+            commands_.return_to_main_menu();
             return;
         case Quit:
-            work_.order.push_back(ApplicationCommand::make_quit());
+            commands_.quit();
             return;
     }
 }
 
 void Application::open_menu_page(MainMenuItem page) {
     if (page == MainMenuItem::Quit) {
-        work_.order.push_back(ApplicationCommand::make_quit());
+        commands_.quit();
         return;
     }
 
@@ -1194,7 +1194,7 @@ void Application::apply_menu(MenuUpdate update) {
     using enum MenuControl;
     switch (target.control()) {
         case ReturnToLevels:
-            work_.order.push_back(ApplicationCommand::make_return_to_main_menu());
+            commands_.return_to_main_menu();
             break;
         case Launch: {
             auto const definitions{level_definitions()};
@@ -1208,12 +1208,12 @@ void Application::apply_menu(MenuUpdate update) {
                 return;
             }
             if (entry == definitions.end()) {
-                work_.recover_to_main_menu(errors_.add(
+                commands_.recover_to_main_menu(errors_.add(
                     ApplicationError::LoadLevel, "The selected level is no longer available."));
                 return;
             }
             auto const index{static_cast<std::uint16_t>(entry - definitions.begin())};
-            work_.launch({LevelHandle{index, level_generation_}, *options});
+            commands_.launch({LevelHandle{index, level_generation_}, *options});
             break;
         }
         case Save:
@@ -1226,9 +1226,10 @@ void Application::apply_menu(MenuUpdate update) {
             break;
         case Stay:
         case Discard:
-            work_.close_settings_prompt(menu_,
-                                        target.control() == Discard ? SettingsPromptResult::Discard
-                                                                    : SettingsPromptResult::Stay);
+            commands_.close_settings_prompt(menu_,
+                                            target.control() == Discard
+                                                ? SettingsPromptResult::Discard
+                                                : SettingsPromptResult::Stay);
             break;
         case ConfirmCreate:
         case ActivateProfile:
@@ -1340,7 +1341,7 @@ void Application::finish_preferences(GameSettingCategory category,
                 break;
         }
         draft.begin(settings_.view().applied_values, settings_.view().defaults);
-        work_.close_settings_prompt(menu_, SettingsPromptResult::Saved);
+        commands_.close_settings_prompt(menu_, SettingsPromptResult::Saved);
     }
 }
 

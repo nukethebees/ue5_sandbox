@@ -1,8 +1,8 @@
 #pragma once
 
 #include "app/application_command.h"
+#include "app/application_command_manager.h"
 #include "app/application_errors.h"
-#include "app/application_queue.h"
 #include "app/engine.h"
 #include "app/input/input_system.h"
 #include "app/launch_request.h"
@@ -150,7 +150,7 @@ class Application {
 
     ApplicationErrors& errors_;
     std::pmr::memory_resource& memory_;
-    ApplicationQueue work_;
+    ApplicationCommandManager commands_;
     Window window_;
     s7::S7Sources sources_;
     PlayerSettings settings_;

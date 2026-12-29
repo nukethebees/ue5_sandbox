@@ -11,7 +11,7 @@ struct ImDrawData;
 struct ImGuiContext;
 
 namespace ioj {
-struct ApplicationQueue;
+class ApplicationCommandManager;
 struct PhysicalInputBatch;
 
 enum class MenuUiEvent : std::uint8_t { None, ButtonPressed };
@@ -27,7 +27,7 @@ class MenuUi {
               ScreenResolution size,
               PhysicalInputBatch const& events,
               float pixel_density,
-              ApplicationQueue& work) -> MenuFrame;
+              ApplicationCommandManager& commands) -> MenuFrame;
 
   private:
     struct DestroyContext {
