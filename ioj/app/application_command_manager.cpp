@@ -1,6 +1,5 @@
 #include "app/application_command_manager.h"
 
-#include "app/active_level.h"
 #include "app/application_command.h"
 #include "app/launch_request.h"
 #include <ioj/input/input_actions.h>
@@ -9,7 +8,10 @@
 #include <ioj/menu/menu_destination.h>
 #include <ioj/require.h>
 #include <ioj/settings/player_settings.h>
+#include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/levels/level_state.h>
 
+#include <chrono>
 #include <cstdint>
 #include <utility>
 
@@ -59,7 +61,8 @@ void ApplicationCommandManager::close_settings_prompt(MainMenu& menu, SettingsPr
 auto ApplicationCommandManager::dispatch(DispatchContext context,
                                          MainMenu& menu,
                                          PlayerSettings const& settings,
-                                         ActiveLevel* level,
+                                         sim::LevelSim* simulation,
+                                         std::chrono::steady_clock::time_point* previous_frame,
                                          bool presenting,
                                          LaunchRequest* request) -> DispatchResult {
     auto const consume = [&](std::uint32_t count, DispatchResult result) {
@@ -91,7 +94,8 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                     break;
                 }
 
-                dispatch_navigation(destination, menu, settings, level, presenting);
+                dispatch_navigation(
+                    destination, menu, settings, simulation, previous_frame, presenting);
                 continue;
             }
             case LoopControl::CloseSettingsPrompt:
@@ -111,7 +115,7 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                     continue;
                 }
                 if (context == DispatchContext::Game) {
-                    menu.remember_level(level->simulation.level_metadata().id.value);
+                    menu.remember_level(simulation->level_metadata().id.value);
                 }
                 break;
             case LoopControl::Quit:
@@ -123,11 +127,13 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
     return consume(i, i < commands_.size() ? DispatchResult::Leave : DispatchResult::Continue);
 }
 
-void ApplicationCommandManager::dispatch_navigation(MenuDestination destination,
-                                                    MainMenu& menu,
-                                                    PlayerSettings const& settings,
-                                                    ActiveLevel* level,
-                                                    bool presenting) {
+void ApplicationCommandManager::dispatch_navigation(
+    MenuDestination destination,
+    MainMenu& menu,
+    PlayerSettings const& settings,
+    sim::LevelSim* simulation,
+    std::chrono::steady_clock::time_point* previous_frame,
+    bool presenting) {
     switch (destination.kind()) {
         case MenuDestinationKind::None:
             return;
@@ -152,8 +158,12 @@ void ApplicationCommandManager::dispatch_navigation(MenuDestination destination,
     auto const item{destination.pause_item()};
     switch (item) {
         case Resume:
-            if (level && presenting) {
-                level->resume();
+            if (simulation && presenting) {
+                if (simulation->requested_state() == sim::LevelState::Paused) {
+                    simulation->resume();
+                    *previous_frame = std::chrono::steady_clock::now();
+                }
+
                 menu.open(MenuScreen::Closed);
             }
             return;

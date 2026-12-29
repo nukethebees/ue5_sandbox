@@ -16,14 +16,17 @@
 #include <ioj/host/messages.h>
 #include <ioj/input/logical/actions.h>
 #include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
+#include <ioj/presentation/level_presentation_systems.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/save_browser.h>
 #include <ioj/s7/sources.h>
 #include <ioj/settings/player_settings.h>
+#include <ioj/sim/levels/level_sim.h>
 #include <ioj/virtual_array.h>
 
 #include <chrono>
@@ -36,7 +39,6 @@
 #include <string_view>
 
 namespace ioj {
-struct ActiveLevel;
 struct CliArgs;
 
 class Application {
@@ -79,15 +81,27 @@ class Application {
                            std::chrono::steady_clock::time_point& previous_input);
     void consume_reply(host::UnrealToIojMessagesView const& incoming,
                        host::UnrealToIojMessageHandle handle);
-    void consume_level_replies(host::UnrealToIojMessagesView const& incoming, ActiveLevel& level);
-    auto dispatch_commands(DispatchContext context, ActiveLevel* level, LaunchRequest* request)
-        -> DispatchResult;
-    void process_input(double seconds, ActiveLevel* level);
+    void consume_level_replies(host::UnrealToIojMessagesView const& incoming,
+                               sim::LevelSim& simulation,
+                               levels::ControlContext context,
+                               std::chrono::steady_clock::time_point& previous_frame);
+    auto dispatch_commands(DispatchContext context,
+                           sim::LevelSim* simulation,
+                           std::chrono::steady_clock::time_point* previous_frame,
+                           LaunchRequest* request) -> DispatchResult;
+    void process_input(double seconds,
+                       sim::LevelSim* simulation,
+                       presentation::LevelPresentationSystems* presentation,
+                       levels::ControlContext context,
+                       std::chrono::steady_clock::time_point* previous_frame);
     void dispatch_menu_command(MenuCommand navigation);
     auto menu_route() const -> InputRoute;
-    auto level_route(ActiveLevel const& level) const -> InputRoute;
-    void handle_action(host::PlayerAction action, ActiveLevel& level);
-    void open_pause(ActiveLevel& level);
+    auto level_route(sim::LevelSim const& simulation, levels::ControlContext context) const
+        -> InputRoute;
+    void handle_action(host::PlayerAction action,
+                       sim::LevelSim& simulation,
+                       std::chrono::steady_clock::time_point& previous_frame);
+    void open_pause(sim::LevelSim& simulation);
     void request_navigation(MenuDestination destination);
     void apply_menu(MenuUpdate update);
     void apply_preferences();

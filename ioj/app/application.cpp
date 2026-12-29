@@ -1,6 +1,5 @@
 #include "app/application.h"
 
-#include "app/active_level.h"
 #include "app/application_command.h"
 #include "app/application_command_manager.h"
 #include "app/application_error.h"
@@ -31,6 +30,7 @@
 #include <ioj/menu/menu_destination.h>
 #include <ioj/paths.h>
 #include <ioj/presentation/level_catalog.h>
+#include <ioj/presentation/level_presentation_systems.h>
 #include <ioj/profiles/create_profile_result.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/sample_profile_records.h>
@@ -211,7 +211,8 @@ void Application::run_application_session(CliArgs const& args,
 
     for (;;) {
         LaunchRequest request{};
-        auto const dispatch{dispatch_commands(DispatchContext::Outside, nullptr, &request)};
+        auto const dispatch{
+            dispatch_commands(DispatchContext::Outside, nullptr, nullptr, &request)};
         if (errors_.has_fatal()) {
             return;
         }
@@ -266,7 +267,11 @@ void Application::start_presentation() {
 void Application::run_main_menu(host::UnrealToIojMessagesView& incoming,
                                 std::chrono::steady_clock::time_point& previous_input) {
     for (;;) {
-        process_input(capped_elapsed_seconds(previous_input), nullptr);
+        process_input(capped_elapsed_seconds(previous_input),
+                      nullptr,
+                      nullptr,
+                      levels::ControlContext::None,
+                      nullptr);
 
         if (present_menu_frame(incoming, DispatchContext::Menu) == DispatchResult::Leave) {
             return;
@@ -279,7 +284,7 @@ void Application::run_level_editor(host::UnrealToIojMessagesView& incoming,
     LevelEditor editor;
     for (;;) {
         auto const seconds{capped_elapsed_seconds(previous_input)};
-        process_input(seconds, nullptr);
+        process_input(seconds, nullptr, nullptr, levels::ControlContext::None, nullptr);
         if (commands_.empty()) {
             editor.advance(seconds);
         }
@@ -292,7 +297,7 @@ void Application::run_level_editor(host::UnrealToIojMessagesView& incoming,
 
 auto Application::present_menu_frame(host::UnrealToIojMessagesView& incoming,
                                      DispatchContext context) -> DispatchResult {
-    auto const dispatch{dispatch_commands(context, nullptr, nullptr)};
+    auto const dispatch{dispatch_commands(context, nullptr, nullptr, nullptr)};
     if (errors_.has_fatal() || dispatch == DispatchResult::Leave) {
         return DispatchResult::Leave;
     }
@@ -309,7 +314,7 @@ auto Application::present_menu_frame(host::UnrealToIojMessagesView& incoming,
         }
     }
 
-    auto const after_frame{dispatch_commands(context, nullptr, nullptr)};
+    auto const after_frame{dispatch_commands(context, nullptr, nullptr, nullptr)};
     return errors_.has_fatal() ? DispatchResult::Leave : after_frame;
 }
 
@@ -412,8 +417,10 @@ void Application::run_level_session(LaunchRequest request,
 
     capture_exceptions(errors_, [&] {
         std::optional<sim::LevelResult> level_result;
-        ActiveLevel level{memory_, request.options, std::move(*built), level_result};
-        auto& simulation{level.simulation};
+        bridge::LevelFrameStorage frame_storage;
+        sim::LevelSim simulation{std::move(*built), memory_, level_result};
+        presentation::LevelPresentationSystems presentation{memory_};
+        std::chrono::steady_clock::time_point previous_frame{};
 
         capture_exceptions(errors_, [&] {
             // Schedule the level end.
@@ -445,7 +452,8 @@ void Application::run_level_session(LaunchRequest request,
             auto const source_path{path_to_utf8(sources_.path(level_sources_[index.value()]))};
             for (;;) {
                 // Dispatch pending commands.
-                auto const dispatch{dispatch_commands(DispatchContext::Game, &level, nullptr)};
+                auto const dispatch{dispatch_commands(
+                    DispatchContext::Game, &simulation, &previous_frame, nullptr)};
                 if (errors_.has_fatal() || dispatch == DispatchResult::Leave) {
                     return;
                 }
@@ -464,8 +472,8 @@ void Application::run_level_session(LaunchRequest request,
                     auto const setup{
                         bridge::make_level_presentation_setup(definition, source_path, options)};
                     auto init{bridge::level_init(setup, simulation)};
-                    auto frame{bridge::level_frame(simulation, level.frame_storage)};
-                    level.presentation.initialize(
+                    auto frame{bridge::level_frame(simulation, frame_storage)};
+                    presentation.initialize(
                         definition,
                         options,
                         simulation.clock(),
@@ -481,17 +489,17 @@ void Application::run_level_session(LaunchRequest request,
 
                     auto const seconds{run_mode_ == RunMode::Benchmark
                                            ? simulation.clock().tick_period()
-                                           : capped_elapsed_seconds(level.previous_frame)};
+                                           : capped_elapsed_seconds(previous_frame)};
                     if (!level_result) {
                         level_result = simulation.advance(seconds);
                     }
 
-                    auto frame{bridge::level_frame(simulation, level.frame_storage)};
+                    auto frame{bridge::level_frame(simulation, frame_storage)};
                     auto const visual_seconds{simulation.state() == sim::LevelState::Running ||
                                                       !frame.events.ticks.empty()
                                                   ? seconds
                                                   : 0.0};
-                    level.presentation.update(simulation.clock(), visual_seconds, frame);
+                    presentation.update(simulation.clock(), visual_seconds, frame);
                     ioj_to_unreal_messages_.present_frame({visual_seconds, frame});
                 }
 
@@ -501,12 +509,17 @@ void Application::run_level_session(LaunchRequest request,
                 if (errors_.has_fatal()) {
                     return;
                 }
-                consume_level_replies(incoming, level);
+                consume_level_replies(
+                    incoming, simulation, options.control_context, previous_frame);
                 if (errors_.has_fatal()) {
                     return;
                 }
 
-                process_input(capped_elapsed_seconds(previous_input), &level);
+                process_input(capped_elapsed_seconds(previous_input),
+                              &simulation,
+                              &presentation,
+                              options.control_context,
+                              &previous_frame);
 
                 if (final_frame) {
                     return;
@@ -598,7 +611,9 @@ void Application::consume_reply(host::UnrealToIojMessagesView const& incoming,
 }
 
 void Application::consume_level_replies(host::UnrealToIojMessagesView const& incoming,
-                                        ActiveLevel& level) {
+                                        sim::LevelSim& simulation,
+                                        levels::ControlContext context,
+                                        std::chrono::steady_clock::time_point& previous_frame) {
     IOJ_PROFILE_SCOPE("Application::consume_level_replies");
     for (auto const handle : incoming.order) {
         auto const index{handle.index};
@@ -630,16 +645,15 @@ void Application::consume_level_replies(host::UnrealToIojMessagesView const& inc
                     return;
                 }
                 phase_ = PresentationPhase::Presenting;
-                level.previous_frame = std::chrono::steady_clock::now();
+                previous_frame = std::chrono::steady_clock::now();
                 if (run_mode_ != RunMode::Benchmark &&
                     settings_.application().start_levels_paused) {
-                    auto const context{level.options.control_context};
                     if (context == levels::ControlContext::Player ||
                         context == levels::ControlContext::Observer) {
-                        open_pause(level);
+                        open_pause(simulation);
                     }
-                } else if (level.simulation.requested_state() == sim::LevelState::Paused) {
-                    level.simulation.resume();
+                } else if (simulation.requested_state() == sim::LevelState::Paused) {
+                    simulation.resume();
                 }
                 break;
             }
@@ -657,12 +671,18 @@ void Application::consume_level_replies(host::UnrealToIojMessagesView const& inc
 // Viewport
 /* **************************************** */
 auto Application::dispatch_commands(DispatchContext context,
-                                    ActiveLevel* level,
+                                    sim::LevelSim* simulation,
+                                    std::chrono::steady_clock::time_point* previous_frame,
                                     LaunchRequest* request) -> DispatchResult {
     for (;;) {
         auto const previous_screen{menu_.screen()};
-        auto const dispatch{commands_.dispatch(
-            context, menu_, settings_, level, phase_ == PresentationPhase::Presenting, request)};
+        auto const dispatch{commands_.dispatch(context,
+                                               menu_,
+                                               settings_,
+                                               simulation,
+                                               previous_frame,
+                                               phase_ == PresentationPhase::Presenting,
+                                               request)};
         if (previous_screen != MenuScreen::Closed && menu_.screen() == MenuScreen::Closed) {
             menu_ui_.reset_frame_time();
         }
@@ -700,9 +720,13 @@ auto Application::dispatch_commands(DispatchContext context,
 /* **************************************** */
 // Input and menu navigation
 /* **************************************** */
-void Application::process_input(double seconds, ActiveLevel* level) {
+void Application::process_input(double seconds,
+                                sim::LevelSim* simulation,
+                                presentation::LevelPresentationSystems* presentation,
+                                levels::ControlContext context,
+                                std::chrono::steady_clock::time_point* previous_frame) {
     IOJ_PROFILE_SCOPE("Application::process_input");
-    auto const route{level ? level_route(*level) : menu_route()};
+    auto const route{simulation ? level_route(*simulation, context) : menu_route()};
     auto const window{input_.poll(devices_)};
     if (window.close_requested()) {
         commands_.quit();
@@ -728,8 +752,8 @@ void Application::process_input(double seconds, ActiveLevel* level) {
                 commands_.toggle_fullscreen();
                 break;
             case InputCommandKind::Action:
-                if (level && phase_ == PresentationPhase::Presenting) {
-                    handle_action(command.action(), *level);
+                if (simulation && phase_ == PresentationPhase::Presenting) {
+                    handle_action(command.action(), *simulation, *previous_frame);
                 }
                 break;
             case InputCommandKind::Capture: {
@@ -743,9 +767,9 @@ void Application::process_input(double seconds, ActiveLevel* level) {
         }
     }
 
-    if (level && route.context == InputContext::Observer &&
-        level_route(*level).context == InputContext::Observer) {
-        level->presentation.advance_camera(input_.observer_input(), seconds);
+    if (simulation && route.context == InputContext::Observer &&
+        level_route(*simulation, context).context == InputContext::Observer) {
+        presentation->advance_camera(input_.observer_input(), seconds);
     }
 }
 
@@ -771,17 +795,18 @@ auto Application::menu_route() const -> InputRoute {
     return {InputContext::Menu, menu_.screen() == MenuScreen::Pause && !menu_.navigation_blocked()};
 }
 
-auto Application::level_route(ActiveLevel const& level) const -> InputRoute {
+auto Application::level_route(sim::LevelSim const& simulation, levels::ControlContext context) const
+    -> InputRoute {
     if (menu_.screen() != MenuScreen::Closed || phase_ != PresentationPhase::Presenting) {
         return menu_route();
     }
 
-    switch (level.options.control_context) {
+    switch (context) {
         case levels::ControlContext::Observer:
             return {InputContext::Observer};
         case levels::ControlContext::Player: {
-            auto const* ship{level.simulation.player_ship_simulation()};
-            if (ship && ship->is_alive(level.simulation.entity_tables())) {
+            auto const* ship{simulation.player_ship_simulation()};
+            if (ship && ship->is_alive(simulation.entity_tables())) {
                 return {InputContext::Gameplay};
             }
             break;
@@ -792,11 +817,13 @@ auto Application::level_route(ActiveLevel const& level) const -> InputRoute {
     return menu_route();
 }
 
-void Application::handle_action(host::PlayerAction action, ActiveLevel& level) {
+void Application::handle_action(host::PlayerAction action,
+                                sim::LevelSim& simulation,
+                                std::chrono::steady_clock::time_point& previous_frame) {
     using enum host::PlayerAction;
     switch (action) {
         case OpenPause:
-            open_pause(level);
+            open_pause(simulation);
             break;
         case RequestResume:
             if (menu_.screen() == MenuScreen::Pause && !menu_.navigation_blocked()) {
@@ -804,12 +831,13 @@ void Application::handle_action(host::PlayerAction action, ActiveLevel& level) {
             }
             break;
         case ToggleSimulationPause:
-            switch (level.simulation.requested_state()) {
+            switch (simulation.requested_state()) {
                 case sim::LevelState::Running:
-                    level.simulation.pause();
+                    simulation.pause();
                     break;
                 case sim::LevelState::Paused:
-                    level.resume();
+                    simulation.resume();
+                    previous_frame = std::chrono::steady_clock::now();
                     break;
                 case sim::LevelState::Uninitialised:
                 case sim::LevelState::Stopped:
@@ -822,15 +850,14 @@ void Application::handle_action(host::PlayerAction action, ActiveLevel& level) {
     }
 }
 
-void Application::open_pause(ActiveLevel& level) {
-    if (menu_.screen() != MenuScreen::Closed ||
-        level.simulation.state() == sim::LevelState::Stopped) {
+void Application::open_pause(sim::LevelSim& simulation) {
+    if (menu_.screen() != MenuScreen::Closed || simulation.state() == sim::LevelState::Stopped) {
         return;
     }
 
     menu_.open(MenuScreen::Pause);
-    if (level.simulation.requested_state() == sim::LevelState::Running) {
-        level.simulation.pause();
+    if (simulation.requested_state() == sim::LevelState::Running) {
+        simulation.pause();
     }
 }
 
