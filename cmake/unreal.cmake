@@ -213,15 +213,6 @@ function(add_unreal_packaging_targets)
       "-archivedirectory=${IOJ_GAME_ARCHIVE_DIRECTORY}"
   )
 
-  # Non-Shipping archives are updated in place and may contain the older stock launcher.
-  if(NOT UE_CONFIGURATION STREQUAL "Shipping")
-    add_custom_command(TARGET archive POST_BUILD
-      COMMAND "${CMAKE_COMMAND}" -E rm -f "${IOJ_GAME_ARCHIVE_DIRECTORY}/Sandbox.exe"
-        "${IOJ_GAME_ARCHIVE_DIRECTORY}/Sandbox/Binaries/Win64/${game_binary_name}.exe"
-      VERBATIM
-    )
-  endif()
-
   set(verify_script "${CMAKE_CURRENT_BINARY_DIR}/verify-package.cmake")
   configure_file("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/verify_package.cmake.in" "${verify_script}.in" @ONLY)
   file(GENERATE OUTPUT "${verify_script}" INPUT "${verify_script}.in")
