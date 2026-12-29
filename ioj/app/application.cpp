@@ -402,6 +402,7 @@ void Application::run_level_session(LaunchRequest request,
         errors_.fatal(ApplicationErrorKind::InitializeLevel, errors);
     };
 
+    // Build the level simulation.
     auto built{sim::make_level_simulation_init_data(
         definition, sim::LevelSimInitData{memory_}, timing, memory_)};
     if (!built) {
@@ -412,16 +413,19 @@ void Application::run_level_session(LaunchRequest request,
     capture_exceptions(errors_, [&] {
         std::optional<sim::LevelResult> level_result;
         ActiveLevel level{memory_, request.options, std::move(*built), level_result};
+        auto& simulation{level.simulation};
+
         capture_exceptions(errors_, [&] {
+            // Schedule the level end.
             if (!level_result && request.duration.seconds() > 0.0) {
-                auto const ticks{levels::compile_timer_duration(
-                    request.duration, level.simulation.clock().tick_rate())};
+                auto const ticks{levels::compile_timer_duration(request.duration,
+                                                                simulation.clock().tick_rate())};
                 if (!ticks) {
                     report_errors(ticks.error());
                     return;
                 }
 
-                level.simulation.queue_level_end(*ticks);
+                simulation.queue_level_end(*ticks);
             }
 
             input_.set_camera_lock(run_mode_ == RunMode::Benchmark);
@@ -430,134 +434,122 @@ void Application::run_level_session(LaunchRequest request,
                 menu_ui_.reset_frame_time();
             }
 
-            run_level_turns(level, level_result, index, incoming, previous_input);
+            // Request the level world.
+            constexpr std::chrono::minutes readiness_timeout{2};
+            auto const readiness_deadline{std::chrono::steady_clock::now() + readiness_timeout};
+            if (phase_ != PresentationPhase::Initializing) {
+                phase_ = PresentationPhase::AwaitingWorld;
+                ioj_to_unreal_messages_.open_level();
+            }
+
+            auto const source_path{path_to_utf8(sources_.path(level_sources_[index.value()]))};
+            for (;;) {
+                // Dispatch pending commands.
+                auto const dispatch{dispatch_commands(DispatchContext::Game, &level, nullptr)};
+                if (errors_.has_fatal() || dispatch == DispatchResult::Leave) {
+                    return;
+                }
+
+                if ((phase_ == PresentationPhase::AwaitingWorld ||
+                     phase_ == PresentationPhase::Initializing) &&
+                    std::chrono::steady_clock::now() >= readiness_deadline) {
+                    errors_.fatal(ApplicationErrorKind::AwaitReadiness,
+                                  "Timed out waiting for level readiness. See the game log.");
+                    return;
+                }
+
+                IOJ_PROFILE_SCOPE("Application::run_level_session::frame");
+                if (phase_ == PresentationPhase::Initializing) {
+                    // Initialize level presentation.
+                    auto const setup{
+                        bridge::make_level_presentation_setup(definition, source_path, options)};
+                    auto init{bridge::level_init(setup, simulation)};
+                    auto frame{bridge::level_frame(simulation, level.frame_storage)};
+                    level.presentation.initialize(
+                        definition,
+                        options,
+                        simulation.clock(),
+                        initial_observer_speed(settings_.application().observer),
+                        init,
+                        frame);
+                    ioj_to_unreal_messages_.initialize_level({init, frame});
+                } else if (phase_ == PresentationPhase::Presenting) {
+                    // Advance the simulation and prepare the frame.
+                    if (options.control_context == levels::ControlContext::Player) {
+                        simulation.append_player_input(input_.ship_input());
+                    }
+
+                    auto const seconds{run_mode_ == RunMode::Benchmark
+                                           ? simulation.clock().tick_period()
+                                           : capped_elapsed_seconds(level.previous_frame)};
+                    if (!level_result) {
+                        level_result = simulation.advance(seconds);
+                    }
+
+                    auto frame{bridge::level_frame(simulation, level.frame_storage)};
+                    auto const visual_seconds{simulation.state() == sim::LevelState::Running ||
+                                                      !frame.events.ticks.empty()
+                                                  ? seconds
+                                                  : 0.0};
+                    level.presentation.update(simulation.clock(), visual_seconds, frame);
+                    ioj_to_unreal_messages_.present_frame({visual_seconds, frame});
+                }
+
+                // Present the frame and process input.
+                auto const final_frame{phase_ == PresentationPhase::Presenting && level_result};
+                tick_presentation(draw_menu(), incoming);
+                if (errors_.has_fatal()) {
+                    return;
+                }
+                consume_level_replies(incoming, level);
+                if (errors_.has_fatal()) {
+                    return;
+                }
+
+                process_input(capped_elapsed_seconds(previous_input), &level);
+
+                if (final_frame) {
+                    return;
+                }
+            }
         });
 
-        close_level(level, level_result);
-    });
-}
-
-void Application::run_level_turns(ActiveLevel& level,
-                                  std::optional<sim::LevelResult>& level_result,
-                                  LevelIndex index,
-                                  host::UnrealToIojMessagesView& incoming,
-                                  std::chrono::steady_clock::time_point& previous_input) {
-    constexpr std::chrono::minutes readiness_timeout{2};
-    auto const readiness_deadline{std::chrono::steady_clock::now() + readiness_timeout};
-    if (phase_ != PresentationPhase::Initializing) {
-        phase_ = PresentationPhase::AwaitingWorld;
-        ioj_to_unreal_messages_.open_level();
-    }
-
-    auto const source_path{path_to_utf8(sources_.path(level_sources_[index.value()]))};
-    for (;;) {
-        auto const dispatch{dispatch_commands(DispatchContext::Game, &level, nullptr)};
-        if (errors_.has_fatal() || dispatch == DispatchResult::Leave) {
-            return;
-        }
-
-        if ((phase_ == PresentationPhase::AwaitingWorld ||
-             phase_ == PresentationPhase::Initializing) &&
-            std::chrono::steady_clock::now() >= readiness_deadline) {
-            errors_.fatal(ApplicationErrorKind::AwaitReadiness,
-                          "Timed out waiting for level readiness. See the game log.");
-            return;
-        }
-
-        IOJ_PROFILE_SCOPE("Application::run_level_turns::frame");
-        prepare_level_frame(level, level_result, index, source_path);
-        auto const final_frame{phase_ == PresentationPhase::Presenting && level_result};
-        tick_presentation(draw_menu(), incoming);
         if (errors_.has_fatal()) {
-            return;
-        }
-        consume_level_replies(incoming, level);
-        if (errors_.has_fatal()) {
-            return;
+            ioj_to_unreal_messages_.clear();
         }
 
-        process_input(capped_elapsed_seconds(previous_input), &level);
-
-        if (final_frame) {
-            return;
-        }
-    }
-}
-
-void Application::close_level(ActiveLevel& level, std::optional<sim::LevelResult>& level_result) {
-    if (errors_.has_fatal()) {
-        ioj_to_unreal_messages_.clear();
-    }
-
-    bool finalized{};
-    capture_exceptions(errors_, [&] {
-        auto& simulation{level.simulation};
-        auto const benchmark{run_mode_ == RunMode::Benchmark};
-        if (!level_result && simulation.state() != sim::LevelState::Stopped) {
-            level_result = simulation.stop_run(sim::RunOutcome::make_quit());
-        }
-
-        assert(level_result);
-        auto const score{benchmark ? std::nullopt
-                                   : bridge::make_level_score(simulation, *level_result)};
-        if (score) {
-            auto saved{profiles_.append_score_record(*score)};
-            if (saved) {
-                profile_browser_.invalidate();
-            } else {
-                errors_.warn(ApplicationErrorKind::SaveScore, saved.error());
+        bool finalized{};
+        capture_exceptions(errors_, [&] {
+            // Stop the simulation and record the score.
+            auto const benchmark{run_mode_ == RunMode::Benchmark};
+            if (!level_result && simulation.state() != sim::LevelState::Stopped) {
+                level_result = simulation.stop_run(sim::RunOutcome::make_quit());
             }
-        }
 
-        if (phase_ == PresentationPhase::Presenting) {
-            phase_ = PresentationPhase::Released;
-            ioj_to_unreal_messages_.finish_level();
-        }
+            assert(level_result);
+            auto const score{benchmark ? std::nullopt
+                                       : bridge::make_level_score(simulation, *level_result)};
+            if (score) {
+                auto saved{profiles_.append_score_record(*score)};
+                if (saved) {
+                    profile_browser_.invalidate();
+                } else {
+                    errors_.warn(ApplicationErrorKind::SaveScore, saved.error());
+                }
+            }
 
-        finalized = true;
+            // Release the level world.
+            if (phase_ == PresentationPhase::Presenting) {
+                phase_ = PresentationPhase::Released;
+                ioj_to_unreal_messages_.finish_level();
+            }
+
+            finalized = true;
+        });
+        if (!finalized) {
+            ioj_to_unreal_messages_.clear();
+        }
     });
-    if (!finalized) {
-        ioj_to_unreal_messages_.clear();
-    }
-}
-
-void Application::prepare_level_frame(ActiveLevel& level,
-                                      std::optional<sim::LevelResult>& level_result,
-                                      LevelIndex index,
-                                      std::string_view source_path) {
-    auto& simulation{level.simulation};
-    if (phase_ == PresentationPhase::Initializing) {
-        auto const& definition{level_definitions()[index.value()]};
-        auto const setup{
-            bridge::make_level_presentation_setup(definition, source_path, level.options)};
-        auto init{bridge::level_init(setup, simulation)};
-        auto frame{bridge::level_frame(simulation, level.frame_storage)};
-        level.presentation.initialize(definition,
-                                      level.options,
-                                      simulation.clock(),
-                                      initial_observer_speed(settings_.application().observer),
-                                      init,
-                                      frame);
-        ioj_to_unreal_messages_.initialize_level({init, frame});
-    } else if (phase_ == PresentationPhase::Presenting) {
-        if (level.options.control_context == levels::ControlContext::Player) {
-            simulation.append_player_input(input_.ship_input());
-        }
-
-        auto const seconds{run_mode_ == RunMode::Benchmark
-                               ? simulation.clock().tick_period()
-                               : capped_elapsed_seconds(level.previous_frame)};
-        if (!level_result) {
-            level_result = simulation.advance(seconds);
-        }
-
-        auto frame{bridge::level_frame(simulation, level.frame_storage)};
-        auto const visual_seconds{
-            simulation.state() == sim::LevelState::Running || !frame.events.ticks.empty() ? seconds
-                                                                                          : 0.0};
-        level.presentation.update(simulation.clock(), visual_seconds, frame);
-        ioj_to_unreal_messages_.present_frame({visual_seconds, frame});
-    }
 }
 
 /* **************************************** */

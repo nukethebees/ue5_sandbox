@@ -24,7 +24,6 @@
 #include <ioj/profiles/save_browser.h>
 #include <ioj/s7/sources.h>
 #include <ioj/settings/player_settings.h>
-#include <ioj/sim/levels/level_result.h>
 #include <ioj/virtual_array.h>
 
 #include <chrono>
@@ -32,7 +31,6 @@
 #include <filesystem>
 #include <memory>
 #include <memory_resource>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -79,16 +77,6 @@ class Application {
     void run_level_session(LaunchRequest request,
                            host::UnrealToIojMessagesView& incoming,
                            std::chrono::steady_clock::time_point& previous_input);
-    void run_level_turns(ActiveLevel& level,
-                         std::optional<sim::LevelResult>& level_result,
-                         LevelIndex index,
-                         host::UnrealToIojMessagesView& incoming,
-                         std::chrono::steady_clock::time_point& previous_input);
-    void close_level(ActiveLevel& level, std::optional<sim::LevelResult>& level_result);
-    void prepare_level_frame(ActiveLevel& level,
-                             std::optional<sim::LevelResult>& level_result,
-                             LevelIndex index,
-                             std::string_view source_path);
     void consume_reply(host::UnrealToIojMessagesView const& incoming,
                        host::UnrealToIojMessageHandle handle);
     void consume_level_replies(host::UnrealToIojMessagesView const& incoming, ActiveLevel& level);
