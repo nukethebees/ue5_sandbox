@@ -1,23 +1,5 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
-#include "SandboxCore/SandboxCore.h"
+#include "Modules/ModuleManager.h"
 
-#if defined(IOJ_WITH_TRACY)
-#include <tracy/Tracy.hpp>
-#endif
-
-void FSandboxCoreModule::StartupModule() {
-#if defined(IOJ_WITH_TRACY)
-    tracy::StartupProfiler();
-#endif
-}
-
-void FSandboxCoreModule::ShutdownModule() {
-#if defined(IOJ_WITH_TRACY)
-    if (TracyIsStarted) {
-        tracy::ShutdownProfiler();
-    }
-#endif
-}
-
-IMPLEMENT_MODULE(FSandboxCoreModule, SandboxCore)
+IMPLEMENT_MODULE(FDefaultModuleImpl, SandboxCore)

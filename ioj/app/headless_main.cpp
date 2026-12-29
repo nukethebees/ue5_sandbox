@@ -1,3 +1,5 @@
+#include <ioj/profiling/executable_lifetime.h>
+
 #include <sandbox/simulation_benchmark/benchmark_runner.hpp>
 #include <sandbox/simulation_benchmark/command_line.hpp>
 
@@ -13,5 +15,6 @@ auto main(int argc, char** argv) -> int {
         return arguments.exit_code;
     }
 
+    ioj::profiling::ExecutableLifetime const profiler{arguments.profiling};
     return run_headless(*arguments.options);
 }

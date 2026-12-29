@@ -4,6 +4,7 @@
 #include <ioj/build_configuration.h>
 #include <ioj/expected.h>
 #include <ioj/game_version.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/window_position.h>
@@ -161,6 +162,8 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
 
     try {
         app.parse(argc, argv);
+        args.profiling = profiling::available && app.count("--profiling") > 0;
+
         if (args.command == CliCommand::MainMenu &&
             args.launch_display_mode == LaunchDisplayMode::Headless) {
             throw CLI::ValidationError("--display-mode", "the main menu requires a visible window");

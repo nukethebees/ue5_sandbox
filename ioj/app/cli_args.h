@@ -43,6 +43,14 @@ struct CliArgs {
     std::optional<ScreenResolution> initial_window_size;
     PlayerResets resets{};
     RunMode run_mode{RunMode::Play};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
+    bool profiling{};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

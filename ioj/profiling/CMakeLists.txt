@@ -1,3 +1,7 @@
+target_sources(ioj
+  PRIVATE
+    src/executable_lifetime.cpp
+)
 target_include_directories(ioj-common
   INTERFACE
     include

@@ -374,13 +374,6 @@ auto measure_workload(BenchmarkOptions const& options,
 }
 
 auto run_headless(BenchmarkOptions const& options) -> int {
-#if defined(IOJ_WITH_TRACY) && defined(TRACY_MANUAL_LIFETIME)
-    struct ProfilerSession {
-        ProfilerSession() { tracy::StartupProfiler(); }
-        ~ProfilerSession() { tracy::ShutdownProfiler(); }
-    };
-    ProfilerSession const profiler;
-#endif
     auto result{run_benchmark(options)};
     if (!result) {
         std::println(stderr, "{}", result.error());
@@ -466,12 +459,17 @@ auto to_json(BenchmarkResult const& result) -> std::string {
           result.active_lasers,
           result.lasers_spawned,
           result.peak_fighters);
+#if defined(IOJ_WITH_TRACY)
+    auto const tracy_enabled{TracyIsStarted};
+#else
+    constexpr bool tracy_enabled{false};
+#endif
     write(
         R"(,"environment":{{"hardware_threads":{},"compiler":{},"build_type":{},"tracy_enabled":{}}}}})",
         result.hardware_threads,
         nlohmann::json(result.compiler).dump(),
         nlohmann::json(result.build_type).dump(),
-        profiling::available);
+        tracy_enabled);
     return output;
 }
 } // namespace ioj::simulation_benchmark

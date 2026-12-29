@@ -1,5 +1,7 @@
 #include <sandbox/simulation_benchmark/command_line.hpp>
 
+#include <ioj/profiling/scope.h>
+
 #include <CLI/CLI.hpp>
 
 #include <cmath>
@@ -18,11 +20,18 @@ auto add_benchmark_command(CLI::App& app, BenchmarkOptions& options) -> CLI::App
     command
         ->add_option("--game-speed", options.game_speed, "Requested initial simulation time scale")
         ->check(CLI::PositiveNumber);
-    command
-        ->add_option("--wait-for-profiler",
-                     options.profiler_connection_timeout_seconds,
-                     "Wait for a profiler connection before timing, up to this many seconds")
-        ->check(CLI::PositiveNumber);
+
+    if constexpr (profiling::available) {
+        auto* const profiling_flag{
+            app.add_flag("--profiling", "Enable Tracy profiling")->disable_flag_override()};
+        command
+            ->add_option("--wait-for-profiler",
+                         options.profiler_connection_timeout_seconds,
+                         "Wait for a profiler connection before timing, up to this many seconds")
+            ->needs(profiling_flag)
+            ->check(CLI::PositiveNumber);
+    }
+
     command->add_flag_callback(
         "--fighter-stress",
         [&options] { options.mode = BenchmarkMode::FighterStress; },
@@ -93,6 +102,7 @@ auto parse_command_line(int const argc, char const* const* argv) -> CommandLineR
     if (auto error{validate_benchmark_options(options, *benchmark)}; !error.empty()) {
         return {.standard_error = std::move(error), .exit_code = 2};
     }
-    return {.options = std::move(options)};
+    return {.options = std::move(options),
+            .profiling = profiling::available && app.count("--profiling") > 0};
 }
 } // namespace ioj::simulation_benchmark

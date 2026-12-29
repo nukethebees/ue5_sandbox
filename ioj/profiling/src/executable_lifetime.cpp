@@ -1,13 +1,24 @@
+#include <ioj/profiling/executable_lifetime.h>
+
+#if defined(IOJ_WITH_TRACY)
 #include <tracy/Tracy.hpp>
+#endif
 
 namespace ioj::profiling {
-class ExecutableLifetime {
-  public:
-    ExecutableLifetime() { tracy::StartupProfiler(); }
+#if defined(IOJ_WITH_TRACY)
+ExecutableLifetime::ExecutableLifetime(bool requested) {
+    if (requested) {
+        tracy::StartupProfiler();
+    }
+}
 
-    ~ExecutableLifetime() { tracy::ShutdownProfiler(); }
-};
-
-// Unreal starts Tracy in SandboxCore; native executables own their own lifetime.
-static ExecutableLifetime executable_lifetime;
+ExecutableLifetime::~ExecutableLifetime() {
+    if (TracyIsStarted) {
+        tracy::ShutdownProfiler();
+    }
+}
+#else
+ExecutableLifetime::ExecutableLifetime(bool) {}
+ExecutableLifetime::~ExecutableLifetime() = default;
+#endif
 }

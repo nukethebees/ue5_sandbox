@@ -6,6 +6,7 @@
 #include "app/startup.h"
 #include "app/startup_timings.h"
 #include <ioj/build_configuration.h>
+#include <ioj/profiling/executable_lifetime.h>
 
 #include <exception>
 #include <utility>
@@ -26,6 +27,7 @@ auto main(int argc, char** argv) -> int {
             return cli_args.error();
         }
 
+        profiling::ExecutableLifetime const profiler{cli_args->profiling};
         StartupTimings timings{main_entry, !cli_args->startup_trace.empty()};
         timings.mark("Parse command line");
         auto directory{game_project_directory(errors)};
