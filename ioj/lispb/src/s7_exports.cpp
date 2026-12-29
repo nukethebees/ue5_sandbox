@@ -2,11 +2,11 @@
 
 #include <ioj/index_span.h>
 #include <ioj/linear_set.h>
+#include <ioj/strings.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
-#include <lispb/strings.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
 
@@ -28,7 +28,7 @@ auto S7Exports::find(TypeId type) const -> std::optional<std::uint32_t> {
 }
 
 auto scheme_constructors(Diagnostics& diagnostics,
-                         Strings const& strings,
+                         ioj::Strings const& strings,
                          TypeGraph const& graph,
                          S7Exports const& exports,
                          ioj::IndexSpan range,

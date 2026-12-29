@@ -1,6 +1,7 @@
 #include <lispb/cpp/cpp_ir.h>
 
 #include <ioj/index_span.h>
+#include <ioj/strings.h>
 
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_types.h>
@@ -17,7 +18,6 @@
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
-#include <lispb/strings.h>
 
 #include <cassert>
 #include <cmath>

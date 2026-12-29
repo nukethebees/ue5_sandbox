@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/index_span.h>
+#include <ioj/string_id.h>
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -12,16 +13,12 @@
 #include <filesystem>
 #include <string_view>
 #include <vector>
-namespace lispb {
-class Strings;
-class Diagnostics;
-}
 
 namespace lispb {
 
 class Sources {
   public:
-    Sources(Strings& strings);
+    Sources(ioj::Strings& strings);
 
     [[nodiscard]] auto add(std::string_view path, std::string_view text) -> SourceFileId;
     [[nodiscard]] auto load(Diagnostics& diagnostics,
@@ -36,7 +33,7 @@ class Sources {
     void clear();
 
   private:
-    Strings& strings_;
+    ioj::Strings& strings_;
 
     std::vector<StringId> paths_;
     std::vector<StringId> texts_;

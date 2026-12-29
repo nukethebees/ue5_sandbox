@@ -6,6 +6,7 @@
 #include <ioj/index.h>
 #include <ioj/index_span.h>
 #include <ioj/linear_map.h>
+#include <ioj/string_id.h>
 
 #include <lispb/builtin_function.h>
 #include <lispb/constant_id.h>
@@ -62,7 +63,7 @@ struct EvalContext {
 class Interpreter {
   public:
     Interpreter(Diagnostics& diagnostics,
-                Strings& strings,
+                ioj::Strings& strings,
                 Tokens const& tokens,
                 Forms const& forms,
                 ModuleLookups& module_lookups);
@@ -223,7 +224,7 @@ class Interpreter {
         -> ErrorOr<ExprId>;
 
     Diagnostics& diagnostics_;
-    Strings& strings_;
+    ioj::Strings& strings_;
     Tokens const& tokens_;
     Forms const& forms_;
     ModuleLookups& module_lookups_;

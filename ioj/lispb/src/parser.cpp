@@ -1,11 +1,12 @@
 #include <lispb/parser.h>
 
+#include <ioj/strings.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
-#include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>
@@ -42,8 +43,11 @@ auto leaf_kind(TokenKind const kind) -> FormKind {
 
 }
 
-Parser::Parser(
-    Diagnostics& diagnostics, Strings& strings, Tokens& tokens, Forms& forms, TokenSpan token_span)
+Parser::Parser(Diagnostics& diagnostics,
+               ioj::Strings& strings,
+               Tokens& tokens,
+               Forms& forms,
+               TokenSpan token_span)
     : diagnostics_{diagnostics}
     , strings_{strings}
     , tokens_{tokens}

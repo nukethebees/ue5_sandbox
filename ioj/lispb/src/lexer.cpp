@@ -1,6 +1,8 @@
 #include <lispb/lexer.h>
 
 #include <ioj/ascii.h>
+#include <ioj/index_span.h>
+#include <ioj/strings.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -10,7 +12,6 @@
 #include <lispb/signed_magnitude.h>
 #include <lispb/source_span.h>
 #include <lispb/sources.h>
-#include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>
@@ -43,7 +44,7 @@ namespace {
 class Lexer {
   public:
     Lexer(Diagnostics& diagnostics,
-          Strings& strings,
+          ioj::Strings& strings,
           Sources const& sources,
           Tokens& tokens,
           SourceFileId const file)
@@ -123,7 +124,7 @@ class Lexer {
 
     [[nodiscard]] auto slice(std::uint32_t const begin, std::uint32_t const end)
         -> lispb::StringId {
-        return strings_.slice(source_, begin, end - begin);
+        return strings_.slice(source_, ioj::IndexSpan::from_half_open(begin, end));
     }
 
     void emit_prefix(LanguageKeyword keyword, std::uint32_t begin) {
@@ -431,7 +432,7 @@ class Lexer {
     }
 
     Diagnostics& diagnostics_;
-    Strings& strings_;
+    ioj::Strings& strings_;
     Tokens& tokens_;
     SourceFileId file_;
     lispb::StringId source_;
@@ -442,7 +443,7 @@ class Lexer {
 } // namespace
 
 auto lex(Diagnostics& diagnostics,
-         Strings& strings,
+         ioj::Strings& strings,
          Sources const& sources,
          Tokens& tokens,
          SourceFileId const file) -> ErrorOr<TokenSpan> {

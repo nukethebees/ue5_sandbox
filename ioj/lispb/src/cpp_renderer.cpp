@@ -2,6 +2,7 @@
 
 #include <ioj/index_span.h>
 #include <ioj/is_any.h>
+#include <ioj/strings.h>
 
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_file_definition.h>
@@ -28,7 +29,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
-#include <lispb/strings.h>
 
 #include <algorithm>
 #include <cassert>
@@ -48,7 +48,7 @@ namespace lispb::cpp {
 
 namespace environment_detail {
 
-auto components(Strings& strings, std::string const& name) -> std::vector<StringId> {
+auto components(ioj::Strings& strings, std::string const& name) -> std::vector<StringId> {
     // Borrow an owned spelling because interning can move the Strings buffer.
     std::vector<StringId> result;
     std::string_view remaining{name};

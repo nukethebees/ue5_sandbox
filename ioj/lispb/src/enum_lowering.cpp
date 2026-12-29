@@ -3,6 +3,7 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "string_enum_parser.h"
+#include <ioj/strings.h>
 
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -25,7 +26,6 @@
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/packed_integer_value.h>
-#include <lispb/strings.h>
 #include <lispb/type_graph.h>
 
 #include <algorithm>

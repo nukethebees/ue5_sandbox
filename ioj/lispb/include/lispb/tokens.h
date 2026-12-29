@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/string_id.h>
+
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/signed_magnitude.h>
@@ -16,7 +18,6 @@
 #include <vector>
 
 namespace lispb {
-class Strings;
 
 auto format_float_literal(float value) -> std::string;
 auto format_float_literal(double value) -> std::string;
@@ -24,7 +25,7 @@ auto format_float_literal(double value) -> std::string;
 class Tokens {
   public:
     [[nodiscard]] auto count() const -> std::uint32_t;
-    [[nodiscard]] auto add(Strings const& strings,
+    [[nodiscard]] auto add(ioj::Strings const& strings,
                            TokenKind kind,
                            StringId text,
                            SourceSpan span,
@@ -34,8 +35,8 @@ class Tokens {
 
     [[nodiscard]] auto kind(TokenId id) const -> TokenKind;
     [[nodiscard]] auto text_id(TokenId id) const -> StringId;
-    [[nodiscard]] auto text(Strings const& strings, TokenId id) const -> std::string_view;
-    [[nodiscard]] auto tag(Strings const& strings, TokenId id) const -> std::string_view;
+    [[nodiscard]] auto text(ioj::Strings const& strings, TokenId id) const -> std::string_view;
+    [[nodiscard]] auto tag(ioj::Strings const& strings, TokenId id) const -> std::string_view;
     [[nodiscard]] auto span(TokenId id) const -> SourceSpan { return spans_[id.value]; }
     [[nodiscard]] auto keyword(TokenId id) const -> std::optional<LanguageKeyword>;
     [[nodiscard]] auto spelling(TokenId id) const -> WordSpelling { return spellings_[id.value]; }

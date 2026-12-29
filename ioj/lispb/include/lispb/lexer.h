@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/string_id.h>
+
 #include <lispb/error_or.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/word_spelling.h>
@@ -18,7 +20,7 @@ struct WordClassification {
 
 [[nodiscard]] auto classify_word(std::string_view text) -> WordClassification;
 [[nodiscard]] auto lex(Diagnostics& diagnostics,
-                       Strings& strings,
+                       ioj::Strings& strings,
                        Sources const& sources,
                        Tokens& tokens,
                        SourceFileId file) -> ErrorOr<TokenSpan>;

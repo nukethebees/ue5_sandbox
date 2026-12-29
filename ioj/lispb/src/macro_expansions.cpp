@@ -1,8 +1,9 @@
 #include <lispb/macro_expansions.h>
 
+#include <ioj/strings.h>
+
 #include <lispb/source_location.h>
 #include <lispb/sources.h>
-#include <lispb/strings.h>
 
 #include <cassert>
 #include <cstdint>
@@ -24,7 +25,7 @@ auto MacroExpansions::add(StringId const name,
     return id;
 }
 
-auto MacroExpansions::text(Strings const& strings,
+auto MacroExpansions::text(ioj::Strings const& strings,
                            Sources const& sources,
                            ExpansionId const expansion) const -> std::string {
     std::string result;

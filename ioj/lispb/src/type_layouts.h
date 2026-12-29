@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/string_id.h>
+
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/type_id.h>
@@ -29,7 +31,7 @@ class TypeLayouts {
     auto integer_storage_bits(TypeId id, std::uint32_t logical_bits) const -> std::uint32_t;
     auto alignment_kind(TypeId id) const -> AlignmentKind;
     auto resolve(Diagnostics& diagnostics,
-                 Strings const& strings,
+                 ioj::Strings const& strings,
                  TypeGraph const& graph,
                  TypeId id,
                  std::string_view context) -> ErrorOr<TypeLayout>;

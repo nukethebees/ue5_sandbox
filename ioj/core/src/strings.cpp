@@ -1,46 +1,50 @@
-#include <lispb/strings.h>
+#include <ioj/strings.h>
+
+#include <ioj/index_span.h>
+#include <ioj/string_id.h>
 
 #include <cassert>
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <span>
 #include <string_view>
 
-namespace lispb {
+namespace ioj {
 
 auto Strings::intern(std::string_view const text) -> StringId {
     return intern(text, {});
 }
 
-auto Strings::slice(StringId const source, std::uint32_t const offset, std::uint32_t const length)
-    -> StringId {
+auto Strings::slice(StringId const source, IndexSpan const range) -> StringId {
     auto const parent{slice_record(source)};
-    assert(offset <= parent.length && length <= parent.length - offset);
+    assert(range.offset <= parent.count && range.count <= parent.count - range.offset);
 
-    return intern(view(source).substr(offset, length), {parent.offset + offset, length});
+    return intern(view(source).substr(range.offset, range.count),
+                  {parent.offset + range.offset, range.count});
 }
 
 auto Strings::view(StringId const id) const -> std::string_view {
     auto const slice{slice_record(id)};
-    return std::string_view{bytes_}.substr(slice.offset, slice.length);
+    if (slice.is_empty()) {
+        return {};
+    }
+
+    return {bytes_.data() + slice.offset, slice.count};
 }
 
-auto Strings::slice_record(StringId const id) const -> StringSlice {
+auto Strings::slice_record(StringId const id) const -> IndexSpan {
     assert(id.value < slices_.size());
     return slices_[id.value];
 }
 
-auto Strings::append_text(std::string_view const text) -> StringSlice {
-    assert(text.size() <= std::numeric_limits<std::uint32_t>::max() - bytes_.size());
-
-    auto const offset{static_cast<std::uint32_t>(bytes_.size())};
-    auto const length{static_cast<std::uint32_t>(text.size())};
-    bytes_.append(text);
-
-    return {offset, length};
+auto Strings::append_text(std::string_view const text) -> IndexSpan {
+    auto const first{bytes_.size()};
+    bytes_.push_back(std::span{text});
+    return IndexSpan::from_half_open(first, bytes_.size());
 }
 
-auto Strings::intern(std::string_view const text, StringSlice source) -> StringId {
+auto Strings::intern(std::string_view const text, IndexSpan source) -> StringId {
     if (text.empty()) {
         return {};
     }
@@ -53,7 +57,7 @@ auto Strings::intern(std::string_view const text, StringSlice source) -> StringI
         }
     }
 
-    if (source.length == 0) {
+    if (source.is_empty()) {
         source = append_text(text);
     }
 

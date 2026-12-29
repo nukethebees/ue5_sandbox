@@ -1,12 +1,12 @@
 #include <lispb/diagnostic_reader.h>
 
 #include <ioj/enum_traits.h>
+#include <ioj/strings.h>
 
 #include <lispb/diagnostic_kind.h>
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
 #include <lispb/signed_magnitude.h>
-#include <lispb/strings.h>
 #include <lispb/tokens.h>
 
 #include <array>
@@ -31,7 +31,7 @@ void DiagnosticReader::finish() const {
 namespace {
 
 template <DiagnosticKind kind>
-auto display_argument(Strings const& strings, auto value) {
+auto display_argument(ioj::Strings const& strings, auto value) {
     if constexpr (std::same_as<decltype(value), StringId>) {
         return strings.view(value);
     } else if constexpr (std::same_as<decltype(value), LanguageKeyword>) {
@@ -48,7 +48,7 @@ auto display_argument(Strings const& strings, auto value) {
 }
 
 template <DiagnosticKind kind>
-auto decode(DiagnosticReader& reader, Strings const& strings) -> std::string {
+auto decode(DiagnosticReader& reader, ioj::Strings const& strings) -> std::string {
     std::string result;
     reader.read<kind>([&](auto... args) {
         if constexpr (kind == DiagnosticKind::PositionalCount) {

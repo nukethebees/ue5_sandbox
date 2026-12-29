@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/string_id.h>
+
 #include <lispb/diagnostic_kind.h>
 #include <lispb/error_or.h>
 #include <lispb/language_keyword.h>
@@ -60,7 +62,7 @@ consteval auto signature() {
 class DiagnosticReader;
 class Diagnostics {
   public:
-    explicit Diagnostics(Strings& store)
+    explicit Diagnostics(ioj::Strings& store)
         : store_{store} {}
     template <DiagnosticKind kind, typename... Args>
         requires (kind != DiagnosticKind::Success)
@@ -153,7 +155,7 @@ class Diagnostics {
         return append(kind, span, cause);
     }
 
-    Strings& store_;
+    ioj::Strings& store_;
     std::vector<DiagnosticKind> kinds_;
     std::vector<SourceSpan> spans_;
     std::vector<DiagnosticId> causes_;

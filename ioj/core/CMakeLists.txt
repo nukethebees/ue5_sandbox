@@ -7,6 +7,7 @@ set(core_sources
   src/rotator_math.cpp
   src/require.cpp
   src/rotator3d.cpp
+  src/strings.cpp
   src/trigonometry.cpp
   src/virtual_region.cpp
   src/page_allocator.cpp

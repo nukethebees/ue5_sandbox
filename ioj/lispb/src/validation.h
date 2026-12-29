@@ -1,6 +1,7 @@
 #pragma once
 
 #include "cpp_export.h"
+#include <ioj/string_id.h>
 
 #include <lispb/error_or.h>
 
@@ -12,7 +13,7 @@ class TypeLayouts;
 namespace lispb::detail {
 
 auto resolve_cpp_export(Diagnostics& diagnostics,
-                        Strings& strings,
+                        ioj::Strings& strings,
                         TypeGraph const& graph,
                         cpp::Requests requests,
                         cpp::CppTypes& types,

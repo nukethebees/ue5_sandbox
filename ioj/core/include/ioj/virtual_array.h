@@ -16,6 +16,7 @@
 
 namespace ioj {
 
+// Grow without relocating existing elements.
 template <typename T>
 class VirtualArray {
     static_assert(alignof(T) <= memory::os_page_size);

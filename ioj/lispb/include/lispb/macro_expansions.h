@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/string_id.h>
+
 #include <lispb/indices.h>
 #include <lispb/source_span.h>
 #include <lispb/syntax_indices.h>
@@ -13,7 +15,7 @@ class MacroExpansions {
   public:
     [[nodiscard]] auto add(StringId name, SourceSpan invocation, SourceSpan definition)
         -> ExpansionId;
-    [[nodiscard]] auto text(Strings const& strings,
+    [[nodiscard]] auto text(ioj::Strings const& strings,
                             Sources const& sources,
                             ExpansionId expansion) const -> std::string;
     void clear();

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/index_span.h>
+#include <ioj/string_id.h>
 
 #include <lispb/cpp/cpp_type_part.h>
 #include <lispb/cpp/cpp_type_shape.h>
@@ -18,10 +19,6 @@
 #include <unordered_map>
 #include <vector>
 
-namespace lispb {
-class Strings;
-}
-
 namespace lispb::cpp {
 
 class CppIR;
@@ -29,7 +26,7 @@ class CppRenderer;
 
 class CppTypes {
   public:
-    explicit CppTypes(Strings& strings);
+    explicit CppTypes(ioj::Strings& strings);
     CppTypes(CppTypes const&) = delete;
     auto operator=(CppTypes const&) -> CppTypes& = delete;
 
@@ -89,7 +86,7 @@ class CppTypes {
 
   private:
     friend CppIR, CppRenderer;
-    static auto intern_dependencies(Strings& strings,
+    static auto intern_dependencies(ioj::Strings& strings,
                                     std::initializer_list<std::string_view> dependencies)
         -> std::vector<StringId>;
     auto decltype_type(Syntax operand, std::span<StringId const> dependencies) -> CppTypeId;
@@ -106,7 +103,7 @@ class CppTypes {
                       std::span<StringId const> dependencies,
                       CppTypeShape shape) -> CppTypeId;
 
-    Strings& strings_;
+    ioj::Strings& strings_;
     std::vector<StringId> spellings_;
     std::vector<CppTypeShape> shapes_;
     std::vector<StringId> name_components_;

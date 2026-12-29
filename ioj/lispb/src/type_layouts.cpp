@@ -1,12 +1,13 @@
 #include "type_layouts.h"
 
+#include <ioj/strings.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/enum_arrays.h>
 #include <lispb/enums.h>
 #include <lispb/error_or.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/records.h>
-#include <lispb/strings.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
 
@@ -77,7 +78,7 @@ auto TypeLayouts::alignment_kind(TypeId id) const -> AlignmentKind {
 }
 
 auto TypeLayouts::resolve(Diagnostics& diagnostics,
-                          Strings const& strings,
+                          ioj::Strings const& strings,
                           TypeGraph const& graph,
                           TypeId id,
                           std::string_view context) -> ErrorOr<TypeLayout> {

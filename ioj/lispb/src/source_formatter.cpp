@@ -2,6 +2,7 @@
 
 #include "property.h"
 #include "read_contents.h"
+#include <ioj/strings.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -12,7 +13,6 @@
 #include <lispb/source_location.h>
 #include <lispb/source_span.h>
 #include <lispb/sources.h>
-#include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/tokens.h>
 
@@ -54,7 +54,7 @@ auto read(Diagnostics& diagnostics, fs::path const& path) -> ErrorOr<std::string
     return read_contents(diagnostics, input, path);
 }
 
-auto configuration(Diagnostics& diagnostics, Strings& strings, Sources& sources)
+auto configuration(Diagnostics& diagnostics, ioj::Strings& strings, Sources& sources)
     -> ErrorOr<Config> {
     using Result = ErrorOr<Config>;
 
@@ -367,7 +367,7 @@ class Printer {
 };
 
 auto render(Diagnostics& diagnostics,
-            Strings& strings,
+            ioj::Strings& strings,
             Sources& sources,
             View path,
             View payload,
@@ -406,7 +406,7 @@ auto cpp_columns(View text) -> size_t {
 }
 
 auto cpp(Diagnostics& diagnostics,
-         Strings& strings,
+         ioj::Strings& strings,
          Sources& sources,
          View path,
          View source,
@@ -594,7 +594,7 @@ auto cpp(Diagnostics& diagnostics,
 } // namespace source_formatter
 
 auto format_source_file(Diagnostics& diagnostics,
-                        Strings& strings,
+                        ioj::Strings& strings,
                         Sources& sources,
                         std::filesystem::path const& file) -> DiagnosticId {
     using Result = DiagnosticId;

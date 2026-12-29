@@ -1,6 +1,7 @@
 #include "validation.h"
 
 #include <ioj/linear_set.h>
+#include <ioj/strings.h>
 
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/identifiers.h>
@@ -16,7 +17,6 @@
 #include <lispb/path_utils.h>
 #include <lispb/records.h>
 #include <lispb/soas.h>
-#include <lispb/strings.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
 
@@ -36,7 +36,7 @@ class Validator {
   public:
     cpp::CppExport output;
 
-    Validator(Diagnostics& diagnostics, Strings& strings, TypeGraph const& graph)
+    Validator(Diagnostics& diagnostics, ioj::Strings& strings, TypeGraph const& graph)
         : diagnostics_{diagnostics}
         , graph_{graph}
         , strings_{strings} {}
@@ -301,13 +301,13 @@ class Validator {
   private:
     Diagnostics& diagnostics_;
     TypeGraph const& graph_;
-    lispb::Strings& strings_;
+    ioj::Strings& strings_;
 };
 
 } // namespace
 
 auto resolve_cpp_export(Diagnostics& diagnostics,
-                        Strings& strings,
+                        ioj::Strings& strings,
                         TypeGraph const& graph,
                         cpp::Requests requests,
                         cpp::CppTypes& types,

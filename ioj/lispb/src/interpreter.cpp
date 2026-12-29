@@ -8,6 +8,7 @@
 #include <ioj/linear_set.h>
 #include <ioj/min_max.h>
 #include <ioj/require.h>
+#include <ioj/strings.h>
 
 #include <lispb/builtin_function.h>
 #include <lispb/constant_id.h>
@@ -29,7 +30,6 @@
 #include <lispb/s7_export_flags.h>
 #include <lispb/signed_magnitude.h>
 #include <lispb/soas.h>
-#include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/tagged_unions.h>
 #include <lispb/tokens.h>
@@ -125,7 +125,7 @@ class LexicalFrameGuard {
 // Entry points
 /* **************************************** */
 Interpreter::Interpreter(Diagnostics& diagnostics,
-                         Strings& strings,
+                         ioj::Strings& strings,
                          Tokens const& tokens,
                          Forms const& forms,
                          ModuleLookups& module_lookups)

@@ -1,11 +1,11 @@
 #include <lispb/cpp/cpp_types.h>
 
 #include <ioj/index_span.h>
+#include <ioj/strings.h>
 
 #include <lispb/cpp/indices.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/indices.h>
-#include <lispb/strings.h>
 
 #include <algorithm>
 #include <cassert>
@@ -24,7 +24,7 @@
 
 namespace lispb::cpp {
 
-CppTypes::CppTypes(Strings& strings)
+CppTypes::CppTypes(ioj::Strings& strings)
     : strings_{strings} {
     initialise_standard_types();
 }
@@ -125,7 +125,7 @@ auto CppTypes::find(StringId const spelling,
     return std::nullopt;
 }
 
-auto CppTypes::intern_dependencies(Strings& strings,
+auto CppTypes::intern_dependencies(ioj::Strings& strings,
                                    std::initializer_list<std::string_view> dependencies)
     -> std::vector<StringId> {
     if (dependencies.size() == 0) {

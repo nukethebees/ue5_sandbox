@@ -5,6 +5,7 @@
 #include "type_layouts.h"
 #include "validation.h"
 #include <ioj/linear_set.h>
+#include <ioj/strings.h>
 
 #include <lispb/compilation_modules.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -21,7 +22,6 @@
 #include <lispb/output_files.h>
 #include <lispb/parser.h>
 #include <lispb/sources.h>
-#include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/tokens.h>
 

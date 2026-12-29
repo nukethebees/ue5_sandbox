@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/string_id.h>
+
 #include <lispb/error_or.h>
 #include <lispb/syntax_indices.h>
 
@@ -8,12 +10,11 @@
 
 namespace lispb {
 
-class Strings;
 class Parser {
   public:
     // Supply a complete lexer-produced token span, including its final end token.
     Parser(Diagnostics& diagnostics,
-           Strings& strings,
+           ioj::Strings& strings,
            Tokens& tokens,
            Forms& forms,
            TokenSpan token_span);
@@ -23,7 +24,7 @@ class Parser {
     auto form() -> ErrorOr<FormId>;
 
     Diagnostics& diagnostics_;
-    Strings& strings_;
+    ioj::Strings& strings_;
     Tokens& tokens_;
     Forms& forms_;
 

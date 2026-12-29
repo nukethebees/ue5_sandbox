@@ -1,6 +1,7 @@
 #include "cpp_export.h"
 
 #include "type_layouts.h"
+#include <ioj/strings.h>
 
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/integer_type.h>
@@ -8,7 +9,6 @@
 #include <lispb/diagnostics.h>
 #include <lispb/fixed_width_integer_types.h>
 #include <lispb/records.h>
-#include <lispb/strings.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
 
@@ -92,7 +92,7 @@ auto CppExport::lower_type(CppTypes& types, TypeId id, HeaderId owner) const -> 
 }
 
 auto CppExport::resolve(Diagnostics& diagnostics,
-                        Strings& strings,
+                        ioj::Strings& strings,
                         TypeGraph const& graph,
                         Requests requests,
                         CppTypes& types,

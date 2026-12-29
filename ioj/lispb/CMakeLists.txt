@@ -4,8 +4,8 @@ add_library(lispb STATIC)
 target_sources(lispb
   PRIVATE
     ../core/src/require.cpp
+    ../core/src/strings.cpp
     ../core/src/virtual_region.cpp
-    src/strings.cpp
     src/cpp_declaration_id.cpp
     src/cpp_ir.cpp
     src/cpp_renderer.cpp

@@ -2,6 +2,7 @@
 
 #include "lowering_context.h"
 #include <ioj/ascii.h>
+#include <ioj/strings.h>
 
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_ir_builder.h>
@@ -11,7 +12,6 @@
 #include <lispb/cpp/standard_types.h>
 #include <lispb/cpp/switches.h>
 #include <lispb/cpp/unary_operator.h>
-#include <lispb/strings.h>
 
 #include <algorithm>
 #include <format>

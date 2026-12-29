@@ -1,6 +1,7 @@
 #pragma once
 #include <ioj/enum_array.h>
 #include <ioj/index_span.h>
+#include <ioj/string_id.h>
 
 #include <lispb/cpp/access_specifiers.h>
 #include <lispb/cpp/binary_exprs.h>
@@ -60,10 +61,6 @@
 #include <utility>
 #include <vector>
 
-namespace lispb {
-class Strings;
-}
-
 namespace lispb::cpp {
 
 class CppTypes;
@@ -77,13 +74,13 @@ struct VariableOptions {
 
 class CppIR {
   public:
-    CppIR(Strings& strings, CppTypes& types)
+    CppIR(ioj::Strings& strings, CppTypes& types)
         : strings{strings}
         , types{types} {}
     CppIR(CppIR const&) = delete;
     auto operator=(CppIR const&) -> CppIR& = delete;
 
-    Strings& strings;
+    ioj::Strings& strings;
     CppTypes& types;
 
     auto store_text(std::string_view value) -> StringId;

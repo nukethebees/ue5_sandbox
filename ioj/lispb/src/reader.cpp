@@ -9,7 +9,7 @@
 namespace lispb {
 
 auto read_forms(Diagnostics& diagnostics,
-                Strings& strings,
+                ioj::Strings& strings,
                 Sources const& sources,
                 Tokens& tokens,
                 Forms& forms,

@@ -2,13 +2,13 @@
 
 #include "read_contents.h"
 #include <ioj/index_span.h>
+#include <ioj/strings.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/source_location.h>
 #include <lispb/source_span.h>
-#include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 
 #include <algorithm>
@@ -27,7 +27,7 @@
 
 namespace lispb {
 
-Sources::Sources(lispb::Strings& strings)
+Sources::Sources(ioj::Strings& strings)
     : strings_{strings} {}
 
 auto Sources::add(std::string_view const path, std::string_view const text) -> SourceFileId {

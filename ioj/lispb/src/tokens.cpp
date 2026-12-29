@@ -1,7 +1,8 @@
 #include <lispb/tokens.h>
 
+#include <ioj/strings.h>
+
 #include <lispb/lexer.h>
-#include <lispb/strings.h>
 #include <lispb/type_id.h>
 
 #include <cassert>
@@ -15,7 +16,7 @@ auto Tokens::count() const -> std::uint32_t {
     return static_cast<std::uint32_t>(kinds_.size());
 }
 
-auto Tokens::add(Strings const& strings,
+auto Tokens::add(ioj::Strings const& strings,
                  TokenKind const kind,
                  StringId const text,
                  SourceSpan const span,
@@ -51,11 +52,11 @@ auto Tokens::text_id(TokenId const id) const -> StringId {
     return texts_[id.value];
 }
 
-auto Tokens::text(Strings const& strings, TokenId const id) const -> std::string_view {
+auto Tokens::text(ioj::Strings const& strings, TokenId const id) const -> std::string_view {
     return strings.view(text_id(id));
 }
 
-auto Tokens::tag(Strings const& strings, TokenId const id) const -> std::string_view {
+auto Tokens::tag(ioj::Strings const& strings, TokenId const id) const -> std::string_view {
     return strings.view(tags_[id.value]);
 }
 

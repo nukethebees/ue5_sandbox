@@ -1,11 +1,12 @@
 #pragma once
+#include <ioj/strings.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/macro_expansions.h>
 #include <lispb/output_files.h>
 #include <lispb/sources.h>
-#include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 
 #include <filesystem>
@@ -22,7 +23,7 @@ class Compiler {
     auto operator=(Compiler const&) -> Compiler& = delete;
     auto operator=(Compiler&&) -> Compiler& = delete;
 
-    auto strings() -> Strings& { return strings_; }
+    auto strings() -> ioj::Strings& { return strings_; }
     auto diagnostics() -> Diagnostics& { return diagnostics_; }
     auto diagnostics() const -> Diagnostics const& { return diagnostics_; }
     auto sources() -> Sources& { return sources_; }
@@ -40,7 +41,7 @@ class Compiler {
                          std::span<StringId const> module_names,
                          ModuleLookups& module_lookups) -> DiagnosticId;
 
-    Strings strings_;
+    ioj::Strings strings_;
     Diagnostics diagnostics_{strings_};
     Sources sources_{strings_};
     MacroExpansions expansions_;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/enum_array.h>
+#include <ioj/string_id.h>
 
 #include <lispb/enum_arrays.h>
 #include <lispb/enums.h>
@@ -17,13 +18,11 @@
 
 namespace lispb {
 
-class Strings;
-
 using TypeBitWidth = std::uint16_t;
 
 class TypeGraph {
   public:
-    explicit TypeGraph(Strings& strings);
+    explicit TypeGraph(ioj::Strings& strings);
 
     auto register_type(TypeKind kind, StringId name) -> TypeId;
 
@@ -45,7 +44,7 @@ class TypeGraph {
 
     auto integer_base_type(TypeId id) const -> TypeId;
 
-    Strings& strings_;
+    ioj::Strings& strings_;
 
     Enums enums_;
     EnumArrays enum_arrays_;

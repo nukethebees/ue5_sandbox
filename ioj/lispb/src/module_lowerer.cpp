@@ -4,6 +4,7 @@
 #include "lowering_context.h"
 #include "s7_exports.h"
 #include "type_layouts.h"
+#include <ioj/strings.h>
 
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -15,7 +16,6 @@
 #include <lispb/error_or.h>
 #include <lispb/generator.h>
 #include <lispb/records.h>
-#include <lispb/strings.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
 

@@ -1,4 +1,5 @@
 #include <ioj/linear_set.h>
+#include <ioj/strings.h>
 
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -8,7 +9,6 @@
 #include <lispb/generator.h>
 #include <lispb/output_files.h>
 #include <lispb/path_utils.h>
-#include <lispb/strings.h>
 
 #include <filesystem>
 #include <span>

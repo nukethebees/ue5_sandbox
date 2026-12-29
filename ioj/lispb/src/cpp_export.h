@@ -1,6 +1,7 @@
 #pragma once
 #include "cpp_requests.h"
 #include <ioj/index.h>
+#include <ioj/string_id.h>
 
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
@@ -44,7 +45,7 @@ struct CppExport {
     }
     auto packed_owner(TypeGraph const& graph, TypeId type) const -> bool;
     auto resolve(Diagnostics& diagnostics,
-                 Strings& strings,
+                 ioj::Strings& strings,
                  TypeGraph const& graph,
                  Requests requests,
                  CppTypes& types,

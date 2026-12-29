@@ -2,6 +2,7 @@
 
 #include <ioj/index_span.h>
 #include <ioj/linear_set.h>
+#include <ioj/string_id.h>
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -30,7 +31,7 @@ struct S7Exports {
 };
 
 auto scheme_constructors(Diagnostics& diagnostics,
-                         Strings const& strings,
+                         ioj::Strings const& strings,
                          TypeGraph const& graph,
                          S7Exports const& exports,
                          ioj::IndexSpan range,

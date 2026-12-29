@@ -1,10 +1,11 @@
 #include "lowering_context.h"
 
+#include <ioj/strings.h>
+
 #include <lispb/cpp/cpp_ir.h>
 #include <lispb/cpp/cpp_types.h>
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
-#include <lispb/strings.h>
 #include <lispb/type_id.h>
 
 #include <string>

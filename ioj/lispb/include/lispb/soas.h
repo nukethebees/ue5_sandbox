@@ -1,10 +1,10 @@
 #pragma once
 
 #include <ioj/index_span.h>
+#include <ioj/strings.h>
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
-#include <lispb/strings.h>
 #include <lispb/type_id.h>
 
 #include <cassert>
@@ -25,7 +25,7 @@ struct Soas {
         return std::views::iota(range.start(), range.end());
     }
 
-    auto visit_names(Strings const& strings,
+    auto visit_names(ioj::Strings const& strings,
                      TypeId table,
                      auto const& visit,
                      std::string const& prefix = {}) const -> DiagnosticId {

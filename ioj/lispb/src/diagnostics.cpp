@@ -1,11 +1,11 @@
 #include <lispb/diagnostics.h>
 
 #include <ioj/require.h>
+#include <ioj/strings.h>
 
 #include <lispb/diagnostic_reader.h>
 #include <lispb/macro_expansions.h>
 #include <lispb/sources.h>
-#include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 
 #include <cassert>

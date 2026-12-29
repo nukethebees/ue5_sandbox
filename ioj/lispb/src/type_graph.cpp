@@ -1,8 +1,9 @@
 #include <lispb/type_graph.h>
 
+#include <ioj/strings.h>
+
 #include <lispb/builtin_function.h>
 #include <lispb/indices.h>
-#include <lispb/strings.h>
 #include <lispb/type_id.h>
 
 #include <cassert>
@@ -12,7 +13,7 @@
 
 namespace lispb {
 
-TypeGraph::TypeGraph(Strings& strings)
+TypeGraph::TypeGraph(ioj::Strings& strings)
     : strings_{strings} {}
 
 auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
