@@ -3,11 +3,14 @@
 #include "app/launch_request.h"
 #include <ioj/bridge/level_frame.h>
 #include <ioj/input/input_actions.h>
+#include <ioj/input/logical/actions.h>
+#include <ioj/input/logical/flight_mapping.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
 #include <ioj/presentation/level_init.h>
 #include <ioj/settings/game_setting.h>
+#include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -17,6 +20,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <memory_resource>
 #include <optional>
@@ -76,6 +80,8 @@ TEST(ApplicationCommandManager, PauseMenuExitsLeaveTheCommandForTheOuterSession)
     for (auto item : {LevelSelect, Quit}) {
         MainMenu menu;
         menu.open(MenuScreen::Pause);
+        ASSERT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
+
         ApplicationCommandManager commands;
         commands.navigate(MenuDestination::make_pause_item(item));
         auto const game{commands.dispatch(
@@ -89,37 +95,12 @@ TEST(ApplicationCommandManager, PauseMenuExitsLeaveTheCommandForTheOuterSession)
         if (item == LevelSelect) {
             EXPECT_EQ(outside, DispatchResult::Continue);
             EXPECT_EQ(menu.screen(), MenuScreen::Main);
+            EXPECT_EQ(menu.settings_draft().pending().audio.master_volume, 0.4f);
             EXPECT_TRUE(commands.empty());
         } else {
             EXPECT_EQ(outside, DispatchResult::Leave);
         }
     }
-}
-
-TEST(PauseMenu, SaveResumesAfterClosingSettingsPrompt) {
-    std::optional<sim::LevelResult> initial_result;
-    sim::LevelSim simulation{level_data(), *std::pmr::new_delete_resource(), initial_result};
-    std::chrono::steady_clock::time_point previous_frame{};
-    ASSERT_EQ(simulation.requested_state(), sim::LevelState::Paused);
-
-    ApplicationCommandManager commands;
-    PlayerSettings const settings{};
-    MainMenu menu;
-    menu.open(MenuScreen::Pause);
-    ASSERT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
-    ASSERT_TRUE(
-        menu.confirm_navigation(MenuDestination::make_pause_item(host::PauseMenuItem::Resume)));
-    menu.set_transaction(SettingsTransaction::Saving);
-    commands.close_settings_prompt(menu, SettingsPromptResult::Saved);
-    ASSERT_EQ(menu.transaction(), SettingsTransaction::Closing);
-
-    auto const dispatched{commands.dispatch(
-        DispatchContext::Game, menu, settings, &simulation, &previous_frame, true, nullptr)};
-    EXPECT_EQ(dispatched, DispatchResult::Continue);
-    EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
-    EXPECT_EQ(menu.screen(), MenuScreen::Closed);
-    EXPECT_EQ(simulation.requested_state(), sim::LevelState::Running);
-    EXPECT_TRUE(commands.empty());
 }
 
 TEST(LevelFrame, EmptyLevelExposesEmptyViewsWithoutAllocatingColumns) {
@@ -174,7 +155,7 @@ TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
     EXPECT_EQ(setup.source_path.data(), source_path.data());
 }
 
-TEST(PauseMenu, PausedLaunchPointerSelectionAndOptionsLeaveConfirmation) {
+TEST(PauseMenu, PausedLaunchPointerSelectionPreservesPendingSettings) {
     MainMenu menu;
     using enum host::PauseMenuItem;
     menu.open(MenuScreen::Pause);
@@ -182,15 +163,22 @@ TEST(PauseMenu, PausedLaunchPointerSelectionAndOptionsLeaveConfirmation) {
     EXPECT_EQ(menu.navigate_pause(MenuCommand::Accept), Controls);
     menu.select_page(MainMenuItem::Controls);
     menu.select(menu.primary_target({}));
-    EXPECT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
+
+    auto& draft{menu.settings_draft()};
+    ASSERT_TRUE(draft.set_setting(GameSetting::MasterVolume, 0.4f));
+    EXPECT_FALSE(std::ranges::contains(menu.content_targets({}), MenuTarget{MenuControl::Apply}));
     EXPECT_TRUE(menu.select_pause_item(Quit));
-    auto const destination{MenuDestination::make_pause_item(Quit)};
-    EXPECT_TRUE(menu.confirm_navigation(destination));
-    EXPECT_TRUE(menu.navigation_blocked());
-    EXPECT_FALSE(menu.select_pause_item(Resume));
-    EXPECT_EQ(menu.dismiss_settings_prompt(), destination);
-    menu.close_settings_prompt(SettingsPromptResult::Discard);
     EXPECT_EQ(menu.focus().pause_item(), Quit);
-    EXPECT_FALSE(menu.confirm_navigation(destination));
+    EXPECT_EQ(menu.navigate_pause(MenuCommand::Accept), Quit);
+
+    draft.manage_binding(FlightMapping::FlightBoostKeyboardMouse);
+    draft.navigate_binding(MenuCommand::Accept);
+    ASSERT_EQ(draft.binding_edit().prompt, BindingPrompt::Capture);
+    menu.open(MenuScreen::Closed);
+    EXPECT_EQ(draft.binding_edit().prompt, BindingPrompt::Closed);
+    EXPECT_EQ(draft.pending().audio.master_volume, 0.4f);
+
+    menu.open(MenuScreen::Pause);
+    EXPECT_EQ(draft.pending().audio.master_volume, 0.4f);
 }
 }
