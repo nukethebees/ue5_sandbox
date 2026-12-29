@@ -60,6 +60,7 @@ target_sources(ioj-game
     windows/benchmark.cpp
     cli_args.cpp
     application.cpp
+    application_command_manager.cpp
     menu_ui.cpp
     engine.cpp
     windows/engine.cpp

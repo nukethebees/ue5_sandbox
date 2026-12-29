@@ -15,8 +15,11 @@ flowchart TD
         A -->|owns| P["ProfileManager<br/>Active profile and scores"]
         A -->|owns and supplies mouse input| UI[Dear ImGui menu UI]
         Menu[Native menu navigation and settings] -->|screen and selected page| UI
-        UI -->|Navigate or Quit| Work[ApplicationQueue]
-        Work -->|queued commands| A
+        A -->|owns and calls named producers| Commands[ApplicationCommandManager]
+        UI -->|navigate or quit| Commands
+        A -->|dispatch in child or between children| Commands
+        Commands -->|navigation and prompt closure| Menu
+        Commands -->|Continue, Leave, Launch or error| A
         UI -->|borrowed ImDrawData* and button presses| A
         A -->|owns and plays button beep at applied volume| Audio["Audio<br/>miniaudio"]
     end
