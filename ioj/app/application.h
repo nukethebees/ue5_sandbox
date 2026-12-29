@@ -38,9 +38,6 @@
 #include <string_view>
 
 namespace ioj {
-namespace simulation_benchmark {
-struct BenchmarkOptions;
-}
 struct ActiveLevel;
 struct CliArgs;
 
@@ -79,20 +76,13 @@ class Application {
     void queue_direct_launch(CliArgs const& args);
     void tick_presentation(host::UnrealToIojMessagesView& incoming);
     void run_level_session(LaunchRequest request,
-                           simulation_benchmark::BenchmarkOptions const* benchmark,
                            host::UnrealToIojMessagesView& incoming,
                            std::chrono::steady_clock::time_point& previous_input);
     void run_level_turns(ActiveLevel& level,
                          std::optional<sim::LevelResult>& level_result,
                          LevelIndex index,
-                         simulation_benchmark::BenchmarkOptions const* benchmark,
                          host::UnrealToIojMessagesView& incoming,
                          std::chrono::steady_clock::time_point& previous_input);
-    void run_rendered_benchmark(ActiveLevel& level,
-                                levels::LevelDefinition const& definition,
-                                simulation_benchmark::BenchmarkOptions const& benchmark,
-                                host::UnrealToIojMessagesView& incoming,
-                                std::chrono::steady_clock::time_point& previous_input);
     void close_level(ActiveLevel& level, std::optional<sim::LevelResult>& level_result);
     void prepare_level_frame(ActiveLevel& level,
                              std::optional<sim::LevelResult>& level_result,

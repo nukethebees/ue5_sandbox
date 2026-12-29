@@ -2,7 +2,6 @@
 
 #include "app/application_command.h"
 #include "app/launch_request.h"
-#include "app/run_mode.h"
 #include <ioj/menu/menu_destination.h>
 #include <ioj/virtual_array.h>
 
@@ -10,7 +9,6 @@
 
 namespace ioj {
 struct ActiveLevel;
-class ApplicationErrors;
 class MainMenu;
 class PlayerSettings;
 
@@ -21,7 +19,7 @@ enum class DispatchResult : std::uint8_t {
     ToggleFullscreen,
     SynchronizeResize
 };
-enum class DispatchContext : std::uint8_t { Menu, Editor, Game, Benchmark, Outside };
+enum class DispatchContext : std::uint8_t { Menu, Editor, Game, Outside };
 
 class ApplicationCommandManager {
   public:
@@ -38,8 +36,6 @@ class ApplicationCommandManager {
     auto dispatch(DispatchContext context,
                   MainMenu& menu,
                   PlayerSettings const& settings,
-                  ApplicationErrors& errors,
-                  RunMode mode,
                   ActiveLevel* level,
                   bool presenting,
                   LaunchRequest* request) -> DispatchResult;

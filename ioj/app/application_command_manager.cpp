@@ -2,10 +2,7 @@
 
 #include "app/active_level.h"
 #include "app/application_command.h"
-#include "app/application_error.h"
-#include "app/application_errors.h"
 #include "app/launch_request.h"
-#include "app/run_mode.h"
 #include <ioj/input/input_actions.h>
 #include <ioj/input/logical/actions.h>
 #include <ioj/menu/main_menu.h>
@@ -62,12 +59,9 @@ void ApplicationCommandManager::close_settings_prompt(MainMenu& menu, SettingsPr
 auto ApplicationCommandManager::dispatch(DispatchContext context,
                                          MainMenu& menu,
                                          PlayerSettings const& settings,
-                                         ApplicationErrors& errors,
-                                         RunMode mode,
                                          ActiveLevel* level,
                                          bool presenting,
                                          LaunchRequest* request) -> DispatchResult {
-    auto const benchmark{context != DispatchContext::Menu && mode == RunMode::Benchmark};
     auto const consume = [&](std::uint32_t count, DispatchResult result) {
         commands_.remove_prefix(count);
         if (commands_.empty()) {
@@ -106,20 +100,12 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                 }
                 continue;
             case LoopControl::Launch:
-                if (context == DispatchContext::Benchmark) {
-                    continue;
-                }
                 if (context == DispatchContext::Outside) {
                     *request = std::move(launches_[command.launch().value()]);
                     return consume(i + 1, DispatchResult::Launch);
                 }
                 break;
             case LoopControl::ReturnToMainMenu:
-                if (benchmark) {
-                    errors.fatal(ApplicationErrorKind::BenchmarkCancelled,
-                                 "Benchmark cancelled by ReturnToMainMenu");
-                    return consume(i + 1, DispatchResult::Leave);
-                }
                 if (context == DispatchContext::Outside) {
                     menu.open(MenuScreen::Main);
                     continue;
@@ -129,11 +115,6 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                 }
                 break;
             case LoopControl::Quit:
-                if (benchmark) {
-                    errors.fatal(ApplicationErrorKind::BenchmarkCancelled,
-                                 "Benchmark cancelled by Quit");
-                    return consume(i + 1, DispatchResult::Leave);
-                }
                 break;
         }
         break;

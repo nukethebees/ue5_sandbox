@@ -48,8 +48,7 @@
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_outcome.h>
-
-#include <sandbox/simulation_benchmark/benchmark_runner.hpp>
+#include <ioj/sim/time/sim_clock.h>
 
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_video.h>
@@ -60,7 +59,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <expected>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -103,19 +101,9 @@ void record_critical_replies(ApplicationErrors& errors,
     }
 }
 
-auto input_seconds(std::chrono::steady_clock::time_point& previous_input) -> double {
+auto capped_elapsed_seconds(std::chrono::steady_clock::time_point& previous) -> double {
     auto const now{std::chrono::steady_clock::now()};
-    return std::min(
-        0.1, std::chrono::duration<double>{now - std::exchange(previous_input, now)}.count());
-}
-
-using simulation_benchmark::FramePresenter;
-
-template <class Callback>
-auto frame_presenter(Callback& callback) -> FramePresenter {
-    return {&callback, [](void* context, double seconds) -> FramePresenter::Result {
-                return (*static_cast<Callback*>(context))(seconds);
-            }};
+    return std::min(0.1, std::chrono::duration<double>{now - std::exchange(previous, now)}.count());
 }
 }
 
@@ -241,10 +229,8 @@ void Application::run_application_session(CliArgs const& args,
             case DispatchResult::Leave:
                 return;
             case DispatchResult::Launch: {
-                auto const* benchmark{args.command == CliCommand::Benchmark ? &args.benchmark
-                                                                            : nullptr};
-                run_level_session(std::move(request), benchmark, incoming, previous_input);
-                if (!errors_.pending().empty() || benchmark) {
+                run_level_session(std::move(request), incoming, previous_input);
+                if (!errors_.pending().empty() || run_mode_ == RunMode::Benchmark) {
                     return;
                 }
                 continue;
@@ -289,7 +275,7 @@ void Application::start_presentation() {
 void Application::run_main_menu(host::UnrealToIojMessagesView& incoming,
                                 std::chrono::steady_clock::time_point& previous_input) {
     for (;;) {
-        process_input(input_seconds(previous_input), nullptr);
+        process_input(capped_elapsed_seconds(previous_input), nullptr);
         window_.queue_activations(ioj_to_unreal_messages_);
 
         if (present_menu_frame(incoming, DispatchContext::Menu) == DispatchResult::Leave) {
@@ -302,7 +288,7 @@ void Application::run_level_editor(host::UnrealToIojMessagesView& incoming,
                                    std::chrono::steady_clock::time_point& previous_input) {
     LevelEditor editor;
     for (;;) {
-        auto const seconds{input_seconds(previous_input)};
+        auto const seconds{capped_elapsed_seconds(previous_input)};
         process_input(seconds, nullptr);
         window_.queue_activations(ioj_to_unreal_messages_);
         if (commands_.empty()) {
@@ -373,14 +359,19 @@ void Application::queue_direct_launch(CliArgs const& args) {
     level_definitions_.reserve(count);
     level_sources_.reserve(count);
     auto const handle{append_level(std::move(*definition), source)};
-    commands_.launch({handle, options});
+    Duration duration;
+    if (args.command == CliCommand::Benchmark) {
+        options.requested_time_scale = levels::launch::TimeScale::make(args.benchmark.game_speed);
+        duration = Duration::make(args.benchmark.simulated_seconds);
+    }
+
+    commands_.launch({handle, options, duration});
 }
 
 void Application::tick_presentation(host::UnrealToIojMessagesView& incoming) {
     IOJ_PROFILE_SCOPE("Application::tick_presentation");
     ImDrawData* frame{};
-    if (run_mode_ == RunMode::Play &&
-        settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
+    if (settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
         auto const screen{menu_.screen()};
         ScreenResolution size{};
         float pixel_density{1.f};
@@ -395,7 +386,7 @@ void Application::tick_presentation(host::UnrealToIojMessagesView& incoming) {
 
         auto const menu_frame{
             menu_ui_.draw(menu_, size, devices_.events(), pixel_density, commands_)};
-        if (menu_frame.event == MenuUiEvent::ButtonPressed) {
+        if (run_mode_ == RunMode::Play && menu_frame.event == MenuUiEvent::ButtonPressed) {
             audio_.play_button_pressed(settings_.applied().audio);
         }
         frame = menu_frame.draw_data;
@@ -410,7 +401,6 @@ void Application::tick_presentation(host::UnrealToIojMessagesView& incoming) {
 // Level lifecycle
 /* **************************************** */
 void Application::run_level_session(LaunchRequest request,
-                                    simulation_benchmark::BenchmarkOptions const* benchmark,
                                     host::UnrealToIojMessagesView& incoming,
                                     std::chrono::steady_clock::time_point& previous_input) {
     auto const index{resolve_level(request.level_handle)};
@@ -452,7 +442,7 @@ void Application::run_level_session(LaunchRequest request,
 
             input_.set_camera_lock(run_mode_ == RunMode::Benchmark);
             menu_.open(MenuScreen::Closed);
-            run_level_turns(level, level_result, index, benchmark, incoming, previous_input);
+            run_level_turns(level, level_result, index, incoming, previous_input);
         });
 
         close_level(level, level_result);
@@ -462,7 +452,6 @@ void Application::run_level_session(LaunchRequest request,
 void Application::run_level_turns(ActiveLevel& level,
                                   std::optional<sim::LevelResult>& level_result,
                                   LevelIndex index,
-                                  simulation_benchmark::BenchmarkOptions const* benchmark,
                                   host::UnrealToIojMessagesView& incoming,
                                   std::chrono::steady_clock::time_point& previous_input) {
     constexpr std::chrono::minutes readiness_timeout{2};
@@ -487,10 +476,6 @@ void Application::run_level_turns(ActiveLevel& level,
             return;
         }
 
-        if (benchmark && !level_result && phase_ == PresentationPhase::Presenting) {
-            return run_rendered_benchmark(
-                level, level_definitions()[index.value()], *benchmark, incoming, previous_input);
-        }
         IOJ_PROFILE_SCOPE("Application::run_level_turns::frame");
         window_.queue_activations(ioj_to_unreal_messages_);
         prepare_level_frame(level, level_result, index, source_path);
@@ -504,61 +489,12 @@ void Application::run_level_turns(ActiveLevel& level,
             return;
         }
 
-        process_input(input_seconds(previous_input), &level);
+        process_input(capped_elapsed_seconds(previous_input), &level);
         window_.queue_activations(ioj_to_unreal_messages_);
 
         if (final_frame) {
             return;
         }
-    }
-}
-
-void Application::run_rendered_benchmark(ActiveLevel& level,
-                                         levels::LevelDefinition const& definition,
-                                         simulation_benchmark::BenchmarkOptions const& benchmark,
-                                         host::UnrealToIojMessagesView& incoming,
-                                         std::chrono::steady_clock::time_point& previous_input) {
-    auto present = [&](double seconds) -> std::expected<void, std::string> {
-        for (;;) {
-            auto frame{bridge::level_frame(level.simulation, level.frame_storage)};
-            level.presentation.update(level.simulation.clock(), seconds, frame);
-            ioj_to_unreal_messages_.present_frame({seconds, frame});
-            tick_presentation(incoming);
-            if (errors_.pending().empty()) {
-                consume_level_replies(incoming, level);
-            }
-
-            if (auto const pending{errors_.pending()}; !pending.empty()) {
-                return std::unexpected{std::string{errors_.message(pending.front())}};
-            }
-
-            process_input(input_seconds(previous_input), &level);
-            window_.queue_activations(ioj_to_unreal_messages_);
-
-            dispatch_commands(DispatchContext::Benchmark, &level, nullptr);
-            if (auto const pending{errors_.pending()}; !pending.empty()) {
-                return std::unexpected{std::string{errors_.message(pending.front())}};
-            }
-
-            if (level.simulation.requested_state() != sim::LevelState::Paused) {
-                return {};
-            }
-            level.simulation.advance(0.0);
-            seconds = 0.0;
-        }
-    };
-    auto result{simulation_benchmark::measure_workload(
-        benchmark, definition, level.simulation, memory_, frame_presenter(present))};
-    if (!errors_.pending().empty()) {
-        return;
-    }
-
-    if (!result) {
-        errors_.fatal(ApplicationErrorKind::TickEngine, result.error());
-        return;
-    }
-    if (!simulation_benchmark::write_result(benchmark.output, *result)) {
-        errors_.fatal(ApplicationErrorKind::TickEngine, "Could not write benchmark JSON to stdout");
     }
 }
 
@@ -572,12 +508,10 @@ void Application::close_level(ActiveLevel& level, std::optional<sim::LevelResult
         auto& simulation{level.simulation};
         auto const benchmark{run_mode_ == RunMode::Benchmark};
         if (!level_result && simulation.state() != sim::LevelState::Stopped) {
-            level_result = simulation.stop_run(benchmark && errors_.pending().empty()
-                                                   ? sim::RunOutcome::make_finished()
-                                                   : sim::RunOutcome::make_quit());
+            level_result = simulation.stop_run(sim::RunOutcome::make_quit());
         }
 
-        assert(benchmark || level_result);
+        assert(level_result);
         auto const score{benchmark ? std::nullopt
                                    : bridge::make_level_score(simulation, *level_result)};
         if (score) {
@@ -624,10 +558,9 @@ void Application::prepare_level_frame(ActiveLevel& level,
             simulation.append_player_input(input_.ship_input());
         }
 
-        auto const now{std::chrono::steady_clock::now()};
-        auto const seconds{std::min(
-            0.1,
-            std::chrono::duration<double>{now - std::exchange(level.previous_frame, now)}.count())};
+        auto const seconds{run_mode_ == RunMode::Benchmark
+                               ? simulation.clock().tick_period()
+                               : capped_elapsed_seconds(level.previous_frame)};
         if (!level_result) {
             level_result = simulation.advance(seconds);
         }
@@ -749,14 +682,8 @@ auto Application::dispatch_commands(DispatchContext context,
                                     ActiveLevel* level,
                                     LaunchRequest* request) -> DispatchResult {
     for (;;) {
-        auto const dispatch{commands_.dispatch(context,
-                                               menu_,
-                                               settings_,
-                                               errors_,
-                                               run_mode_,
-                                               level,
-                                               phase_ == PresentationPhase::Presenting,
-                                               request)};
+        auto const dispatch{commands_.dispatch(
+            context, menu_, settings_, level, phase_ == PresentationPhase::Presenting, request)};
 
         switch (dispatch) {
             case DispatchResult::Continue:
