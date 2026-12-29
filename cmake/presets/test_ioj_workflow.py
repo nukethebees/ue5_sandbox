@@ -34,7 +34,7 @@ class IojWorkflowTests(unittest.TestCase):
             )
             build = fixture / "build"
             self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja",
-                           "-DIOJ_ENABLE_UBA_CACHE=OFF", "-DUE_CONFIGURATION=DebugGame")
+                           "-DUE_CONFIGURATION=DebugGame")
             commands = self.run_cmake("--build", str(build), "--target", "editor", "--", "-t", "commands")
             self.assertIn("coj unreal-build", commands)
             for argument in ("--target SandboxEditor", "--platform Win64", "--configuration DebugGame"):
