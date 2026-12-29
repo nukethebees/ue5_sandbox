@@ -3,18 +3,17 @@
 #include <ioj/diagnostics.h>
 #include <ioj/host/messages.h>
 #include <ioj/try_numeric_cast.h>
+#include <ioj/virtual_array.h>
 
 #include <cstdint>
-#include <memory_resource>
 #include <string>
 #include <utility>
-#include <vector>
 
 namespace ioj::host {
 inline auto append_message_payload(auto& payloads, auto&&... values) -> std::uint16_t {
     auto const index{try_numeric_cast<std::uint16_t>(payloads.size())};
     if (!index) {
-        fatal_error("Cannot enqueue message: payload vector exceeds the 16-bit index range");
+        fatal_error("Cannot enqueue message: payload column exceeds the 16-bit index range");
     }
 
     payloads.emplace_back(std::forward<decltype(values)>(values)...);
@@ -27,13 +26,6 @@ struct SettingsApplied {
 };
 
 struct NativeMessageStorage {
-    explicit NativeMessageStorage(std::pmr::memory_resource& memory)
-        : order{&memory}
-        , initializations{&memory}
-        , frames{&memory}
-        , preferences{&memory}
-        , viewports{&memory}
-        , activations{&memory} {}
     auto with_columns(this auto& self, auto operation) {
         return operation(self.order,
                          self.initializations,
@@ -42,27 +34,21 @@ struct NativeMessageStorage {
                          self.viewports,
                          self.activations);
     }
-    std::pmr::vector<NativeMessageHandle> order;
-    std::pmr::vector<LevelInitialization> initializations;
-    std::pmr::vector<LevelPresentation> frames;
-    std::pmr::vector<ApplySettings> preferences;
-    std::pmr::vector<ViewportUpdate> viewports;
-    std::pmr::vector<WindowActivation> activations;
+    VirtualArray<NativeMessageHandle> order;
+    VirtualArray<LevelInitialization> initializations;
+    VirtualArray<LevelPresentation> frames;
+    VirtualArray<ApplySettings> preferences;
+    VirtualArray<ViewportUpdate> viewports;
+    VirtualArray<WindowActivation> activations;
 };
 struct UnrealMessageStorage {
-    explicit UnrealMessageStorage(std::pmr::memory_resource& memory)
-        : order{&memory}
-        , settings_results{&memory}
-        , level_results{&memory}
-        , viewport_results{&memory} {}
-
     auto with_columns(this auto& self, auto operation) {
         return operation(
             self.order, self.settings_results, self.level_results, self.viewport_results);
     }
-    std::pmr::vector<UnrealMessageHandle> order;
-    std::pmr::vector<SettingsApplied> settings_results;
-    std::pmr::vector<std::string> level_results;
-    std::pmr::vector<ViewportResult> viewport_results;
+    VirtualArray<UnrealMessageHandle> order;
+    VirtualArray<SettingsApplied> settings_results;
+    VirtualArray<std::string> level_results;
+    VirtualArray<ViewportResult> viewport_results;
 };
 }

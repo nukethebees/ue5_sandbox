@@ -3,14 +3,10 @@
 #include <ioj/host/message_storage.h>
 #include <ioj/host/messages.h>
 
-#include <memory_resource>
 #include <utility>
-#include <vector>
 
 namespace ioj::host {
 struct NativeEndpoint {
-    explicit NativeEndpoint(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : outgoing_{memory} {}
     auto messages(ImDrawData* menu = nullptr) -> NativeMessages {
         return outgoing_.with_columns(
             [menu](auto const&... columns) -> NativeMessages { return {columns..., menu}; });

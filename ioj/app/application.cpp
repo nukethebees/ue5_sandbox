@@ -137,7 +137,6 @@ Application::Application(ApplicationErrors& errors,
     , sources_{std::move(sources)}
     , settings_{std::move(settings)}
     , profiles_{std::move(profiles)}
-    , endpoint_{memory_}
     , input_{*window_.sdl_window(),
              settings_.applied().controls,
              settings_.application().observer,

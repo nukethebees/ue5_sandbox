@@ -21,8 +21,7 @@ class ALevelPresentationActor;
 namespace host {
 struct UnrealEndpoint {
     explicit UnrealEndpoint(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : outgoing_{memory}
-        , views_{memory} {}
+        : views_{memory} {}
     void level_world_ready(ALevelPresentationActor& actor);
     void release_world(ALevelPresentationActor& actor);
     void receive(NativeMessages const& messages);

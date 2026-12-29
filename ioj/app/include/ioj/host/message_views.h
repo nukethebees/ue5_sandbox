@@ -1,8 +1,8 @@
 #pragma once
 
 #include <ioj/host/message_storage.h>
+#include <ioj/virtual_array.h>
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <memory>
@@ -11,7 +11,6 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
-#include <vector>
 
 namespace ioj::host {
 // The sender builds descriptors after enqueueing finishes. Payloads stay in its outbox.
@@ -22,10 +21,10 @@ class MessageViews {
 
     void clear() { memory_.release(); }
 
-    template <typename T, typename Allocator>
-    auto column(std::vector<T, Allocator> const& values) {
+    template <typename T>
+    auto column(VirtualArray<T> const& values) {
         if constexpr (requires(T const& value) { element(value); }) {
-            using View = decltype(element(values.front()));
+            using View = decltype(element(values[0]));
             static_assert(std::is_trivially_destructible_v<View>);
             if (values.empty()) {
                 return std::span<View const>{};
