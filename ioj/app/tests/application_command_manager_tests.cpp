@@ -30,7 +30,8 @@ TEST(ApplicationCommandManager, ResolvesLeavePromptOnceAndNavigatesOnlyAfterDisc
         EXPECT_FALSE(menu.activate(MenuControl::Discard, {}));
         EXPECT_FALSE(menu.navigate(MenuCommand::Back, {}));
 
-        auto const dispatched{commands.dispatch_menu(menu, settings, errors, RunMode::Play)};
+        auto const dispatched{commands.dispatch(
+            DispatchContext::Menu, menu, settings, errors, RunMode::Play, nullptr, false, nullptr)};
         ASSERT_TRUE(dispatched);
         EXPECT_EQ(*dispatched, DispatchResult::Continue);
         EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
@@ -57,7 +58,8 @@ TEST(ApplicationCommandManager, SaveAfterFailureHasNoLeaveDestination) {
     menu.set_transaction(SettingsTransaction::Saving);
     commands.close_settings_prompt(menu, SettingsPromptResult::Saved);
 
-    auto const dispatched{commands.dispatch_menu(menu, settings, errors, RunMode::Play)};
+    auto const dispatched{commands.dispatch(
+        DispatchContext::Menu, menu, settings, errors, RunMode::Play, nullptr, false, nullptr)};
     ASSERT_TRUE(dispatched);
     EXPECT_EQ(*dispatched, DispatchResult::Continue);
     EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
@@ -70,32 +72,47 @@ TEST(ApplicationCommandManager, PreservesLaunchOrderAndPayloadsAcrossChildBounda
     ApplicationErrors errors;
     PlayerSettings const settings{};
     MainMenu menu;
-    LaunchRequest const first{LevelHandle{3, 1}, {levels::launch::TimeScale{0.5}}, true};
-    LaunchRequest const second{LevelHandle{7, 2}, {levels::launch::TimeScale{2.0}}, false};
+    LaunchRequest const first{LevelHandle{3, 1}, {levels::launch::TimeScale{0.5}}};
+    LaunchRequest const second{LevelHandle{7, 2}, {levels::launch::TimeScale{2.0}}};
     commands.navigate(MenuDestination::make_page(MainMenuItem::Audio));
+    commands.synchronize_resize();
     commands.launch(first);
+    commands.toggle_fullscreen();
     commands.launch(second);
 
     LaunchRequest request;
-    for (auto const& expected : {first, second}) {
-        auto const child{commands.dispatch_menu(menu, settings, errors, RunMode::Play)};
+    auto const check_launch = [&](DispatchResult window, LaunchRequest const& expected) {
+        auto const operation{commands.dispatch(
+            DispatchContext::Menu, menu, settings, errors, RunMode::Play, nullptr, false, nullptr)};
+        ASSERT_TRUE(operation);
+        ASSERT_EQ(*operation, window);
+        EXPECT_EQ(menu.page(), MainMenuItem::Audio);
+
+        auto const child{commands.dispatch(
+            DispatchContext::Menu, menu, settings, errors, RunMode::Play, nullptr, false, nullptr)};
         ASSERT_TRUE(child);
         ASSERT_EQ(*child, DispatchResult::Leave);
-        EXPECT_EQ(menu.page(), MainMenuItem::Audio);
         ASSERT_FALSE(commands.empty());
 
-        auto const outside{
-            commands.dispatch_after_leaving_child(menu, settings, errors, RunMode::Play, request)};
+        auto const outside{commands.dispatch(DispatchContext::Outside,
+                                             menu,
+                                             settings,
+                                             errors,
+                                             RunMode::Play,
+                                             nullptr,
+                                             false,
+                                             &request)};
         ASSERT_TRUE(outside);
         ASSERT_EQ(*outside, DispatchResult::Launch);
         EXPECT_EQ(request.level_handle, expected.level_handle);
         EXPECT_EQ(request.options.requested_time_scale, expected.options.requested_time_scale);
-        EXPECT_EQ(request.direct, expected.direct);
-    }
+    };
+    check_launch(DispatchResult::SynchronizeResize, first);
+    check_launch(DispatchResult::ToggleFullscreen, second);
 
     EXPECT_TRUE(commands.empty());
-    auto const drained{
-        commands.dispatch_after_leaving_child(menu, settings, errors, RunMode::Play, request)};
+    auto const drained{commands.dispatch(
+        DispatchContext::Outside, menu, settings, errors, RunMode::Play, nullptr, false, &request)};
     ASSERT_TRUE(drained);
     EXPECT_EQ(*drained, DispatchResult::Continue);
 }

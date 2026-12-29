@@ -84,8 +84,8 @@ TEST(PauseMenu, SaveResumesAfterClosingSettingsPrompt) {
     commands.close_settings_prompt(menu, SettingsPromptResult::Saved);
     ASSERT_EQ(menu.transaction(), SettingsTransaction::Closing);
 
-    auto const dispatched{
-        commands.dispatch_game(menu, settings, errors, RunMode::Play, level, true)};
+    auto const dispatched{commands.dispatch(
+        DispatchContext::Game, menu, settings, errors, RunMode::Play, &level, true, nullptr)};
     ASSERT_TRUE(dispatched);
     EXPECT_EQ(*dispatched, DispatchResult::Continue);
     EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
