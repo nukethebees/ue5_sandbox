@@ -464,7 +464,7 @@ void Application::run_level_session(LaunchRequest request,
                 return !errors_.has_fatal();
             };
 
-            auto const process_level_input = [&] {
+            auto const poll_and_route_input = [&] {
                 process_input(capped_elapsed_seconds(previous_input),
                               &simulation,
                               &presentation,
@@ -489,7 +489,7 @@ void Application::run_level_session(LaunchRequest request,
                 if (!continue_startup() || !tick_level()) {
                     return;
                 }
-                process_level_input();
+                poll_and_route_input();
             }
 
             if (!continue_startup()) {
@@ -519,18 +519,24 @@ void Application::run_level_session(LaunchRequest request,
                                   "Unreal did not acknowledge level initialization");
                     return;
                 }
-                process_level_input();
             }
 
-            for (;;) {
+            auto const process_frame_input = [&] {
+                poll_and_route_input();
                 if (!dispatch_game_commands()) {
-                    return;
+                    return false;
                 }
 
-                IOJ_PROFILE_SCOPE("Application::run_level_session::frame");
-                // Advance the simulation and prepare the frame.
                 if (options.control_context == levels::ControlContext::Player) {
                     simulation.append_player_input(input_.ship_input());
+                }
+                return true;
+            };
+
+            for (;;) {
+                IOJ_PROFILE_SCOPE("Application::run_level_session::frame");
+                if (!process_frame_input()) {
+                    return;
                 }
 
                 auto const seconds{capped_elapsed_seconds(previous_frame)};
@@ -549,9 +555,9 @@ void Application::run_level_session(LaunchRequest request,
                 if (!tick_level()) {
                     return;
                 }
-                process_level_input();
 
                 if (level_result) {
+                    poll_and_route_input();
                     return;
                 }
             }
