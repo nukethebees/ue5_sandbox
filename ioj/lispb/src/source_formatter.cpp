@@ -31,6 +31,7 @@
 #include <vector>
 
 namespace lispb {
+namespace source_formatter {
 namespace {
 
 namespace fs = std::filesystem;
@@ -590,6 +591,7 @@ auto cpp(Diagnostics& diagnostics,
     return ok<Result>(std::move(result));
 }
 }
+} // namespace source_formatter
 
 auto format_source_file(Diagnostics& diagnostics,
                         Strings& strings,
@@ -597,7 +599,7 @@ auto format_source_file(Diagnostics& diagnostics,
                         std::filesystem::path const& file) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto config_result{configuration(diagnostics, strings, sources)};
+    auto config_result{source_formatter::configuration(diagnostics, strings, sources)};
     RETURN_IF_ERROR(config_result);
     auto const config{*config_result};
 
@@ -606,7 +608,7 @@ auto format_source_file(Diagnostics& diagnostics,
         ext, ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
     std::error_code ec;
-    auto const regular{fs::is_regular_file(file, ec)};
+    auto const regular{std::filesystem::is_regular_file(file, ec)};
     if (ec && ec != std::errc::no_such_file_or_directory) {
         return diagnostics.add<DiagnosticKind::CannotInspectPath>({}, file.string(), ec.message());
     }
@@ -617,7 +619,7 @@ auto format_source_file(Diagnostics& diagnostics,
         return diagnostics.add<DiagnosticKind::MissingOrUnsupportedInput>({}, file.string());
     }
 
-    auto source_result{read(diagnostics, file)};
+    auto source_result{source_formatter::read(diagnostics, file)};
     RETURN_IF_ERROR(source_result);
     auto const source{std::move(*source_result)};
     std::string output;
@@ -625,12 +627,15 @@ auto format_source_file(Diagnostics& diagnostics,
     if (ext == ".lispb") {
         ASSIGN_OR_RETURN(
             output,
-            render(diagnostics, strings, sources, file.string(), source, config, 0, 0, "\n"));
+            source_formatter::render(
+                diagnostics, strings, sources, file.string(), source, config, 0, 0, "\n"));
         if (!output.empty()) {
             output += '\n';
         }
     } else {
-        ASSIGN_OR_RETURN(output, cpp(diagnostics, strings, sources, file.string(), source, config));
+        ASSIGN_OR_RETURN(
+            output,
+            source_formatter::cpp(diagnostics, strings, sources, file.string(), source, config));
     }
 
     if (source != output) {
