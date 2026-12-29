@@ -17,6 +17,7 @@
 #include <ioj/bridge/level_catalog.h>
 #include <ioj/bridge/level_frame.h>
 #include <ioj/bridge/level_score.h>
+#include <ioj/duration.h>
 #include <ioj/files.h>
 #include <ioj/host/message_views.h>
 #include <ioj/host/messages.h>
@@ -39,6 +40,7 @@
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/settings/screen_resolution.h>
+#include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
@@ -417,15 +419,19 @@ void Application::run_level_session(LaunchRequest request,
     sim::LevelRunTiming const timing{
         .time_scale = PositiveFinite<double>::make(options.requested_time_scale.get()),
     };
-    auto built{sim::make_level_simulation_init_data(
-        definition, sim::LevelSimInitData{memory_}, timing, memory_)};
-    if (!built) {
+    auto const report_errors = [this](levels::LevelCompilationErrors const& messages) {
         std::string errors;
-        for (auto const& message : built.error()) {
+        for (auto const& message : messages) {
             errors.append(message).push_back('\n');
         }
 
         errors_.fatal(ApplicationErrorKind::InitializeLevel, errors);
+    };
+
+    auto built{sim::make_level_simulation_init_data(
+        definition, sim::LevelSimInitData{memory_}, timing, memory_)};
+    if (!built) {
+        report_errors(built.error());
         return;
     }
 
@@ -433,6 +439,17 @@ void Application::run_level_session(LaunchRequest request,
         std::optional<sim::LevelResult> level_result;
         ActiveLevel level{memory_, request.options, std::move(*built), level_result};
         capture_exceptions(errors_, [&] {
+            if (!level_result && request.duration.seconds() > 0.0) {
+                auto const ticks{levels::compile_timer_duration(
+                    request.duration, level.simulation.clock().tick_rate())};
+                if (!ticks) {
+                    report_errors(ticks.error());
+                    return;
+                }
+
+                level.simulation.queue_level_end(*ticks);
+            }
+
             menu_.begin_level();
             run_level_turns(level, level_result, index, benchmark, incoming, previous_input);
         });
@@ -469,7 +486,7 @@ void Application::run_level_turns(ActiveLevel& level,
             return;
         }
 
-        if (benchmark && phase_ == PresentationPhase::Presenting) {
+        if (benchmark && !level_result && phase_ == PresentationPhase::Presenting) {
             return run_rendered_benchmark(
                 level, level_definitions()[index.value()], *benchmark, incoming, previous_input);
         }
@@ -951,7 +968,8 @@ void Application::apply_menu(MenuUpdate update) {
                 std::ranges::find_if(definitions, [&selected_level](auto const& candidate) {
                     return candidate.metadata().id.value == selected_level;
                 })};
-            auto const options{menu_.launch_options()};
+            Duration duration;
+            auto const options{menu_.launch_options(duration)};
             if (!options) {
                 return;
             }
@@ -961,7 +979,7 @@ void Application::apply_menu(MenuUpdate update) {
                 return;
             }
             auto const index{static_cast<std::uint16_t>(entry - definitions.begin())};
-            commands_.launch({LevelHandle{index, level_generation_}, *options});
+            commands_.launch({LevelHandle{index, level_generation_}, *options, duration});
             break;
         }
         case Save:

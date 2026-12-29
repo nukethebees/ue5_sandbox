@@ -56,21 +56,27 @@ auto MainMenu::duration_value() const -> std::optional<double> {
     auto value{parse_number(duration_)};
     return value && PositiveFinite<double>::valid(*value) ? value : std::nullopt;
 }
-auto MainMenu::launch_options() const -> std::optional<levels::LaunchOptions> {
+auto MainMenu::launch_options(Duration& duration) const -> std::optional<levels::LaunchOptions> {
+    duration = {};
     levels::LaunchOptions options;
     using Category = levels::authoring::LevelCatalogCategory;
     if (category_ == Category::Playable) {
         return options;
     }
     auto const speed{speed_value()};
-    auto const seconds{duration_value()};
-    if (!speed || (!duration_.empty() && !seconds)) {
+    if (!speed) {
         return {};
     }
-    options.requested_time_scale = levels::launch::TimeScale::make(*speed);
-    if (seconds) {
-        options.simulated_duration = Duration::make(*seconds);
+
+    if (!duration_.empty()) {
+        auto const seconds{duration_value()};
+        if (!seconds) {
+            return {};
+        }
+        duration = Duration::make(*seconds);
     }
+
+    options.requested_time_scale = levels::launch::TimeScale::make(*speed);
     options.presentation_mode = presentation_mode_;
     options.control_context = category_ == Category::Benchmark ? levels::ControlContext::Benchmark
                                                                : levels::ControlContext::Observer;
@@ -276,7 +282,8 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings) const
         if (category_ != Category::Playable) {
             targets.insert(targets.end(), {BattleSpeed, BattleDuration, SimulationOnly});
         }
-        if (can_launch && launch_options()) {
+        Duration duration;
+        if (can_launch && launch_options(duration)) {
             targets.emplace_back(Launch);
         }
     } else if (page_ == MainMenuItem::DataArchive) {

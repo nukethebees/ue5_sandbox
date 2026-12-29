@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/duration.h>
 #include <ioj/input/input_actions.h>
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/logical/flight_controls.h>
@@ -126,7 +127,7 @@ class MainMenu {
     auto selected_level() const -> std::string const& { return selected_level_; }
     auto selected_profile_id() const -> std::string const& { return selected_profile_id_; }
     auto navigation_blocked() const -> bool;
-    auto launch_options() const -> std::optional<levels::LaunchOptions>;
+    auto launch_options(Duration& duration) const -> std::optional<levels::LaunchOptions>;
 
     auto settings_draft() -> GameSettingsEditState& { return draft_; }
     auto profile_display_name() const -> std::string const& { return profile_display_name_; }
