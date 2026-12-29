@@ -86,8 +86,7 @@ auto open_benchmark_output(bool redirect_engine_output)
 
 void run_game_benchmark(CliArgs args,
                         std::filesystem::path const& project_directory,
-                        ApplicationErrors& errors,
-                        StartupTimings& timings) {
+                        ApplicationErrors& errors) {
     auto output{open_benchmark_output(args.launch_display_mode != LaunchDisplayMode::Headless)};
     if (!output) {
         errors.fatal(ApplicationErrorKind::LocateFiles, output.error());
@@ -104,6 +103,6 @@ void run_game_benchmark(CliArgs args,
         }
         return;
     }
-    run_game(std::move(args), project_directory, errors, timings);
+    run_game(std::move(args), project_directory, errors);
 }
 }

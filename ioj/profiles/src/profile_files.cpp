@@ -8,6 +8,7 @@
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/profile_selection.h>
 #include <ioj/profiles/timestamp.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/s7/ast_limits.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/interpreter_options.h>
@@ -398,6 +399,7 @@ auto read_profile(std::filesystem::path const& root,
 auto ProfileManager::open(std::filesystem::path const& root,
                           std::filesystem::path const& script_root)
     -> std::expected<ProfileManager, std::string> {
+    IOJ_PROFILE_SCOPE("ProfileManager::open");
     std::error_code ec;
     auto path{std::filesystem::absolute(root, ec)};
     if (ec) {

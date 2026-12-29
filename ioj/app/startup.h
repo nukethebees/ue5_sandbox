@@ -7,12 +7,10 @@
 
 namespace ioj {
 struct CliArgs;
-class StartupTimings;
 
 auto game_project_directory(ApplicationErrors& errors)
     -> std::expected<std::filesystem::path, ErrorHandle>;
 void run_game(CliArgs args,
               std::filesystem::path const& project_directory,
-              ApplicationErrors& errors,
-              StartupTimings& timings);
+              ApplicationErrors& errors);
 }

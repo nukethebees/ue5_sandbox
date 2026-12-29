@@ -6,6 +6,7 @@
 #include "app/windows/window.h"
 #include <ioj/host/game_host_api.h>
 #include <ioj/host/message_views.h>
+#include <ioj/profiling/scope.h>
 
 #include <expected>
 #include <format>
@@ -17,6 +18,7 @@ auto start_engine(Window& window,
                   LaunchDisplayMode mode,
                   host::IojEndpoint& endpoint,
                   host::MessagesFromUnrealToIojView& incoming) -> PlatformResult {
+    IOJ_PROFILE_SCOPE("start_engine");
     if (mode != LaunchDisplayMode::Headless) {
         if (auto result{connect_unreal_window(window)}; !result) {
             return result;

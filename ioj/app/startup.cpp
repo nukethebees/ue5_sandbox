@@ -5,7 +5,6 @@
 #include "app/application_errors.h"
 #include "app/cli_args.h"
 #include "app/engine.h"
-#include "app/startup_timings.h"
 #include <ioj/build_configuration.h>
 #include <ioj/files.h>
 #include <ioj/paths.h>
@@ -24,7 +23,6 @@
 #include <expected>
 #include <filesystem>
 #include <format>
-#include <iterator>
 #include <memory>
 #include <memory_resource>
 #include <print>
@@ -80,8 +78,7 @@ auto game_project_directory(ApplicationErrors& errors)
 
 void run_game(CliArgs args,
               std::filesystem::path const& project_directory,
-              ApplicationErrors& errors,
-              StartupTimings& timings) {
+              ApplicationErrors& errors) {
     using enum ApplicationErrorKind;
 
     if (!args.user_directory.empty()) {
@@ -109,7 +106,6 @@ void run_game(CliArgs args,
     auto const settings_path{paths::personal_preferences(args.user_directory, *local_data)};
     auto const save_directory{
         paths::profile_saves(project_directory, args.user_directory, *local_data, shipping)};
-    timings.mark("Locate game files");
 
     if (args.command == CliCommand::Reset) {
         return reset_player_data(args.resets, settings_path, save_directory, errors);
@@ -123,7 +119,6 @@ void run_game(CliArgs args,
         return;
     }
 
-    timings.mark("Open profiles");
     SDL_SetMainReady();
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     SdlLifetime const sdl;
@@ -132,7 +127,6 @@ void run_game(CliArgs args,
         return;
     }
 
-    timings.mark("Initialize SDL video");
     auto requested_mode{args.launch_display_mode};
     if (!requested_mode && args.initial_window_position != WindowPosition{}) {
         requested_mode = LaunchDisplayMode::Windowed;
@@ -143,21 +137,18 @@ void run_game(CliArgs args,
         return;
     }
 
-    timings.mark("Initialize SDL input");
     auto window{Window::create(paths::window_position(settings_path.parent_path()))};
     if (!window) {
         errors.fatal(ConfigureWindow, window.error());
         return;
     }
 
-    timings.mark("Create hidden window");
     auto desktop{window->desktop_resolution()};
     if (!desktop) {
         errors.fatal(ConfigureWindow, desktop.error());
         return;
     }
 
-    timings.mark("Query desktop resolution");
     s7::S7Sources sources;
     PlayerSettings settings;
     if (auto result{
@@ -167,7 +158,6 @@ void run_game(CliArgs args,
         return;
     }
 
-    timings.mark("Load settings");
     if (auto display{
             initial_display(requested_mode, args.initial_window_size, settings.saved_display())}) {
         if (display->mode == GameWindowMode::Windowed) {
@@ -186,7 +176,6 @@ void run_game(CliArgs args,
         settings.set_running_display(*actual);
     }
 
-    timings.mark("Configure display");
     if (args.command != CliCommand::Benchmark && settings.application().print_save_data) {
         std::println("Native save profile {}: {} profiles, {} outcomes",
                      profile_manager->active_profile_id(),
@@ -202,13 +191,6 @@ void run_game(CliArgs args,
     if (args.command == CliCommand::Benchmark) {
         arguments += L" -NoConsole";
     }
-    if constexpr (!shipping) {
-        if (!args.startup_trace.empty()) {
-            std::format_to(std::back_inserter(arguments),
-                           L" -trace=cpu,frame,bookmark,loadtime,file -tracefile=\"{}\"",
-                           std::filesystem::absolute(args.startup_trace).native());
-        }
-    }
 
     Application application{errors,
                             *std::pmr::new_delete_resource(),
@@ -218,7 +200,6 @@ void run_game(CliArgs args,
                             std::move(*profile_manager),
                             scripts_directory,
                             args.run_mode};
-    timings.mark("Prepare application and input");
-    application.run(arguments, args, timings);
+    application.run(arguments, args);
 }
 }

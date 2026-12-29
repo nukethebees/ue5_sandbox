@@ -1,6 +1,7 @@
 #include <ioj/audio.h>
 
 #include <ioj/files.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/settings/audio_settings.h>
 
 #include <miniaudio.h>
@@ -28,6 +29,7 @@ Audio::~Audio() {
 }
 
 void Audio::initialize() {
+    IOJ_PROFILE_SCOPE("Audio::initialize");
     if (playback_) {
         return;
     }

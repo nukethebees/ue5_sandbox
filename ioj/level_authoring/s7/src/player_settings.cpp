@@ -2,6 +2,7 @@
 
 #include <ioj/expected.h>
 #include <ioj/levels/authoring/game_configuration.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/settings/game_setting.h>
 #include <ioj/settings/game_setting_category.h>
 #include <ioj/settings/game_setting_choice.h>
@@ -30,6 +31,7 @@ auto PlayerSettings::load(s7::S7Sources& sources,
                           std::filesystem::path user_settings_path,
                           ScreenResolution desktop,
                           std::optional<LaunchDisplayMode> requested_mode) -> SettingsResult {
+    IOJ_PROFILE_SCOPE("PlayerSettings::load");
     auto app{levels::authoring::read_application_settings(sources, scripts)};
     if (!app) {
         return ioj::err<SettingsResult>(std::move(app.error()));

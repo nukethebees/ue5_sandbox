@@ -13,7 +13,6 @@
 #include "app/level_editor.h"
 #include "app/menu_ui.h"
 #include "app/run_mode.h"
-#include "app/startup_timings.h"
 #include "app/window.h"
 #include <ioj/bridge/level_catalog.h>
 #include <ioj/bridge/level_frame.h>
@@ -141,13 +140,10 @@ Application::Application(ApplicationErrors& errors,
     menu_.settings_draft().begin(settings_.applied(), settings_.defaults());
 }
 
-void Application::run(std::wstring const& engine_command_line,
-                      CliArgs const& args,
-                      StartupTimings& timings) {
+void Application::run(std::wstring const& engine_command_line, CliArgs const& args) {
     if (run_mode_ == RunMode::Play &&
         settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
         audio_.initialize();
-        timings.mark("Initialize audio");
     }
 
     endpoint_.clear();
@@ -160,10 +156,13 @@ void Application::run(std::wstring const& engine_command_line,
         return;
     }
 
-    capture_exceptions(errors_, [&] {
-        timings.mark("Start Unreal");
-        run_application_session(args, incoming, timings);
-    });
+#if defined(IOJ_WITH_TRACY)
+    if (TracyIsStarted) {
+        TracyMessageL("Unreal started");
+    }
+#endif
+
+    capture_exceptions(errors_, [&] { run_application_session(args, incoming); });
 
     capture_exceptions(errors_, [&] {
         if (auto saved{window_.save_position()}; !saved) {
@@ -184,8 +183,7 @@ void Application::run(std::wstring const& engine_command_line,
 // Game loop
 /* **************************************** */
 void Application::run_application_session(CliArgs const& args,
-                                          host::MessagesFromUnrealToIojView& incoming,
-                                          StartupTimings& timings) {
+                                          host::MessagesFromUnrealToIojView& incoming) {
     auto previous_input{std::chrono::steady_clock::now()};
     for (auto const handle : incoming.order) {
         consume_reply(incoming, handle);
@@ -193,7 +191,7 @@ void Application::run_application_session(CliArgs const& args,
             return;
         }
     }
-    timings.mark("Consume initial engine replies");
+
     if (commands_.empty()) {
         menu_.open(args.command == CliCommand::MainMenu ? MenuScreen::Main : MenuScreen::Closed);
         start_presentation();
@@ -205,8 +203,13 @@ void Application::run_application_session(CliArgs const& args,
         if (!errors_.pending().empty()) {
             return;
         }
-        timings.mark("First Unreal tick");
-        timings.report();
+
+#if defined(IOJ_WITH_TRACY)
+        if (TracyIsStarted) {
+            TracyMessageL("First presentation tick complete");
+        }
+#endif
+
         for (auto const handle : incoming.order) {
             consume_reply(incoming, handle);
             if (!errors_.pending().empty()) {

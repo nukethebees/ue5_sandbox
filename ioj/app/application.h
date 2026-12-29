@@ -43,7 +43,6 @@ struct BenchmarkOptions;
 }
 struct ActiveLevel;
 struct CliArgs;
-class StartupTimings;
 
 class Application {
   public:
@@ -59,7 +58,7 @@ class Application {
     Application(Application&&) = delete;
     auto operator=(Application const&) -> Application& = delete;
     auto operator=(Application&&) -> Application& = delete;
-    void run(std::wstring const& engine_command_line, CliArgs const& args, StartupTimings& timings);
+    void run(std::wstring const& engine_command_line, CliArgs const& args);
   private:
     enum class PresentationPhase : std::uint8_t {
         Starting,
@@ -69,9 +68,7 @@ class Application {
         Released,
     };
 
-    void run_application_session(CliArgs const& args,
-                                 host::MessagesFromUnrealToIojView& incoming,
-                                 StartupTimings& timings);
+    void run_application_session(CliArgs const& args, host::MessagesFromUnrealToIojView& incoming);
     void start_presentation();
     void run_main_menu(host::MessagesFromUnrealToIojView& incoming,
                        std::chrono::steady_clock::time_point& previous_input);

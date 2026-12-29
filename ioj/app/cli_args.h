@@ -38,7 +38,6 @@ struct CliArgs {
     simulation_benchmark::BenchmarkOptions benchmark;
     WindowPosition initial_window_position{};
     std::filesystem::path user_directory;
-    std::filesystem::path startup_trace;
     std::optional<LaunchDisplayMode> launch_display_mode;
     std::optional<ScreenResolution> initial_window_size;
     PlayerResets resets{};

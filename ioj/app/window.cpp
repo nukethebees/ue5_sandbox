@@ -3,6 +3,7 @@
 #include "app/ioj_endpoint.h"
 #include <ioj/files.h>
 #include <ioj/host/messages.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/player_settings.h>
 
@@ -33,6 +34,7 @@ Window::Window(Window&& other) noexcept
     , floating_position_{other.floating_position_} {}
 
 auto Window::create(std::filesystem::path position_file) -> std::expected<Window, std::string> {
+    IOJ_PROFILE_SCOPE("Window::create");
     Window result{
         SDL_CreateWindow("Isle of Jebbers",
                          startup_size.width,
@@ -142,6 +144,7 @@ void Window::queue_activations(host::IojEndpoint& endpoint) {
 
 auto Window::configure(WindowDisplaySettings requested)
     -> std::expected<WindowDisplaySettings, std::string> {
+    IOJ_PROFILE_SCOPE("Window::configure");
     bool const fullscreen{requested.mode != GameWindowMode::Windowed};
     if (!SDL_SetWindowFullscreen(window_, fullscreen) ||
         (!fullscreen &&
