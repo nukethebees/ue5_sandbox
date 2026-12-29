@@ -22,13 +22,11 @@ auto add_benchmark_command(CLI::App& app, BenchmarkOptions& options) -> CLI::App
         ->check(CLI::PositiveNumber);
 
     if constexpr (profiling::available) {
-        auto* const profiling_flag{
-            app.add_flag("--profiling", "Enable Tracy profiling")->disable_flag_override()};
         command
             ->add_option("--wait-for-profiler",
                          options.profiler_connection_timeout_seconds,
                          "Wait for a profiler connection before timing, up to this many seconds")
-            ->needs(profiling_flag)
+            ->needs(app.get_option("--profiling"))
             ->check(CLI::PositiveNumber);
     }
 
@@ -72,9 +70,15 @@ auto validate_benchmark_options(BenchmarkOptions const& options, CLI::App const&
 }
 
 auto parse_command_line(int const argc, char const* const* argv) -> CommandLineResult {
-    BenchmarkOptions options;
+    CommandLineResult result;
+    auto& options{result.options.emplace()};
     CLI::App app{"Isle of Jebbers headless game"};
     app.require_subcommand(1, 1);
+    if constexpr (profiling::available) {
+        app.add_flag("--profiling", result.profiling, "Enable Tracy profiling")
+            ->disable_flag_override();
+    }
+
     std::string display_mode;
     app.add_option("--display-mode", display_mode, "Select headless display")
         ->check(CLI::IsMember({"headless"}));
@@ -102,7 +106,6 @@ auto parse_command_line(int const argc, char const* const* argv) -> CommandLineR
     if (auto error{validate_benchmark_options(options, *benchmark)}; !error.empty()) {
         return {.standard_error = std::move(error), .exit_code = 2};
     }
-    return {.options = std::move(options),
-            .profiling = profiling::available && app.count("--profiling") > 0};
+    return result;
 }
 } // namespace ioj::simulation_benchmark

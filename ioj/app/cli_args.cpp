@@ -89,6 +89,11 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
     app.set_version_flag("--version", std::string{game_version()});
 
     CliArgs args{};
+    if constexpr (profiling::available) {
+        app.add_flag("--profiling", args.profiling, "Enable Tracy profiling")
+            ->disable_flag_override();
+    }
+
     app.add_option(
            "--display-mode",
            [&](CLI::results_t const& values) {
@@ -162,8 +167,6 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
 
     try {
         app.parse(argc, argv);
-        args.profiling = profiling::available && app.count("--profiling") > 0;
-
         if (args.command == CliCommand::MainMenu &&
             args.launch_display_mode == LaunchDisplayMode::Headless) {
             throw CLI::ValidationError("--display-mode", "the main menu requires a visible window");
