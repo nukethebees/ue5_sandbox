@@ -14,12 +14,9 @@
 #include <span>
 
 namespace ioj::sim {
-Missiles::Missiles(std::pmr::memory_resource& memory,
-                   settings::Missiles config,
-                   SimClock const& clock)
+Missiles::Missiles(settings::Missiles config, SimClock const& clock)
     : speed_{config.projectile_speed}
-    , lifetime_{clock.duration_to_tick_period(Duration::make(config.lifetime.get())).get()}
-    , local_rows_{memory} {}
+    , lifetime_{clock.duration_to_tick_period(Duration::make(config.lifetime.get())).get()} {}
 
 void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     auto const count{std::min(launches_.size(), tables.available(EntityType::Missile, ledger))};

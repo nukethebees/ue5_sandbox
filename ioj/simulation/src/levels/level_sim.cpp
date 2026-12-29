@@ -44,7 +44,7 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     : clock_{data.clock_settings}
     , tick_scratch_{worker_count}
     , phase_scratch_{worker_count}
-    , missiles_{memory, data.missiles, clock_}
+    , missiles_{data.missiles, clock_}
     , mines_{memory}
     , entity_tables_{memory}
     , spatial_queries_{data.collision.grid_spec, data.collision.entity_bounds, memory}
@@ -52,9 +52,6 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     , player_ship_simulation_{data.player.value_or(player::PlayerSpawnData{}),
                               clock_,
                               data.missiles.fire_cooldown}
-    , fighters_simulation_{memory}
-    , capital_ships_simulation_{memory}
-    , turrets_simulation_{memory}
     , conditions_{memory}
     , timers_{std::move(data.timers)}
     , level_metadata_{std::move(data.level_metadata)}

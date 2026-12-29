@@ -1,27 +1,26 @@
 #pragma once
 #include <ioj/sim/entities/entity_id.h>
+#include <ioj/virtual_array.h>
 
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
 #include <limits>
-#include <memory_resource>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 class EntityRowLookup {
   public:
-    explicit EntityRowLookup(std::pmr::memory_resource& memory)
-        : rows_{&memory} {}
-
     void append(std::span<EntityId const> ids, std::uint32_t first_row) {
         if (ids.empty()) {
             return;
         }
         // The ledger issues consecutive IDs in each spawn batch.
-        rows_.resize(ids.back().index() + 1, missing_row);
-        for (auto const id : ids) {
-            rows_[id.index()] = first_row++;
+        auto const first{ids.front().index()};
+        assert(first >= rows_.size());
+        std::ranges::fill(rows_.add_uninitialised(first - rows_.size()), missing_row);
+        for (auto& row : rows_.add_uninitialised(static_cast<std::uint32_t>(ids.size()))) {
+            row = first_row++;
         }
     }
 
@@ -40,6 +39,6 @@ class EntityRowLookup {
 
   private:
     static constexpr auto missing_row{std::numeric_limits<std::uint32_t>::max()};
-    std::pmr::vector<std::uint32_t> rows_;
+    VirtualArray<std::uint32_t> rows_;
 };
 }

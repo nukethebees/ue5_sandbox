@@ -15,8 +15,7 @@ struct EntityTables;
 class Mines {
   public:
     explicit Mines(std::pmr::memory_resource& memory)
-        : entity_ids_{&memory}
-        , local_rows_{memory} {}
+        : entity_ids_{&memory} {}
     void
         initialise(std::span<Vector3f const> positions, EntityLedger& ledger, EntityTables& tables);
 
