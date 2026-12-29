@@ -451,7 +451,7 @@ void Application::run_level_session(LaunchRequest request,
             }
 
             input_.set_camera_lock(run_mode_ == RunMode::Benchmark);
-            menu_.begin_level();
+            menu_.open(MenuScreen::Closed);
             run_level_turns(level, level_result, index, benchmark, incoming, previous_input);
         });
 

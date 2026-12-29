@@ -44,12 +44,8 @@ auto parse_number(std::string_view text) -> std::optional<double> {
     return value;
 }
 }
-auto MainMenu::launch_speed() const -> std::string const& {
-    return category_ == levels::authoring::LevelCatalogCategory::Benchmark ? benchmark_speed_
-                                                                           : viewer_speed_;
-}
 auto MainMenu::speed_value() const -> std::optional<double> {
-    auto value{parse_number(launch_speed())};
+    auto value{parse_number(viewer_speed_)};
     return value && levels::launch::TimeScale::valid(*value) ? value : std::nullopt;
 }
 auto MainMenu::duration_value() const -> std::optional<double> {
@@ -78,8 +74,7 @@ auto MainMenu::launch_options(Duration& duration) const -> std::optional<levels:
 
     options.requested_time_scale = levels::launch::TimeScale::make(*speed);
     options.presentation_mode = presentation_mode_;
-    options.control_context = category_ == Category::Benchmark ? levels::ControlContext::Benchmark
-                                                               : levels::ControlContext::Observer;
+    options.control_context = levels::ControlContext::Observer;
     return options;
 }
 
@@ -158,15 +153,6 @@ auto MainMenu::navigate_pause(MenuCommand command) -> std::optional<host::PauseM
             break;
     }
     return {};
-}
-void MainMenu::begin_level() {
-    selected_benchmark_action_ = host::BenchmarkAction::ToggleSimulation;
-    open(MenuScreen::Closed);
-}
-auto MainMenu::next_benchmark_action() -> host::BenchmarkAction {
-    using enum host::BenchmarkAction;
-    selected_benchmark_action_ = selected_benchmark_action_ == End ? ToggleSimulation : End;
-    return selected_benchmark_action_;
 }
 void MainMenu::open(MenuScreen next, bool content) {
     screen_ = next;
@@ -269,7 +255,7 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings) const
     std::vector<MenuTarget> targets;
     if (page_ == MainMenuItem::SelectLevel) {
         using Category = levels::authoring::LevelCatalogCategory;
-        targets = {Category::Playable, Category::BattleViewer, Category::Benchmark};
+        targets = {Category::Playable, Category::BattleViewer};
         bool can_launch{};
         for (auto const& level : levels_) {
             if (level.visible_in(category_)) {
@@ -360,9 +346,7 @@ auto MainMenu::edit_text(MenuControl control, std::string text) -> std::optional
         if (control == MenuControl::BattleDuration) {
             duration_ = std::move(text);
         } else if (control == MenuControl::BattleSpeed) {
-            (category_ == levels::authoring::LevelCatalogCategory::Benchmark ? benchmark_speed_
-                                                                             : viewer_speed_) =
-                std::move(text);
+            viewer_speed_ = std::move(text);
         } else {
             return {};
         }
@@ -548,7 +532,7 @@ auto MainMenu::navigate(MenuCommand command, PlayerSettingsView const& settings)
         if (focus_.kind == MenuTarget::Kind::Category) {
             auto const tab{focus_.category()};
             auto index{static_cast<int>(tab) + (backward ? -1 : 1)};
-            if (index >= 0 && index <= static_cast<int>(Category::Benchmark)) {
+            if (index >= 0 && index <= static_cast<int>(Category::BattleViewer)) {
                 return activate(static_cast<Category>(index), settings);
             }
         }

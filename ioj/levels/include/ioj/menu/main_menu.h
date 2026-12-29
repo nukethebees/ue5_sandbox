@@ -105,8 +105,7 @@ struct CatalogControl {
     bool unlocked;
 
     auto visible_in(levels::authoring::LevelCatalogCategory tab) const -> bool {
-        using enum levels::authoring::LevelCatalogCategory;
-        return category == (tab == Benchmark ? BattleViewer : tab);
+        return category == tab;
     }
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -139,11 +138,6 @@ class MainMenu {
     void replace_outcomes(std::vector<std::string> ids);
 
     auto pause_item() const -> host::PauseMenuItem;
-    auto selected_benchmark_action() const -> host::BenchmarkAction {
-        return selected_benchmark_action_;
-    }
-    auto next_benchmark_action() -> host::BenchmarkAction;
-    void begin_level();
     auto select_pause_item(host::PauseMenuItem item) -> bool;
     auto navigate_pause(MenuCommand command) -> std::optional<host::PauseMenuItem>;
     void open(MenuScreen next, bool content = false);
@@ -180,7 +174,6 @@ class MainMenu {
     };
 
     auto binding_rows() const -> std::vector<ControlBindingRow>;
-    auto launch_speed() const -> std::string const&;
     auto speed_value() const -> std::optional<double>;
     auto duration_value() const -> std::optional<double>;
     auto accepts_input() const -> bool {
@@ -200,12 +193,10 @@ class MainMenu {
     std::string selected_outcome_;
     ProfilePage profile_page_{};
     std::string viewer_speed_{"1.0"};
-    std::string benchmark_speed_{"10.0"};
     std::string duration_;
     levels::PresentationMode presentation_mode_{levels::PresentationMode::Visual};
 
     SettingsPrompt settings_prompt_;
-    host::BenchmarkAction selected_benchmark_action_{host::BenchmarkAction::ToggleSimulation};
     std::vector<CatalogControl> levels_;
     std::vector<std::string> profile_ids_;
     std::vector<std::string> outcome_ids_;
