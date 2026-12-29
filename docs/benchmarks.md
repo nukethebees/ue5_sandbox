@@ -66,7 +66,7 @@ Fighter loading writes timings and peak memory to `.local/benchmarks/fighter-swa
 | Profile a headless level | `./out/build/ioj-benchmark/bin/ioj-headless.exe --profiling benchmark --level $level --seconds 60` |
 | Summarize simulation ticks | `& $driver tracy-report --trace .local/benchmarks/run.tracy --filter 'LevelSim::advance_tick' --sort p95` |
 
-Supply a positive duration in simulated seconds. Each frame or headless iteration advances by one tick period scaled by `--game-speed` (integer 1–100, default 1). The level can end earlier through its own rules.
+Supply a positive duration in simulated seconds. Rendered benchmarks use the same elapsed time as gameplay, capped at 100 ms per frame. Headless runs supply one tick period per iteration. In both modes, `--game-speed` scales simulation time (integer 1–100, default 1). The level can end earlier through its own rules.
 
 Profiling is off by default. In Tracy-enabled builds, place `--profiling` before `benchmark`. Execution starts immediately. Connect Tracy to `127.0.0.1` while the level runs and save the capture as `.local/benchmarks/run.tracy`.
 

@@ -533,9 +533,7 @@ void Application::run_level_session(LaunchRequest request,
                     simulation.append_player_input(input_.ship_input());
                 }
 
-                auto const seconds{run_mode_ == RunMode::Benchmark
-                                       ? simulation.clock().tick_period()
-                                       : capped_elapsed_seconds(previous_frame)};
+                auto const seconds{capped_elapsed_seconds(previous_frame)};
                 if (!level_result) {
                     level_result = simulation.advance(seconds);
                 }
