@@ -47,7 +47,6 @@ public class SandboxEditor : ModuleRules
             "SpaceGameS7",
             "Slate",
             "SlateCore",
-            "SlateIM",
             "SlateRHIRenderer",
             "InputCore", // For SNumericVectorInputBox 
             "ImageCore",

@@ -9,7 +9,6 @@
     "unreal/Source",
     "unreal/Plugins/USFLoader",
     "unreal/Plugins/SandboxCore",
-    "unreal/Plugins/SandboxEditorTools",
     "unreal/Plugins/SandboxISMC",
     "unreal/Plugins/SandboxMaterialExprs",
     "unreal/Plugins/SandboxShaders",
