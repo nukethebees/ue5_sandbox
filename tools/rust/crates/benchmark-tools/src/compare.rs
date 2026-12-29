@@ -1,21 +1,14 @@
-use crate::cli::{CompareOptions, IojWorkload, SimulationOptions};
 use crate::{
+    cli::{CompareOptions, SimulationOptions},
     ioj,
-    results::{self, Capture, Conditions, Identity, Metric, Summary},
     revision::{self, Revisions, Run, Source},
     support::*,
 };
-use serde_json::{Value, json};
-use std::{collections::HashSet, fs, path::Path};
-
-struct IojBenchmarkConfig {
-    levels: Vec<String>,
-    fighter: bool,
-    seconds: f64,
-    speed: u32,
-    warmup: f64,
-    timeout: f64,
-}
+use serde_json::json;
+use std::{
+    fs,
+    path::{Component, Path},
+};
 
 fn parse_measurement_sequence(args: &CompareOptions) -> Result<Vec<revision::Repetition>> {
     let Some(order) = &args.order else {
@@ -54,140 +47,15 @@ fn parse_measurement_sequence(args: &CompareOptions) -> Result<Vec<revision::Rep
         .collect())
 }
 
-impl IojBenchmarkConfig {
-    fn parse_ioj_benchmark_options(args: &CompareOptions) -> Result<Self> {
-        let fighter = args.workload == IojWorkload::FighterSimulation;
-        if fighter && args.game_speed.is_some() {
-            return Err("--game-speed applies only to ioj-simulation.".into());
-        }
-        let levels = if fighter {
-            ioj::fighter_levels(&args.level)
-        } else {
-            if args.warmup_seconds.is_some() || args.saturation_timeout_seconds.is_some() {
-                return Err("Fighter controls apply only to fighter-simulation.".into());
-            }
-            if args.level.len() != 1 {
-                return Err("ioj-simulation requires exactly one --level.".into());
-            }
-            args.level.clone()
-        };
-        for level in &levels {
-            if level.is_empty()
-                || Path::new(level).components().any(|component| {
-                    !matches!(
-                        component,
-                        std::path::Component::Normal(_) | std::path::Component::CurDir
-                    )
-                })
-            {
-                return Err(
-                    "--level must be a path within each revision, relative to its root.".into(),
-                );
-            }
-        }
-        Ok(Self {
-            levels,
-            fighter,
-            seconds: args.seconds.unwrap_or(if fighter { 10.0 } else { 5.0 }),
-            speed: args.game_speed.unwrap_or(1),
-            warmup: args.warmup_seconds.unwrap_or(5.0),
-            timeout: args.saturation_timeout_seconds.unwrap_or(60.0),
-        })
-    }
-
-    fn simulation_options(&self, source: &Source, level: &str) -> SimulationOptions {
-        SimulationOptions {
-            level: source.root.join(level),
-            seconds: self.seconds,
-            game_speed: self.speed,
-            fighter_stress: self.fighter,
-            warmup_seconds: self.warmup,
-            saturation_timeout_seconds: self.timeout,
-            build_preset: "ioj-headless".into(),
-            skip_build: true,
-        }
-    }
-
-    fn validate_ioj_result(
-        &self,
-        value: &Value,
-        level: &str,
-        caps: &mut HashSet<u32>,
-    ) -> Result<String> {
-        let ticks = (self.seconds * 60.0).ceil() as u64;
-
-        if self.fighter {
-            let cap = ioj::validate_fighter_result(value, ticks, caps)?;
-            return Ok(format!("fighters-{cap}"));
-        }
-        ioj::validate_simulation_result(value, ticks, self.speed)?;
-        if value["fighter_stress"]["enabled"] != false {
-            return Err("Unexpected fighter stress workload.".into());
-        }
-        Ok(level.to_owned())
-    }
-}
-
-fn read_case_conditions(value: &Value, case: &str) -> Result<Conditions> {
-    let mut conditions = Conditions::new();
-
-    for pointer in [
-        "/schema_version",
-        "/level/id",
-        "/environment",
-        "/workload/requested_ticks",
-        "/workload/completed_ticks",
-        "/workload/measured_ticks",
-        "/workload/requested_seconds",
-        "/workload/game_speed",
-        "/workload/tick_rate_hz",
-        "/workload/warmup_ticks",
-        "/workload/advance_calls",
-        "/final_state/initial_capital_ships",
-        "/final_state/initial_turrets",
-    ] {
-        let field = value
-            .pointer(pointer)
-            .filter(|field| !field.is_null())
-            .ok_or_else(|| format!("Missing comparability field: {pointer}"))?;
-        conditions.insert(format!("{case}{pointer}"), field.to_string());
-    }
-
-    Ok(conditions)
-}
-
-fn read_case_metrics(value: &Value, case: &str) -> Result<Vec<Metric>> {
-    let mut metrics = Vec::new();
-
-    for (metric, unit) in [
-        ("mean_tick_microseconds", "us"),
-        ("median_tick_microseconds", "us"),
-        ("p95_tick_microseconds", "us"),
-        ("p99_tick_microseconds", "us"),
-        ("ticks_per_second", "ticks/s"),
-        ("realtime_factor", "ratio"),
-    ] {
-        let sample = read_finite_number(value, &format!("/timing/{metric}"))?;
-        if sample <= 0.0 {
-            return Err(format!("Invalid timing metric: {metric}").into());
-        }
-
-        metrics.push(Metric {
-            identity: Identity {
-                metric: metric.into(),
-                unit: unit.into(),
-                dimensions: Conditions::from([("case".into(), case.to_owned())]),
-            },
-            summary: Summary::from_samples([sample])?,
-        });
-    }
-
-    Ok(metrics)
-}
-
 pub fn run_ioj_comparison(args: &CompareOptions, arguments: &[String]) -> Result<()> {
     let baseline = &args.baseline;
-    let config = IojBenchmarkConfig::parse_ioj_benchmark_options(args)?;
+    if args.level.is_empty()
+        || Path::new(&args.level)
+            .components()
+            .any(|component| !matches!(component, Component::Normal(_) | Component::CurDir))
+    {
+        return Err("--level must be a path within each revision, relative to its root.".into());
+    }
     let sequence = parse_measurement_sequence(args)?;
     if args.skip_build
         && (args.baseline_worktree.is_none()
@@ -248,7 +116,7 @@ pub fn run_ioj_comparison(args: &CompareOptions, arguments: &[String]) -> Result
                 .map_or(&baseline_input.candidate, |input| &input.baseline);
             let baseline = &baseline_input.baseline;
             let operation = (|| {
-                record_comparison_inputs(&mut run, &config, baseline, candidate)?;
+                record_comparison_inputs(&mut run, &args.level, baseline, candidate)?;
 
                 if !args.skip_build {
                     ioj::prepare_comparison(&baseline_input, candidate_input.as_ref())?;
@@ -260,7 +128,7 @@ pub fn run_ioj_comparison(args: &CompareOptions, arguments: &[String]) -> Result
 
                 if args.prepare_only {
                     return write_preparation_result(
-                        &run,
+                        &mut run,
                         baseline,
                         candidate,
                         arguments,
@@ -268,7 +136,7 @@ pub fn run_ioj_comparison(args: &CompareOptions, arguments: &[String]) -> Result
                     );
                 }
 
-                measure_and_report_comparison(&mut run, &config, &sequence, baseline, candidate)
+                run_sequence(&mut run, args, &sequence, baseline, candidate)
             })();
 
             if operation.is_ok() && args.prepare_only {
@@ -290,7 +158,7 @@ pub fn run_ioj_comparison(args: &CompareOptions, arguments: &[String]) -> Result
 
 fn record_comparison_inputs(
     run: &mut Run,
-    config: &IojBenchmarkConfig,
+    level: &str,
     baseline: &Source,
     candidate: &Source,
 ) -> Result<()> {
@@ -298,18 +166,12 @@ fn record_comparison_inputs(
         json!({"baseline":baseline,"candidate":candidate,"orchestrator":std::env::current_exe()?});
     run.write_manifest()?;
 
-    let swarm = config
-        .fighter
-        .then_some("LevelScripts/FighterSwarmBenchmark/swarm.scm");
-    for path in config.levels.iter().map(String::as_str).chain(swarm) {
-        let hash = matching_script_hash(&baseline.root, &candidate.root, path)?;
-        if config.fighter {
-            run.manifest["configuration"]["scriptSha256"][path] = json!(hash);
-        } else {
-            run.manifest["configuration"]["levelSha256"] = json!(hash);
-        }
-    }
-    Ok(())
+    run.manifest["configuration"]["levelSha256"] = json!(matching_script_hash(
+        &baseline.root,
+        &candidate.root,
+        level
+    )?);
+    run.write_manifest()
 }
 
 fn matching_script_hash(baseline: &Path, candidate: &Path, script: &str) -> Result<String> {
@@ -361,7 +223,7 @@ fn write_source_diffs(run: &Run, baseline: &Source, candidate: &Source) -> Resul
 }
 
 fn write_preparation_result(
-    run: &Run,
+    run: &mut Run,
     baseline: &Source,
     candidate: &Source,
     arguments: &[String],
@@ -371,6 +233,8 @@ fn write_preparation_result(
         &run.path("preparation.json"),
         &json!({"baseline":baseline,"candidate":candidate,"arguments":arguments}),
     )?;
+    run.expect_artifact("preparation.json")?;
+    run.validate_artifacts()?;
     println!(
         "Prepared baseline: {}\nPrepared candidate: {}",
         baseline.root.display(),
@@ -388,9 +252,9 @@ fn write_preparation_result(
     Ok(())
 }
 
-fn measure_and_report_comparison(
+fn run_sequence(
     run: &mut Run,
-    config: &IojBenchmarkConfig,
+    args: &CompareOptions,
     sequence: &[revision::Repetition],
     baseline: &Source,
     candidate: &Source,
@@ -400,186 +264,38 @@ fn measure_and_report_comparison(
 
     write_json(&run.path("sequence.json"), &sequence)?;
     run.expect_artifact("sequence.json")?;
-    run.set_status("measuring")?;
-    let captures = collect_ioj_captures(run, config, sequence, baseline, candidate)?;
+    run.set_status("running")?;
 
-    revision::verify_source_unchanged(baseline)?;
-    revision::verify_source_unchanged(candidate)?;
-
-    let comparable = write_ioj_comparison_reports(run, &captures)?;
-    for name in [
-        "captures.json",
-        "comparison.json",
-        "comparison.csv",
-        "comparison.md",
-    ] {
-        run.expect_artifact(name)?;
-    }
-    run.validate_artifacts()?;
-
-    if !comparable {
-        return Err("Benchmark conditions differ; see comparison.md. No deltas published.".into());
-    }
-
-    Ok(())
-}
-
-fn collect_ioj_captures(
-    run: &Run,
-    config: &IojBenchmarkConfig,
-    sequence: &[revision::Repetition],
-    baseline: &Source,
-    candidate: &Source,
-) -> Result<Vec<Capture>> {
-    let mut captures = Vec::new();
-
-    for item in sequence.iter().cloned() {
+    for item in sequence {
         let source = if item.side == "baseline" {
             baseline
         } else {
             candidate
         };
         let directory = run.path(&format!("runs/{}-{}", item.sequence, item.side));
-        let mut values = Vec::new();
-        let mut metrics = Vec::new();
-        let mut conditions = Conditions::new();
-        let mut caps = HashSet::new();
-        for (index, level) in config.levels.iter().enumerate() {
-            let logs = if config.fighter {
-                directory.join(format!("case-{}", index + 1))
-            } else {
-                directory.clone()
-            };
-            let output = ioj::run_revision_workload(
-                &source.root,
-                &config.simulation_options(source, level),
-                Some(&logs),
-            )?;
-            let value = ioj::single_result(&output)?;
-            let case = config.validate_ioj_result(&value, level, &mut caps)?;
-            conditions.extend(read_case_conditions(&value, &case)?);
-            conditions.insert(format!("{case}/script"), level.clone());
-            metrics.extend(read_case_metrics(&value, &case)?);
-            values.push(value);
-        }
-        write_json(&directory.join("results.json"), &values)?;
-        captures.push(Capture {
-            run_id: format!("{}-{}", item.sequence, item.side),
-            directory: directory.to_string_lossy().into_owned(),
-            repetition: item,
-            conditions,
-            metrics,
-            schema_version: 1,
-        });
-        write_json(&run.path("captures.json"), &captures)?;
+        let options = SimulationOptions {
+            level: source.root.join(&args.level),
+            seconds: args.seconds,
+            game_speed: args.game_speed,
+            profiling: args.profiling,
+            build_preset: "ioj-headless".into(),
+            skip_build: true,
+        };
+        ioj::run_simulation_benchmark(&source.root, &options, Some(&directory))?;
     }
 
-    Ok(captures)
-}
+    revision::verify_source_unchanged(baseline)?;
+    revision::verify_source_unchanged(candidate)?;
 
-fn write_ioj_comparison_reports(run: &mut Run, captures: &[Capture]) -> Result<bool> {
-    let comparison = results::compare_captures(captures)?;
-    write_json(
-        &run.path("comparison.json"),
-        &json!({"schemaVersion":1,"provenance":run.manifest["provenance"],"comparison":comparison}),
-    )?;
-    let mut text = format!(
-        "# Ioj revision comparison\n\nBaseline: `{}`. Candidate: `{}` ({}).\n\nDeltas are candidate minus baseline, paired by repetition. Timing reductions are improvements; throughput increases are improvements. Values summarize complete runs; tick samples are not independent repetitions.\n\n",
-        run.manifest["provenance"]["baseline"]["commit"]
-            .as_str()
-            .unwrap_or(""),
-        run.manifest["provenance"]["candidate"]["commit"]
-            .as_str()
-            .unwrap_or(""),
-        if run.manifest["provenance"]["candidate"]["dirty"] == true {
-            "dirty working tree"
-        } else {
-            "clean"
-        }
-    );
-    let order: String = captures
-        .iter()
-        .map(|capture| {
-            if capture.repetition.side == "baseline" {
-                'A'
-            } else {
-                'B'
+    // Either stream can be empty on a successful launch.
+    for item in sequence {
+        let directory = run.path(&format!("runs/{}-{}", item.sequence, item.side));
+        for name in ["stdout.log", "stderr.log"] {
+            let path = directory.join(name);
+            if !path.is_file() {
+                return Err(format!("Missing process log: {}", path.display()).into());
             }
-        })
-        .collect();
-    text.push_str(&format!(
-        "Order: `{order}` (A = baseline, B = candidate). The nth A and nth B form a pair.\n\n"
-    ));
-    let mut rows = vec![
-        [
-            "case",
-            "metric",
-            "unit",
-            "pairs",
-            "baseline_median",
-            "candidate_median",
-            "paired_delta_median",
-            "paired_delta_percent_median",
-        ]
-        .map(str::to_owned)
-        .to_vec(),
-    ];
-    text.push_str("| Case | Metric | Unit | Pairs | Baseline | Candidate | Delta | Delta % |\n|---|---|---|---:|---:|---:|---:|---:|\n");
-    for metric in &comparison.metrics {
-        let case = &metric.identity.dimensions["case"];
-        let percent = metric
-            .delta_percent
-            .as_ref()
-            .map(|value| format!("{:.3}", value.median))
-            .unwrap_or_default();
-        text.push_str(&format!(
-            "| {} | {} | {} | {} | {:.3} | {:.3} | {:.3} | {} |\n",
-            case.replace('|', "\\|"),
-            metric.identity.metric,
-            metric.identity.unit,
-            metric.delta.samples,
-            metric.baseline.median,
-            metric.candidate.median,
-            metric.delta.median,
-            percent
-        ));
-        rows.push(vec![
-            case.clone(),
-            metric.identity.metric.clone(),
-            metric.identity.unit.clone(),
-            metric.delta.samples.to_string(),
-            metric.baseline.median.to_string(),
-            metric.candidate.median.to_string(),
-            metric.delta.median.to_string(),
-            metric
-                .delta_percent
-                .as_ref()
-                .map(|value| value.median.to_string())
-                .unwrap_or_default(),
-        ]);
-    }
-    for error in &comparison.errors {
-        text.push_str(&format!("\nIncomparable: {error}\n"));
-    }
-    write_csv(&run.path("comparison.csv"), &rows)?;
-    if comparison.comparable {
-        let paths = crate::plots::automatic(|| {
-            crate::plots::plot_comparison(&comparison, &run.path("plots"))
-        });
-        for path in paths {
-            let name = format!("plots/{}", path.file_name().unwrap().to_string_lossy());
-            run.expect_artifact(&name)?;
-            text.push_str(&format!(
-                "\n![{}]({name})\n",
-                path.file_stem().unwrap().to_string_lossy()
-            ));
         }
     }
-    write_text(&run.path("comparison.md"), &text)?;
-    println!("{text}\nReport: {}", run.path("comparison.md").display());
-    Ok(comparison.comparable)
+    run.validate_artifacts()
 }
-
-#[cfg(test)]
-#[path = "../tests/plots/comparison.rs"]
-mod plots;

@@ -1,5 +1,4 @@
 use serde::{Serialize, de::DeserializeOwned};
-use serde_json::Value;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -95,15 +94,6 @@ pub fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
     Ok(serde_json::from_slice(&fs::read(path)?)?)
 }
 
-pub fn parse_json_lines(output: &str) -> Result<Vec<Value>> {
-    output
-        .lines()
-        .map(str::trim_start)
-        .filter(|line| line.starts_with('{'))
-        .map(|line| serde_json::from_str(line).map_err(Into::into))
-        .collect()
-}
-
 pub fn write_csv(path: &Path, rows: &[Vec<String>]) -> Result<()> {
     let text = rows
         .iter()
@@ -146,14 +136,6 @@ pub fn parse_csv_row(line: &str) -> Result<Vec<String>> {
     }
     result.push(field);
     Ok(result)
-}
-
-pub fn read_finite_number(value: &Value, pointer: &str) -> Result<f64> {
-    value
-        .pointer(pointer)
-        .and_then(Value::as_f64)
-        .filter(|n| n.is_finite())
-        .ok_or_else(|| format!("Missing or invalid benchmark field: {pointer}").into())
 }
 
 #[cfg(test)]

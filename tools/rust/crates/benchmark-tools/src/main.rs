@@ -1,9 +1,8 @@
 mod cli;
 mod compare;
 mod gpu;
-mod ismc;
 mod ioj;
-mod plots;
+mod ismc;
 mod results;
 mod revision;
 mod support;
@@ -23,15 +22,10 @@ fn dispatch_benchmark_command(args: &[String]) -> Result<()> {
     )?;
     let root = || find_repository_root(&std::env::current_dir()?);
     match cli.command {
-        Command::Plot(options) => plots::run(&options),
         Command::Compare(options) => compare::run_ioj_comparison(&options, &args[1..]),
         Command::TracyReport(options) => tracy::generate_tracy_report(&options),
         Command::SandboxIsmcReport(options) => ismc::regenerate_comparison_reports(&options),
-        Command::IojSimulation(options) => {
-            print!("{}", ioj::run_simulation_benchmark(&root()?, &options)?);
-            Ok(())
-        }
-        Command::FighterSimulation(options) => ioj::run_fighter_benchmark(&root()?, &options),
+        Command::IojSimulation(options) => ioj::run_simulation_benchmark(&root()?, &options, None),
         Command::GpuStarfield(options) => gpu::run_starfield_benchmark(&root()?, &options),
         Command::SandboxIsmc(options) => {
             ismc::run_ismc_benchmark(&root()?, &options, &args[1..], false)
