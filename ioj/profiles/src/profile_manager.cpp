@@ -2,7 +2,6 @@
 
 #include <ioj/ascii.h>
 #include <ioj/constrained_strings.h>
-#include <ioj/files.h>
 #include <ioj/profiles/profile_id.h>
 #include <ioj/profiles/progression.h>
 #include <ioj/profiles/timestamp.h>
@@ -21,60 +20,7 @@ void trim(std::string& value) {
     }
     value = value.substr(first, value.find_last_not_of(" \t\n\r") - first + 1);
 }
-inline std::string const default_profile_id{"Default Profile"};
 inline std::string const test_profile_id{"Test Profile"};
-}
-
-auto ProfileManager::open(std::filesystem::path const& root,
-                          std::filesystem::path const& script_root)
-    -> std::expected<ProfileManager, std::string> {
-    auto storage{ProfileStorage::at(root, script_root)};
-    if (!storage) {
-        return std::unexpected{std::move(storage.error())};
-    }
-    auto selected{storage->selection()};
-    if (!selected) {
-        return std::unexpected{std::move(selected.error())};
-    }
-
-    auto ids{storage->profile_ids()};
-    if (!ids) {
-        return std::unexpected{std::move(ids.error())};
-    }
-    if (*selected && !std::ranges::contains(*ids, **selected)) {
-        return std::unexpected{
-            std::format("Missing selected profile {} in {}", **selected, path_to_utf8(root))};
-    }
-    if (ids->empty()) {
-        ProfileSnapshot initial{
-            .metadata = {
-                .profile_id = NonEmptyString::make(save_profile_manager::default_profile_id),
-                .display_name = NonEmptyString::make(save_profile_manager::default_profile_id),
-                .created_at = current_timestamp()}};
-        if (auto saved{storage->create_and_select(initial)}; !saved) {
-            return std::unexpected{std::move(saved.error())};
-        }
-        std::vector<std::string> profile_ids{save_profile_manager::default_profile_id};
-        return ProfileManager{std::move(*storage), std::move(profile_ids), std::move(initial)};
-    }
-    if (!*selected) {
-        *selected = std::ranges::contains(*ids, save_profile_manager::default_profile_id)
-                      ? save_profile_manager::default_profile_id
-                      : ids->front();
-    }
-    auto active{storage->load(**selected)};
-    if (!active) {
-        return std::unexpected{std::move(active.error())};
-    }
-    return ProfileManager{std::move(*storage), std::move(*ids), std::move(*active)};
-}
-auto ProfileManager::refresh() -> std::expected<void, std::string> {
-    auto ids{storage_.profile_ids()};
-    if (!ids) {
-        return std::unexpected{std::move(ids.error())};
-    }
-    profile_ids_ = std::move(*ids);
-    return {};
 }
 
 void ProfileManager::publish(ProfileSnapshot profile) {
@@ -87,7 +33,7 @@ void ProfileManager::publish(ProfileSnapshot profile) {
 }
 auto ProfileManager::create_and_select(ProfileSnapshot profile)
     -> std::expected<void, std::string> {
-    if (auto saved{storage_.create_and_select(profile)}; !saved) {
+    if (auto saved{save_and_select(profile)}; !saved) {
         return saved;
     }
     publish(std::move(profile));
@@ -129,22 +75,15 @@ auto ProfileManager::activate_profile(std::string const& id) -> std::expected<vo
         return {};
     }
 
-    auto latest{storage_.load(id)};
+    auto latest{load_profile(id)};
     if (!latest) {
         return std::unexpected{std::move(latest.error())};
     }
-    if (auto selected{storage_.select(id)}; !selected) {
+    if (auto selected{select(id)}; !selected) {
         return selected;
     }
     publish(std::move(*latest));
     return {};
-}
-auto ProfileManager::load_profile(std::string const& id) const
-    -> std::expected<ProfileSnapshot, std::string> {
-    if (id == active_profile_id()) {
-        return active_;
-    }
-    return storage_.load(id);
 }
 auto ProfileManager::append_score_record(ScoreRecord const& record)
     -> std::expected<bool, std::string> {
@@ -157,7 +96,7 @@ auto ProfileManager::append_score_record(ScoreRecord const& record)
     }
 
     active_.score_records.push_back(record);
-    if (auto saved{storage_.save(active_)}; !saved) {
+    if (auto saved{save(active_)}; !saved) {
         active_.score_records.pop_back();
         return std::unexpected{std::move(saved.error())};
     }
@@ -173,7 +112,7 @@ auto ProfileManager::reset_test_profile(std::span<ScoreRecord const> records)
                      .created_at = records.empty() ? current_timestamp() : records.front().date},
         .score_records = {records.begin(), records.end()}};
     if (id == active_profile_id()) {
-        if (auto saved{storage_.save(profile)}; !saved) {
+        if (auto saved{save(profile)}; !saved) {
             return saved;
         }
         publish(std::move(profile));
@@ -182,15 +121,15 @@ auto ProfileManager::reset_test_profile(std::span<ScoreRecord const> records)
     if (!std::ranges::contains(profile_ids_, id)) {
         return create_and_select(std::move(profile));
     }
-    auto previous{storage_.load(id)};
+    auto previous{load_profile(id)};
     if (!previous) {
         return std::unexpected{std::move(previous.error())};
     }
-    if (auto saved{storage_.save(profile)}; !saved) {
+    if (auto saved{save(profile)}; !saved) {
         return saved;
     }
-    if (auto selected{storage_.select(id)}; !selected) {
-        if (auto restored{storage_.save(*previous)}; !restored) {
+    if (auto selected{select(id)}; !selected) {
+        if (auto restored{save(*previous)}; !restored) {
             selected.error() += "; " + restored.error();
         }
         return selected;

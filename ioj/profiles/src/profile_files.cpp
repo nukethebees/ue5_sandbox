@@ -1,14 +1,14 @@
-#include <ioj/profiles/profile_storage.h>
-
 #include <ioj/ascii.h>
 #include <ioj/constrained_strings.h>
 #include <ioj/enum_traits.h>
 #include <ioj/files.h>
 #include <ioj/paths.h>
 #include <ioj/profiles/profile_id.h>
+#include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/profile_selection.h>
 #include <ioj/profiles/profile_snapshot.h>
 #include <ioj/profiles/save_version.h>
+#include <ioj/profiles/timestamp.h>
 #include <ioj/s7/ast_limits.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/interpreter_options.h>
@@ -28,6 +28,7 @@
 #include <format>
 #include <fstream>
 #include <limits>
+#include <optional>
 #include <utility>
 #include <vector>
 #ifdef _WIN32
@@ -339,29 +340,12 @@ auto save_data(std::filesystem::path const& script_root,
     }
     return publish_bytes(path, bytes);
 }
-}
 
-auto ProfileStorage::at(std::filesystem::path const& root, std::filesystem::path const& script_root)
-    -> std::expected<ProfileStorage, std::string> {
-    std::error_code ec;
-    auto path{std::filesystem::absolute(root, ec)};
-    if (ec) {
-        return profile_files::failure(root, ec.message());
-    }
-    path = path.lexically_normal();
-    if (path.filename().empty() && path.has_relative_path()) {
-        path = path.parent_path();
-    }
-    auto scripts{std::filesystem::absolute(script_root, ec)};
-    if (ec) {
-        return profile_files::failure(script_root, ec.message());
-    }
-    return ProfileStorage{std::move(path), std::move(scripts)};
-}
-auto ProfileStorage::profile_ids() const -> std::expected<std::vector<std::string>, std::string> {
+auto discover_profiles(std::filesystem::path const& root)
+    -> std::expected<std::vector<std::string>, std::string> {
     std::vector<std::string> ids;
     std::error_code ec;
-    std::filesystem::directory_iterator it{root_, ec};
+    std::filesystem::directory_iterator it{root, ec};
     if (ec == std::errc::no_such_file_or_directory) {
         return std::vector<std::string>{};
     }
@@ -380,35 +364,122 @@ auto ProfileStorage::profile_ids() const -> std::expected<std::vector<std::strin
         }
         if (!it->is_regular_file(ec)) {
             if (ec) {
-                return profile_files::failure(it->path(), ec.message());
+                return failure(it->path(), ec.message());
             }
             continue;
         }
         ids.emplace_back(id);
     }
     if (ec) {
-        return profile_files::failure(root_, ec.message());
+        return failure(root, ec.message());
     }
     std::ranges::sort(ids);
     ids.erase(std::ranges::unique(ids).begin(), ids.end());
     return ids;
 }
-auto ProfileStorage::load(std::string const& id) const
-    -> std::expected<ProfileSnapshot, std::string> {
+
+auto read_profile(std::filesystem::path const& root,
+                  std::filesystem::path const& script_root,
+                  std::string const& id) -> std::expected<ProfileSnapshot, std::string> {
     if (!valid_profile_file_id(id)) {
-        return profile_files::failure(root_, "Invalid profile ID");
+        return failure(root, "Invalid profile ID");
     }
-    auto path{paths::profile(root_, id)};
-    auto data{profile_files::load_data<ProfileSnapshot>(script_root_, path, id)};
+
+    auto path{paths::profile(root, id)};
+    auto data{load_data<ProfileSnapshot>(script_root, path, id)};
     if (!data) {
         return std::unexpected{std::move(data.error())};
     }
     if (!*data) {
-        return profile_files::failure(path, "Profile does not exist");
+        return failure(path, "Profile does not exist");
     }
     return std::move(**data);
 }
-auto ProfileStorage::save(ProfileSnapshot const& profile) const
+}
+
+auto ProfileManager::open(std::filesystem::path const& root,
+                          std::filesystem::path const& script_root)
+    -> std::expected<ProfileManager, std::string> {
+    std::error_code ec;
+    auto path{std::filesystem::absolute(root, ec)};
+    if (ec) {
+        return profile_files::failure(root, ec.message());
+    }
+
+    path = path.lexically_normal();
+    if (path.filename().empty() && path.has_relative_path()) {
+        path = path.parent_path();
+    }
+
+    auto scripts{std::filesystem::absolute(script_root, ec)};
+    if (ec) {
+        return profile_files::failure(script_root, ec.message());
+    }
+
+    auto selection{
+        profile_files::load_data<ProfileSelection>(scripts, paths::profile_selection(path))};
+    if (!selection) {
+        return std::unexpected{std::move(selection.error())};
+    }
+
+    auto ids{profile_files::discover_profiles(path)};
+    if (!ids) {
+        return std::unexpected{std::move(ids.error())};
+    }
+
+    std::string const default_id{"Default Profile"};
+    if (ids->empty() && !*selection) {
+        ProfileSnapshot initial{.metadata = {.profile_id = NonEmptyString::make(default_id),
+                                             .display_name = NonEmptyString::make(default_id),
+                                             .created_at = current_timestamp()}};
+        ProfileManager manager{
+            std::move(path), std::move(scripts), {default_id}, std::move(initial)};
+        if (auto saved{manager.save_and_select(manager.active_)}; !saved) {
+            return std::unexpected{std::move(saved.error())};
+        }
+
+        return manager;
+    }
+
+    std::string id;
+    if (*selection) {
+        id = (**selection).active_profile_id.get();
+        if (!std::ranges::contains(*ids, id)) {
+            return std::unexpected{
+                std::format("Missing selected profile {} in {}", id, path_to_utf8(root))};
+        }
+    } else {
+        id = std::ranges::contains(*ids, default_id) ? default_id : ids->front();
+    }
+
+    auto active{profile_files::read_profile(path, scripts, id)};
+    if (!active) {
+        return std::unexpected{std::move(active.error())};
+    }
+
+    return ProfileManager{std::move(path), std::move(scripts), std::move(*ids), std::move(*active)};
+}
+
+auto ProfileManager::refresh() -> std::expected<void, std::string> {
+    auto ids{profile_files::discover_profiles(root_)};
+    if (!ids) {
+        return std::unexpected{std::move(ids.error())};
+    }
+
+    profile_ids_ = std::move(*ids);
+    return {};
+}
+
+auto ProfileManager::load_profile(std::string const& id) const
+    -> std::expected<ProfileSnapshot, std::string> {
+    if (id == active_profile_id()) {
+        return active_;
+    }
+
+    return profile_files::read_profile(root_, script_root_, id);
+}
+
+auto ProfileManager::save(ProfileSnapshot const& profile) const
     -> std::expected<void, std::string> {
     auto const& id{profile.metadata.profile_id.ref()};
     if (!valid_profile_file_id(id) || profile.version != save_version) {
@@ -419,18 +490,8 @@ auto ProfileStorage::save(ProfileSnapshot const& profile) const
     }
     return profile_files::save_data(script_root_, paths::profile(root_, id), profile, id);
 }
-auto ProfileStorage::selection() const -> std::expected<std::optional<std::string>, std::string> {
-    auto data{
-        profile_files::load_data<ProfileSelection>(script_root_, paths::profile_selection(root_))};
-    if (!data) {
-        return std::unexpected{std::move(data.error())};
-    }
-    if (!*data) {
-        return std::nullopt;
-    }
-    return (**data).active_profile_id.get();
-}
-auto ProfileStorage::select(std::string const& id) const -> std::expected<void, std::string> {
+
+auto ProfileManager::select(std::string const& id) const -> std::expected<void, std::string> {
     if (!valid_profile_file_id(id)) {
         return profile_files::failure(root_, "Invalid profile ID");
     }
@@ -439,7 +500,8 @@ auto ProfileStorage::select(std::string const& id) const -> std::expected<void, 
         paths::profile_selection(root_),
         ProfileSelection{.active_profile_id = NonEmptyString::make(id)});
 }
-auto ProfileStorage::create_and_select(ProfileSnapshot const& profile) const
+
+auto ProfileManager::save_and_select(ProfileSnapshot const& profile) const
     -> std::expected<void, std::string> {
     if (auto saved{save(profile)}; !saved) {
         return saved;

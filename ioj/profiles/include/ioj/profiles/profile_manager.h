@@ -1,6 +1,7 @@
 #pragma once
 #include <ioj/profiles/create_profile_response.h>
-#include <ioj/profiles/profile_storage.h>
+#include <ioj/profiles/profile_snapshot.h>
+#include <ioj/profiles/score_record.h>
 
 #include <cstdint>
 #include <expected>
@@ -33,16 +34,22 @@ class ProfileManager {
     auto reset_test_profile(std::span<ScoreRecord const> records)
         -> std::expected<void, std::string>;
   private:
-    explicit ProfileManager(ProfileStorage storage,
-                            std::vector<std::string> profile_ids,
-                            ProfileSnapshot active)
-        : storage_{std::move(storage)}
+    ProfileManager(std::filesystem::path root,
+                   std::filesystem::path script_root,
+                   std::vector<std::string> profile_ids,
+                   ProfileSnapshot active)
+        : root_{std::move(root)}
+        , script_root_{std::move(script_root)}
         , profile_ids_{std::move(profile_ids)}
         , active_{std::move(active)} {}
+    auto save(ProfileSnapshot const& profile) const -> std::expected<void, std::string>;
+    auto select(std::string const& id) const -> std::expected<void, std::string>;
+    auto save_and_select(ProfileSnapshot const& profile) const -> std::expected<void, std::string>;
     auto create_and_select(ProfileSnapshot profile) -> std::expected<void, std::string>;
     void publish(ProfileSnapshot profile);
 
-    ProfileStorage storage_;
+    std::filesystem::path root_;
+    std::filesystem::path script_root_;
     std::vector<std::string> profile_ids_;
     ProfileSnapshot active_;
 };

@@ -5,8 +5,8 @@ target_include_directories(ioj-common
 target_sources(ioj-exceptions
   PRIVATE
     src/profile.cpp
+    src/profile_files.cpp
     src/profile_manager.cpp
-    src/profile_storage.cpp
     src/progression.cpp
     src/save_game_browser.cpp
 )
