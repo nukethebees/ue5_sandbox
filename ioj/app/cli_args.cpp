@@ -1,6 +1,5 @@
 #include "app/cli_args.h"
 
-#include "app/run_mode.h"
 #include <ioj/expected.h>
 #include <ioj/game_version.h>
 #include <ioj/profiling/scope.h>
@@ -8,8 +7,6 @@
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/window_position.h>
 #include <ioj/vector.h>
-
-#include <sandbox/simulation_benchmark/command_line.hpp>
 
 #include <CLI/CLI.hpp>
 
@@ -75,33 +72,9 @@ auto add_option(CLI::App& app, std::string name, Vector<T, N>& value, std::strin
     return app.add_option<Vector<T, N>, std::array<T, N>>(
         std::move(name), value, std::move(description));
 }
-}
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
-// Parse UTF-8 arguments before starting the engine.
-auto parse_cli_args(int argc, char** argv) -> CliResult {
-    CLI::App app{"Isle of Jebbers"};
-    argv = app.ensure_utf8(argv);
+void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
     app.set_version_flag("--version", std::string{game_version()});
-
-    CliArgs args{};
-    if constexpr (profiling::available) {
-        app.add_flag("--profiling", args.profiling, "Enable Tracy profiling")
-            ->disable_flag_override();
-    }
-
-    app.add_option(
-           "--display-mode",
-           [&](CLI::results_t const& values) {
-               args.launch_display_mode = try_parse_serialized_launch_display_mode(values.front());
-               return args.launch_display_mode.has_value();
-           },
-           "Select the initial display mode")
-        ->type_name("{headless,windowed,borderless}");
-
     app.add_option(
            "--window-size",
            [&](CLI::results_t const& values) {
@@ -111,12 +84,12 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
            "Initial client size for windowed mode")
         ->type_name("WIDTHxHEIGHT");
 
-    auto const* window_position{app.add_option<WindowPosition, std::array<int, 2>>(
-                                       "--window-position",
-                                       args.initial_window_position,
-                                       "Initial window position in desktop coordinates")
-                                    ->transform(CLI::Validator{normalize_window_coordinate, ""})
-                                    ->type_name("X Y")};
+    app.add_option<WindowPosition, std::array<int, 2>>(
+           "--window-position",
+           args.initial_window_position,
+           "Initial window position in desktop coordinates")
+        ->transform(CLI::Validator{normalize_window_coordinate, ""})
+        ->type_name("X Y");
 
     app.require_subcommand(0, 1);
     auto* const reset{app.add_subcommand("reset", "Delete selected player data and exit")
@@ -129,8 +102,6 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
         ->callback([&] { args.resets.set_profiles(true); });
     reset->callback([&] { args.command = CliCommand::Reset; });
 
-    auto* const benchmark{simulation_benchmark::add_benchmark_command(app, args.benchmark)};
-    benchmark->callback([&] { args.command = CliCommand::Benchmark; });
     auto* const play{
         app.add_subcommand("play", "Play a level from its authored viewpoint")->fallthrough()};
     play->add_option("level", args.play.level, "S7 level path")->required();
@@ -139,7 +110,6 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
     auto* const observe{
         app.add_subcommand("observe", "Watch a level in the battle viewer")->fallthrough()};
     observe->add_option("level", args.observe.level, "S7 level path")->required();
-    Vector3f orientation{};
     add_option(*observe,
                "--position",
                args.observe.camera.position,
@@ -158,6 +128,51 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
     app.add_option("--user-dir",
                    args.user_directory,
                    "Use this directory for Unreal saves and personal preferences");
+}
+}
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
+// Parse UTF-8 arguments before starting the engine.
+auto parse_cli_args(int argc, char** argv, CliTarget target) -> CliResult {
+    CLI::App app{"Isle of Jebbers"};
+    argv = app.ensure_utf8(argv);
+    CliArgs args{};
+    if constexpr (profiling::available) {
+        app.add_flag("--profiling", args.profiling, "Enable Tracy profiling")
+            ->disable_flag_override();
+    }
+
+    auto* const benchmark{
+        app.add_subcommand("benchmark", "Run a level for a fixed simulation duration")
+            ->fallthrough()};
+    auto* const level{
+        benchmark->add_option("--level", args.benchmark.level_path, "S7 level path")->required()};
+    benchmark
+        ->add_option("--seconds", args.benchmark.simulated_seconds, "In-game seconds to simulate")
+        ->required();
+    benchmark->add_option("--game-speed", args.benchmark.game_speed, "Simulation speed multiplier")
+        ->check(CLI::Range(1, 100));
+    benchmark->callback([&] { args.command = CliCommand::Benchmark; });
+
+    Vector3f orientation{};
+    auto* const display_mode{app.add_option(
+        "--display-mode",
+        [&](CLI::results_t const& values) {
+            args.launch_display_mode = try_parse_serialized_launch_display_mode(values.front());
+            return args.launch_display_mode.has_value();
+        },
+        "Select the initial display mode")};
+    if (target == CliTarget::Headless) {
+        app.require_subcommand(1, 1);
+        display_mode->check(CLI::IsMember({"headless"}));
+        level->check(CLI::ExistingFile);
+    } else {
+        display_mode->type_name("{headless,windowed,borderless}");
+        add_game_options(app, args, orientation);
+    }
 
     try {
         app.parse(argc, argv);
@@ -165,17 +180,14 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
             args.launch_display_mode == LaunchDisplayMode::Headless) {
             throw CLI::ValidationError("--display-mode", "the main menu requires a visible window");
         }
-        if (window_position->count() && args.launch_display_mode &&
-            *args.launch_display_mode != LaunchDisplayMode::Windowed) {
+        if (target == CliTarget::Game && app.count("--window-position") &&
+            args.launch_display_mode && *args.launch_display_mode != LaunchDisplayMode::Windowed) {
             throw CLI::ValidationError("--window-position", "requires a windowed display");
         }
-        if (args.command == CliCommand::Benchmark) {
-            if (auto error{
-                    simulation_benchmark::validate_benchmark_options(args.benchmark, *benchmark)};
-                !error.empty()) {
-                throw CLI::ValidationError("benchmark", error);
-            }
-            args.run_mode = RunMode::Benchmark;
+        if (args.command == CliCommand::Benchmark &&
+            (!std::isfinite(args.benchmark.simulated_seconds) ||
+             args.benchmark.simulated_seconds <= 0.0)) {
+            throw CLI::ValidationError("--seconds", "expected a finite positive duration");
         }
         if (args.initial_window_size && args.launch_display_mode != LaunchDisplayMode::Windowed) {
             throw CLI::ValidationError("--window-size", "requires --display-mode windowed");

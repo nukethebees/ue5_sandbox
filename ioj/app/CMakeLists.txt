@@ -1,11 +1,29 @@
+function(ioj_add_application_sources target)
+  target_sources(${target}
+    PRIVATE
+      cli_args.cpp
+      headless.cpp
+  )
+  target_include_directories(${target}
+    PRIVATE
+      ..
+      include
+  )
+  target_link_libraries(${target}
+    PRIVATE
+      ioj
+      CLI11::CLI11
+  )
+endfunction()
+
 add_executable(ioj-headless)
+ioj_add_application_sources(ioj-headless)
 target_sources(ioj-headless
   PRIVATE
     headless_main.cpp
 )
 target_link_libraries(ioj-headless
   PRIVATE
-    ioj
     ioj::warnings
 )
 ioj_stage_runtime_dependencies(ioj-headless)
@@ -45,11 +63,11 @@ if(NOT IOJ_WITH_UNREAL)
 endif()
 
 add_executable(ioj-game WIN32)
+ioj_add_application_sources(ioj-game)
 add_dependencies(ioj-game game-version)
 set_target_properties(ioj-game PROPERTIES OUTPUT_NAME ioj)
 target_include_directories(ioj-game
   PRIVATE
-    ..
     "$<${genex_rc}:${CMAKE_C_STANDARD_INCLUDE_DIRECTORIES}>"
 )
 target_sources(ioj-game
@@ -57,8 +75,6 @@ target_sources(ioj-game
     "${IOJ_GAME_VERSION_DIR}/ioj.rc"
     main.cpp
     startup.cpp
-    windows/benchmark.cpp
-    cli_args.cpp
     application.cpp
     application_command_manager.cpp
     menu_ui.cpp
@@ -79,10 +95,8 @@ target_link_options(ioj-game
 )
 target_link_libraries(ioj-game
   PRIVATE
-    ioj
     ioj::unreal_game
     imgui
-    CLI11::CLI11
     CpuFeatures::cpu_features
     SDL3::SDL3-static
     advapi32

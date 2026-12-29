@@ -5,6 +5,8 @@
 #include "app/application_errors.h"
 #include "app/cli_args.h"
 #include "app/engine.h"
+#include "app/headless.h"
+#include "app/run_mode.h"
 #include <ioj/build_configuration.h>
 #include <ioj/files.h>
 #include <ioj/paths.h>
@@ -80,6 +82,18 @@ void run_game(CliArgs args,
               std::filesystem::path const& project_directory,
               ApplicationErrors& errors) {
     using enum ApplicationErrorKind;
+
+    if (args.command == CliCommand::Benchmark) {
+        auto& path{args.benchmark.level_path};
+        path = std::filesystem::is_regular_file(path) ? std::filesystem::absolute(path)
+                                                      : project_directory / path;
+        if (args.launch_display_mode == LaunchDisplayMode::Headless) {
+            if (auto result{run_headless(args.benchmark)}; !result) {
+                errors.fatal(LoadLevel, result.error());
+            }
+            return;
+        }
+    }
 
     if (!args.user_directory.empty()) {
         args.user_directory = std::filesystem::absolute(args.user_directory);
@@ -176,7 +190,7 @@ void run_game(CliArgs args,
         settings.set_running_display(*actual);
     }
 
-    if (args.command != CliCommand::Benchmark && settings.application().print_save_data) {
+    if (settings.application().print_save_data) {
         std::println("Native save profile {}: {} profiles, {} outcomes",
                      profile_manager->active_profile_id(),
                      profile_manager->profile_ids().size(),
@@ -188,9 +202,6 @@ void run_game(CliArgs args,
     if (settings.application().frame_log_footer) {
         arguments += L" -IojFrameLogFooter";
     }
-    if (args.command == CliCommand::Benchmark) {
-        arguments += L" -NoConsole";
-    }
 
     Application application{errors,
                             *std::pmr::new_delete_resource(),
@@ -199,7 +210,8 @@ void run_game(CliArgs args,
                             std::move(settings),
                             std::move(*profile_manager),
                             scripts_directory,
-                            args.run_mode};
+                            args.command == CliCommand::Benchmark ? RunMode::Benchmark
+                                                                  : RunMode::Play};
     application.run(arguments, args);
 }
 }
