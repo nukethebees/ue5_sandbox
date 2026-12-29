@@ -1,5 +1,4 @@
 #include <ioj/levels/authoring/level_definition_writer.h>
-#include <SandboxEditor/levels/S7EntityGeometryExport.h>
 #include <SandboxEditor/levels/S7LevelAuthoringDocument.h>
 #include <SandboxEditor/levels/S7LevelAuthoringMode.h>
 #include <SandboxEditor/levels/S7LevelAuthoringSession.h>
