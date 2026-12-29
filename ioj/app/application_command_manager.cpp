@@ -14,7 +14,6 @@
 #include <ioj/settings/player_settings.h>
 
 #include <cstdint>
-#include <expected>
 #include <utility>
 
 namespace ioj {
@@ -67,8 +66,7 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                                          RunMode mode,
                                          ActiveLevel* level,
                                          bool presenting,
-                                         LaunchRequest* request)
-    -> std::expected<DispatchResult, ErrorHandle> {
+                                         LaunchRequest* request) -> DispatchResult {
     auto const benchmark{context != DispatchContext::Menu && mode == RunMode::Benchmark};
     auto const consume = [&](std::uint32_t count, DispatchResult result) {
         commands_.remove_prefix(count);
@@ -118,8 +116,9 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                 break;
             case LoopControl::ReturnToMainMenu:
                 if (benchmark) {
-                    return std::unexpected{errors.fatal(ApplicationErrorKind::AwaitReadiness,
-                                                        "Level startup was cancelled")};
+                    errors.fatal(ApplicationErrorKind::BenchmarkCancelled,
+                                 "Benchmark cancelled by ReturnToMainMenu");
+                    return consume(i + 1, DispatchResult::Leave);
                 }
                 if (context == DispatchContext::Outside) {
                     menu.open(MenuScreen::Main);
@@ -131,8 +130,9 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                 break;
             case LoopControl::Quit:
                 if (benchmark) {
-                    return std::unexpected{errors.fatal(ApplicationErrorKind::AwaitReadiness,
-                                                        "Engine exited before readiness")};
+                    errors.fatal(ApplicationErrorKind::BenchmarkCancelled,
+                                 "Benchmark cancelled by Quit");
+                    return consume(i + 1, DispatchResult::Leave);
                 }
                 break;
         }

@@ -1,14 +1,12 @@
 #pragma once
 
 #include "app/application_command.h"
-#include "app/application_error.h"
 #include "app/launch_request.h"
 #include "app/run_mode.h"
 #include <ioj/menu/menu_destination.h>
 #include <ioj/virtual_array.h>
 
 #include <cstdint>
-#include <expected>
 
 namespace ioj {
 struct ActiveLevel;
@@ -44,7 +42,7 @@ class ApplicationCommandManager {
                   RunMode mode,
                   ActiveLevel* level,
                   bool presenting,
-                  LaunchRequest* request) -> std::expected<DispatchResult, ErrorHandle>;
+                  LaunchRequest* request) -> DispatchResult;
 
   private:
     void dispatch_navigation(MenuDestination destination,
