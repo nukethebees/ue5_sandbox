@@ -117,8 +117,7 @@ enum class LoopControl : std::uint8_t {
     Quit = 2,
     ToggleFullscreen = 3,
     SynchronizeResize = 4,
-    CloseSettingsPrompt = 5,
-    Navigate = 6,
+    Navigate = 5,
 };
 } // namespace ioj
 namespace ioj {
@@ -134,9 +133,7 @@ struct ApplicationCommand
     using packed_integer_tag = packed::IntegerTag;
     static constexpr PackedField<storage_type, LoopControl, 29, 3> kind_layout{};
     static constexpr PackedField<storage_type, storage_type, 0, 29> launch_layout{};
-    static constexpr PackedField<storage_type, SettingsPromptResult, 0, 2>
-        close_settings_prompt_layout{};
-    static constexpr PackedField<storage_type, storage_type, 0, 6> navigate_layout{};
+    static constexpr PackedField<storage_type, storage_type, 0, 5> navigate_layout{};
     constexpr ApplicationCommand() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(ApplicationCommand const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(LoopControl const value) noexcept {
@@ -150,14 +147,6 @@ struct ApplicationCommand
         return LaunchRequestIndex::from_raw(
             static_cast<LaunchRequestIndex::storage_type>(extract<decltype(launch_layout)>()));
     }
-    [[nodiscard]] static constexpr bool
-        is_valid_close_settings_prompt(SettingsPromptResult const value) noexcept {
-        return value <= close_settings_prompt_layout.range.max;
-    }
-    [[nodiscard]] constexpr SettingsPromptResult close_settings_prompt() const noexcept {
-        assert((extract<decltype(kind_layout)>() == LoopControl::CloseSettingsPrompt));
-        return extract<decltype(close_settings_prompt_layout)>();
-    }
     [[nodiscard]] constexpr MenuDestination navigate() const noexcept {
         assert((extract<decltype(kind_layout)>() == LoopControl::Navigate));
         return MenuDestination::from_raw(
@@ -169,12 +158,8 @@ struct ApplicationCommand
                 (extract<decltype(kind_layout)>() >= LoopControl::ReturnToMainMenu &&
                  extract<decltype(kind_layout)>() <= LoopControl::SynchronizeResize &&
                  extract<PackedField<storage_type, storage_type, 0, 29>>() == 0) ||
-                (extract<decltype(kind_layout)>() == LoopControl::CloseSettingsPrompt &&
-                 extract<PackedField<storage_type, storage_type, 2, 27>>() == 0 &&
-                 is_valid_close_settings_prompt(
-                     extract<decltype(close_settings_prompt_layout)>())) ||
                 (extract<decltype(kind_layout)>() == LoopControl::Navigate &&
-                 extract<PackedField<storage_type, storage_type, 6, 23>>() == 0 &&
+                 extract<PackedField<storage_type, storage_type, 5, 24>>() == 0 &&
                  MenuDestination::from_raw(static_cast<MenuDestination::storage_type>(
                                                extract<decltype(navigate_layout)>()))
                      .is_valid()));
@@ -198,13 +183,6 @@ struct ApplicationCommand
     }
     [[nodiscard]] static constexpr ApplicationCommand make_synchronize_resize() noexcept {
         return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::SynchronizeResize));
-    }
-    [[nodiscard]] static constexpr ApplicationCommand make_close_settings_prompt(
-        SettingsPromptResult const close_settings_prompt_value) noexcept {
-        assert((is_valid_close_settings_prompt(close_settings_prompt_value)));
-        return from_raw(static_cast<storage_type>(
-            packed_pack<decltype(kind_layout)>(LoopControl::CloseSettingsPrompt) |
-            packed_pack<decltype(close_settings_prompt_layout)>(close_settings_prompt_value)));
     }
     [[nodiscard]] static constexpr ApplicationCommand
         make_navigate(MenuDestination const navigate_value) noexcept {

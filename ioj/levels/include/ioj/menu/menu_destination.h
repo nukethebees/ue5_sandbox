@@ -13,37 +13,23 @@
 #include <compare>
 #include <cstdint>
 namespace ioj {
-// Logical bit width: 2.
-enum class SettingsPromptResult : std::uint8_t {
-    Stay = 0,
-    Discard = 1,
-    Saved = 2,
-};
-} // namespace ioj
-namespace ioj {
-template <>
-inline constexpr MinMax<SettingsPromptResult> enum_range<SettingsPromptResult>{
-    SettingsPromptResult::Stay, SettingsPromptResult::Saved};
-} // namespace ioj
-namespace ioj {
-// Logical bit width: 2.
+// Logical bit width: 1.
 enum class MenuDestinationKind : std::uint8_t {
-    None = 0,
-    Page = 1,
-    PauseItem = 2,
+    Page = 0,
+    PauseItem = 1,
 };
 } // namespace ioj
 namespace ioj {
 template <>
 inline constexpr MinMax<MenuDestinationKind> enum_range<MenuDestinationKind>{
-    MenuDestinationKind::None, MenuDestinationKind::PauseItem};
+    MenuDestinationKind::Page, MenuDestinationKind::PauseItem};
 } // namespace ioj
 namespace ioj {
-struct MenuDestination : PackedValueBase<MenuDestination, PackedStorage<std::uint8_t, 6>{}> {
+struct MenuDestination : PackedValueBase<MenuDestination, PackedStorage<std::uint8_t, 5>{}> {
   public:
-    using Base = PackedValueBase<MenuDestination, PackedStorage<std::uint8_t, 6>{}>;
+    using Base = PackedValueBase<MenuDestination, PackedStorage<std::uint8_t, 5>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    static constexpr PackedField<storage_type, MenuDestinationKind, 4, 2> kind_layout{};
+    static constexpr PackedField<storage_type, MenuDestinationKind, 4, 1> kind_layout{};
     static constexpr PackedField<storage_type, MainMenuItem, 0, 4> page_layout{};
     static constexpr PackedField<storage_type, host::PauseMenuItem, 0, 3> pause_item_layout{};
     constexpr MenuDestination() noexcept = delete;
@@ -71,16 +57,11 @@ struct MenuDestination : PackedValueBase<MenuDestination, PackedStorage<std::uin
     }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
-               ((extract<decltype(kind_layout)>() == MenuDestinationKind::None &&
-                 extract<PackedField<storage_type, storage_type, 0, 4>>() == 0) ||
-                (extract<decltype(kind_layout)>() == MenuDestinationKind::Page &&
+               ((extract<decltype(kind_layout)>() == MenuDestinationKind::Page &&
                  is_valid_page(extract<decltype(page_layout)>())) ||
                 (extract<decltype(kind_layout)>() == MenuDestinationKind::PauseItem &&
                  extract<PackedField<storage_type, storage_type, 3, 1>>() == 0 &&
                  is_valid_pause_item(extract<decltype(pause_item_layout)>())));
-    }
-    [[nodiscard]] static constexpr MenuDestination make_none() noexcept {
-        return from_raw(packed_pack<decltype(kind_layout)>(MenuDestinationKind::None));
     }
     [[nodiscard]] static constexpr MenuDestination
         make_page(MainMenuItem const page_value) noexcept {

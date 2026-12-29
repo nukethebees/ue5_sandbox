@@ -31,11 +31,10 @@ enum class ApplicationErrorKind : std::uint8_t {
     InitializeLevel = 12,
     ReleaseLevelWorld = 13,
     AwaitReadiness = 14,
-    ApplySettings = 15,
-    SaveSettings = 16,
-    SaveProfile = 17,
-    SaveScore = 18,
-    UnexpectedException = 19,
+    SaveSettings = 15,
+    SaveProfile = 16,
+    SaveScore = 17,
+    UnexpectedException = 18,
 };
 } // namespace ioj
 namespace ioj {
@@ -142,8 +141,8 @@ template <>
 inline constexpr auto enum_strings<ApplicationErrorKind, Name>{PackedStrings{
     "LocateFiles\000LoadSettings\000OpenProfiles\000InitializeSdl\000ConfigureWindow\000Synchronize"
     "Viewport\000StartEngine\000TickEngine\000ShutdownEngine\000CriticalEngineFailure\000LoadCatalo"
-    "g\000LoadLevel\000InitializeLevel\000ReleaseLevelWorld\000AwaitReadiness\000ApplySettings\000S"
-    "aveSettings\000SaveProfile\000SaveScore\000UnexpectedException",
-    std::array<std::uint16_t, 21>{0,   12,  25,  38,  52,  68,  88,  100, 111, 126, 148,
-                                  160, 170, 186, 204, 219, 233, 246, 258, 268, 288}}};
+    "g\000LoadLevel\000InitializeLevel\000ReleaseLevelWorld\000AwaitReadiness\000SaveSettings\000Sa"
+    "veProfile\000SaveScore\000UnexpectedException",
+    std::array<std::uint16_t, 20>{0,   12,  25,  38,  52,  68,  88,  100, 111, 126,
+                                  148, 160, 170, 186, 204, 219, 232, 244, 254, 274}}};
 } // namespace ioj
