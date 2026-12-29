@@ -182,18 +182,22 @@ namespace ioj {
 // Logical bit width: 4.
 enum class MainMenuItem : std::uint8_t {
     SelectLevel = 0,
-    DataArchive = 1,
-    Video = 2,
-    Gameplay = 3,
-    Audio = 4,
-    Controls = 5,
-    Accessibility = 6,
-    System = 7,
-    Quit = 8,
+    LevelEditor = 1,
+    DataArchive = 2,
+    Video = 3,
+    Gameplay = 4,
+    Audio = 5,
+    Controls = 6,
+    Accessibility = 7,
+    System = 8,
+    Quit = 9,
 };
 [[nodiscard]] constexpr MainMenuItem cycle_next(MainMenuItem const value) noexcept {
     switch (value) {
         case MainMenuItem::SelectLevel: {
+            return MainMenuItem::LevelEditor;
+        }
+        case MainMenuItem::LevelEditor: {
             return MainMenuItem::DataArchive;
         }
         case MainMenuItem::DataArchive: {
@@ -231,8 +235,11 @@ enum class MainMenuItem : std::uint8_t {
         case MainMenuItem::SelectLevel: {
             return MainMenuItem::Quit;
         }
-        case MainMenuItem::DataArchive: {
+        case MainMenuItem::LevelEditor: {
             return MainMenuItem::SelectLevel;
+        }
+        case MainMenuItem::DataArchive: {
+            return MainMenuItem::LevelEditor;
         }
         case MainMenuItem::Video: {
             return MainMenuItem::DataArchive;
@@ -781,6 +788,7 @@ namespace ioj {
 template <>
 struct EnumTraits<MainMenuItem> {
     static constexpr std::array values{MainMenuItem::SelectLevel,
+                                       MainMenuItem::LevelEditor,
                                        MainMenuItem::DataArchive,
                                        MainMenuItem::Video,
                                        MainMenuItem::Gameplay,
