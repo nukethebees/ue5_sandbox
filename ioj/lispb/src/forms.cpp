@@ -101,9 +101,8 @@ auto Forms::children(FormId const id) const -> std::span<FormId const> {
 auto Forms::append_ids(std::span<FormId const> const ids) -> FormSpan {
     assert(form_ids_.size() + ids.size() <= std::numeric_limits<std::uint32_t>::max());
 
-    auto const span{FormSpan{static_cast<std::uint32_t>(form_ids_.size()),
-                             static_cast<std::uint32_t>(ids.size())}};
-    form_ids_.insert(form_ids_.end(), ids.begin(), ids.end());
+    auto const span{FormSpan{form_ids_.size(), static_cast<std::uint32_t>(ids.size())}};
+    form_ids_.push_back(ids);
 
     return span;
 }

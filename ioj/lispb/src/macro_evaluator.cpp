@@ -29,8 +29,7 @@ auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans,
     for (auto& root_form_span : root_form_spans) {
         expanded_ids.clear();
         std::size_t steps{};
-        for (std::uint32_t i{}; i < root_form_span.count; ++i) {
-            auto const form{forms_.ids(root_form_span)[i]};
+        for (auto const form : forms_.ids(root_form_span)) {
             RETURN_IF_ERROR(expand_form(module_lookups, form, 0, true, {}, expanded_ids, steps));
         }
 
@@ -49,12 +48,12 @@ auto MacroEvaluator::traced_syntax(FormId form, ExpansionId trace) -> FormId {
         return forms_.add_leaf(forms_.token(form), form.kind(), trace);
     }
 
-    auto const count{forms_.children(form).size()};
+    auto const original{forms_.children(form)};
     std::vector<FormId> children;
-    children.reserve(count);
+    children.reserve(original.size());
 
-    for (std::size_t i{}; i < count; ++i) {
-        children.push_back(traced_syntax(forms_.children(form)[i], trace));
+    for (auto const child : original) {
+        children.push_back(traced_syntax(child, trace));
     }
 
     auto list_span{forms_.span(form)};
@@ -93,8 +92,7 @@ auto MacroEvaluator::evaluate_macro(FormId form,
     if (variadic) {
         auto const rest{tokens_.text_id(forms_.token(parameters.back()))};
         auto const tail{arguments.subspan(parameter_count)};
-        std::vector<FormId> rest_arguments{tail.begin(), tail.end()};
-        auto list{forms_.add_list(forms_.token(form), rest_arguments, forms_.span(form))};
+        auto list{forms_.add_list(forms_.token(form), tail, forms_.span(form))};
         bindings.push_back({rest, list});
     }
 
@@ -180,7 +178,7 @@ auto MacroEvaluator::evaluate(FormId form, std::vector<Binding>& bindings) -> Er
                                 ? tokens_.keyword(forms_.token(parts.front()))
                                 : std::nullopt};
             if (head != LanguageKeyword::Unquote && head != LanguageKeyword::UnquoteSplicing) {
-                return quasiquote(operand, parts.size(), bindings);
+                return quasiquote(operand, parts, bindings);
             }
 
             if (parts.size() != 2) {
@@ -253,14 +251,13 @@ auto MacroEvaluator::collect(FormId form,
             diagnostics_.add<DiagnosticKind::ForListRequiresListSyntax>(forms_.span(sequence)));
     }
 
-    auto const count{forms_.children(*rows).size()};
+    auto const sequence_rows{forms_.children(*rows)};
     auto const outer_size{bindings.size()};
     auto const width{names.size()};
     std::vector<FormId> results;
-    results.reserve(count);
+    results.reserve(sequence_rows.size());
 
-    for (std::size_t i{}; i < count; ++i) {
-        auto const row{forms_.children(*rows)[i]};
+    for (auto const row : sequence_rows) {
         if (destructure) {
             auto const list{row.kind() == FormKind::List};
             auto const values{list ? forms_.children(row) : std::span<FormId const>{}};
@@ -285,14 +282,15 @@ auto MacroEvaluator::collect(FormId form,
     return ok<Result>(forms_.add_list(forms_.token(form), results, forms_.span(form)));
 }
 
-auto MacroEvaluator::quasiquote(FormId form, std::size_t count, std::vector<Binding>& bindings)
-    -> ErrorOr<FormId> {
+auto MacroEvaluator::quasiquote(FormId form,
+                                std::span<FormId const> original,
+                                std::vector<Binding>& bindings) -> ErrorOr<FormId> {
     using Result = ErrorOr<FormId>;
 
     std::vector<FormId> children;
     bool changed{};
-    for (std::size_t i{}; i < count; ++i) {
-        auto const child{forms_.children(form)[i]};
+    for (std::size_t i{}; i < original.size(); ++i) {
+        auto const child{original[i]};
         if (child.is_leaf()) {
             if (changed) {
                 children.push_back(child);
@@ -325,12 +323,12 @@ auto MacroEvaluator::quasiquote(FormId form, std::size_t count, std::vector<Bind
                         forms_.span(child)));
             }
         } else {
-            ASSIGN_OR_RETURN(expanded, quasiquote(child, parts.size(), bindings));
+            ASSIGN_OR_RETURN(expanded, quasiquote(child, parts, bindings));
         }
 
         if (!changed && (splice || child != expanded)) {
-            children.reserve(count);
-            children.append_range(forms_.children(form).first(i));
+            children.reserve(original.size());
+            children.append_range(original.first(i));
             changed = true;
         }
 
@@ -384,9 +382,8 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         }
 
         auto const children{forms_.children(form)};
-        auto const count{children.size()};
         if (children.empty() || children.front().kind() != FormKind::Symbol) {
-            return expand_list(module_lookups, form, count, false, depth, trace, output, steps);
+            return expand_list(module_lookups, form, children, false, depth, trace, output, steps);
         }
 
         auto const head_token{forms_.token(children.front())};
@@ -407,7 +404,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         }
 
         if (authored_root && head == LanguageKeyword::Definition) {
-            return expand_list(module_lookups, form, count, true, depth, trace, output, steps);
+            return expand_list(module_lookups, form, children, true, depth, trace, output, steps);
         }
 
         if ((head && is_module_form(*head)) || head == LanguageKeyword::Include) {
@@ -415,8 +412,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         }
 
         if (head == LanguageKeyword::Splice) {
-            for (std::size_t i{1}; i < count; ++i) {
-                auto const child{forms_.children(form)[i]};
+            for (auto const child : children.subspan(1)) {
                 RETURN_IF_ERROR(
                     expand_form(module_lookups, child, depth, false, trace, output, steps));
             }
@@ -428,7 +424,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         ModuleId const module{tokens_.span(head_token).file};
         auto const id{module_lookups.try_lookup(tokens_, module, name)};
         if (!id) {
-            return expand_list(module_lookups, form, count, false, depth, trace, output, steps);
+            return expand_list(module_lookups, form, children, false, depth, trace, output, steps);
         }
 
         assert(module_lookups.keyword(*id) == LanguageKeyword::Macro);
@@ -441,7 +437,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
 
 auto MacroEvaluator::expand_list(ModuleLookups const& module_lookups,
                                  FormId form,
-                                 std::size_t count,
+                                 std::span<FormId const> original,
                                  bool binding,
                                  unsigned depth,
                                  ExpansionId trace,
@@ -451,8 +447,8 @@ auto MacroEvaluator::expand_list(ModuleLookups const& module_lookups,
 
     auto const start{output.size()};
 
-    for (std::size_t i{}; i < count; ++i) {
-        auto const child{forms_.children(form)[i]};
+    for (std::size_t i{}; i < original.size(); ++i) {
+        auto const child{original[i]};
         if (binding && i < 2) {
             output.push_back(child);
             continue;
@@ -462,12 +458,11 @@ auto MacroEvaluator::expand_list(ModuleLookups const& module_lookups,
     }
 
     auto const children{std::span{output}.subspan(start)};
-    if (binding && children.size() != count) {
+    if (binding && children.size() != original.size()) {
         return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(forms_.token_span(form));
     }
 
     auto result{form};
-    auto const original{forms_.children(form)};
     if (trace != ExpansionId{} || !std::ranges::equal(children, original)) {
         if (!children.empty() && original.front().kind() == FormKind::List &&
             children.front().kind() == FormKind::Symbol) {

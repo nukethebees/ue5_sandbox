@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/virtual_array.h>
+
 #include <lispb/error_or.h>
 #include <lispb/form_id.h>
 #include <lispb/indices.h>
@@ -28,8 +30,7 @@ class Forms {
 
     [[nodiscard]] auto head_keyword(FormId id) const -> std::optional<LanguageKeyword>;
 
-    // Appending form IDs can invalidate views from ids() and children(). Retain FormId or FormSpan
-    // across edits.
+    // Views from ids() and children() remain valid across appends.
     [[nodiscard]] auto ids(FormSpan span) const -> std::span<FormId const>;
     // Requires a valid list form.
     [[nodiscard]] auto children(FormId id) const -> std::span<FormId const>;
@@ -53,7 +54,7 @@ class Forms {
     std::vector<FormSpan> list_child_spans_;
     std::vector<SourceByteOffset> list_end_offsets_;
 
-    std::vector<FormId> form_ids_;
+    ioj::VirtualArray<FormId> form_ids_;
 };
 
 }

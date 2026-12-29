@@ -47,7 +47,7 @@ class MacroEvaluator {
                      std::size_t& steps) -> DiagnosticId;
     auto expand_list(ModuleLookups const& module_lookups,
                      FormId form,
-                     std::size_t count,
+                     std::span<FormId const> original,
                      bool binding,
                      unsigned depth,
                      ExpansionId trace,
@@ -59,7 +59,7 @@ class MacroEvaluator {
     auto evaluate(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId>;
     auto collect(FormId form, std::span<FormId const> children, std::vector<Binding>& bindings)
         -> ErrorOr<FormId>;
-    auto quasiquote(FormId form, std::size_t count, std::vector<Binding>& bindings)
+    auto quasiquote(FormId form, std::span<FormId const> original, std::vector<Binding>& bindings)
         -> ErrorOr<FormId>;
 
     Diagnostics& diagnostics_;
