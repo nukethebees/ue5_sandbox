@@ -10,7 +10,7 @@
 
 #include <array>
 #include <string_view>
-namespace ioj::profiles {
+namespace ioj {
 struct ScoreRecord {
     bool operator==(ScoreRecord const&) const = default;
     Timestamp date{};
@@ -20,10 +20,10 @@ struct ScoreRecord {
     KillCount kills{};
     ioj::NonNegativeFinite<float> time_seconds{};
 };
-} // namespace ioj::profiles
+} // namespace ioj
 namespace ioj::s7 {
 template <>
-struct RecordSchema<profiles::ScoreRecord> {
+struct RecordSchema<ScoreRecord> {
     static constexpr std::string_view tag{"score"};
     static constexpr std::array<std::string_view, 6> field_names{
         "date", "level-name", "team", "outcome", "kills", "time-seconds"};

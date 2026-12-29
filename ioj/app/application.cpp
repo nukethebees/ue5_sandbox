@@ -129,7 +129,7 @@ Application::Application(ApplicationErrors& errors,
                          Window window,
                          s7::S7Sources sources,
                          PlayerSettings settings,
-                         profiles::ProfileManager profiles,
+                         ProfileManager profiles,
                          std::filesystem::path scripts_directory,
                          RunMode run_mode)
     : errors_{errors}
@@ -1358,7 +1358,7 @@ void Application::publish_profiles() {
 }
 
 void Application::profile_action(MenuControl action) {
-    using Result = profiles::CreateProfileResult;
+    using Result = CreateProfileResult;
     auto result{Result::succeeded};
     std::string detail;
     switch (action) {
@@ -1381,8 +1381,7 @@ void Application::profile_action(MenuControl action) {
 #if IOJ_SHIPPING
             return;
 #else
-            if (auto saved{profiles_.reset_test_profile(profiles::sample_profile_records())};
-                !saved) {
+            if (auto saved{profiles_.reset_test_profile(sample_profile_records())}; !saved) {
                 detail = std::move(saved.error());
                 result = Result::persistence_failed;
             }

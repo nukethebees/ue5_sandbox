@@ -2,6 +2,6 @@
 
 #include <cstdint>
 
-namespace ioj::profiles {
+namespace ioj {
 enum class LevelProgressState : std::uint8_t { NotAttempted, Attempted, Completed };
 }

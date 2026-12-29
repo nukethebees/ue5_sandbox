@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace ioj::profiles {
+namespace ioj {
 struct UnlockStatus {
     auto unlocked(bool const ignore_prerequisites = false) const -> bool {
         return ignore_prerequisites ||

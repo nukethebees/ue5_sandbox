@@ -35,7 +35,7 @@ int32 UMergeSaveProfilesCommandlet::Main(FString const& parameters) {
     for (auto const& id : excluded) {
         native_excluded.emplace_back(TCHAR_TO_UTF8(*id));
     }
-    auto const result{ioj::profiles::merge_profile_files(
+    auto const result{ioj::merge_profile_files(
         native_roots,
         native_excluded,
         std::filesystem::path{*FPaths::ConvertRelativePathToFull(destination)},

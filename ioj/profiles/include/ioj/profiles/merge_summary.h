@@ -2,7 +2,7 @@
 
 #include <cstddef>
 
-namespace ioj::profiles {
+namespace ioj {
 struct MergeSummary {
     std::size_t source_profile_count{};
     std::size_t source_record_count{};

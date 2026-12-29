@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace ioj::profiles {
+namespace ioj {
 enum class CreateProfileResult : std::uint8_t {
     succeeded,
     empty_name,

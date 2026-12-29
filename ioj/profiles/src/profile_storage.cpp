@@ -41,7 +41,7 @@
 #include <unistd.h>
 #endif
 
-namespace ioj::profiles {
+namespace ioj {
 auto valid_profile_file_id(std::string_view value) -> bool {
     if (value.empty() || value.size() > 128 || value.back() == ' ' || value.back() == '.' ||
         value.find_first_of("<>:\"/\\|?*") != std::string_view::npos ||

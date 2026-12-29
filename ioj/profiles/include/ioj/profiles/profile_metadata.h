@@ -6,17 +6,17 @@
 
 #include <array>
 #include <string_view>
-namespace ioj::profiles {
+namespace ioj {
 struct ProfileMetadata {
     bool operator==(ProfileMetadata const&) const = default;
     NonEmptyString profile_id;
     NonEmptyString display_name;
     Timestamp created_at{};
 };
-} // namespace ioj::profiles
+} // namespace ioj
 namespace ioj::s7 {
 template <>
-struct RecordSchema<profiles::ProfileMetadata> {
+struct RecordSchema<ProfileMetadata> {
     static constexpr std::string_view tag{"profile-metadata"};
     static constexpr std::array<std::string_view, 3> field_names{
         "profile-id", "display-name", "created-at"};

@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace ioj::profiles {
+namespace ioj {
 namespace {
 void accumulate_progress(LevelProgressSummary& summary, ScoreRecord const& record) {
     ++summary.attempt_count;

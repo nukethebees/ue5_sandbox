@@ -9,7 +9,7 @@
 #include <format>
 #include <random>
 
-namespace ioj::profiles {
+namespace ioj {
 auto current_timestamp() -> Timestamp {
     return std::chrono::duration_cast<std::chrono::seconds>(
                std::chrono::system_clock::now().time_since_epoch())

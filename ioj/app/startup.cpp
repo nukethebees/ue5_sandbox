@@ -115,7 +115,7 @@ auto run_game(CliArgs args,
         return reset_player_data(args.resets, settings_path, save_directory, errors);
     }
 
-    auto profile_manager{profiles::ProfileManager::open(save_directory, scripts_directory)};
+    auto profile_manager{ProfileManager::open(save_directory, scripts_directory)};
     if (!profile_manager) {
         return std::unexpected{errors.add(
             OpenProfiles,

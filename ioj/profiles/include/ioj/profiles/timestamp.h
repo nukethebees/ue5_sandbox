@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace ioj::profiles {
+namespace ioj {
 // UTC seconds since the Unix epoch.
 using Timestamp = std::int64_t;
 

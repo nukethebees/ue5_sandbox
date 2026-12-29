@@ -9,7 +9,7 @@
 #include <span>
 #include <string>
 
-namespace ioj::profiles {
+namespace ioj {
 class ProfileManager;
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

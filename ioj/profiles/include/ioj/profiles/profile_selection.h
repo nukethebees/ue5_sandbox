@@ -7,16 +7,16 @@
 #include <array>
 #include <cstdint>
 #include <string_view>
-namespace ioj::profiles {
+namespace ioj {
 struct ProfileSelection {
     bool operator==(ProfileSelection const&) const = default;
-    std::uint32_t version{ioj::profiles::save_version};
+    std::uint32_t version{save_version};
     NonEmptyString active_profile_id;
 };
-} // namespace ioj::profiles
+} // namespace ioj
 namespace ioj::s7 {
 template <>
-struct RecordSchema<profiles::ProfileSelection> {
+struct RecordSchema<ProfileSelection> {
     static constexpr std::string_view tag{"selection"};
     static constexpr std::array<std::string_view, 2> field_names{"version", "active-profile-id"};
 };

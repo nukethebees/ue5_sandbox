@@ -7,7 +7,7 @@
 
 namespace ioj::bridge {
 auto make_catalog_rows(levels::authoring::DefinitionCatalog const& catalog,
-                       std::span<profiles::ScoreRecord const> records,
+                       std::span<ScoreRecord const> records,
                        bool unlock_all) -> presentation::LevelCatalog {
     presentation::LevelCatalog rows;
     auto append_error = [&](std::string const& error) {
@@ -16,7 +16,7 @@ auto make_catalog_rows(levels::authoring::DefinitionCatalog const& catalog,
         }
         rows.error += error;
     };
-    auto const progress{profiles::summarize_all_level_progress(records)};
+    auto const progress{summarize_all_level_progress(records)};
     rows.levels.reserve(catalog.levels.entries.size());
     for (auto const& entry : catalog.levels.entries) {
         auto& row{rows.levels.emplace_back()};
@@ -35,9 +35,9 @@ auto make_catalog_rows(levels::authoring::DefinitionCatalog const& catalog,
         if (auto const found{progress.find(row.metadata->id.value)}; found != progress.end()) {
             row.progress = found->second;
         }
-        row.indicator = profiles::level_completion_indicator_state(row.progress,
-                                                                   row.metadata->par_time_seconds);
-        row.prerequisites = profiles::evaluate_unlock(definition.unlock_level_ids(), progress);
+        row.indicator =
+            level_completion_indicator_state(row.progress, row.metadata->par_time_seconds);
+        row.prerequisites = evaluate_unlock(definition.unlock_level_ids(), progress);
         row.unlocked = row.prerequisites.unlocked(unlock_all);
     }
     for (auto const& entry : catalog.campaigns.entries) {

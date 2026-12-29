@@ -4,6 +4,6 @@
 
 #include <vector>
 
-namespace ioj::profiles {
+namespace ioj {
 auto sample_profile_records() -> std::vector<ScoreRecord>;
 }

@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace ioj::profiles {
+namespace ioj {
 void SaveGameBrowser::invalidate() {
     loaded_report_.reset();
 }

@@ -51,7 +51,7 @@ class Application {
                 Window window,
                 s7::S7Sources sources,
                 PlayerSettings settings,
-                profiles::ProfileManager profiles,
+                ProfileManager profiles,
                 std::filesystem::path scripts_directory,
                 RunMode run_mode);
     Application(Application const&) = delete;
@@ -149,8 +149,8 @@ class Application {
     PlayerSettings settings_;
     MainMenu menu_;
     MenuUi menu_ui_;
-    profiles::ProfileManager profiles_;
-    profiles::SaveGameBrowser profile_browser_;
+    ProfileManager profiles_;
+    SaveGameBrowser profile_browser_;
     host::NativeEndpoint endpoint_;
     InputSystem input_;
     Audio audio_;

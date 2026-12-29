@@ -25,9 +25,9 @@ struct LevelListing {
     levels::authoring::LevelCatalogCategory category{};
     std::size_t team_count{};
     std::size_t entity_count{};
-    profiles::LevelProgressSummary progress{};
-    profiles::CompletionIndicatorState indicator{};
-    profiles::UnlockStatus prerequisites{};
+    LevelProgressSummary progress{};
+    CompletionIndicatorState indicator{};
+    UnlockStatus prerequisites{};
     bool unlocked{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

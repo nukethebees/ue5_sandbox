@@ -11,7 +11,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace ioj::profiles {
+namespace ioj {
 
 using LevelProgressByName = std::unordered_map<std::string, LevelProgressSummary>;
 

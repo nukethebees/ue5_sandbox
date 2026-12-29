@@ -11,7 +11,7 @@
 #include <format>
 #include <utility>
 
-namespace ioj::profiles {
+namespace ioj {
 namespace save_profile_manager {
 void trim(std::string& value) {
     auto const first{value.find_first_not_of(" \t\n\r")};

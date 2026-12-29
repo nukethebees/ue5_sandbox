@@ -11,6 +11,6 @@ struct DefinitionCatalog;
 
 namespace ioj::bridge {
 auto make_catalog_rows(levels::authoring::DefinitionCatalog const& catalog,
-                       std::span<profiles::ScoreRecord const> records,
+                       std::span<ScoreRecord const> records,
                        bool unlock_all) -> presentation::LevelCatalog;
 }

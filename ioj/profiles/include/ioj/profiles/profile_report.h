@@ -7,7 +7,7 @@
 
 #include <vector>
 
-namespace ioj::profiles {
+namespace ioj {
 struct ProfileReport {
     ProfileMetadata metadata;
     Timestamp last_played_at{};

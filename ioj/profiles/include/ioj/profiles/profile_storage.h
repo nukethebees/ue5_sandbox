@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace ioj::profiles {
+namespace ioj {
 class ProfileManager;
 
 class ProfileStorage {

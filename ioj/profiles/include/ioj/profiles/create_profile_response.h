@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace ioj::profiles {
+namespace ioj {
 struct CreateProfileResponse {
     CreateProfileResult result{CreateProfileResult::persistence_failed};
     std::string profile_id{};

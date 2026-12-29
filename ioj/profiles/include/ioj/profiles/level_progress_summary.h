@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace ioj::profiles {
+namespace ioj {
 struct LevelProgressSummary {
     auto state() const -> LevelProgressState {
         return completion_count > 0 ? LevelProgressState::Completed

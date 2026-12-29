@@ -2,7 +2,7 @@
 
 #include <ioj/levels/identifiers.h>
 
-namespace ioj::profiles {
+namespace ioj {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-bool-member"

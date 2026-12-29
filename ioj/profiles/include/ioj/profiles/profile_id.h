@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 
-namespace ioj::profiles {
+namespace ioj {
 auto make_profile_id() -> std::string;
 auto valid_profile_file_id(std::string_view value) -> bool;
 

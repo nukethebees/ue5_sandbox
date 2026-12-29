@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace ioj::profiles {
+namespace ioj {
 class ProfileManager {
   public:
     static constexpr std::int32_t max_profile_name_length{32};

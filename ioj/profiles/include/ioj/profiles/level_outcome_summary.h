@@ -5,7 +5,7 @@
 
 #include <string>
 
-namespace ioj::profiles {
+namespace ioj {
 struct LevelOutcomeSummary {
     std::string outcome_id{};
     std::string display_name{};
