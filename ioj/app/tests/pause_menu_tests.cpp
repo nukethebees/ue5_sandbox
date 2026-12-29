@@ -1,4 +1,3 @@
-#include "app/active_level.h"
 #include "app/application_command_manager.h"
 #include "app/ioj_to_unreal_messages.h"
 #include "app/launch_request.h"
@@ -12,11 +11,13 @@
 #include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_outcome.h>
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <memory_resource>
 #include <optional>
 #include <string>
@@ -37,14 +38,13 @@ auto level_data() -> sim::LevelSimInitData {
 }
 TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     std::optional<sim::LevelResult> initial_result;
-    ActiveLevel level{*std::pmr::new_delete_resource(), {}, level_data(), initial_result};
-    auto& simulation{level.simulation};
+    sim::LevelSim simulation{level_data(), *std::pmr::new_delete_resource(), initial_result};
     using enum sim::LevelState;
 
-    level.resume();
+    simulation.resume();
     simulation.advance(0.0);
     simulation.pause();
-    level.resume();
+    simulation.resume();
     EXPECT_EQ(simulation.state(), Running);
     auto const period{simulation.clock().tick_period()};
     simulation.advance(period);
@@ -56,7 +56,7 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
 
     simulation.pause();
-    level.resume();
+    simulation.resume();
     auto const result{simulation.stop_run(sim::RunOutcome::make_quit())};
     ASSERT_TRUE(result);
     EXPECT_EQ(result->outcome, sim::RunOutcome::make_quit());
@@ -68,7 +68,8 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
 TEST(ApplicationCommandManager, PauseMenuExitsLeaveTheCommandForTheOuterSession) {
     PlayerSettings const settings{};
     std::optional<sim::LevelResult> initial_result;
-    ActiveLevel level{*std::pmr::new_delete_resource(), {}, level_data(), initial_result};
+    sim::LevelSim simulation{level_data(), *std::pmr::new_delete_resource(), initial_result};
+    std::chrono::steady_clock::time_point previous_frame{};
     ASSERT_FALSE(initial_result);
 
     using enum host::PauseMenuItem;
@@ -77,14 +78,14 @@ TEST(ApplicationCommandManager, PauseMenuExitsLeaveTheCommandForTheOuterSession)
         menu.open(MenuScreen::Pause);
         ApplicationCommandManager commands;
         commands.navigate(MenuDestination::make_pause_item(item));
-        auto const game{
-            commands.dispatch(DispatchContext::Game, menu, settings, &level, true, nullptr)};
+        auto const game{commands.dispatch(
+            DispatchContext::Game, menu, settings, &simulation, &previous_frame, true, nullptr)};
         ASSERT_EQ(game, DispatchResult::Leave);
         ASSERT_FALSE(commands.empty());
 
         LaunchRequest request;
-        auto const outside{
-            commands.dispatch(DispatchContext::Outside, menu, settings, nullptr, false, &request)};
+        auto const outside{commands.dispatch(
+            DispatchContext::Outside, menu, settings, nullptr, nullptr, false, &request)};
         if (item == LevelSelect) {
             EXPECT_EQ(outside, DispatchResult::Continue);
             EXPECT_EQ(menu.screen(), MenuScreen::Main);
@@ -97,8 +98,9 @@ TEST(ApplicationCommandManager, PauseMenuExitsLeaveTheCommandForTheOuterSession)
 
 TEST(PauseMenu, SaveResumesAfterClosingSettingsPrompt) {
     std::optional<sim::LevelResult> initial_result;
-    ActiveLevel level{*std::pmr::new_delete_resource(), {}, level_data(), initial_result};
-    ASSERT_EQ(level.simulation.requested_state(), sim::LevelState::Paused);
+    sim::LevelSim simulation{level_data(), *std::pmr::new_delete_resource(), initial_result};
+    std::chrono::steady_clock::time_point previous_frame{};
+    ASSERT_EQ(simulation.requested_state(), sim::LevelState::Paused);
 
     ApplicationCommandManager commands;
     PlayerSettings const settings{};
@@ -111,12 +113,12 @@ TEST(PauseMenu, SaveResumesAfterClosingSettingsPrompt) {
     commands.close_settings_prompt(menu, SettingsPromptResult::Saved);
     ASSERT_EQ(menu.transaction(), SettingsTransaction::Closing);
 
-    auto const dispatched{
-        commands.dispatch(DispatchContext::Game, menu, settings, &level, true, nullptr)};
+    auto const dispatched{commands.dispatch(
+        DispatchContext::Game, menu, settings, &simulation, &previous_frame, true, nullptr)};
     EXPECT_EQ(dispatched, DispatchResult::Continue);
     EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
     EXPECT_EQ(menu.screen(), MenuScreen::Closed);
-    EXPECT_EQ(level.simulation.requested_state(), sim::LevelState::Running);
+    EXPECT_EQ(simulation.requested_state(), sim::LevelState::Running);
     EXPECT_TRUE(commands.empty());
 }
 

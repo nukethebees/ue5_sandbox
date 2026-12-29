@@ -63,8 +63,8 @@ TEST(ApplicationCommandManager, ResolvesLeavePromptOnceAndNavigatesOnlyAfterDisc
         EXPECT_FALSE(menu.activate(MenuControl::Discard, {}));
         EXPECT_FALSE(menu.navigate(MenuCommand::Back, {}));
 
-        auto const dispatched{
-            commands.dispatch(DispatchContext::Menu, menu, settings, nullptr, false, nullptr)};
+        auto const dispatched{commands.dispatch(
+            DispatchContext::Menu, menu, settings, nullptr, nullptr, false, nullptr)};
         EXPECT_EQ(dispatched, DispatchResult::Continue);
         EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
         bool const leaving{result == SettingsPromptResult::Discard};
@@ -90,7 +90,7 @@ TEST(ApplicationCommandManager, SaveAfterFailureHasNoLeaveDestination) {
     commands.close_settings_prompt(menu, SettingsPromptResult::Saved);
 
     auto const dispatched{
-        commands.dispatch(DispatchContext::Menu, menu, settings, nullptr, false, nullptr)};
+        commands.dispatch(DispatchContext::Menu, menu, settings, nullptr, nullptr, false, nullptr)};
     EXPECT_EQ(dispatched, DispatchResult::Continue);
     EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
     EXPECT_EQ(menu.page(), MainMenuItem::Video);
@@ -111,18 +111,18 @@ TEST(ApplicationCommandManager, PreservesLaunchOrderAndPayloadsAcrossChildBounda
 
     LaunchRequest request;
     auto const check_launch = [&](DispatchResult window, LaunchRequest const& expected) {
-        auto const operation{
-            commands.dispatch(DispatchContext::Menu, menu, settings, nullptr, false, nullptr)};
+        auto const operation{commands.dispatch(
+            DispatchContext::Menu, menu, settings, nullptr, nullptr, false, nullptr)};
         ASSERT_EQ(operation, window);
         EXPECT_EQ(menu.page(), MainMenuItem::Audio);
 
-        auto const child{
-            commands.dispatch(DispatchContext::Menu, menu, settings, nullptr, false, nullptr)};
+        auto const child{commands.dispatch(
+            DispatchContext::Menu, menu, settings, nullptr, nullptr, false, nullptr)};
         ASSERT_EQ(child, DispatchResult::Leave);
         ASSERT_FALSE(commands.empty());
 
-        auto const outside{
-            commands.dispatch(DispatchContext::Outside, menu, settings, nullptr, false, &request)};
+        auto const outside{commands.dispatch(
+            DispatchContext::Outside, menu, settings, nullptr, nullptr, false, &request)};
         ASSERT_EQ(outside, DispatchResult::Launch);
         EXPECT_EQ(request.level_handle, expected.level_handle);
         EXPECT_EQ(request.options.requested_time_scale, expected.options.requested_time_scale);
@@ -131,8 +131,8 @@ TEST(ApplicationCommandManager, PreservesLaunchOrderAndPayloadsAcrossChildBounda
     check_launch(DispatchResult::ToggleFullscreen, second);
 
     EXPECT_TRUE(commands.empty());
-    auto const drained{
-        commands.dispatch(DispatchContext::Outside, menu, settings, nullptr, false, &request)};
+    auto const drained{commands.dispatch(
+        DispatchContext::Outside, menu, settings, nullptr, nullptr, false, &request)};
     EXPECT_EQ(drained, DispatchResult::Continue);
 }
 

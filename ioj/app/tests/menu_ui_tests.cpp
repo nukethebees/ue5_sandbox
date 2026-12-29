@@ -76,8 +76,8 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
 
     auto const finish_transition = [&](MainMenuItem destination) {
         LaunchRequest request;
-        auto const outside{
-            commands.dispatch(DispatchContext::Outside, menu, settings, nullptr, false, &request)};
+        auto const outside{commands.dispatch(
+            DispatchContext::Outside, menu, settings, nullptr, nullptr, false, &request)};
         EXPECT_EQ(outside, DispatchResult::Continue);
         EXPECT_EQ(menu.page(), destination);
         EXPECT_TRUE(commands.empty());
@@ -86,7 +86,7 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
     Vector2f const level_editor{60.f, 39.f};
     click(level_editor);
     auto const entry{
-        commands.dispatch(DispatchContext::Menu, menu, settings, nullptr, false, nullptr)};
+        commands.dispatch(DispatchContext::Menu, menu, settings, nullptr, nullptr, false, nullptr)};
     ASSERT_EQ(entry, DispatchResult::Leave);
     EXPECT_EQ(menu.page(), MainMenuItem::SelectLevel);
     EXPECT_FALSE(commands.empty());
@@ -97,8 +97,8 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
 
     Vector2f const select_level{60.f, 16.f};
     click(select_level);
-    auto const departure{
-        commands.dispatch(DispatchContext::Editor, menu, settings, nullptr, false, nullptr)};
+    auto const departure{commands.dispatch(
+        DispatchContext::Editor, menu, settings, nullptr, nullptr, false, nullptr)};
     ASSERT_EQ(departure, DispatchResult::Leave);
     EXPECT_EQ(menu.page(), MainMenuItem::LevelEditor);
     EXPECT_FALSE(commands.empty());
