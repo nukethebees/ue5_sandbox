@@ -13,6 +13,7 @@
 #include <ioj/sim/entities/entity_type_radii.h>
 #include <ioj/vector_value_math.h>
 #include <ioj/vector_views.h>
+#include <ioj/virtual_array.h>
 #include <ioj/world_aabb.h>
 
 #include <cstddef>
@@ -191,9 +192,9 @@ struct SpatialQueryManager {
     /* **************************************** */
     std::pmr::vector<CellEntryOffset> cell_offsets_;
     std::pmr::vector<CellEntryCount> cell_counts_;
-    std::pmr::vector<CellIndex> non_empty_cell_indices_;
+    VirtualArray<CellIndex> non_empty_cell_indices_;
 
-    std::pmr::vector<EntityId> entities_;
+    VirtualArray<EntityId> entities_;
     WorldAabbs aabbs_;
 
     EntityCellData entity_cell_data_;

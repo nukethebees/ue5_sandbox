@@ -1,5 +1,6 @@
 #include "ioj/sim/collision/spatial_query_manager.h"
 
+#include <ioj/constrained_numbers.h>
 #include <ioj/diagnostics.h>
 #include <ioj/enum_array.h>
 #include <ioj/frame_array.h>
@@ -380,8 +381,8 @@ SpatialQueryManager::SpatialQueryManager(ValidCollisionGridSpec const spec,
     , entity_aabbs_{entity_bounds}
     , cell_offsets_{num_cells(spec).value(), &memory}
     , cell_counts_{num_cells(spec).value(), &memory}
-    , non_empty_cell_indices_{&memory}
-    , entities_{&memory} {
+    , non_empty_cell_indices_{Positive<std::uint32_t>::make(num_cells(spec).value())}
+    , entities_{Positive<std::uint32_t>{WorldAabbs::max_size()}} {
     for (auto const type : EnumTraits<EntityType>::values) {
         entity_radii_[type] = get_entity_radius(entity_bounds, type);
     }
@@ -686,7 +687,12 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
         aabbs_.reset();
         aabbs_.reserve(entry_count);
         aabbs_.unchecked_add_uninitialised(entry_count);
-        entities_.resize(static_cast<std::size_t>(entry_count));
+        auto const previous{entities_.size()};
+        if (entry_count > previous) {
+            entities_.add_defaulted(entry_count - previous);
+        } else if (entry_count < previous) {
+            entities_.remove_suffix(previous - entry_count);
+        }
     }
 
     {
@@ -723,7 +729,7 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
                     for (auto x{min_cell.x()}; x <= max_x; ++x, ++cell_index) {
                         auto const destination{
                             --cell_offsets_[static_cast<std::size_t>(cell_index)]};
-                        entities_[static_cast<std::size_t>(destination)] = entity_ids[entity_index];
+                        entities_[destination] = entity_ids[entity_index];
                         output_min_points.set(destination, min_point);
                         output_max_points.set(destination, max_point);
                     }
