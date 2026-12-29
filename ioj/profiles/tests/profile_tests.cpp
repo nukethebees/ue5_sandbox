@@ -34,7 +34,7 @@ TEST(ProfileManager, CreatesEmptyDefaultProfile) {
     ASSERT_TRUE(manager);
     ASSERT_EQ(manager->profile_ids().size(), 1u);
     EXPECT_EQ(manager->profile_ids().front(), manager->active_profile_id());
-    EXPECT_EQ(manager->active_metadata().display_name.ref(), "Default Profile");
+    EXPECT_EQ(manager->active_profile().display_name.ref(), "Default Profile");
     EXPECT_TRUE(manager->active_records().empty());
 }
 TEST(ProfileManager, CreatesAndActivatesUniquelyNamedProfiles) {
@@ -50,7 +50,7 @@ TEST(ProfileManager, CreatesAndActivatesUniquelyNamedProfiles) {
     EXPECT_EQ(created.result, CreateProfileResult::succeeded) << "Profile is created";
     EXPECT_EQ(manager->active_profile_id(), created.profile_id) << "New profile is activated";
     EXPECT_EQ(profile_display_name(created.profile_id), "Commander");
-    EXPECT_EQ(manager->active_metadata().display_name.ref(), "Commander");
+    EXPECT_EQ(manager->active_profile().display_name.ref(), "Commander");
 
     auto const duplicate{manager->create_profile("commander")};
     EXPECT_EQ(duplicate.result, CreateProfileResult::duplicate_name)

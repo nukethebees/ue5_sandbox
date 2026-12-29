@@ -52,10 +52,10 @@ TEST(ProfilePersistence, RecoversValidBackupAfterChecksumValidModuleFailure) {
     ASSERT_TRUE(manager->append_score_record(original));
     ASSERT_TRUE(manager->append_score_record({.level_name = NonEmptyString::make("second")}));
     std::ofstream{directory.root / "Default Profile.bsave", std::ios::binary}
-        << "; crc32 6734ea29\n"
-           "(import \"Libraries/constructors.scm\" (profile make-profile) profile-metadata)\n"
-           "(define profile (make-profile :version 1 :metadata (profile-metadata :profile-id "
-           "\"Default Profile\") :score-records (list)))\n"
+        << "; crc32 779d5fd7\n"
+           "(import \"Libraries/constructors.scm\" (profile make-profile))\n"
+           "(define profile (make-profile :version 2 :profile-id \"Default Profile\" "
+           ":score-records (list)))\n"
            "(export profile)";
     auto const recovered{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(recovered);
@@ -136,8 +136,8 @@ TEST(ProfilePersistence, RoundTripsNestedRecordsAndTimestampBoundaries) {
 
     auto const reloaded{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(reloaded) << reloaded.error();
-    EXPECT_EQ(reloaded->active_metadata(), manager->active_metadata());
-    EXPECT_EQ(reloaded->active_metadata().created_at, std::numeric_limits<Timestamp>::min());
+    EXPECT_EQ(reloaded->active_profile(), manager->active_profile());
+    EXPECT_EQ(reloaded->active_profile().created_at, std::numeric_limits<Timestamp>::min());
     ASSERT_EQ(reloaded->active_records().size(), records.size());
     EXPECT_EQ(reloaded->active_records()[0], records[0]);
     EXPECT_EQ(reloaded->active_records()[1], records[1]);

@@ -1,13 +1,14 @@
 #include "test_support.h"
 #include <ioj/constrained_numbers.h>
 #include <ioj/constrained_strings.h>
+#include <ioj/profiles/profile_class.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/save_browser.h>
+#include <ioj/profiles/score_record.h>
 
 #include <gtest/gtest.h>
 
-#include <array>
-#include <vector>
+#include <string>
 
 namespace ioj {
 
@@ -22,8 +23,12 @@ TEST(SaveGameBrowser, LoadsSelectedMetadataFromTheActiveProfile) {
     ASSERT_TRUE(manager->append_score_record(
         {.date = 1, .level_name = NonEmptyString::make("level"), .kills = 4}));
     ASSERT_TRUE(browser.load_profile_report(*manager, created.profile_id));
-    EXPECT_EQ(browser.loaded_profile_report()->total_kills, 4u);
-    EXPECT_EQ(browser.loaded_profile_report()->metadata, manager->active_metadata());
+    auto const* report{browser.loaded_profile_report()};
+    ASSERT_NE(report, nullptr);
+    EXPECT_EQ(report->total_kills, 4u);
+    EXPECT_EQ(report->profile_id, manager->active_profile().profile_id);
+    EXPECT_EQ(report->display_name, manager->active_profile().display_name);
+    EXPECT_EQ(report->created_at, manager->active_profile().created_at);
 }
 
 TEST(SaveGameBrowser, ReportsAreLoadedLazilyAndInvalidationClearsTheCache) {
@@ -59,18 +64,19 @@ TEST(SaveGameBrowser, ReportsAreLoadedLazilyAndInvalidationClearsTheCache) {
 
 TEST(ProfileAdapter, AdaptsTypedLevelResultsIntoReportOutcomes) {
 
-    std::vector<ScoreRecord> const records{{.date = 1,
-                                            .level_name = NonEmptyString::make("test_level_42"),
-                                            .outcome = LevelOutcome::Defeat,
-                                            .kills = 8,
-                                            .time_seconds = NonNegativeFinite<float>{91.f}}};
-
-    auto const report{make_report({.profile_id = NonEmptyString::make("profile"),
-                                   .display_name = NonEmptyString::make("Profile")},
-                                  records)};
+    ProfileClass const profile{
+        .profile_id = NonEmptyString::make("profile"),
+        .display_name = NonEmptyString::make("Profile"),
+        .score_records = {{.date = 1,
+                           .level_name = NonEmptyString::make("test_level_42"),
+                           .outcome = LevelOutcome::Defeat,
+                           .kills = 8,
+                           .time_seconds = NonNegativeFinite<float>{91.f}}},
+    };
+    auto const report{make_report(profile)};
 
     EXPECT_EQ(report.outcomes.size(), 1) << "Report has one outcome";
-    EXPECT_EQ(report.last_played_at, records.front().date);
+    EXPECT_EQ(report.last_played_at, profile.score_records.front().date);
     EXPECT_EQ(report.total_kills, 8u);
     EXPECT_DOUBLE_EQ(report.total_simulation_duration_seconds, 91.0);
     auto const& outcome{report.outcomes[0]};
@@ -81,28 +87,30 @@ TEST(ProfileAdapter, AdaptsTypedLevelResultsIntoReportOutcomes) {
 }
 
 TEST(ProfileAdapter, DerivesTotalsAndLatestDateFromEveryRecord) {
-    std::array const records{
-        ScoreRecord{.date = -100,
-                    .level_name = NonEmptyString::make("first"),
-                    .kills = 3,
-                    .time_seconds = NonNegativeFinite<float>{1.5f}},
-        ScoreRecord{.date = -200,
-                    .level_name = NonEmptyString::make("older"),
-                    .kills = 4,
-                    .time_seconds = NonNegativeFinite<float>{2.5f}},
-        ScoreRecord{.date = -50,
-                    .level_name = NonEmptyString::make("latest"),
-                    .kills = 5,
-                    .time_seconds = NonNegativeFinite<float>{3.5f}},
+    ProfileClass const profile{
+        .profile_id = NonEmptyString::make("history"),
+        .display_name = NonEmptyString::make("History"),
+        .score_records = {
+            ScoreRecord{.date = -100,
+                        .level_name = NonEmptyString::make("first"),
+                        .kills = 3,
+                        .time_seconds = NonNegativeFinite<float>{1.5f}},
+            ScoreRecord{.date = -200,
+                        .level_name = NonEmptyString::make("older"),
+                        .kills = 4,
+                        .time_seconds = NonNegativeFinite<float>{2.5f}},
+            ScoreRecord{.date = -50,
+                        .level_name = NonEmptyString::make("latest"),
+                        .kills = 5,
+                        .time_seconds = NonNegativeFinite<float>{3.5f}},
+        },
     };
-    auto const report{make_report({.profile_id = NonEmptyString::make("history"),
-                                   .display_name = NonEmptyString::make("History")},
-                                  records)};
+    auto const report{make_report(profile)};
 
     EXPECT_EQ(report.last_played_at, -50);
     EXPECT_EQ(report.total_kills, 12u);
     EXPECT_DOUBLE_EQ(report.total_simulation_duration_seconds, 7.5);
-    EXPECT_EQ(report.outcomes.size(), records.size());
+    EXPECT_EQ(report.outcomes.size(), profile.score_records.size());
 }
 
 }
