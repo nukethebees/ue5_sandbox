@@ -43,6 +43,8 @@ struct ObserverInputState {
 #endif
 };
 
+auto level_abort_requested(PhysicalInputSystem const& devices) -> bool;
+
 class InputSystem {
   public:
     InputSystem(ControlsSettings const& controls,

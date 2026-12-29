@@ -153,6 +153,25 @@ auto InputSystem::window_input_mode() const -> WindowInputMode {
     }
     std::unreachable();
 }
+
+auto level_abort_requested(PhysicalInputSystem const& devices) -> bool {
+    auto const& buttons{devices.events().buttons};
+    auto const count{buttons.size()};
+    for (std::uint32_t i{}; i < count; ++i) {
+        if (buttons.keys()[i] != PhysicalKey::End || buttons.states()[i] != ButtonState::Pressed ||
+            buttons.repeats()[i]) {
+            continue;
+        }
+
+        auto const modifiers{buttons.modifiers()[i]};
+        if (modifiers.left_shift() || modifiers.right_shift()) {
+            return devices.focused();
+        }
+    }
+
+    return false;
+}
+
 auto InputSystem::poll(PhysicalInputSystem& devices) -> WindowInputEvents {
     state_.begin_frame();
     commands_.clear();

@@ -762,7 +762,7 @@ void Application::process_input(double seconds,
     IOJ_PROFILE_SCOPE("Application::process_input");
     auto const route{simulation ? level_route(*simulation, context) : menu_route()};
     auto const window{input_.poll(devices_)};
-    if (window.close_requested()) {
+    if (window.close_requested() || (simulation && level_abort_requested(devices_))) {
         commands_.quit();
         return;
     }
