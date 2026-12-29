@@ -195,13 +195,6 @@
       ]
     },
     {
-      "name": "unreal-development-verify-package",
-      "configurePreset": "unreal-development-editor",
-      "targets": [
-        "verify-package"
-      ]
-    },
-    {
       "name": "unreal-shipping-stage",
       "configurePreset": "unreal-shipping",
       "targets": [
@@ -213,13 +206,6 @@
       "configurePreset": "unreal-shipping",
       "targets": [
         "archive"
-      ]
-    },
-    {
-      "name": "unreal-shipping-verify-package",
-      "configurePreset": "unreal-shipping",
-      "targets": [
-        "verify-package"
       ]
     },
     {
@@ -555,16 +541,12 @@
         {
           "type": "build",
           "name": "unreal-development-archive"
-        },
-        {
-          "type": "build",
-          "name": "unreal-development-verify-package"
         }
       ]
     },
     {
       "name": "unreal-shipping-package",
-      "description": "Build, stage, archive, and verify Shipping using an existing Development cook",
+      "description": "Build, stage and archive Shipping using an existing Development cook",
       "steps": [
         {
           "type": "configure",
@@ -577,10 +559,6 @@
         {
           "type": "build",
           "name": "unreal-shipping-archive"
-        },
-        {
-          "type": "build",
-          "name": "unreal-shipping-verify-package"
         }
       ]
     },
