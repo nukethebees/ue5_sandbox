@@ -1,10 +1,10 @@
 #include <SpaceGamePresentation/presentation/LevelPresentationHost.h>
 
+#include <ioj/profiling/scope.h>
 #include <ioj/vector_views.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
-#include <sandbox/profiling/scope.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 #include <SandboxShaders/ExplosionEffect/ExplosionEffectRendererComponent.h>
 

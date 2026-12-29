@@ -1,6 +1,7 @@
 #include "ioj/sim/levels/level_spawn_manager.h"
 
 #include <ioj/diagnostics.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/sim/capital_ships/spawn_interface.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/sim.h>
@@ -10,8 +11,6 @@
 #include <ioj/sim/levels/spawn_context.h>
 #include <ioj/sim/turrets/spawn_interface.h>
 #include <ioj/sim/vector_projections.h>
-
-#include <sandbox/profiling/scope.h>
 
 #include <algorithm>
 #include <cassert>

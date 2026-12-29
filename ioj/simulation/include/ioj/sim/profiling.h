@@ -1,6 +1,6 @@
 #pragma once
 
-#include <sandbox/profiling/scope.h>
+#include <ioj/profiling/scope.h>
 
 #include <cstdint>
 

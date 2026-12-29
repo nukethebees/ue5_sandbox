@@ -30,6 +30,7 @@
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/sample_profile_records.h>
 #include <ioj/profiles/save_browser.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/s7/sources.h>
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/launch_display_mode.h>
@@ -42,7 +43,6 @@
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_outcome.h>
 
-#include <sandbox/profiling/scope.h>
 #include <sandbox/simulation_benchmark/benchmark_runner.hpp>
 
 #include <SDL3/SDL_error.h>

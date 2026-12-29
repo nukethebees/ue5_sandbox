@@ -2,6 +2,7 @@
 
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/rigid_transform3f.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/collision_projections.h>
@@ -10,8 +11,6 @@
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/vector_projections.h>
 #include <ioj/vector_views.h>
-
-#include <sandbox/profiling/scope.h>
 
 #include <cstdint>
 #include <string_view>

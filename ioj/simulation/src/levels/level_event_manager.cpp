@@ -1,13 +1,12 @@
 #include <ioj/sim/levels/level_event_manager.h>
 
 #include <ioj/diagnostics.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/require.h>
 #include <ioj/sim/expressions/condition_manager.h>
 #include <ioj/sim/expressions/timers.h>
 #include <ioj/sim/levels/level_spawn_manager.h>
 #include <ioj/sim/time/sim_clock.h>
-
-#include <sandbox/profiling/scope.h>
 
 #include <algorithm>
 #include <cassert>

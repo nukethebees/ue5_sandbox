@@ -1,9 +1,9 @@
 #include <SpaceGamePresentation/presentation/LevelPresentation.h>
 
+#include <ioj/profiling/scope.h>
 #include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
 
-#include <sandbox/profiling/scope.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 
 #include <SandboxISMCComponent.h>

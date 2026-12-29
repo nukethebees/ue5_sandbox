@@ -1,11 +1,11 @@
 #include "SpaceGamePresentation/presentation/LaserPresentation.h"
 
+#include <ioj/profiling/scope.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/lasers/laser_source.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
-#include <sandbox/profiling/scope.h>
 #include <SandboxCoreEngine/RotatorConversion.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 

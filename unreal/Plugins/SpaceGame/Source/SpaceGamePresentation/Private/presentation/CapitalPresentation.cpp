@@ -1,10 +1,10 @@
 #include "SpaceGamePresentation/presentation/CapitalPresentation.h"
 
+#include <ioj/profiling/scope.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
-#include <sandbox/profiling/scope.h>
 #include <SandboxCore/array_checks.h>
 #include <SandboxCoreEngine/RotatorConversion.h>
 #include <SandboxCoreEngine/uobject_utils.h>

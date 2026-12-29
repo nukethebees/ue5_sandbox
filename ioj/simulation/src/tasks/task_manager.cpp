@@ -3,6 +3,7 @@
 #include <ioj/enum_array.h>
 #include <ioj/enum_traits.h>
 #include <ioj/linear_set.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_life_state.h>
 #include <ioj/sim/expressions/condition_manager.h>
@@ -11,8 +12,6 @@
 #include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/tasks/executor_table.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
-
-#include <sandbox/profiling/scope.h>
 
 #include <algorithm>
 #include <cassert>

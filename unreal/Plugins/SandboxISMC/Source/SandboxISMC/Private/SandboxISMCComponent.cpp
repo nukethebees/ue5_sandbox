@@ -3,8 +3,7 @@
 #include "Components.h"
 #include "SandboxISMCStagingBuffer.h"
 #include "SandboxISMCStagingState.h"
-
-#include <sandbox/profiling/scope.h>
+#include <ioj/profiling/scope.h>
 
 #include "Engine/InstancedStaticMesh.h"
 #include "Engine/StaticMesh.h"

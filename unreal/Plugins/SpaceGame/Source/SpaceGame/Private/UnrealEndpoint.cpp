@@ -7,10 +7,10 @@
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
 #include "SpaceGameViewportClient.h"
 #include <ioj/presentation/observer_camera.h>
+#include <ioj/profiling/scope.h>
 #include <SpaceGame/settings/GameVideoSettings.h>
 #include <SpaceGame/simulation/TestBatchOrchestrator.h>
 
-#include <sandbox/profiling/scope.h>
 #include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/TransformConversion.h>
 

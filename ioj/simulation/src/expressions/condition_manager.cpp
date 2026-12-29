@@ -2,6 +2,7 @@
 
 #include <ioj/frame_array.h>
 #include <ioj/levels/logic_payload_store.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_life_state.h>
@@ -11,8 +12,6 @@
 #include <ioj/sim/expressions/timers.h>
 #include <ioj/vector_value_math.h>
 #include <ioj/vector_views.h>
-
-#include <sandbox/profiling/scope.h>
 
 #include <algorithm>
 #include <cassert>

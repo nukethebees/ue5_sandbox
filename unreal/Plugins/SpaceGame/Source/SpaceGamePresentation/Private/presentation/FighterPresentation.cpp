@@ -1,9 +1,9 @@
 #include "SpaceGamePresentation/presentation/FighterPresentation.h"
 
+#include <ioj/profiling/scope.h>
 #include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
-#include <sandbox/profiling/scope.h>
 #include <SandboxCoreEngine/uobject_utils.h>
 #include <SandboxCoreEngine/VectorConversion.h>
 

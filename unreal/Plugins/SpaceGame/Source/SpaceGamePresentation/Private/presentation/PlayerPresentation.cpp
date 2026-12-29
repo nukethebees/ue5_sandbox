@@ -1,8 +1,8 @@
 #include <SpaceGamePresentation/presentation/PlayerPresentation.h>
 
+#include <ioj/profiling/scope.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
-#include <sandbox/profiling/scope.h>
 #include <SandboxCore/SrgbColourConversion.h>
 #include <SandboxCoreEngine/TransformConversion.h>
 #include <SandboxShaders/SpaceDust/SpaceDustComponent.h>
