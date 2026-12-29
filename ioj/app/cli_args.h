@@ -1,6 +1,6 @@
 #pragma once
 
-#include "app/application_work.h"
+#include "app/application_command.h"
 #include "app/run_mode.h"
 #include <ioj/levels/launch_options.h>
 #include <ioj/settings/launch_display_mode.h>

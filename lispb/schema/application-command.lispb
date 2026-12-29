@@ -10,9 +10,9 @@
 (define invalid-level-index 0xffffu32)
 (define level-index-bits 16u32)
 
-(define application-work-bits 32u32)
+(define application-command-bits 32u32)
 (define loop-control-bits 3u32)
-(define work-payload-bits (- application-work-bits loop-control-bits))
+(define command-payload-bits (- application-command-bits loop-control-bits))
 
 (packed-record player-resets (member preferences bool) (member profiles bool))
 
@@ -43,9 +43,9 @@
   :bit-width level-index-bits
   (code invalid :value invalid-level-index))
 (packed-record level-handle (member index level-index) (member generation u16))
-(integer-scalar launch-request-index :bit-width work-payload-bits)
-(integer-scalar error-handle :bit-width work-payload-bits)
-(tagged-union application-work
+(integer-scalar launch-request-index :bit-width command-payload-bits)
+(integer-scalar error-handle :bit-width command-payload-bits)
+(tagged-union application-command
   (tag loop-control :bit-width loop-control-bits)
   (case launch launch-request-index)
   (case return-to-main-menu)
@@ -58,6 +58,6 @@
 (export-cpp
   (header "ioj/levels/include/ioj/menu/menu_destination.h"
     (namespace "ioj" settings-prompt-result menu-destination))
-  (header "ioj/app/application_work.h"
+  (header "ioj/app/application_command.h"
     (namespace "ioj" player-resets application-error level-index level-handle launch-request-index
-      error-handle application-work)))
+      error-handle application-command)))

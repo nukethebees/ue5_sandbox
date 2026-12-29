@@ -1,8 +1,8 @@
 #include "app/application.h"
 
 #include "app/active_level.h"
+#include "app/application_command.h"
 #include "app/application_errors.h"
-#include "app/application_work.h"
 #include "app/cli_args.h"
 #include "app/engine.h"
 #include "app/input/input_system.h"
@@ -581,7 +581,7 @@ auto Application::run_level_turns(ActiveLevel& level,
 
         if (run_mode_ == RunMode::ExitWhenReady && phase_ == PresentationPhase::Presenting &&
             !level_result && work_.order.empty()) {
-            work_.order.push_back(ApplicationWork::make_ready());
+            work_.order.push_back(ApplicationCommand::make_ready());
         }
     }
 }
@@ -742,7 +742,7 @@ auto Application::consume_reply(host::UnrealMessages const& incoming,
             return std::unexpected{errors_.add(ApplicationError::InitializeLevel,
                                                std::string{incoming.level_results[index]})};
         case ExitRequested:
-            work_.order.push_back(ApplicationWork::make_quit());
+            work_.order.push_back(ApplicationCommand::make_quit());
             break;
         case ViewportApplied:
             if (auto result{finish_viewport(incoming.viewport_results[index])}; !result) {
@@ -824,7 +824,7 @@ auto Application::consume_level_replies(host::UnrealMessages const& incoming, Ac
     return {};
 }
 
-auto Application::check_probe_transition(ApplicationWork item) -> ApplicationResult {
+auto Application::check_probe_transition(ApplicationCommand item) -> ApplicationResult {
     if (run_mode_ == RunMode::ExitWhenReady || run_mode_ == RunMode::Benchmark) {
         switch (item.kind()) {
             case LoopControl::ReturnToMainMenu:
@@ -842,7 +842,7 @@ auto Application::check_probe_transition(ApplicationWork item) -> ApplicationRes
     return {};
 }
 
-void Application::dispatch_menu_work(ApplicationWork item) {
+void Application::dispatch_menu_work(ApplicationCommand item) {
     if (item.kind() == LoopControl::Navigate) {
         dispatch_navigation(item.navigate());
     } else {
@@ -853,7 +853,7 @@ void Application::dispatch_menu_work(ApplicationWork item) {
     }
 }
 
-void Application::dispatch_level_menu_work(ApplicationWork item, ActiveLevel& level) {
+void Application::dispatch_level_menu_work(ApplicationCommand item, ActiveLevel& level) {
     if (item.kind() == LoopControl::Navigate &&
         item.navigate() == MenuDestination::make_pause_item(host::PauseMenuItem::Resume)) {
         if (phase_ == PresentationPhase::Presenting && menu_.screen() == MenuScreen::Pause) {
@@ -957,7 +957,7 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
     window_.queue_activations(endpoint_);
     if (window.close_requested()) {
         work_.order.clear();
-        work_.order.push_back(ApplicationWork::make_quit());
+        work_.order.push_back(ApplicationCommand::make_quit());
         return {};
     }
 
@@ -1097,7 +1097,7 @@ void Application::handle_action(host::PlayerAction action, ActiveLevel& level) {
             }
             break;
         case EndBenchmark:
-            work_.order.push_back(ApplicationWork::make_return_to_main_menu());
+            work_.order.push_back(ApplicationCommand::make_return_to_main_menu());
             break;
     }
 }
@@ -1119,7 +1119,7 @@ void Application::request_navigation(MenuDestination destination) {
         return;
     }
 
-    work_.order.push_back(ApplicationWork::make_navigate(destination));
+    work_.order.push_back(ApplicationCommand::make_navigate(destination));
 }
 
 void Application::dispatch_navigation(MenuDestination destination) {
@@ -1150,17 +1150,17 @@ void Application::dispatch_navigation(MenuDestination destination) {
             menu_.select(menu_.primary_target(settings_.view()));
             break;
         case LevelSelect:
-            work_.order.push_back(ApplicationWork::make_return_to_main_menu());
+            work_.order.push_back(ApplicationCommand::make_return_to_main_menu());
             return;
         case Quit:
-            work_.order.push_back(ApplicationWork::make_quit());
+            work_.order.push_back(ApplicationCommand::make_quit());
             return;
     }
 }
 
 void Application::open_menu_page(MainMenuItem page) {
     if (page == MainMenuItem::Quit) {
-        work_.order.push_back(ApplicationWork::make_quit());
+        work_.order.push_back(ApplicationCommand::make_quit());
         return;
     }
 
@@ -1194,7 +1194,7 @@ void Application::apply_menu(MenuUpdate update) {
     using enum MenuControl;
     switch (target.control()) {
         case ReturnToLevels:
-            work_.order.push_back(ApplicationWork::make_return_to_main_menu());
+            work_.order.push_back(ApplicationCommand::make_return_to_main_menu());
             break;
         case Launch: {
             auto const definitions{level_definitions()};

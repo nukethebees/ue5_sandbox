@@ -1,7 +1,7 @@
 #include "app/menu_ui.h"
 
+#include "app/application_command.h"
 #include "app/application_queue.h"
-#include "app/application_work.h"
 #include "app/input/physical/physical_input_batch.h"
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/physical/button_state.h>
@@ -62,8 +62,8 @@ auto draw_sidebar(MainMenuItem page, ApplicationQueue& work) -> MenuUiEvent {
             return;
         }
 
-        work.order.push_back(item == MainMenuItem::Quit ? ApplicationWork::make_quit()
-                                                        : ApplicationWork::make_navigate(
+        work.order.push_back(item == MainMenuItem::Quit ? ApplicationCommand::make_quit()
+                                                        : ApplicationCommand::make_navigate(
                                                               MenuDestination::make_page(item)));
     };
 

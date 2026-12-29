@@ -1,6 +1,6 @@
 #pragma once
 
-#include "app/application_work.h"
+#include "app/application_command.h"
 #include <ioj/levels/launch_options.h>
 
 namespace ioj {

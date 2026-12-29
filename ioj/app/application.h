@@ -1,8 +1,8 @@
 #pragma once
 
+#include "app/application_command.h"
 #include "app/application_errors.h"
 #include "app/application_queue.h"
-#include "app/application_work.h"
 #include "app/engine.h"
 #include "app/input/input_system.h"
 #include "app/launch_request.h"
@@ -112,9 +112,9 @@ class Application {
         -> ApplicationResult;
     auto consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
         -> ApplicationResult;
-    auto check_probe_transition(ApplicationWork item) -> ApplicationResult;
-    void dispatch_menu_work(ApplicationWork item);
-    void dispatch_level_menu_work(ApplicationWork item, ActiveLevel& level);
+    auto check_probe_transition(ApplicationCommand item) -> ApplicationResult;
+    void dispatch_menu_work(ApplicationCommand item);
+    void dispatch_level_menu_work(ApplicationCommand item, ActiveLevel& level);
     auto finish_viewport(host::ViewportResult result) -> ApplicationResult;
     auto synchronize_resize() -> ApplicationResult;
     auto process_input(std::chrono::steady_clock::time_point& previous_input) -> ApplicationResult;

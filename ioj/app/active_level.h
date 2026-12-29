@@ -1,6 +1,6 @@
 #pragma once
 
-#include "app/application_work.h"
+#include "app/application_command.h"
 #include "app/launch_request.h"
 #include <ioj/bridge/level_frame.h>
 #include <ioj/levels/control_context.h>

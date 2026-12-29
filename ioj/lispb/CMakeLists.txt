@@ -154,7 +154,7 @@ set(sandbox_code
   ${schema}/timer-types.lispb
   ${schema}/level-logic-handles.lispb
   ${schema}/player-input.lispb
-  ${schema}/application-work.lispb
+  ${schema}/application-command.lispb
   ${schema}/cpu-simd-capabilities.lispb
   ${schema}/s7-presentation-settings.lispb
   ${schema}/s7-starfield-settings.lispb
