@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cassert>
 #include <limits>
 #include <memory>
 
@@ -18,9 +19,14 @@ void ChunkResource::reset() noexcept {
     end_ = nullptr;
 }
 
-auto ChunkResource::do_allocate(std::size_t const bytes, std::size_t const alignment) noexcept
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-virtual"
+#endif
+auto ChunkResource::allocate(std::size_t const bytes, std::size_t const alignment) noexcept
     -> void* {
-    require(std::has_single_bit(alignment), "ChunkResource alignment must be a power of two");
+    assert(std::has_single_bit(alignment));
+
     auto const size{std::max<std::size_t>(bytes, 1)};
     if (auto* const allocation{try_allocate(size, alignment)}) {
         return allocation;
@@ -28,8 +34,7 @@ auto ChunkResource::do_allocate(std::size_t const bytes, std::size_t const align
 
     // A fresh run starts on a page boundary, even for over-aligned requests.
     auto const padding{alignment > os_page_size ? alignment - os_page_size : 0};
-    require(size <= std::numeric_limits<std::size_t>::max() - padding,
-            "ChunkResource allocation size overflows");
+    assert(size <= std::numeric_limits<std::size_t>::max() - padding);
 
     constexpr std::size_t preferred_pages{(1u << 20) / os_page_size};
     auto const required_pages{1 + (size + padding - 1) / os_page_size};
@@ -41,10 +46,9 @@ auto ChunkResource::do_allocate(std::size_t const bytes, std::size_t const align
     require(allocation != nullptr, "ChunkResource allocation does not fit in a fresh chunk");
     return allocation;
 }
-
-auto ChunkResource::do_is_equal(std::pmr::memory_resource const& other) const noexcept -> bool {
-    return this == &other;
-}
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 
 auto ChunkResource::try_allocate(std::size_t const size, std::size_t const alignment) noexcept
     -> void* {
