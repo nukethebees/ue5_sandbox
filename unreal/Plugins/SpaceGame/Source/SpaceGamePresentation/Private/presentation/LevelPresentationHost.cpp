@@ -2,6 +2,7 @@
 
 #include <ioj/profiling/scope.h>
 #include <ioj/vector_views.h>
+#include <SpaceGamePresentation/entities/TestBatchActorCore.h>
 #include <SpaceGamePresentation/support/logging/SandboxLogCategories.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
 
@@ -49,8 +50,8 @@ void FLevelPresentationHost::initialise(FLevelVisualConfig config,
                                         presentation::LevelFrame const& frame) {
     check(!presentation_.IsSet());
 
-    components_.mines->SetStaticMesh(config.mine_mesh);
-    components_.missiles->SetStaticMesh(config.missile_mesh);
+    batch::set_static_mesh(*components_.mines, config.mine_mesh);
+    batch::set_static_mesh(*components_.missiles, config.missile_mesh);
     if (!IsValid(config.mine_mesh) || !IsValid(config.missile_mesh)) {
         UE_LOG(LogSandbox,
                Warning,

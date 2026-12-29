@@ -1,11 +1,15 @@
 #include "SpaceGamePresentation/entities/TestBatchActorCore.h"
 
 namespace ioj::batch {
-void configure_ismc(UInstancedStaticMeshComponent& instances, FIsmcConfig const& config) {
+void set_static_mesh(UInstancedStaticMeshComponent& instances, UStaticMesh* mesh) {
     instances.SetMobility(EComponentMobility::Movable);
-    instances.SetStaticMesh(config.mesh);
-    check(instances.GetStaticMesh() == config.mesh);
+    instances.SetStaticMesh(mesh);
+    check(instances.GetStaticMesh() == mesh);
     instances.SetMobility(EComponentMobility::Static);
+}
+
+void configure_ismc(UInstancedStaticMeshComponent& instances, FIsmcConfig const& config) {
+    set_static_mesh(instances, config.mesh);
 
     if (IsValid(config.material)) {
         instances.SetMaterial(0, config.material);
