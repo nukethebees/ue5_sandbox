@@ -1,12 +1,14 @@
 #include "../../level_authoring/tests/module_fixture.h"
 #include "support/simulation_test_support.h"
 #include <ioj/bridge/level_score.h>
+#include <ioj/duration.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/level_outcome.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
+#include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/run_outcome.h>
@@ -232,11 +234,14 @@ TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
         data.logic.payloads.add(levels::StartTimerEffect{0, NonNegativeFinite<double>{0.2}})};
     data.logic.rules = {{0, {data.logic.payloads.add(levels::WinEffect{Team::Blue})}}};
     auto compiled{std::move(data).compile()};
-    add_duration_limit(compiled, Duration::make(1.0));
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         std::move(compiled), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
+    auto const ticks{
+        levels::compile_timer_duration(Duration::make(1.0), simulation.clock().tick_rate())};
+    ASSERT_TRUE(ticks);
+    simulation.queue_level_end(*ticks);
     simulation.start();
     auto const record{simulation.advance(1.0)};
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
@@ -248,11 +253,11 @@ TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
 
 TEST(IojSimulation, ZeroDurationStopsOnFirstTick) {
     auto data{make_battle_config().compile()};
-    add_duration_limit(data, Duration::make(0));
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{
         std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
 
+    simulation.queue_level_end(0);
     simulation.start();
     auto const result{simulation.advance(1.0)};
     ASSERT_TRUE(result);
