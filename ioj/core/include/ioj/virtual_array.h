@@ -66,6 +66,17 @@ class VirtualArray {
         }
     }
 
+    void remove_prefix(size_type const count) noexcept(std::is_nothrow_move_assignable_v<T>) {
+        assert(count <= size_);
+        if (count == 0) {
+            return;
+        }
+
+        auto* const new_end{std::move(begin() + count, end(), begin())};
+        std::destroy_n(new_end, count);
+        size_ -= count;
+    }
+
     void reserve(size_type const element_count) noexcept {
         if (element_count > capacity_) {
             require(element_count <= max_size(), "VirtualArray reservation exceeded");
