@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/enum_array.h>
+#include <ioj/frame_array.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/entities/health_type.h>
@@ -8,8 +9,6 @@
 #include <ioj/sim/sim_tick.h>
 
 #include <cstdint>
-#include <memory_resource>
-#include <vector>
 
 namespace ioj::sim {
 struct EntityDeathInfo;
@@ -27,7 +26,7 @@ struct HealthChangeBatch {
 
 class HealthManager {
   public:
-    using Removals = EnumArray<std::pmr::vector<EntityId>, EntityType>;
+    using Removals = EnumArray<FrameArray<EntityId>, EntityType>;
 
     void add_change(EntityId recipient, Health::value_type delta, EntityId instigator);
     // Finish populating and trimming the batch before the next insertion or resolution.

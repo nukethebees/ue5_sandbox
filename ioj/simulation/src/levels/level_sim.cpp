@@ -24,9 +24,9 @@
 #include <array>
 #include <cassert>
 #include <cstdint>
+#include <memory_resource>
 #include <optional>
 #include <utility>
-#include <vector>
 
 namespace ioj::sim {
 
@@ -235,7 +235,7 @@ void LevelSim::advance_tick(float const tick_period) {
 
     {
         auto& tick_coordinator{tick_scratch_.coordinator()};
-        std::pmr::vector<lasers::LaserIndex> laser_removals{&tick_coordinator};
+        FrameArray<lasers::LaserIndex> laser_removals{&tick_coordinator};
         {
             FrameArray<EntityId> fighter_fire_ids{&tick_coordinator};
             player::FireRequests player_fire_requests{};
@@ -365,7 +365,7 @@ void LevelSim::advance_tick(float const tick_period) {
 
         {
             auto removals{make_enum_array<EntityType>(
-                [&tick_coordinator] { return std::pmr::vector<EntityId>{&tick_coordinator}; })};
+                [&tick_coordinator] { return FrameArray<EntityId>{&tick_coordinator}; })};
 
             IOJ_PROFILE_SCOPE("Resolution");
             clock_.transition_to(SimulationPhase::Resolution);
@@ -378,7 +378,7 @@ void LevelSim::advance_tick(float const tick_period) {
                                                 clock_.get_completed_ticks(),
                                                 frame_events_.deaths,
                                                 removals);
-                if (!removals[EntityType::Fighter].empty()) {
+                if (!removals[EntityType::Fighter].is_empty()) {
                     task_manager_.unregister_dead_fighters(entity_ledger_);
                 }
 
@@ -405,24 +405,25 @@ void LevelSim::advance_tick(float const tick_period) {
                 IOJ_PROFILE_SCOPE("ResolutionCommit");
                 clock_.transition_to(SimulationPhase::ResolutionCommit);
                 fighters::ResolutionCommitInputs const fighter_inputs{
-                    entity_tables_, clock_, removals[EntityType::Fighter]};
+                    entity_tables_, clock_, removals[EntityType::Fighter].view()};
                 capital_ships::ResolutionCommitInputs const capital_inputs{
                     entity_tables_,
                     frame_events_.capital_changes,
                     clock_,
-                    removals[EntityType::CapitalShip]};
-                turrets::ResolutionCommitInputs const turret_inputs{entity_tables_,
-                                                                    frame_events_.turret_changes,
-                                                                    clock_,
-                                                                    removals[EntityType::Turret]};
+                    removals[EntityType::CapitalShip].view()};
+                turrets::ResolutionCommitInputs const turret_inputs{
+                    entity_tables_,
+                    frame_events_.turret_changes,
+                    clock_,
+                    removals[EntityType::Turret].view()};
 
-                entity_tables_.remove(removals[EntityType::PlayerShip]);
+                entity_tables_.remove(removals[EntityType::PlayerShip].view());
                 capital_ships_commit.remove_entities(capital_inputs);
                 fighters_commit.remove_entities(fighter_inputs);
                 turrets_commit.remove_entities(turret_inputs);
-                lasers_commit.cleanup_instances({laser_removals, clock_});
-                missiles_.commit_removals(entity_tables_, removals[EntityType::Missile]);
-                mines_.commit_removals(entity_tables_, removals[EntityType::Mine]);
+                lasers_commit.cleanup_instances({laser_removals.view(), clock_});
+                missiles_.commit_removals(entity_tables_, removals[EntityType::Missile].view());
+                mines_.commit_removals(entity_tables_, removals[EntityType::Mine].view());
             }
             phase_scratch_.reset();
 

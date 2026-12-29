@@ -1,4 +1,5 @@
 #pragma once
+#include <ioj/frame_array.h>
 #include <ioj/sim/lasers/laser_hit_details.h>
 #include <ioj/sim/lasers/laser_instances.h>
 #include <ioj/sim/lasers/laser_sim_config.h>
@@ -6,9 +7,7 @@
 #include <ioj/sim/lasers/phase_inputs.h>
 
 #include <cstdint>
-#include <memory_resource>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 struct LevelSim;
@@ -69,7 +68,7 @@ struct Sim {
     /* **************************************** */
     // Movement and collision
     /* **************************************** */
-    void expire_instances(float dt, std::pmr::vector<LaserIndex>& pending_removals);
+    void expire_instances(float dt, FrameArray<LaserIndex>& pending_removals);
     void handle_collisions(ActionInputs inputs);
     void remove_instances(std::span<LaserIndex const> indices);
 

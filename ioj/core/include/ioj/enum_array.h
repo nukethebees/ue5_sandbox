@@ -32,6 +32,13 @@ class EnumArray {
 
     [[nodiscard]] static constexpr auto size() noexcept -> std::size_t { return count; }
   private:
+    template <typename... Keys, typename Factory>
+    friend auto make_enum_array(Factory&& factory);
+
+    template <typename Factory, std::size_t... Indices>
+    constexpr EnumArray(Factory& factory, std::index_sequence<Indices...>)
+        : elements_{(static_cast<void>(Indices), factory())...} {}
+
     static constexpr auto index(Enums const... keys) noexcept -> std::size_t {
         std::size_t result{};
         ((result = result * enum_count<Enums>() + static_cast<std::size_t>(keys)), ...);
@@ -43,10 +50,8 @@ class EnumArray {
 
 template <typename... Enums, typename Factory>
 auto make_enum_array(Factory&& factory) {
-    return [&factory]<std::size_t... Indices>(std::index_sequence<Indices...>) {
-        using Value = decltype(factory());
-        return EnumArray<Value, Enums...>{
-            std::array<Value, sizeof...(Indices)>{(static_cast<void>(Indices), factory())...}};
-    }(std::make_index_sequence<(enum_count<Enums>() * ...)>{});
+    using Value = decltype(factory());
+    using Array = EnumArray<Value, Enums...>;
+    return Array{factory, std::make_index_sequence<Array::count>{}};
 }
 }

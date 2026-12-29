@@ -5,9 +5,7 @@
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/vector_views.h>
 
-#include <memory_resource>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 class EntityLedger;
@@ -52,6 +50,6 @@ struct ActionInputs {
 struct ResolutionCommitInputs {
     EntityTables& entity_tables;
     SimClock const& clock;
-    std::pmr::vector<EntityId>& removals;
+    std::span<EntityId const> removals;
 };
 } // namespace ioj::sim::fighters

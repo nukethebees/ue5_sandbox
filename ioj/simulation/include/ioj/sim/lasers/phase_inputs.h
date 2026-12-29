@@ -1,12 +1,12 @@
 #pragma once
 
+#include <ioj/frame_array.h>
 #include <ioj/memory/memory_resource.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/sim_tick.h>
 
 #include <cstdint>
-#include <memory_resource>
-#include <vector>
+#include <span>
 
 namespace ioj::sim {
 class HealthManager;
@@ -31,11 +31,11 @@ struct ActionInputs {
     SpatialQueryManager const& spatial_query_manager;
     EntityTables const& tables;
     memory::MemoryResource& scratch_resource;
-    std::pmr::vector<LaserIndex>& pending_removals;
+    FrameArray<LaserIndex>& pending_removals;
 };
 
 struct ResolutionCommitInputs {
-    std::pmr::vector<LaserIndex>& pending_removals;
+    std::span<LaserIndex const> pending_removals;
     SimClock const& clock;
 };
 } // namespace ioj::sim::lasers

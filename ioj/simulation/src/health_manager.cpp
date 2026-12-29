@@ -78,7 +78,7 @@ void HealthManager::resolve_changes(EntityTables& tables,
         auto const location{tables.locations(type)[row]};
         auto const killer{type == EntityType::Mine ? EntityId{} : instigators[i]};
         ledger.record_death(teams, id, killer, location, tick, deaths);
-        removals[type].push_back(id);
+        removals[type].add(id);
 
         switch (type) {
             case EntityType::Mine:

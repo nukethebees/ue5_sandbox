@@ -2,8 +2,7 @@
 
 #include <ioj/sim/entities/entity_id.h>
 
-#include <memory_resource>
-#include <vector>
+#include <span>
 
 namespace ioj::sim {
 struct EntityTables;
@@ -16,6 +15,6 @@ struct ResolutionCommitInputs {
     EntityTables& tables;
     EntityFrameChanges& changes;
     SimClock const& clock;
-    std::pmr::vector<EntityId>& removals;
+    std::span<EntityId const> removals;
 };
 } // namespace ioj::sim::capital_ships

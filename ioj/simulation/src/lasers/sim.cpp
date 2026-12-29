@@ -1,5 +1,6 @@
 #include "ioj/sim/lasers/sim.h"
 
+#include <ioj/frame_array.h>
 #include <ioj/parallel_for.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
@@ -14,8 +15,8 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <span>
-#include <vector>
 
 namespace ioj::sim::lasers {
 
@@ -135,7 +136,7 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
 /* **************************************** */
 // Movement and collision
 /* **************************************** */
-void Sim::expire_instances(float const dt, std::pmr::vector<LaserIndex>& pending_removals) {
+void Sim::expire_instances(float const dt, FrameArray<LaserIndex>& pending_removals) {
     IOJ_PROFILE_SCOPE("lasers::Sim::expire_instances");
     auto const count{instances_.size()};
     auto const lifetimes{std::span{instances_.lifetimes_remaining(), count}};
@@ -147,7 +148,7 @@ void Sim::expire_instances(float const dt, std::pmr::vector<LaserIndex>& pending
     for (auto remaining{count}; remaining > 0; --remaining) {
         auto const index{remaining - 1};
         if (lifetimes[index] <= 0.f) {
-            pending_removals.push_back(index);
+            pending_removals.add(index);
         }
     }
 }
@@ -251,7 +252,10 @@ void Sim::handle_collisions(ActionInputs const inputs) {
 
     changes.unchecked_resize(first_change + output);
     impacts.unchecked_resize(first_impact + output);
-    inputs.pending_removals.reserve(inputs.pending_removals.size() + output);
+
+    auto const pending{inputs.pending_removals.num()};
+    assert(output <= std::numeric_limits<std::uint32_t>::max() - pending);
+    inputs.pending_removals.reserve(pending + output);
 }
 void Sim::remove_instances(std::span<LaserIndex const> const indices) {
     IOJ_PROFILE_SCOPE("lasers::Sim::remove_instances");
