@@ -3,27 +3,14 @@
 #include <ioj/expected.h>
 #include <ioj/levels/authoring/game_configuration.h>
 #include <ioj/profiling/scope.h>
-#include <ioj/settings/game_setting.h>
-#include <ioj/settings/game_setting_category.h>
-#include <ioj/settings/game_setting_choice.h>
-#include <ioj/settings/game_setting_option_provider.h>
-#include <ioj/settings/game_settings.h>
-#include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
-#include <ioj/settings/setting_control_kind.h>
 #include <ioj/settings/window_display_settings.h>
 
-#include <algorithm>
-#include <expected>
 #include <filesystem>
-#include <format>
 #include <optional>
-#include <span>
-#include <string>
 #include <utility>
-#include <vector>
 
 namespace ioj {
 auto PlayerSettings::load(s7::S7Sources& sources,
@@ -64,54 +51,26 @@ void PlayerSettings::set_running_display(WindowDisplaySettings display) {
     applied_settings_.video.resolution = display.resolution;
 }
 
-void PlayerSettings::apply(VideoSettings const& values) {
-    applied_settings_.video = values;
-}
+auto PlayerSettings::save_and_apply(GameSettingsState const& pending) -> SettingsResult {
+    auto next{pending};
+    if (pending.video.window_mode == applied_settings_.video.window_mode) {
+        next.video.window_mode = saved_settings_.video.window_mode;
+    }
+    if (pending.video.resolution == applied_settings_.video.resolution) {
+        next.video.resolution = saved_settings_.video.resolution;
+    }
 
-void PlayerSettings::apply(AudioSettings const& values) {
-    applied_settings_.audio = values;
-}
-
-void PlayerSettings::apply(ControlsSettings const& values) {
-    applied_settings_.controls = values;
-}
-
-auto PlayerSettings::save_category(GameSettingCategory category,
-                                   GameSettingsState const& state,
-                                   GameSettingsState const& original_settings) -> SettingsResult {
-    auto next{saved_settings_};
-    for (auto const& descriptor : game_setting_descriptors()) {
-        if (descriptor.category != category || descriptor.id == GameSetting::OverallQuality) {
-            continue;
+    if (next != saved_settings_) {
+        auto result{
+            levels::authoring::save_user_settings(user_settings_path_, next, default_settings_)};
+        if (!result) {
+            return result;
         }
-
-        visit_game_setting(
-            descriptor.id,
-            [&](auto value, auto original) {
-                if (value != original) {
-                    set_game_setting_value(next, descriptor.id, value);
-                }
-            },
-            state,
-            original_settings);
-    }
-
-    if (category == GameSettingCategory::Controls &&
-        state.controls.bindings != original_settings.controls.bindings) {
-        next.controls.bindings = state.controls.bindings;
-    }
-
-    if (next == saved_settings_) {
-        return {};
-    }
-
-    auto result{
-        levels::authoring::save_user_settings(user_settings_path_, next, default_settings_)};
-    if (result) {
         saved_settings_ = next;
     }
 
-    return result;
+    applied_settings_ = pending;
+    return {};
 }
 
 }

@@ -18,8 +18,6 @@
 #include <vector>
 
 namespace ioj {
-auto settings_category(MainMenuItem page) -> std::optional<GameSettingCategory>;
-
 enum class MenuScreen : std::uint8_t { Main, Pause, Completion, Closed };
 enum class ProfilePage : std::uint8_t { Browse, Create };
 enum class MenuOperation : std::uint8_t { Focus, Activate, RefreshSettings, BindingPrompt };

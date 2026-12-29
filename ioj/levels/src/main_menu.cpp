@@ -13,6 +13,7 @@
 #include <utility>
 
 namespace ioj {
+namespace {
 auto settings_category(MainMenuItem page) -> std::optional<GameSettingCategory> {
     switch (page) {
         case MainMenuItem::Video:
@@ -30,7 +31,6 @@ auto settings_category(MainMenuItem page) -> std::optional<GameSettingCategory> 
     }
 }
 
-namespace {
 auto parse_number(std::string_view text) -> std::optional<double> {
     if (text.starts_with('+')) {
         text.remove_prefix(1);
@@ -252,9 +252,7 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings) const
         if (!draft_.is_at_defaults(*group)) {
             targets.emplace_back(ResetCategory);
         }
-        if (draft_.is_dirty(*group)) {
-            targets.emplace_back(Apply);
-        }
+        targets.emplace_back(Apply);
     }
     return targets;
 }

@@ -47,41 +47,20 @@ auto frame_rate_choices() -> std::vector<GameSettingChoice<float>> {
     return result;
 }
 
-void GameSettingsEditState::set_running_display(WindowDisplaySettings display) {
-    if (pending_.video.window_mode == applied_.video.window_mode) {
+void GameSettingsEditState::set_running_display(WindowDisplaySettings previous,
+                                                WindowDisplaySettings display) {
+    if (pending_.video.window_mode == previous.mode) {
         pending_.video.window_mode = display.mode;
     }
-    if (pending_.video.resolution == applied_.video.resolution) {
+    if (pending_.video.resolution == previous.resolution) {
         pending_.video.resolution = display.resolution;
     }
-
-    applied_.video.window_mode = display.mode;
-    applied_.video.resolution = display.resolution;
 }
 
 void GameSettingsEditState::initialize(GameSettingsState applied, GameSettingsState defaults) {
     binding_edit_ = {};
-    applied_ = applied;
-    pending_ = applied_;
+    pending_ = applied;
     defaults_ = defaults;
-}
-
-void GameSettingsEditState::update_applied(GameSettingCategory category,
-                                           GameSettingsState const& applied) {
-    switch (category) {
-        case GameSettingCategory::Video:
-            applied_.video = applied.video;
-            break;
-        case GameSettingCategory::Audio:
-            applied_.audio = applied.audio;
-            break;
-        case GameSettingCategory::Controls:
-            applied_.controls = applied.controls;
-            break;
-        case GameSettingCategory::Gameplay:
-        case GameSettingCategory::Accessibility:
-            break;
-    }
 }
 
 auto GameSettingsEditState::binding_conflicts(FlightMapping mapping, PhysicalKey key) const
@@ -223,28 +202,8 @@ void GameSettingsEditState::navigate_binding(MenuCommand command) {
     binding_edit_.selected = choices[index];
 }
 
-auto GameSettingsEditState::applied() const -> GameSettingsState const& {
-    return applied_;
-}
-
 auto GameSettingsEditState::pending() const -> GameSettingsState const& {
     return pending_;
-}
-
-auto GameSettingsEditState::is_dirty(GameSettingCategory const category) const -> bool {
-    if (category == GameSettingCategory::Controls &&
-        pending_.controls.bindings != applied_.controls.bindings) {
-        return true;
-    }
-
-    for (auto const& descriptor : game_setting_descriptors()) {
-        if (descriptor.category == category &&
-            !setting_values_equal(descriptor.id, pending_, applied_)) {
-            return true;
-        }
-    }
-
-    return false;
 }
 
 auto GameSettingsEditState::is_at_defaults(GameSettingCategory const category) const -> bool {

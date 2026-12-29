@@ -69,8 +69,7 @@ struct BindingEdit {
 class GameSettingsEditState {
   public:
     void initialize(GameSettingsState applied, GameSettingsState defaults);
-    void update_applied(GameSettingCategory category, GameSettingsState const& applied);
-    void set_running_display(WindowDisplaySettings display);
+    void set_running_display(WindowDisplaySettings previous, WindowDisplaySettings display);
     template <typename T>
     auto set_setting(GameSetting setting, T value) -> bool {
         auto const normalized{
@@ -92,7 +91,6 @@ class GameSettingsEditState {
     auto binding_action_available(BindingChoice choice) const -> bool;
     void reset_category(GameSettingCategory category);
 
-    auto applied() const -> GameSettingsState const&;
     auto pending() const -> GameSettingsState const&;
     template <typename T>
     auto value(GameSetting setting) const -> T {
@@ -108,13 +106,11 @@ class GameSettingsEditState {
             },
             pending_);
     }
-    auto is_dirty(GameSettingCategory category) const -> bool;
     auto is_at_defaults(GameSettingCategory category) const -> bool;
   private:
     void propose_binding(PhysicalKey key);
 
     BindingEdit binding_edit_;
-    GameSettingsState applied_{};
     GameSettingsState pending_{};
     GameSettingsState defaults_{};
 };

@@ -41,6 +41,7 @@
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/player_settings.h>
+#include <ioj/settings/window_display_settings.h>
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -258,9 +259,13 @@ void Application::start_presentation() {
 
     ioj_to_unreal_messages_.apply_settings(settings_.view().applied_values.video);
     if (settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
+        auto const& video{settings_.applied().video};
+        WindowDisplaySettings const previous{video.window_mode, video.resolution};
         if (auto result{window_.show(settings_, ioj_to_unreal_messages_)}; !result) {
             errors_.fatal(ApplicationErrorKind::ConfigureWindow, result.error());
+            return;
         }
+        menu_.settings_draft().set_running_display(previous, {video.window_mode, video.resolution});
     }
 }
 
@@ -721,14 +726,16 @@ auto Application::dispatch_commands(DispatchContext context,
                 }
                 [[fallthrough]];
             case DispatchResult::SynchronizeResize: {
+                auto const& video{settings_.applied().video};
+                WindowDisplaySettings const previous{video.window_mode, video.resolution};
                 if (auto result{window_.synchronize_resize(settings_, ioj_to_unreal_messages_)};
                     !result) {
                     errors_.fatal(ApplicationErrorKind::SynchronizeViewport, result.error());
                     return DispatchResult::Leave;
                 }
 
-                auto const& video{settings_.applied().video};
-                menu_.settings_draft().set_running_display({video.window_mode, video.resolution});
+                menu_.settings_draft().set_running_display(previous,
+                                                           {video.window_mode, video.resolution});
                 break;
             }
         }
@@ -942,35 +949,20 @@ void Application::apply_menu(MenuUpdate update) {
 // Preferences
 /* **************************************** */
 void Application::apply_preferences() {
-    auto& draft{menu_.settings_draft()};
-    auto const category{settings_category(menu_.page())};
-    if (!category || !draft.is_dirty(*category)) {
-        return;
-    }
-
-    auto const& values{draft.pending()};
-    if (auto saved{settings_.save_category(*category, values, draft.applied())}; !saved) {
+    auto const& pending{menu_.settings_draft().pending()};
+    auto const video_changed{pending.video != settings_.applied().video};
+    auto const controls_changed{pending.controls != settings_.applied().controls};
+    if (auto saved{settings_.save_and_apply(pending)}; !saved) {
         errors_.warn(ApplicationErrorKind::SaveSettings, saved.error());
         return;
     }
 
-    switch (*category) {
-        case GameSettingCategory::Video:
-            settings_.apply(values.video);
-            ioj_to_unreal_messages_.apply_settings(values.video);
-            break;
-        case GameSettingCategory::Audio:
-            settings_.apply(values.audio);
-            break;
-        case GameSettingCategory::Controls:
-            settings_.apply(values.controls);
-            input_.refresh_bindings(devices_);
-            break;
-        default:
-            break;
+    if (video_changed) {
+        ioj_to_unreal_messages_.apply_settings(pending.video);
     }
-
-    draft.update_applied(*category, settings_.applied());
+    if (controls_changed) {
+        input_.refresh_bindings(devices_);
+    }
 }
 
 /* **************************************** */
