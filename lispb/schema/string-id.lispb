@@ -1,0 +1,3 @@
+(packed-record string-id (member value u32))
+
+(export-cpp (header "ioj/core/include/ioj/string_id.h" (namespace "ioj" string-id)))

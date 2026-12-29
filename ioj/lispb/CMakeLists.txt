@@ -154,6 +154,8 @@ set(sandbox_code
   ${schema}/timer-types.lispb
   ${schema}/level-logic-handles.lispb
   ${schema}/player-input.lispb
+  ${schema}/string-id.lispb
+  ${schema}/application-error.lispb
   ${schema}/application-command.lispb
   ${schema}/cpu-simd-capabilities.lispb
   ${schema}/s7-presentation-settings.lispb

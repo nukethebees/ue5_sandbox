@@ -1,0 +1,36 @@
+(import string-id string-id)
+
+(enum application-error-kind
+  :helpers (to-string)
+  (value locate-files)
+  (value load-settings)
+  (value open-profiles)
+  (value initialize-sdl)
+  (value configure-window)
+  (value synchronize-viewport)
+  (value start-engine)
+  (value tick-engine)
+  (value shutdown-engine)
+  (value critical-engine-failure)
+  (value load-catalog)
+  (value load-level)
+  (value initialize-level)
+  (value release-level-world)
+  (value await-readiness)
+  (value apply-settings)
+  (value save-settings)
+  (value save-profile)
+  (value save-score)
+  (value unexpected-exception)
+  (value benchmark-cancelled))
+(enum application-error-severity (value warning) (value fatal))
+(packed-record application-error
+  (member kind application-error-kind)
+  (member severity application-error-severity)
+  (member message string-id))
+(integer-scalar error-handle :bit-width 32u32)
+
+(export-cpp
+  (header "ioj/app/application_error.h"
+    (namespace "ioj" application-error-kind application-error-severity application-error
+      error-handle)))

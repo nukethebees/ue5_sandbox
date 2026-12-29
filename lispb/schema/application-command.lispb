@@ -16,35 +16,12 @@
 
 (packed-record player-resets (member preferences bool) (member profiles bool))
 
-(enum application-error
-  :helpers (to-string)
-  (value locate-files)
-  (value load-settings)
-  (value open-profiles)
-  (value initialize-sdl)
-  (value configure-window)
-  (value synchronize-viewport)
-  (value start-engine)
-  (value tick-engine)
-  (value shutdown-engine)
-  (value critical-engine-failure)
-  (value load-catalog)
-  (value load-level)
-  (value initialize-level)
-  (value release-level-world)
-  (value await-readiness)
-  (value apply-settings)
-  (value save-settings)
-  (value save-profile)
-  (value save-score)
-  (value unexpected-exception))
 (integer-scalar level-index
   :maximum (- invalid-level-index 1u32)
   :bit-width level-index-bits
   (code invalid :value invalid-level-index))
 (packed-record level-handle (member index level-index) (member generation u16))
 (integer-scalar launch-request-index :bit-width command-payload-bits)
-(integer-scalar error-handle :bit-width command-payload-bits)
 (tagged-union application-command
   (tag loop-control :bit-width loop-control-bits)
   (case launch launch-request-index)
@@ -58,7 +35,5 @@
 (export-cpp
   (header "ioj/levels/include/ioj/menu/menu_destination.h"
     (namespace "ioj" settings-prompt-result menu-destination))
-  (header "ioj/app/application_error.h" (namespace "ioj" application-error))
   (header "ioj/app/application_command.h"
-    (namespace "ioj" player-resets level-index level-handle launch-request-index error-handle
-      application-command)))
+    (namespace "ioj" player-resets level-index level-handle launch-request-index application-command)))
