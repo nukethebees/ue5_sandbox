@@ -1,35 +1,26 @@
 #include <ioj/frame_array.h>
+#include <ioj/memory/memory_resource.h>
 #include <ioj/testing/move_only_value.h>
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <memory>
-#include <memory_resource>
-#include <new>
 #include <span>
-#include <stdexcept>
-#include <string>
 #include <type_traits>
 #include <utility>
-#include <vector>
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
 
 namespace ioj_core_frame_array_tests {
 struct TrackedValue {
-    explicit TrackedValue(std::int32_t const initial_value = 0)
+    explicit TrackedValue(std::int32_t const initial_value = 0) noexcept
         : value{initial_value} {
         ++live_count;
     }
 
-    TrackedValue(TrackedValue const& other)
+    TrackedValue(TrackedValue const& other) noexcept
         : value{other.value} {
         ++copy_count;
         ++live_count;
@@ -74,81 +65,54 @@ struct TrackedValue {
 
 using ioj::testing::MoveOnlyValue;
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
-class RecordingResource final : public std::pmr::memory_resource {
-  public:
-    struct Allocation {
-        void* pointer{};
-        std::size_t bytes{};
-        std::size_t alignment{};
-    };
+struct Allocation {
+    void* pointer{};
+    std::size_t bytes{};
+    std::size_t alignment{};
+};
 
-    std::vector<Allocation> allocations;
-    std::uint32_t outstanding{};
-    bool fail_next{};
-  private:
-    auto do_allocate(std::size_t const bytes, std::size_t const alignment) -> void* override {
-        if (std::exchange(fail_next, false)) {
-            throw std::bad_alloc{};
+struct RecordingResource final : ioj::memory::MemoryResource {
+    auto allocate(std::size_t const bytes, std::size_t const alignment) noexcept -> void* override {
+        assert(used < allocations.size());
+        auto* const pointer{ioj::memory::new_delete_resource().allocate(bytes, alignment)};
+        if (pointer != nullptr) {
+            allocations[used++] = {pointer, bytes, alignment};
+            ++outstanding;
         }
 
-        auto* const pointer{std::pmr::new_delete_resource()->allocate(bytes, alignment)};
-        allocations.push_back({pointer, bytes, alignment});
-        ++outstanding;
         return pointer;
     }
 
-    void do_deallocate(void* const pointer,
-                       std::size_t const bytes,
-                       std::size_t const alignment) override {
-        auto const found{std::find_if(
-            allocations.begin(), allocations.end(), [pointer](Allocation const& allocation) {
-                return allocation.pointer == pointer;
-            })};
-        ASSERT_NE(found, allocations.end());
+    void deallocate(void* const pointer,
+                    std::size_t const bytes,
+                    std::size_t const alignment) noexcept override {
+        ASSERT_NE(pointer, nullptr);
+        auto const records{std::span{allocations}.first(used)};
+        auto const found{std::ranges::find(records, pointer, &Allocation::pointer)};
+        ASSERT_NE(found, records.end());
         EXPECT_EQ(found->bytes, bytes);
         EXPECT_EQ(found->alignment, alignment);
         found->pointer = nullptr;
         --outstanding;
-        std::pmr::new_delete_resource()->deallocate(pointer, bytes, alignment);
+        ioj::memory::new_delete_resource().deallocate(pointer, found->bytes, found->alignment);
     }
 
-    auto do_is_equal(std::pmr::memory_resource const& other) const noexcept -> bool override {
-        return this == &other;
-    }
+    std::array<Allocation, 16> allocations{};
+    std::size_t used{};
+    std::uint32_t outstanding{};
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
+
+struct NullResource final : ioj::memory::MemoryResource {
+    auto allocate(std::size_t, std::size_t) noexcept -> void* override { return nullptr; }
+    void deallocate(void*, std::size_t, std::size_t) noexcept override {}
+};
 
 struct ThrowingValue {
-    explicit ThrowingValue(std::int32_t const initial_value = 0)
-        : value{initial_value} {
-        if (constructions_before_throw == 0) {
-            throw std::runtime_error{"Element construction failed"};
-        }
-        if (constructions_before_throw > 0) {
-            --constructions_before_throw;
-        }
-        ++live_count;
-    }
-
-    ThrowingValue(ThrowingValue const& other)
-        : ThrowingValue{other.value} {}
-
-    ThrowingValue(ThrowingValue&& other) noexcept
-        : value{std::exchange(other.value, -1)} {
-        ++live_count;
-    }
-
-    ~ThrowingValue() { --live_count; }
-
-    std::int32_t value{};
-    inline static std::int32_t live_count{};
-    inline static std::int32_t constructions_before_throw{-1};
+    ThrowingValue();
+    explicit ThrowingValue(std::int32_t);
+    ThrowingValue(ThrowingValue const&);
+    ThrowingValue(ThrowingValue&&) noexcept;
+    auto operator=(ThrowingValue&&) noexcept(false) -> ThrowingValue&;
 };
 
 struct ThrowingMove {
@@ -168,6 +132,9 @@ concept CopiesElements = requires(
     Array& array, typename decltype(array.view())::element_type const& value) { array.add(value); };
 
 template <typename Array>
+concept EmplacesInteger = requires(Array& array) { array.emplace(1); };
+
+template <typename Array>
 concept ResizesElements = requires(Array& array) { array.set_num(1); };
 
 template <typename Array>
@@ -179,7 +146,7 @@ concept RemovesElements = requires(Array& array) { array.remove_at_swap(0); };
 TEST(IojCoreFrameArray, BorrowsStorageAndHasFixedIdentity) {
     using Array = ioj::FrameArray<std::int32_t>;
 
-    static_assert(!std::is_default_constructible_v<Array>);
+    static_assert(std::is_nothrow_default_constructible_v<Array>);
     static_assert(!std::is_copy_constructible_v<Array>);
     static_assert(!std::is_move_constructible_v<Array>);
     static_assert(std::is_same_v<decltype(std::declval<Array const&>().num()), std::uint32_t>);
@@ -195,11 +162,28 @@ TEST(IojCoreFrameArray, BorrowsStorageAndHasFixedIdentity) {
     static_assert(ResizesUninitialised<ioj::FrameArray<float>>);
     static_assert(!ResizesUninitialised<ioj::FrameArray<TrackedValue>>);
     static_assert(RemovesElements<ioj::FrameArray<MoveOnlyValue>>);
-    static_assert(!RemovesElements<ioj::FrameArray<ThrowingValue>>);
 
-    std::array<std::byte, 1024> backing{};
-    std::pmr::monotonic_buffer_resource resource{backing.data(), backing.size()};
-    Array values{&resource};
+    using Restricted = ioj::FrameArray<ThrowingValue>;
+    static_assert(!RemovesElements<Restricted>);
+    static_assert(!CopiesElements<Restricted>);
+    static_assert(!ResizesElements<Restricted>);
+    static_assert(!EmplacesInteger<Restricted>);
+    static_assert(noexcept(std::declval<Restricted&>().add(std::declval<ThrowingValue&&>())));
+    static_assert(noexcept(std::declval<Restricted&>().emplace(std::declval<ThrowingValue&&>())));
+
+    static_assert(!std::is_copy_assignable_v<Array>);
+    static_assert(!std::is_move_assignable_v<Array>);
+    static_assert(std::is_nothrow_constructible_v<Array, ioj::memory::MemoryResource*>);
+    static_assert(std::is_nothrow_destructible_v<Array>);
+
+    Array values;
+    static_assert(noexcept(values.reserve(1)));
+    static_assert(noexcept(values.set_num(1)));
+    static_assert(noexcept(values.set_num_uninitialised(1)));
+    static_assert(noexcept(values.add(std::declval<std::int32_t const&>())));
+    static_assert(noexcept(values.emplace(1)));
+    static_assert(noexcept(values.remove_at_swap(0)));
+    static_assert(noexcept(values.clear()));
 
     EXPECT_TRUE(values.is_empty());
     EXPECT_EQ(values.view().size(), 0);
@@ -209,8 +193,7 @@ TEST(IojCoreFrameArray, BorrowsStorageAndHasFixedIdentity) {
 
 TEST(IojCoreFrameArray, AddsEmplacesAndExposesNativeViews) {
     TrackedValue::reset_counts();
-    std::pmr::unsynchronized_pool_resource resource;
-    ioj::FrameArray<TrackedValue> values{&resource};
+    ioj::FrameArray<TrackedValue> values;
     values.reserve(3);
     TrackedValue copied_source{10};
     TrackedValue moved_source{20};
@@ -234,8 +217,7 @@ TEST(IojCoreFrameArray, AddsEmplacesAndExposesNativeViews) {
 }
 
 TEST(IojCoreFrameArray, ReservesReusesAndIteratesWithConstCorrectness) {
-    std::pmr::unsynchronized_pool_resource resource;
-    ioj::FrameArray<std::int32_t> values{&resource};
+    ioj::FrameArray<std::int32_t> values;
     values.reserve(4);
     values.add(1);
     auto* const reserved_data{values.data()};
@@ -262,8 +244,7 @@ TEST(IojCoreFrameArray, ReservesReusesAndIteratesWithConstCorrectness) {
 TEST(IojCoreFrameArray, DestroysActiveValuesAndSupportsMoveOnlyValues) {
     TrackedValue::reset_counts();
     {
-        std::pmr::unsynchronized_pool_resource resource;
-        ioj::FrameArray<TrackedValue> values{&resource};
+        ioj::FrameArray<TrackedValue> values;
         values.reserve(3);
         values.emplace(10);
         values.emplace(20);
@@ -275,8 +256,7 @@ TEST(IojCoreFrameArray, DestroysActiveValuesAndSupportsMoveOnlyValues) {
         EXPECT_EQ(TrackedValue::destruction_count, 3);
     }
 
-    std::pmr::unsynchronized_pool_resource resource;
-    ioj::FrameArray<MoveOnlyValue> values{&resource};
+    ioj::FrameArray<MoveOnlyValue> values;
     MoveOnlyValue source{10};
     values.add(std::move(source));
     values.emplace(20);
@@ -288,8 +268,7 @@ TEST(IojCoreFrameArray, DestroysActiveValuesAndSupportsMoveOnlyValues) {
 }
 
 TEST(IojCoreFrameArray, ResizesRemovesAndPreservesValuesThroughGrowth) {
-    std::pmr::unsynchronized_pool_resource resource;
-    ioj::FrameArray<std::int32_t> values{&resource};
+    ioj::FrameArray<std::int32_t> values;
     values.set_num(3);
     values[0] = 10;
     values[1] = 20;
@@ -309,8 +288,7 @@ TEST(IojCoreFrameArray, ResizesRemovesAndPreservesValuesThroughGrowth) {
 }
 
 TEST(IojCoreFrameArray, ResizesUninitialisedAndReusesStorageAfterShrinking) {
-    std::pmr::unsynchronized_pool_resource resource;
-    ioj::FrameArray<float> values{&resource};
+    ioj::FrameArray<float> values;
     values.set_num_uninitialised(2);
     ASSERT_EQ(values.num(), 2);
     values[0] = 1.0f;
@@ -344,10 +322,10 @@ TEST(IojCoreFrameArray, MatchesAllocationSizesAndAlignmentsAndRetainsClearedStor
         ioj::FrameArray<AlignedValue> values{&resource};
         values.reserve(0);
         values.clear();
-        EXPECT_TRUE(resource.allocations.empty());
+        EXPECT_EQ(resource.used, 0);
 
         values.reserve(3);
-        ASSERT_EQ(resource.allocations.size(), 1);
+        ASSERT_EQ(resource.used, 1);
         EXPECT_EQ(resource.allocations[0].bytes, 3 * sizeof(AlignedValue));
         EXPECT_EQ(resource.allocations[0].alignment, alignof(AlignedValue));
         EXPECT_EQ(reinterpret_cast<std::uintptr_t>(values.data()) % alignof(AlignedValue), 0);
@@ -359,12 +337,12 @@ TEST(IojCoreFrameArray, MatchesAllocationSizesAndAlignmentsAndRetainsClearedStor
         EXPECT_EQ(resource.outstanding, 1);
 
         auto* const storage{values.data()};
-        auto const allocation_count{resource.allocations.size()};
+        auto const allocation_count{resource.used};
         values.clear();
         values.reserve(1);
         values.set_num(4);
         EXPECT_EQ(values.data(), storage);
-        EXPECT_EQ(resource.allocations.size(), allocation_count);
+        EXPECT_EQ(resource.used, allocation_count);
         EXPECT_EQ(values[0].value, 0);
     }
     EXPECT_EQ(resource.outstanding, 0);
@@ -406,8 +384,6 @@ TEST(IojCoreFrameArray, ShrinksAndRemovesExactlyTheActiveElements) {
     EXPECT_EQ(scalars[2], 0);
 }
 
-class IojCoreFrameArrayCapacity : public testing::TestWithParam<bool> {};
-
 TEST(IojCoreFrameArray, ConsumesAliasedArgumentsBeforeGrowingStorage) {
     RecordingResource resource;
     {
@@ -436,84 +412,9 @@ TEST(IojCoreFrameArray, ConsumesAliasedArgumentsBeforeGrowingStorage) {
     EXPECT_EQ(resource.outstanding, 0);
 }
 
-TEST(IojCoreFrameArray, PreservesValuesWhenAllocationFails) {
-    RecordingResource resource;
-    {
-        ioj::FrameArray<MoveOnlyValue> values{&resource};
-        resource.fail_next = true;
-        EXPECT_THROW(values.emplace(9), std::bad_alloc);
-        EXPECT_TRUE(values.is_empty());
-        EXPECT_EQ(values.data(), nullptr);
-        EXPECT_EQ(resource.outstanding, 0);
-
-        values.emplace(42);
-        auto* const storage{values.data()};
-        resource.fail_next = true;
-        EXPECT_THROW(values.reserve(8), std::bad_alloc);
-        resource.fail_next = true;
-        EXPECT_THROW(values.add(std::move(values[0])), std::bad_alloc);
-        EXPECT_EQ(values.data(), storage);
-        EXPECT_EQ(values.num(), 1);
-        EXPECT_EQ(values[0].value, 42);
-        EXPECT_EQ(resource.outstanding, 1);
-    }
-    EXPECT_EQ(resource.outstanding, 0);
-}
-
-TEST_P(IojCoreFrameArrayCapacity, RollsBackFailedInsertionAndPartialResize) {
-    ASSERT_EQ(ThrowingValue::live_count, 0);
-    RecordingResource resource;
-    ThrowingValue::constructions_before_throw = -1;
-    {
-        ioj::FrameArray<ThrowingValue> values{&resource};
-        values.reserve(GetParam() ? 8 : 1);
-        values.emplace(42);
-        auto* const storage{values.data()};
-
-        ThrowingValue::constructions_before_throw = 0;
-        EXPECT_THROW(values.emplace(7), std::runtime_error);
-        EXPECT_THROW(values.add(values[0]), std::runtime_error);
-        ThrowingValue::constructions_before_throw = 1;
-        EXPECT_THROW(values.set_num(4), std::runtime_error);
-        EXPECT_EQ(values.data(), storage);
-        EXPECT_EQ(values.num(), 1);
-        EXPECT_EQ(values[0].value, 42);
-        EXPECT_EQ(ThrowingValue::live_count, 1);
-        EXPECT_EQ(resource.outstanding, 1);
-
-        ThrowingValue::constructions_before_throw = -1;
-        values.set_num(4);
-        EXPECT_EQ(values[0].value, 42);
-        EXPECT_EQ(values[3].value, 0);
-    }
-    EXPECT_EQ(ThrowingValue::live_count, 0);
-    EXPECT_EQ(resource.outstanding, 0);
-}
-
-INSTANTIATE_TEST_SUITE_P(Storage,
-                         IojCoreFrameArrayCapacity,
-                         testing::Bool(),
-                         [](testing::TestParamInfo<bool> const& info) {
-                             return info.param ? "WithSpareCapacity" : "WithoutSpareCapacity";
-                         });
-
-TEST(IojCoreFrameArray, ForwardsExplicitElementResourcesWithoutAllocatorInjection) {
-    RecordingResource storage_resource;
-    RecordingResource element_resource;
-    {
-        ioj::FrameArray<std::pmr::string> values{&storage_resource};
-        values.emplace(128, 'x', std::pmr::polymorphic_allocator<char>{&element_resource});
-        values.reserve(4);
-        EXPECT_EQ(values[0].size(), 128);
-        EXPECT_EQ(values[0].get_allocator().resource(), &element_resource);
-        EXPECT_EQ(storage_resource.outstanding, 1);
-        EXPECT_EQ(element_resource.outstanding, 1);
-    }
-    EXPECT_EQ(storage_resource.outstanding, 0);
-    EXPECT_EQ(element_resource.outstanding, 0);
+TEST(IojCoreFrameArrayDeathTest, RejectsNullAllocation) {
+    NullResource resource;
+    ioj::FrameArray<int> values{&resource};
+    EXPECT_DEATH(values.emplace(9), "FrameArray allocation failed");
 }
 }
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif

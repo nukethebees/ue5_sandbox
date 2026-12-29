@@ -19,12 +19,13 @@ TEST(ScratchMemoryTest, IndexedAllocationsAreDisjointAndSurviveTheJoin) {
     EXPECT_NE(&scratch.coordinator(), &scratch.worker(0));
     EXPECT_NE(&scratch.worker(0), &scratch.worker(1));
 
-    auto* const first{scratch.coordinator().allocate(block_size)};
+    auto* const first{scratch.coordinator().allocate(block_size, alignof(std::max_align_t))};
     std::array<std::byte*, block_count> blocks{};
     parallel_for(block_count, [&](std::uint32_t const begin, std::uint32_t const end) {
         auto& worker{scratch.worker(current_worker_index())};
         for (auto i{begin}; i < end; ++i) {
-            blocks[i] = static_cast<std::byte*>(worker.allocate(block_size));
+            blocks[i] =
+                static_cast<std::byte*>(worker.allocate(block_size, alignof(std::max_align_t)));
             std::fill_n(blocks[i], block_size, static_cast<std::byte>(i));
         }
     });
@@ -46,7 +47,8 @@ TEST(ScratchMemoryTest, IndexedAllocationsAreDisjointAndSurviveTheJoin) {
     // Whichever slot runs first must acquire the former coordinator's pages.
     void* reused{};
     parallel_for(1u, [&](auto, auto) {
-        reused = scratch.worker(current_worker_index()).allocate(block_size);
+        reused =
+            scratch.worker(current_worker_index()).allocate(block_size, alignof(std::max_align_t));
     });
     EXPECT_EQ(reused, first);
 }
@@ -55,20 +57,22 @@ TEST(ScratchMemoryTest, PhaseResetsReuseStorageWithoutDisturbingTickData) {
     auto const worker_count{parallel_worker_count()};
     ScratchMemory tick{worker_count};
     ScratchMemory phase{worker_count};
-    auto* const tick_data{static_cast<std::byte*>(tick.coordinator().allocate(1))};
+    auto* const tick_data{
+        static_cast<std::byte*>(tick.coordinator().allocate(1, alignof(std::max_align_t)))};
     *tick_data = std::byte{0x42};
 
-    auto* const first{phase.coordinator().allocate(1)};
+    auto* const first{phase.coordinator().allocate(1, alignof(std::max_align_t))};
     for (std::uint32_t i{}; i < 3; ++i) {
         phase.reset();
-        auto* const phase_data{static_cast<std::byte*>(phase.coordinator().allocate(1))};
+        auto* const phase_data{
+            static_cast<std::byte*>(phase.coordinator().allocate(1, alignof(std::max_align_t)))};
         EXPECT_EQ(phase_data, first);
         *phase_data = static_cast<std::byte>(i);
         EXPECT_EQ(*tick_data, std::byte{0x42});
     }
 
     tick.reset();
-    EXPECT_EQ(tick.coordinator().allocate(1), tick_data);
+    EXPECT_EQ(tick.coordinator().allocate(1, alignof(std::max_align_t)), tick_data);
 }
 
 TEST(ScratchMemoryDeathTest, RejectsIndicesOutsideTheWorkerSet) {

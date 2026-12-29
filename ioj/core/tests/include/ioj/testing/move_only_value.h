@@ -4,7 +4,7 @@
 
 namespace ioj::testing {
 struct MoveOnlyValue {
-    explicit MoveOnlyValue(std::int32_t const initial_value)
+    explicit MoveOnlyValue(std::int32_t const initial_value) noexcept
         : value{initial_value} {}
 
     MoveOnlyValue(MoveOnlyValue const&) = delete;
