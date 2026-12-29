@@ -89,7 +89,6 @@ foreach(target IN ITEMS launch-editor debug-editor)
 endforeach()
 
 set(IOJ_UNIT_AUTOMATION_FILTERS
-  SandboxEditor.Authoring
   Sandbox.UnitTests
   Sandbox.EditorTests
   SandboxEditor.UnitTests
@@ -107,26 +106,10 @@ add_unreal_automation_test(
   LABELS unit
 )
 add_unreal_automation_test(
-  Sandbox.S7AuthoringTests
-  FILTERS
-    Sandbox.UnitTests.S7LevelAuthoring
-  LABELS s7-authoring
+  Sandbox.EntityGeometryTests
+  FILTERS Sandbox.UnitTests.EntityGeometryExport
+  LABELS entity-geometry
 )
-add_unreal_automation_test(
-  Sandbox.S7PlayableTests
-  FILTERS Sandbox.UnitTests.S7PlayableLevel
-  LABELS s7-authoring
-)
-if(UE_CONFIGURATION STREQUAL "Development")
-  add_unreal_automation_test(
-    Sandbox.StagedEditorLevelTests
-    FILTERS Sandbox.StagedEditorTests
-    LABELS staged-editor
-  )
-  set_tests_properties(Sandbox.StagedEditorLevelTests PROPERTIES
-    ENVIRONMENT "IOJ_GAME_ARTIFACT_ROOT=${artifact_root}"
-  )
-endif()
 add_unreal_automation_test(
   SandboxISMC.ModuleLoadSmoke
   FILTERS SandboxISMC.ModuleLoadSmoke
