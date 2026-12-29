@@ -374,6 +374,21 @@ TEST(VirtualArrayTest, PreservesValuesAndAddressesAcrossCommitmentBoundaries) {
     EXPECT_EQ(index, result.size());
 }
 
+TEST(VirtualArrayTest, ClearDestroysElementsAndReusesStorage) {
+    TrackedElement::destructions = {};
+    VirtualArray<TrackedElement> values;
+    auto* const first{&values.emplace_back(0u)};
+    values.emplace_back(1u);
+    auto const capacity{values.capacity()};
+
+    values.clear();
+    EXPECT_TRUE(values.empty());
+    EXPECT_EQ(TrackedElement::destructions[0], 1u);
+    EXPECT_EQ(TrackedElement::destructions[1], 1u);
+    EXPECT_EQ(values.capacity(), capacity);
+    EXPECT_EQ(&values.emplace_back(2u), first);
+}
+
 TEST(VirtualArrayTest, ReservesAndTransfersNonTrivialElements) {
     constexpr auto per_commitment{
         static_cast<Size>(commitment_granularity / sizeof(TrackedElement))};

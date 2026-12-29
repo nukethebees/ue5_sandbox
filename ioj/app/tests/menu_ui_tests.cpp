@@ -76,9 +76,9 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
     Vector2f const level_editor{60.f, 39.f};
     click(level_editor);
     ASSERT_EQ(work.order.size(), 1u);
-    ASSERT_EQ(work.order.front().kind(), LoopControl::Navigate);
-    ASSERT_EQ(work.order.front().navigate(), MenuDestination::make_page(MainMenuItem::LevelEditor));
-    menu.select_page(work.order.front().navigate().page());
+    ASSERT_EQ(work.order[0].kind(), LoopControl::Navigate);
+    ASSERT_EQ(work.order[0].navigate(), MenuDestination::make_page(MainMenuItem::LevelEditor));
+    menu.select_page(work.order[0].navigate().page());
     work.finish_batch();
 
     click(level_editor);
@@ -87,8 +87,8 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
     Vector2f const select_level{60.f, 16.f};
     click(select_level);
     ASSERT_EQ(work.order.size(), 1u);
-    ASSERT_EQ(work.order.front().kind(), LoopControl::Navigate);
-    EXPECT_EQ(work.order.front().navigate(), MenuDestination::make_page(MainMenuItem::SelectLevel));
+    ASSERT_EQ(work.order[0].kind(), LoopControl::Navigate);
+    EXPECT_EQ(work.order[0].navigate(), MenuDestination::make_page(MainMenuItem::SelectLevel));
 }
 
 TEST(MenuUi, ClosingClearsPreviousFrame) {

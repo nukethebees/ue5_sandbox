@@ -19,13 +19,13 @@ TEST(ApplicationQueue, ResolvesLeavePromptOnceAndQueuesNavigationAfterDiscard) {
         EXPECT_FALSE(menu.navigate(MenuCommand::Back, {}, {}));
         bool const leaving{result == SettingsPromptResult::Discard};
         ASSERT_EQ(queue.order.size(), leaving ? 2u : 1u);
-        ASSERT_EQ(queue.order.front().kind(), LoopControl::CloseSettingsPrompt);
-        auto const update{menu.close_settings_prompt(queue.order.front().close_settings_prompt())};
+        ASSERT_EQ(queue.order[0].kind(), LoopControl::CloseSettingsPrompt);
+        auto const update{menu.close_settings_prompt(queue.order[0].close_settings_prompt())};
         EXPECT_EQ(update.target, MenuTarget{MainMenuItem::Audio});
         EXPECT_EQ(menu.settings_draft().is_dirty(), !leaving);
         if (leaving) {
-            ASSERT_EQ(queue.order.back().kind(), LoopControl::Navigate);
-            EXPECT_EQ(queue.order.back().navigate(), destination);
+            ASSERT_EQ(queue.order[1].kind(), LoopControl::Navigate);
+            EXPECT_EQ(queue.order[1].navigate(), destination);
         }
         queue.finish_batch();
     }
@@ -44,8 +44,8 @@ TEST(ApplicationQueue, SaveCarriesPauseDestinationThroughDisplayConfirmation) {
     EXPECT_TRUE(queue.order.empty());
     queue.close_settings_prompt(menu, SettingsPromptResult::Saved);
     ASSERT_EQ(queue.order.size(), 2u);
-    EXPECT_EQ(queue.order.front().close_settings_prompt(), SettingsPromptResult::Saved);
-    EXPECT_EQ(queue.order.back().navigate(), destination);
+    EXPECT_EQ(queue.order[0].close_settings_prompt(), SettingsPromptResult::Saved);
+    EXPECT_EQ(queue.order[1].navigate(), destination);
 }
 
 TEST(ApplicationQueue, SaveAfterFailureOrDisplayRevertHasNoLeaveDestination) {
@@ -62,8 +62,8 @@ TEST(ApplicationQueue, SaveAfterFailureOrDisplayRevertHasNoLeaveDestination) {
         menu.set_transaction(SettingsTransaction::Saving);
         queue.close_settings_prompt(menu, SettingsPromptResult::Saved);
         ASSERT_EQ(queue.order.size(), 1u);
-        ASSERT_EQ(queue.order.front().kind(), LoopControl::CloseSettingsPrompt);
-        auto const update{menu.close_settings_prompt(queue.order.front().close_settings_prompt())};
+        ASSERT_EQ(queue.order[0].kind(), LoopControl::CloseSettingsPrompt);
+        auto const update{menu.close_settings_prompt(queue.order[0].close_settings_prompt())};
         EXPECT_EQ(update.operation, MenuOperation::RefreshSettings);
         EXPECT_EQ(menu.page(), MainMenuItem::Video);
     }
