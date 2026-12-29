@@ -45,10 +45,8 @@ auto Sources::add(std::string_view const path, std::string_view const text) -> S
         }
     }
 
-    // Retain both arguments before buffer growth can invalidate a caller's source views.
-    std::string const path_text{path};
     texts_.push_back(strings_.intern(text));
-    paths_.push_back(strings_.intern(path_text));
+    paths_.push_back(strings_.intern(path));
     lines_.push_back(ioj::IndexSpan::from_half_open(lines_begin, line_offsets_.size()));
 
     return id;

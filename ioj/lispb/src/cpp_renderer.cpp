@@ -48,10 +48,8 @@ namespace lispb::cpp {
 
 namespace environment_detail {
 
-auto components(ioj::Strings& strings, std::string const& name) -> std::vector<StringId> {
-    // Borrow an owned spelling because interning can move the Strings buffer.
+auto components(ioj::Strings& strings, std::string_view remaining) -> std::vector<StringId> {
     std::vector<StringId> result;
-    std::string_view remaining{name};
     if (remaining.starts_with("::")) {
         remaining.remove_prefix(2);
     }
@@ -406,7 +404,7 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
     for (auto const node : children) {
         auto const i{node.index()};
         auto add_name = [&](auto name, CppDeclarationId declaration) {
-            std::string const text{ir_.strings.view(name)};
+            auto const text{ir_.strings.view(name)};
             if (!text.empty()) {
                 environments.declare(environment,
                                      ir_.strings.intern(text.substr(0, text.find_first_of("<:"))),
@@ -420,7 +418,7 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
 
         switch (node.kind()) {
             case NodeKind::Namespace: {
-                std::string const name{ir_.strings.view(ir_.namespace_nodes_.name[i])};
+                auto const name{ir_.strings.view(ir_.namespace_nodes_.name[i])};
                 auto nested{environment};
                 for (auto const component : environment_detail::components(ir_.strings, name)) {
                     ASSIGN_OR_RETURN(
@@ -1800,7 +1798,7 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             break;
         }
         case NodeKind::Namespace: {
-            std::string const name{ir_.strings.view(ir_.namespace_nodes_.name[i])};
+            auto const name{ir_.strings.view(ir_.namespace_nodes_.name[i])};
             output += "namespace ";
             output += name;
             output += " {\n";

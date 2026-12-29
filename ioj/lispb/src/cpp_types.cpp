@@ -128,18 +128,9 @@ auto CppTypes::find(StringId const spelling,
 auto CppTypes::intern_dependencies(ioj::Strings& strings,
                                    std::initializer_list<std::string_view> dependencies)
     -> std::vector<StringId> {
-    if (dependencies.size() == 0) {
-        return {};
-    }
-    if (dependencies.size() == 1) {
-        return {strings.intern(*dependencies.begin())};
-    }
-
-    // Inserting a header can invalidate later views into the same string store.
-    std::vector<std::string> const headers{dependencies.begin(), dependencies.end()};
     std::vector<StringId> ids;
-    ids.reserve(headers.size());
-    for (auto const& header : headers) {
+    ids.reserve(dependencies.size());
+    for (auto const header : dependencies) {
         ids.push_back(strings.intern(header));
     }
 
@@ -153,9 +144,8 @@ auto CppTypes::intern(std::string_view const spelling, std::span<StringId const>
 
 auto CppTypes::intern(std::string_view const spelling,
                       std::initializer_list<std::string_view> dependencies) -> CppTypeId {
-    std::string const name{spelling};
     auto const ids{intern_dependencies(strings_, dependencies)};
-    return intern(name, ids);
+    return intern(spelling, ids);
 }
 
 auto CppTypes::intern_shape(std::string_view const spelling,
@@ -187,15 +177,14 @@ auto CppTypes::named(std::string_view const spelling,
         return intern(spelling, dependencies);
     }
 
-    std::string const name{spelling};
     CppTypeShape shape{.form = CppTypeForm::named,
                        .parts = {static_cast<std::uint32_t>(name_components_.size()), 0},
                        .origin = origin};
     std::size_t begin{};
     do {
-        auto const separator{name.find("::", begin)};
-        auto const end{separator == std::string::npos ? name.size() : separator};
-        auto const component{std::string_view{name}.substr(begin, end - begin)};
+        auto const separator{spelling.find("::", begin)};
+        auto const end{separator == std::string_view::npos ? spelling.size() : separator};
+        auto const component{spelling.substr(begin, end - begin)};
         assert(!component.empty());
         assert(std::isalpha(static_cast<unsigned char>(component.front())) != 0 ||
                component.front() == '_');
@@ -205,13 +194,13 @@ auto CppTypes::named(std::string_view const spelling,
         name_components_.push_back(strings_.intern(component));
         ++shape.parts.count;
 
-        if (separator == std::string::npos) {
+        if (separator == std::string_view::npos) {
             break;
         }
 
         begin = separator + 2;
     } while (true);
-    auto const result{intern_shape(name, dependencies, shape)};
+    auto const result{intern_shape(spelling, dependencies, shape)};
     if (shapes_[result.value].parts.offset != shape.parts.offset) {
         name_components_.resize(shape.parts.offset);
     }
@@ -222,9 +211,8 @@ auto CppTypes::named(std::string_view const spelling,
 auto CppTypes::named(std::string_view spelling,
                      NameOrigin origin,
                      std::initializer_list<std::string_view> dependencies) -> CppTypeId {
-    std::string const name{spelling};
     auto const ids{intern_dependencies(strings_, dependencies)};
-    return named(name, origin, ids);
+    return named(spelling, origin, ids);
 }
 
 auto CppTypes::compose(std::span<CppTypePart const> const parts,
@@ -290,7 +278,7 @@ auto CppTypes::reference(CppTypeId const type) -> CppTypeId {
         return type;
     }
 
-    std::string const name{spelling(type)};
+    auto const name{spelling(type)};
     if (!name.contains("::") || name.starts_with("::") || name.ends_with("::")) {
         return type;
     }
@@ -318,11 +306,8 @@ auto CppTypes::reference(CppTypeId const type) -> CppTypeId {
 auto CppTypes::decorate(CppTypeId const base,
                         std::string_view const prefix,
                         std::string_view const suffix) -> CppTypeId {
-    // Intern both pieces before publishing views into the shared string buffer.
-    std::string const prefix_text{prefix};
-    std::string const suffix_text{suffix};
-    auto const before{strings_.intern(prefix_text)};
-    auto const after{strings_.intern(suffix_text)};
+    auto const before{strings_.intern(prefix)};
+    auto const after{strings_.intern(suffix)};
     auto only_qualifiers = [](std::string_view text) {
         while (!text.empty()) {
             if (text.starts_with("const")) {
@@ -339,9 +324,8 @@ auto CppTypes::decorate(CppTypeId const base,
         return true;
     };
 
-    auto const unqualified{only_qualifiers(prefix_text) && only_qualifiers(suffix_text)
-                               ? unqualified_type(base)
-                               : CppTypeId{}};
+    auto const unqualified{
+        only_qualifiers(prefix) && only_qualifiers(suffix) ? unqualified_type(base) : CppTypeId{}};
     std::array const parts{
         CppTypePart{.text = before}, CppTypePart{.type = base}, CppTypePart{.text = after}};
     return compose(parts, {}, unqualified);

@@ -124,15 +124,6 @@ class Diagnostics {
     }
 
     template <typename T, typename Arg>
-    static auto prepare(Arg const& arg) {
-        if constexpr (std::same_as<T, StringId> && !std::same_as<Arg, StringId>) {
-            return std::string{arg};
-        } else {
-            return arg;
-        }
-    }
-
-    template <typename T, typename Arg>
     void push(Arg const& arg) {
         auto& values{stream<T>(*this)};
         if constexpr (std::same_as<T, StringId> && !std::same_as<Arg, StringId>) {
@@ -148,9 +139,7 @@ class Diagnostics {
                 diagnostic_detail::Signature<T...>,
                 Args const&... args) -> FailureId {
         static_assert(sizeof...(T) == sizeof...(Args));
-        // Stabilize text views before interning can grow the same character buffer.
-        auto store_arguments = [&](auto const&... values) { (push<T>(values), ...); };
-        store_arguments(prepare<T>(args)...);
+        (push<T>(args), ...);
 
         return append(kind, span, cause);
     }
