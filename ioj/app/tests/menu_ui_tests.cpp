@@ -41,7 +41,7 @@ TEST(MenuUi, MainAndPauseHaveTexturedGeometry) {
     ApplicationCommandManager commands;
     for (auto const screen : {MenuScreen::Main, MenuScreen::Pause}) {
         menu.open(screen);
-        auto const* frame{ui.draw(menu, {1280, 720}, events, 1.f, commands).draw_data};
+        auto const* frame{ui.draw(menu, {1280, 720}, events, commands).draw_data};
         ASSERT_NE(frame, nullptr);
         ASSERT_GT(frame->TotalIdxCount, 0);
         EXPECT_TRUE(std::ranges::any_of(frame->CmdLists, has_textured_triangle));
@@ -56,7 +56,7 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
     ApplicationCommandManager commands;
     PlayerSettings const settings{};
     auto const draw = [&] {
-        auto const frame{ui.draw(menu, {1280, 720}, events, 1.f, commands)};
+        auto const frame{ui.draw(menu, {1280, 720}, events, commands)};
         events.clear();
         return frame.event;
     };
@@ -112,7 +112,7 @@ TEST(MenuUi, ReopeningSkipsElapsedTimeSinceClose) {
     ApplicationCommandManager commands;
     constexpr ScreenResolution size{1280, 720};
     menu.open(MenuScreen::Pause);
-    ASSERT_NE(ui.draw(menu, size, events, 1.f, commands).draw_data, nullptr);
+    ASSERT_NE(ui.draw(menu, size, events, commands).draw_data, nullptr);
 
     menu.open(MenuScreen::Closed);
     ui.reset_frame_time();
@@ -120,7 +120,7 @@ TEST(MenuUi, ReopeningSkipsElapsedTimeSinceClose) {
     constexpr float initial_delta{1.f / 60.f};
     ImGui::GetIO().DeltaTime = initial_delta;
     menu.open(MenuScreen::Pause);
-    ASSERT_NE(ui.draw(menu, size, events, 1.f, commands).draw_data, nullptr);
+    ASSERT_NE(ui.draw(menu, size, events, commands).draw_data, nullptr);
     EXPECT_EQ(ImGui::GetIO().DeltaTime, initial_delta);
 }
 }
