@@ -1,7 +1,5 @@
 #pragma once
 
-#include "app/application_command.h"
-#include "app/launch_request.h"
 #include <ioj/bridge/level_frame.h>
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>
@@ -20,11 +18,10 @@
 namespace ioj {
 struct ActiveLevel {
     ActiveLevel(std::pmr::memory_resource& memory,
-                LaunchRequest const& launch,
+                levels::LaunchOptions const& launch_options,
                 sim::LevelSimInitData&& data,
                 std::optional<sim::LevelResult>& tick_zero_end_result)
-        : level_handle{launch.level_handle}
-        , options{launch.options}
+        : options{launch_options}
         , simulation{std::move(data), memory, tick_zero_end_result}
         , presentation{memory} {}
 
@@ -41,7 +38,6 @@ struct ActiveLevel {
         }
     }
 
-    LevelHandle level_handle;
     levels::LaunchOptions options;
     bridge::LevelFrameStorage frame_storage;
     sim::LevelSim simulation;

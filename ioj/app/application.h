@@ -28,7 +28,6 @@
 
 #include <chrono>
 #include <cstdint>
-#include <expected>
 #include <filesystem>
 #include <memory>
 #include <memory_resource>
@@ -89,8 +88,7 @@ class Application {
         -> ApplicationResult;
     auto run_level_turns(ActiveLevel& level,
                          std::optional<sim::LevelResult>& level_result,
-                         s7::S7FileIndex source,
-                         bool direct,
+                         LevelIndex index,
                          simulation_benchmark::BenchmarkOptions const* benchmark,
                          host::UnrealMessages& incoming,
                          std::chrono::steady_clock::time_point& previous_input)
@@ -133,7 +131,7 @@ class Application {
     void publish_catalog();
     void clear_levels();
     auto append_level(levels::LevelDefinition&& definition, s7::S7FileIndex source) -> LevelHandle;
-    auto resolve_level(LevelHandle handle) const -> std::expected<LevelIndex, std::string>;
+    auto resolve_level(LevelHandle handle) const -> LevelIndex;
     auto level_definitions() const -> std::span<levels::LevelDefinition const> {
         return level_definitions_;
     }

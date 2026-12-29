@@ -61,7 +61,6 @@
 #include <exception>
 #include <expected>
 #include <filesystem>
-#include <format>
 #include <memory>
 #include <optional>
 #include <print>
@@ -445,11 +444,8 @@ auto Application::run_level_session(LaunchRequest request,
         commands_.recover_to_main_menu(error);
         return {};
     };
-    auto index{resolve_level(request.level_handle)};
-    if (!index) {
-        return launch_failure(std::move(index.error()));
-    }
-    auto const& definition{level_definitions()[index->value()]};
+    auto const index{resolve_level(request.level_handle)};
+    auto const& definition{level_definitions()[index.value()]};
     auto const& options{request.options};
     sim::LevelRunTiming const timing{
         .time_scale = PositiveFinite<double>::make(options.requested_time_scale.get()),
@@ -469,16 +465,10 @@ auto Application::run_level_session(LaunchRequest request,
     ApplicationResult result;
     auto const constructed{capture_exceptions(errors_, [&]() -> ApplicationResult {
         std::optional<sim::LevelResult> level_result;
-        ActiveLevel level{memory_, request, std::move(*built), level_result};
+        ActiveLevel level{memory_, request.options, std::move(*built), level_result};
         result = capture_exceptions(errors_, [&]() -> ApplicationResult {
             menu_.begin_level();
-            return run_level_turns(level,
-                                   level_result,
-                                   level_sources_[index->value()],
-                                   request.direct,
-                                   benchmark,
-                                   incoming,
-                                   previous_input);
+            return run_level_turns(level, level_result, index, benchmark, incoming, previous_input);
         });
         close_level(level, level_result, result);
         return {};
@@ -491,8 +481,7 @@ auto Application::run_level_session(LaunchRequest request,
 
 auto Application::run_level_turns(ActiveLevel& level,
                                   std::optional<sim::LevelResult>& level_result,
-                                  s7::S7FileIndex source,
-                                  bool direct,
+                                  LevelIndex index,
                                   simulation_benchmark::BenchmarkOptions const* benchmark,
                                   host::UnrealMessages& incoming,
                                   std::chrono::steady_clock::time_point& previous_input)
@@ -504,18 +493,8 @@ auto Application::run_level_turns(ActiveLevel& level,
         endpoint_.open_level();
     }
 
-    auto const source_path{path_to_utf8(sources_.path(source))};
+    auto const source_path{path_to_utf8(sources_.path(level_sources_[index.value()]))};
     for (;;) {
-        auto index{resolve_level(level.level_handle)};
-        if (!index) {
-            auto const error{errors_.add(ApplicationError::LoadLevel, std::move(index.error()))};
-            if (direct) {
-                return std::unexpected{error};
-            }
-            commands_.recover_to_main_menu(error);
-            return {};
-        }
-
         auto const dispatch{commands_.dispatch_game(
             menu_, settings_, errors_, run_mode_, level, phase_ == PresentationPhase::Presenting)};
         if (!dispatch) {
@@ -536,11 +515,11 @@ auto Application::run_level_turns(ActiveLevel& level,
 
         if (benchmark && phase_ == PresentationPhase::Presenting) {
             return run_rendered_benchmark(
-                level, level_definitions()[index->value()], *benchmark, incoming, previous_input);
+                level, level_definitions()[index.value()], *benchmark, incoming, previous_input);
         }
         IOJ_PROFILE_SCOPE("Application::run_level_turns::frame");
         window_.queue_activations(endpoint_);
-        prepare_level_frame(level, level_result, *index, source_path);
+        prepare_level_frame(level, level_result, index, source_path);
         auto const final_frame{phase_ == PresentationPhase::Presenting && level_result};
         if (auto result{tick_presentation(incoming)}; !result) {
             return result;
@@ -1216,16 +1195,10 @@ auto Application::append_level(levels::LevelDefinition&& definition, s7::S7FileI
     return LevelHandle{static_cast<std::uint16_t>(index), level_generation_};
 }
 
-auto Application::resolve_level(LevelHandle handle) const
-    -> std::expected<LevelIndex, std::string> {
+auto Application::resolve_level(LevelHandle handle) const -> LevelIndex {
     assert(level_definitions_.size() == level_sources_.size());
-    if (handle.generation() != level_generation_ || handle.index() >= level_definitions_.size()) {
-        return std::unexpected{
-            std::format("Invalid level index {} in generation {} (current generation {}).",
-                        handle.index(),
-                        handle.generation(),
-                        level_generation_)};
-    }
+    assert(handle.generation() == level_generation_);
+    assert(handle.index() < level_definitions_.size());
     return LevelIndex{handle.index()};
 }
 
