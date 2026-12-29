@@ -35,11 +35,13 @@ auto has_textured_triangle(ImDrawList const* list) -> bool {
 }
 
 TEST(MenuUi, MainAndPauseHaveTexturedGeometry) {
+    MainMenu menu;
     MenuUi ui;
     PhysicalInputBatch const events;
     ApplicationQueue work;
     for (auto const screen : {MenuScreen::Main, MenuScreen::Pause}) {
-        auto const* frame{ui.draw(screen, {1280, 720}, events, 1.f, work).draw_data};
+        menu.open(screen);
+        auto const* frame{ui.draw(menu, {1280, 720}, events, 1.f, work).draw_data};
         ASSERT_NE(frame, nullptr);
         ASSERT_GT(frame->TotalIdxCount, 0);
         EXPECT_TRUE(std::ranges::any_of(frame->CmdLists, has_textured_triangle));
@@ -47,38 +49,59 @@ TEST(MenuUi, MainAndPauseHaveTexturedGeometry) {
 }
 
 TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
+    MainMenu menu;
+    menu.open(MenuScreen::Main);
     MenuUi ui;
     PhysicalInputBatch events;
     ApplicationQueue work;
     auto const draw = [&] {
-        auto const frame{ui.draw(MenuScreen::Main, {1280, 720}, events, 1.f, work)};
+        auto const frame{ui.draw(menu, {1280, 720}, events, 1.f, work)};
         events.clear();
         return frame.event;
     };
 
-    Vector2f const select_level{60.f, 16.f};
-    events.motion(select_level, {});
-    EXPECT_EQ(draw(), MenuUiEvent::None);
+    auto const click = [&](Vector2f position) {
+        events.motion(position, {});
+        EXPECT_EQ(draw(), MenuUiEvent::None);
 
-    events.pointer_button(select_level, PhysicalKey::LeftMouseButton, ButtonState::Pressed, 1);
-    EXPECT_EQ(draw(), MenuUiEvent::ButtonPressed);
-    EXPECT_EQ(draw(), MenuUiEvent::None);
+        events.pointer_button(position, PhysicalKey::LeftMouseButton, ButtonState::Pressed, 1);
+        EXPECT_EQ(draw(), MenuUiEvent::ButtonPressed);
+        EXPECT_EQ(draw(), MenuUiEvent::None);
+        EXPECT_TRUE(work.order.empty());
+
+        events.pointer_button(position, PhysicalKey::LeftMouseButton, ButtonState::Released, 1);
+        EXPECT_EQ(draw(), MenuUiEvent::None);
+    };
+
+    Vector2f const level_editor{60.f, 39.f};
+    click(level_editor);
+    ASSERT_EQ(work.order.size(), 1u);
+    ASSERT_EQ(work.order.front().kind(), LoopControl::Navigate);
+    ASSERT_EQ(work.order.front().navigate(), MenuDestination::make_page(MainMenuItem::LevelEditor));
+    menu.select_page(work.order.front().navigate().page());
+    work.finish_batch();
+
+    click(level_editor);
     EXPECT_TRUE(work.order.empty());
 
-    events.pointer_button(select_level, PhysicalKey::LeftMouseButton, ButtonState::Released, 1);
-    EXPECT_EQ(draw(), MenuUiEvent::None);
+    Vector2f const select_level{60.f, 16.f};
+    click(select_level);
     ASSERT_EQ(work.order.size(), 1u);
     ASSERT_EQ(work.order.front().kind(), LoopControl::Navigate);
     EXPECT_EQ(work.order.front().navigate(), MenuDestination::make_page(MainMenuItem::SelectLevel));
 }
 
 TEST(MenuUi, ClosingClearsPreviousFrame) {
+    MainMenu menu;
     MenuUi ui;
     PhysicalInputBatch const events;
     ApplicationQueue work;
     constexpr ScreenResolution size{1280, 720};
-    ASSERT_NE(ui.draw(MenuScreen::Pause, size, events, 1.f, work).draw_data, nullptr);
-    EXPECT_EQ(ui.draw(MenuScreen::Closed, size, events, 1.f, work).draw_data, nullptr);
-    EXPECT_EQ(ui.draw(MenuScreen::Completion, size, events, 1.f, work).draw_data, nullptr);
+    menu.open(MenuScreen::Pause);
+    ASSERT_NE(ui.draw(menu, size, events, 1.f, work).draw_data, nullptr);
+    menu.open(MenuScreen::Closed);
+    EXPECT_EQ(ui.draw(menu, size, events, 1.f, work).draw_data, nullptr);
+    menu.open(MenuScreen::Completion);
+    EXPECT_EQ(ui.draw(menu, size, events, 1.f, work).draw_data, nullptr);
 }
 }
