@@ -33,5 +33,6 @@ auto main(int argc, char** argv) -> int {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-    return errors.report_pending() ? 0 : 1;
+    errors.report();
+    return errors.has_fatal() ? 1 : 0;
 }

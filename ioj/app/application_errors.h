@@ -5,17 +5,11 @@
 #include <ioj/strings.h>
 #include <ioj/virtual_array.h>
 
-#include <cassert>
-#include <cstddef>
 #include <cstdio>
-#include <expected>
 #include <print>
-#include <span>
 #include <string_view>
 
 namespace ioj {
-using ApplicationResult = std::expected<void, ErrorHandle>;
-
 class ApplicationErrors {
   public:
     auto add(ApplicationErrorKind kind, ApplicationErrorSeverity severity, std::string_view message)
@@ -41,23 +35,18 @@ class ApplicationErrors {
         return strings_.view(error.message());
     }
 
-    auto pending() const -> std::span<ApplicationError const> {
-        return std::span{errors_}.subspan(addressed_);
-    }
-
-    void acknowledge(std::size_t count) {
-        assert(count <= pending().size());
-        addressed_ += count;
-    }
-
-    auto report_pending() -> ApplicationResult {
-        auto const batch{pending()};
-        if (batch.empty()) {
-            return {};
+    auto has_fatal() -> bool {
+        while (checked_ < errors_.size()) {
+            if (errors_[checked_].severity() == ApplicationErrorSeverity::Fatal) {
+                return true;
+            }
+            ++checked_;
         }
+        return false;
+    }
 
-        auto const first{ErrorHandle{static_cast<ErrorHandle::value_type>(addressed_)}};
-        for (auto const& error : batch) {
+    void report() const {
+        for (auto const& error : errors_) {
             if (error.severity() == ApplicationErrorSeverity::Warning) {
                 std::println(stderr, "{}", message(error));
                 continue;
@@ -65,14 +54,11 @@ class ApplicationErrors {
 
             std::println(stderr, "[{}] {}", to_string(error.kind()), message(error));
         }
-
-        acknowledge(batch.size());
-        return std::unexpected{first};
     }
 
   private:
     Strings strings_;
     VirtualArray<ApplicationError> errors_;
-    std::size_t addressed_{};
+    VirtualArray<ApplicationError>::size_type checked_{};
 };
 }

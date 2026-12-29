@@ -181,7 +181,7 @@ void Application::run_application_session(CliArgs const& args,
     auto previous_input{std::chrono::steady_clock::now()};
     for (auto const handle : incoming.order) {
         consume_reply(incoming, handle);
-        if (!errors_.pending().empty()) {
+        if (errors_.has_fatal()) {
             return;
         }
     }
@@ -189,12 +189,12 @@ void Application::run_application_session(CliArgs const& args,
     if (commands_.empty()) {
         menu_.open(args.command == CliCommand::MainMenu ? MenuScreen::Main : MenuScreen::Closed);
         start_presentation();
-        if (!errors_.pending().empty()) {
+        if (errors_.has_fatal()) {
             return;
         }
         window_.queue_activations(ioj_to_unreal_messages_);
         tick_presentation(incoming);
-        if (!errors_.pending().empty()) {
+        if (errors_.has_fatal()) {
             return;
         }
 
@@ -206,13 +206,13 @@ void Application::run_application_session(CliArgs const& args,
 
         for (auto const handle : incoming.order) {
             consume_reply(incoming, handle);
-            if (!errors_.pending().empty()) {
+            if (errors_.has_fatal()) {
                 return;
             }
         }
         if (commands_.empty() && args.command != CliCommand::MainMenu) {
             queue_direct_launch(args);
-            if (!errors_.pending().empty()) {
+            if (errors_.has_fatal()) {
                 return;
             }
         }
@@ -221,7 +221,7 @@ void Application::run_application_session(CliArgs const& args,
     for (;;) {
         LaunchRequest request{};
         auto const dispatch{dispatch_commands(DispatchContext::Outside, nullptr, &request)};
-        if (!errors_.pending().empty()) {
+        if (errors_.has_fatal()) {
             return;
         }
 
@@ -230,7 +230,7 @@ void Application::run_application_session(CliArgs const& args,
                 return;
             case DispatchResult::Launch: {
                 run_level_session(std::move(request), incoming, previous_input);
-                if (!errors_.pending().empty() || run_mode_ == RunMode::Benchmark) {
+                if (errors_.has_fatal() || run_mode_ == RunMode::Benchmark) {
                     return;
                 }
                 continue;
@@ -250,7 +250,7 @@ void Application::run_application_session(CliArgs const& args,
             run_main_menu(incoming, previous_input);
         }
 
-        if (!errors_.pending().empty()) {
+        if (errors_.has_fatal()) {
             return;
         }
     }
@@ -304,24 +304,24 @@ void Application::run_level_editor(host::UnrealToIojMessagesView& incoming,
 auto Application::present_menu_frame(host::UnrealToIojMessagesView& incoming,
                                      DispatchContext context) -> DispatchResult {
     auto const dispatch{dispatch_commands(context, nullptr, nullptr)};
-    if (!errors_.pending().empty() || dispatch == DispatchResult::Leave) {
+    if (errors_.has_fatal() || dispatch == DispatchResult::Leave) {
         return DispatchResult::Leave;
     }
 
     tick_presentation(incoming);
-    if (!errors_.pending().empty()) {
+    if (errors_.has_fatal()) {
         return DispatchResult::Leave;
     }
 
     for (auto const handle : incoming.order) {
         consume_reply(incoming, handle);
-        if (!errors_.pending().empty()) {
+        if (errors_.has_fatal()) {
             return DispatchResult::Leave;
         }
     }
 
     auto const after_frame{dispatch_commands(context, nullptr, nullptr)};
-    return errors_.pending().empty() ? after_frame : DispatchResult::Leave;
+    return errors_.has_fatal() ? DispatchResult::Leave : after_frame;
 }
 
 void Application::queue_direct_launch(CliArgs const& args) {
@@ -464,7 +464,7 @@ void Application::run_level_turns(ActiveLevel& level,
     auto const source_path{path_to_utf8(sources_.path(level_sources_[index.value()]))};
     for (;;) {
         auto const dispatch{dispatch_commands(DispatchContext::Game, &level, nullptr)};
-        if (!errors_.pending().empty() || dispatch == DispatchResult::Leave) {
+        if (errors_.has_fatal() || dispatch == DispatchResult::Leave) {
             return;
         }
 
@@ -481,11 +481,11 @@ void Application::run_level_turns(ActiveLevel& level,
         prepare_level_frame(level, level_result, index, source_path);
         auto const final_frame{phase_ == PresentationPhase::Presenting && level_result};
         tick_presentation(incoming);
-        if (!errors_.pending().empty()) {
+        if (errors_.has_fatal()) {
             return;
         }
         consume_level_replies(incoming, level);
-        if (!errors_.pending().empty()) {
+        if (errors_.has_fatal()) {
             return;
         }
 
@@ -499,7 +499,7 @@ void Application::run_level_turns(ActiveLevel& level,
 }
 
 void Application::close_level(ActiveLevel& level, std::optional<sim::LevelResult>& level_result) {
-    if (!errors_.pending().empty()) {
+    if (errors_.has_fatal()) {
         ioj_to_unreal_messages_.clear();
     }
 
@@ -667,7 +667,7 @@ void Application::consume_level_replies(host::UnrealToIojMessagesView const& inc
             }
             default:
                 consume_reply(incoming, handle);
-                if (!errors_.pending().empty()) {
+                if (errors_.has_fatal()) {
                     return;
                 }
                 break;
