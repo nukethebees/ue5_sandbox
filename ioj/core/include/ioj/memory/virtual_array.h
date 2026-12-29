@@ -28,7 +28,7 @@ class VirtualArray {
     VirtualArray() noexcept = default;
     explicit VirtualArray(Positive<size_type> const capacity) noexcept
         : region_{capacity_pages(capacity)} {}
-    ~VirtualArray() noexcept { destroy_elements(); }
+    ~VirtualArray() noexcept { clear(); }
 
     VirtualArray(VirtualArray const&) = delete;
     VirtualArray(VirtualArray&& other) noexcept
@@ -38,7 +38,7 @@ class VirtualArray {
     auto operator=(VirtualArray const&) -> VirtualArray& = delete;
     auto operator=(VirtualArray&& other) noexcept -> VirtualArray& {
         if (this != &other) {
-            destroy_elements();
+            clear();
             region_ = std::move(other.region_);
             size_ = std::exchange(other.size_, 0);
             capacity_ = std::exchange(other.capacity_, 0);
@@ -57,6 +57,13 @@ class VirtualArray {
     auto capacity() const noexcept -> size_type { return capacity_; }
     auto max_size() const noexcept -> size_type {
         return element_capacity(region_.capacity_pages() * os_page_size);
+    }
+
+    void clear() noexcept {
+        if (!empty()) {
+            std::destroy_n(data(), size_);
+            size_ = 0;
+        }
     }
 
     void reserve(size_type const element_count) noexcept {
@@ -205,12 +212,6 @@ class VirtualArray {
         region_.unchecked_ensure_committed(pages);
 
         capacity_ = element_capacity(region_.committed_pages() * os_page_size);
-    }
-
-    void destroy_elements() noexcept {
-        if (!empty()) {
-            std::destroy_n(data(), size_);
-        }
     }
 
     VirtualRegion region_;
