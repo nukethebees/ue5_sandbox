@@ -1,7 +1,7 @@
 #include "app/active_level.h"
 #include "app/application_command_manager.h"
 #include "app/application_errors.h"
-#include "app/ioj_endpoint.h"
+#include "app/ioj_to_unreal_messages.h"
 #include "app/run_mode.h"
 #include <ioj/bridge/level_frame.h>
 #include <ioj/input/input_actions.h>
@@ -126,17 +126,17 @@ TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
     sim::LevelSim simulation{
         level_data(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     std::string const source_path{"LevelScripts/Étoile/level.scm"};
-    host::IojEndpoint endpoint;
+    host::IojToUnrealMessages ioj_to_unreal;
     auto const publish = [&] {
         presentation::LevelPresentationSetup setup{};
         setup.source_path = source_path;
         setup.laser_reserve = 42;
-        endpoint.initialize_level({bridge::level_init(setup, simulation),
-                                   bridge::level_frame(simulation, frame_storage)});
+        ioj_to_unreal.initialize_level({bridge::level_init(setup, simulation),
+                                        bridge::level_frame(simulation, frame_storage)});
     };
     publish();
 
-    auto const messages{endpoint.messages()};
+    auto const messages{ioj_to_unreal.view()};
     ASSERT_EQ(messages.initializations.size(), 1u);
     auto const& setup{messages.initializations.front().level.setup};
     EXPECT_EQ(setup.laser_reserve, 42);
