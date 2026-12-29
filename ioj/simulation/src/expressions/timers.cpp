@@ -7,7 +7,7 @@
 namespace ioj::sim {
 auto Timers::add() -> TimerHandle {
     assert(states_.size() < TimerHandle::invalid_value);
-    TimerHandle const handle{static_cast<std::uint32_t>(states_.size())};
+    TimerHandle const handle{states_.size()};
     states_.push_back(detail::TimerState::NotStarted);
     return handle;
 }
@@ -15,11 +15,13 @@ auto Timers::add(std::uint32_t const count, std::pmr::memory_resource& memory)
     -> std::pmr::vector<TimerHandle> {
     auto const first{states_.size()};
     assert(count <= TimerHandle::invalid_value - first);
-    states_.resize(first + count, detail::TimerState::NotStarted);
+    static_assert(detail::TimerState{} == detail::TimerState::NotStarted);
+    states_.add_defaulted(count);
+
     std::pmr::vector<TimerHandle> handles{&memory};
     handles.reserve(count);
     for (std::uint32_t index{}; index < count; ++index) {
-        handles.emplace_back(static_cast<std::uint32_t>(first) + index);
+        handles.emplace_back(first + index);
     }
     return handles;
 }
@@ -52,7 +54,7 @@ auto Timers::run_ticks_remaining() const -> std::optional<TimerTicks> {
 
     auto const it{std::ranges::find(owners_, run_limit_)};
     assert(it != owners_.end());
-    return remaining_ticks_[static_cast<std::size_t>(it - owners_.begin())];
+    return remaining_ticks_[static_cast<std::uint32_t>(it - owners_.begin())];
 }
 void Timers::tick(TimerTicks const ticks) {
     assert(ticks >= 0);
@@ -69,8 +71,8 @@ void Timers::tick(TimerTicks const ticks) {
             remaining_ticks_[index] = remaining_ticks_[last];
             owners_[index] = owners_[last];
         }
-        remaining_ticks_.pop_back();
-        owners_.pop_back();
+        remaining_ticks_.remove_suffix(1);
+        owners_.remove_suffix(1);
     }
 }
 auto Timers::elapsed(TimerHandle const handle) const -> bool {

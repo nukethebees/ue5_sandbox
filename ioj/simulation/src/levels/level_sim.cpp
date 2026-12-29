@@ -58,9 +58,8 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     , fighters_simulation_{memory}
     , capital_ships_simulation_{memory}
     , turrets_simulation_{memory}
-    , task_manager_{memory}
     , conditions_{memory}
-    , timers_{memory}
+    , timers_{std::move(data.timers)}
     , level_metadata_{std::move(data.level_metadata)}
     , event_manager_{memory}
     , spawn_manager_{
@@ -72,7 +71,6 @@ LevelSim::LevelSim(LevelSimInitData&& data,
           memory,
       } {
     conditions_ = std::move(data.conditions);
-    timers_ = std::move(data.timers);
     event_manager_ = std::move(data.level_events);
 
     initialise_subsystems(data);

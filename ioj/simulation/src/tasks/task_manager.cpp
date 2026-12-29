@@ -1,6 +1,5 @@
 #include <ioj/sim/tasks/task_manager.h>
 
-#include <ioj/enum_array.h>
 #include <ioj/enum_traits.h>
 #include <ioj/linear_set.h>
 #include <ioj/profiling/scope.h>
@@ -15,6 +14,8 @@
 
 #include <algorithm>
 #include <cassert>
+#include <memory_resource>
+#include <vector>
 
 namespace ioj::sim::tasks {
 
@@ -31,14 +32,7 @@ namespace ioj::sim::tasks {
 /* **************************************** */
 // Lifecycle
 /* **************************************** */
-TaskManager::TaskManager(std::pmr::memory_resource& resource)
-    : instructions_{&resource}
-    , task_entries_{&resource}
-    , task_values_{&resource}
-    , active_tasks_{make_enum_array<Team>(
-          [&resource] { return std::pmr::vector<TaskId>{&resource}; })}
-    , free_entities_{make_enum_array<Team, EntityType>(
-          [&resource] { return std::pmr::vector<EntityId>{&resource}; })} {
+TaskManager::TaskManager() {
     static_cast<void>(add_task({Instruction::make_idle(), jump_to_idle}));
 }
 
@@ -54,11 +48,11 @@ auto TaskManager::add_task(std::span<Instruction const> const instructions) -> T
     auto const index{task_entries_.size()};
     assert(is_valid_task_index(index));
 
-    instructions_.insert(instructions_.end(), instructions.begin(), instructions.end());
-    task_entries_.push_back(InstructionHandle{static_cast<InstructionHandle::storage_type>(first)});
+    instructions_.push_back(instructions);
+    task_entries_.push_back(InstructionHandle{first});
     task_values_.push_back(0);
 
-    return TaskId{static_cast<TaskId::storage_type>(index)};
+    return TaskId{index};
 }
 auto TaskManager::add_task(std::initializer_list<Instruction> const instructions) -> TaskId {
     return add_task(std::span<Instruction const>{instructions.begin(), instructions.size()});
@@ -81,9 +75,10 @@ void TaskManager::unregister_dead_fighters(EntityLedger const& ledger) {
 
     for (auto const team : EnumTraits<Team>::values) {
         auto& free{free_entities_[team, type]};
-        std::erase_if(free, [life_states](EntityId const id) {
+        auto const removed{std::ranges::remove_if(free, [life_states](EntityId const id) {
             return life_states[id.index()] != LifeState::Alive;
-        });
+        })};
+        free.remove_suffix(static_cast<std::uint32_t>(removed.size()));
     }
 }
 
@@ -265,10 +260,11 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
         auto& team_tasks{active_tasks_[team]};
 
         // Retire tasks whose targets died since discovery.
-        std::erase_if(team_tasks, [&](TaskId const task) {
+        auto const retired{std::ranges::remove_if(team_tasks, [&](TaskId const task) {
             auto const target{instruction(first_instruction(task)).kill()};
             return ctx.ledger.life_state(target) != LifeState::Alive;
-        });
+        })};
+        team_tasks.remove_suffix(static_cast<std::uint32_t>(retired.size()));
 
         if (team_tasks.empty()) {
             continue;
@@ -284,7 +280,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
             auto const pending_tasks{ctx.executors.view(entity_type).pending_tasks};
 
             auto const free_entity_count{free_entities.size()};
-            std::size_t entities_assigned{};
+            std::uint32_t entities_assigned{};
             while (entities_assigned < free_entity_count) {
                 auto const entities_assigned_before_lap{entities_assigned};
                 for (auto const task : team_tasks) {

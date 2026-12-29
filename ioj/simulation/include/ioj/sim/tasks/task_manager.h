@@ -7,14 +7,13 @@
 #include <ioj/sim/tasks/instruction_handle.h>
 #include <ioj/sim/tasks/task_id.h>
 #include <ioj/team_array.h>
+#include <ioj/virtual_array.h>
 
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
-#include <memory_resource>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 class EntityLedger;
@@ -37,8 +36,7 @@ class TaskManager {
     /* **************************************** */
     // Lifecycle
     /* **************************************** */
-    // Keep the resource alive until after this manager and its storage are destroyed.
-    explicit TaskManager(std::pmr::memory_resource& resource = *std::pmr::new_delete_resource());
+    TaskManager();
 
     /* **************************************** */
     // Task registration
@@ -78,14 +76,14 @@ class TaskManager {
     void allocate(TaskAllocationContext ctx);
 
   private:
-    std::pmr::vector<Instruction> instructions_;
+    VirtualArray<Instruction> instructions_;
 
-    std::pmr::vector<InstructionHandle> task_entries_;
-    std::pmr::vector<TaskValue> task_values_;
+    VirtualArray<InstructionHandle> task_entries_;
+    VirtualArray<TaskValue> task_values_;
 
     AllocationCountdown allocation_countdown_{initial_allocation_countdown};
-    TeamArray<std::pmr::vector<TaskId>> active_tasks_;
-    TeamEntityArray<std::pmr::vector<EntityId>> free_entities_;
+    TeamArray<VirtualArray<TaskId>> active_tasks_;
+    TeamEntityArray<VirtualArray<EntityId>> free_entities_;
 
     std::size_t next_trigger_definition_{};
 };

@@ -29,8 +29,7 @@ struct LevelSimInitData {
     LevelSimInitData() = default;
     explicit LevelSimInitData(std::pmr::memory_resource& memory)
         : level_events{memory}
-        , conditions{memory}
-        , timers{memory} {}
+        , conditions{memory} {}
 
     settings::TickSettings clock_settings{};
 
