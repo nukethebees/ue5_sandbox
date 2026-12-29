@@ -43,7 +43,6 @@ struct Sim {
 
     auto instances() const -> InstanceStorage const& { return instances_; }
     auto num_instances() const noexcept -> std::uint32_t;
-    auto get_number_spawned() const noexcept -> std::uint32_t { return number_spawned_; }
 
     /* **************************************** */
     // Spawning and configuration
@@ -85,6 +84,5 @@ struct Sim {
     LaserSimConfig config_{};
     InstanceStorage instances_;
     SpawnRequestStorage pending_spawns_;
-    std::uint32_t number_spawned_{0};
 };
 } // namespace ioj::sim::lasers

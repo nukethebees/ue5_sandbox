@@ -29,7 +29,6 @@ void Sim::initialise(LaserSimConfig const& new_config) {
     IOJ_PROFILE_SCOPE("lasers::Sim::initialise");
     profiling::plot("Sandbox/LaserCount", 0);
 
-    number_spawned_ = 0;
     preallocate_instances();
 }
 auto Sim::append_spawn_requests(std::uint32_t const count) -> LaserSpawnBatch {
@@ -131,8 +130,6 @@ void Sim::process_pending_spawns(PreparationInputs const inputs) {
         output_initial_lifetimes[spawn_index] = lifetime;
         output_spawn_times[spawn_index] = simulation_time;
     }
-
-    number_spawned_ += n_to_add;
 }
 
 /* **************************************** */
