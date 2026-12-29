@@ -902,6 +902,7 @@ void Application::handle_action(host::PlayerAction action, ActiveLevel& level) {
                 case sim::LevelState::Paused:
                     level.resume();
                     break;
+                case sim::LevelState::Uninitialised:
                 case sim::LevelState::Stopped:
                     break;
             }
