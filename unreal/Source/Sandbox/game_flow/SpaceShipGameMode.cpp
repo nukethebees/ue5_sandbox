@@ -1,19 +1,12 @@
 #include "SpaceShipGameMode.h"
 
-#include "Sandbox/environment/effects/ShipPostProcessing.h"
-#include "SandboxGameShared/utilities/macros/null_checks.hpp"
-#include "SpaceGameSimulation/support/logging/SandboxLogCategories.h"
-#include <SpaceGame/simulation/TestBatchOrchestrator.h>
+#include <SpaceGame/presentation/LevelPresentationActor.h>
 #include <SpaceGame/UnrealEndpoint.h>
 
-#include "Engine/World.h"
-#include "EngineUtils.h"
-#include "Kismet/GameplayStatics.h"
+#include <Engine/World.h>
 #include <GameFramework/PlayerController.h>
 
 namespace ioj {
-class AShipPostProcessing;
-
 ASpaceShipGameMode::ASpaceShipGameMode() {
     PlayerControllerClass = APlayerController::StaticClass();
     DefaultPawnClass = nullptr;
@@ -27,28 +20,15 @@ void ASpaceShipGameMode::InitializeHUDForPlayer_Implementation(APlayerController
 void ASpaceShipGameMode::StartPlay() {
     Super::StartPlay();
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
-    TActorIterator<ATestBatchOrchestrator> actor{GetWorld()};
-    if (actor) {
-        actor->report_world_ready();
-    } else {
-        unreal_endpoint().level_initialized("Level world has no orchestrator");
+    auto* const actor{GetWorld()->SpawnActor<ALevelPresentationActor>(
+        ALevelPresentationActor::StaticClass(), FTransform::Identity)};
+    if (!IsValid(actor)) {
+        unreal_endpoint().level_initialized("Failed to spawn the level presentation actor");
+        return;
     }
+
+    actor->report_world_ready();
 #endif
-}
-
-void ASpaceShipGameMode::BeginPlay() {
-    Super::BeginPlay();
-
-    TRY_INIT_PTR(world, GetWorld());
-
-    int pps{0};
-    for (auto* actor : TActorRange<AShipPostProcessing>(world)) {
-        pps++;
-    }
-
-    if (pps != 1) {
-        UE_LOG(LogSandboxGameMode, Warning, TEXT("%d post processing volumes found."), pps);
-    }
 }
 
 } // namespace ioj

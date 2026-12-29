@@ -8,8 +8,8 @@
 #include "SpaceGameViewportClient.h"
 #include <ioj/presentation/observer_camera.h>
 #include <ioj/profiling/scope.h>
+#include <SpaceGame/presentation/LevelPresentationActor.h>
 #include <SpaceGame/settings/GameVideoSettings.h>
-#include <SpaceGame/simulation/TestBatchOrchestrator.h>
 
 #include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/TransformConversion.h>
@@ -50,12 +50,12 @@ auto apply_preferences(host::ApplySettings const& edit) -> std::string {
     return {};
 }
 }
-void host::UnrealEndpoint::level_world_ready(ATestBatchOrchestrator& actor) {
+void host::UnrealEndpoint::level_world_ready(ALevelPresentationActor& actor) {
     check(!level_world_);
     level_world_ = &actor;
     send(UnrealMessageKind::LevelWorldReady);
 }
-void host::UnrealEndpoint::release_world(ATestBatchOrchestrator& actor) {
+void host::UnrealEndpoint::release_world(ALevelPresentationActor& actor) {
     if (level_world_ == &actor) {
         level_world_ = nullptr;
         send(UnrealMessageKind::LevelWorldReleased);

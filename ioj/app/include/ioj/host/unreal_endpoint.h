@@ -12,15 +12,15 @@
 #include <utility>
 #include <vector>
 namespace ioj {
-class ATestBatchOrchestrator;
+class ALevelPresentationActor;
 }
 namespace ioj::host {
 struct UnrealEndpoint {
     explicit UnrealEndpoint(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
         : outgoing_{memory}
         , views_{memory} {}
-    void level_world_ready(ATestBatchOrchestrator& actor);
-    void release_world(ATestBatchOrchestrator& actor);
+    void level_world_ready(ALevelPresentationActor& actor);
+    void release_world(ALevelPresentationActor& actor);
     void receive(NativeMessages const& messages);
     void clear() {
         views_.clear();
@@ -53,6 +53,6 @@ struct UnrealEndpoint {
 
     UnrealMessageStorage outgoing_;
     MessageViews views_;
-    ATestBatchOrchestrator* level_world_{};
+    ALevelPresentationActor* level_world_{};
 };
 }

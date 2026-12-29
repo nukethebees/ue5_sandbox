@@ -1,11 +1,12 @@
-#include "SpaceGame/simulation/TestBatchOrchestrator.h"
+#include "SpaceGame/presentation/LevelPresentationActor.h"
 
-#include "SpaceGame/UnrealEndpoint.h"
 #include <ioj/expected.h>
 #include <ioj/host/messages.h>
 #include <ioj/levels/launch_options.h>
 #include <SandboxGameShared/utilities/actor_utils.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
+#include <SpaceGame/simulation/SpaceGameLevelConfig.h>
+#include <SpaceGame/UnrealEndpoint.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
@@ -28,9 +29,9 @@
 
 namespace ioj {
 /* **************************************** */
-// Lifecycle and simulation control
+// World and level lifecycle
 /* **************************************** */
-ATestBatchOrchestrator::ATestBatchOrchestrator() {
+ALevelPresentationActor::ALevelPresentationActor() {
     PrimaryActorTick.bCanEverTick = false;
 
     collision_grid_visualization = CreateDefaultSubobject<UCollisionGridVisualizationComponent>(
@@ -69,83 +70,42 @@ ATestBatchOrchestrator::ATestBatchOrchestrator() {
     soft_target_instances_->SetMobility(EComponentMobility::Movable);
     bind_presentation_components();
 }
-void ATestBatchOrchestrator::PostLoad() {
-    Super::PostLoad();
-    bind_presentation_components();
-    refresh_collision_grid_visualization();
-}
-void ATestBatchOrchestrator::report_world_ready() {
+
+void ALevelPresentationActor::report_world_ready() {
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
-    if (!HasActorBegunPlay() || !IsValid(level_config) ||
+    level_config_ = s7_level_config::load_canonical();
+    if (!HasActorBegunPlay() || !IsValid(level_config_) ||
         !IsValid(GetWorld()->GetFirstPlayerController())) {
-        unreal_endpoint().level_initialized(
-            "Level world is missing its configuration or player controller");
+        unreal_endpoint().level_initialized("Level world requires a started presentation actor, "
+                                            "runtime config and player controller");
         return;
     }
+
     unreal_endpoint().level_world_ready(*this);
 #endif
 }
-void ATestBatchOrchestrator::EndPlay(EEndPlayReason::Type const end_play_reason) {
+
+void ALevelPresentationActor::EndPlay(EEndPlayReason::Type const end_play_reason) {
     release_level();
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
     unreal_endpoint().release_world(*this);
 #endif
     Super::EndPlay(end_play_reason);
 }
-void ATestBatchOrchestrator::release_level() {
-    if (IsValid(player_ship)) {
-        player_ship->clear_player_frame();
+void ALevelPresentationActor::release_level() {
+    if (IsValid(player_ship_)) {
+        player_ship_->clear_player_frame();
     }
 
     presentation_host_.reset();
     status_ = {};
 }
-/* **************************************** */
-// Level configuration
-/* **************************************** */
-auto ATestBatchOrchestrator::set_level_config(USpaceGameLevelConfig& config) -> bool {
-    if (has_level()) {
-        UE_LOG(LogSandbox,
-               Error,
-               TEXT("Reset the level simulation before replacing its configuration"));
-        return false;
-    }
-
-    if (!ensureAlwaysMsgf(config.is_valid(is_presentation_enabled()),
-                          TEXT("Level config is invalid"))) {
-        return false;
-    }
-
-#if WITH_EDITOR
-    if (auto const* const world{GetWorld()}; IsValid(world) && !world->IsGameWorld()) {
-        Modify();
-        if (IsValid(player_ship)) {
-            player_ship->Modify();
-        }
-    }
-#endif
-
-    level_config = &config;
-    refresh_collision_grid_visualization();
-    return true;
-}
-
-/* **************************************** */
-// Player actor
-/* **************************************** */
-void ATestBatchOrchestrator::clear_player_ship() {
-    if (IsValid(player_ship)) {
-        player_ship->clear_player_frame();
-    }
-
-    player_ship = nullptr;
-}
 
 /* **************************************** */
 // Level preparation and startup
 /* **************************************** */
-auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& level,
-                                              presentation::LevelFrame const& frame)
+auto ALevelPresentationActor::initialize_level(presentation::LevelInit const& level,
+                                               presentation::LevelFrame const& frame)
     -> FLevelLoadResult {
     presentation_mode_ = level.setup.presentation_mode;
     auto const fail{[](ELevelLoadErrorCode const code, FString message) -> FLevelLoadResult {
@@ -153,17 +113,16 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
         errors.errors.Add({.code = code, .message = MoveTemp(message)});
         return ioj::err<FLevelLoadResult>(MoveTemp(errors));
     }};
-    if (get_state() != sim::LevelState::Uninitialised) {
-        return fail(ELevelLoadErrorCode::InvalidLevelState,
-                    TEXT("Level loader requires an uninitialised orchestrator"));
+    if (has_level()) {
+        return fail(ELevelLoadErrorCode::InvalidLevelState, TEXT("A level is already initialized"));
     }
 
     auto* const world{GetWorld()};
     if (!IsValid(world)) {
-        return fail(ELevelLoadErrorCode::InvalidWorld, TEXT("Orchestrator world is invalid"));
+        return fail(ELevelLoadErrorCode::InvalidWorld, TEXT("Presentation world is invalid"));
     }
 
-    if (!IsValid(level_config)) {
+    if (!IsValid(level_config_)) {
         return fail(ELevelLoadErrorCode::InvalidLevelConfig,
                     TEXT("Level configuration is invalid"));
     }
@@ -173,29 +132,29 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
         auto* const controller{world->GetFirstPlayerController()};
         if (!IsValid(controller)) {
             return fail(ELevelLoadErrorCode::MissingInfrastructure,
-                        TEXT("Authored level requires a player controller"));
+                        TEXT("Visual level requires a player controller"));
         }
 
         if (!presentation_host_.components().is_valid()) {
             return fail(ELevelLoadErrorCode::MissingInfrastructure,
-                        TEXT("Orchestrator simulation infrastructure is incomplete"));
+                        TEXT("Presentation infrastructure is incomplete"));
         }
 
         visual.emplace(*controller);
     }
 
     auto loaded{FLevelLoader::load({.world = *world,
-                                    .config = *level_config,
+                                    .config = *level_config_,
                                     .player_frame = frame.player,
                                     .camera = frame.camera,
-                                    .player = player_ship,
+                                    .player = player_ship_,
                                     .visual = visual})};
     if (!loaded) {
         return loaded;
     }
 
     TArray<FString> messages;
-    level_config->get_validation_errors(
+    level_config_->get_validation_errors(
         messages, is_presentation_enabled(), level.setup.presentation);
     if (!messages.IsEmpty()) {
         return fail(ELevelLoadErrorCode::InvalidLevelConfig, FString::Join(messages, TEXT("\n")));
@@ -213,16 +172,17 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
     refresh_collision_grid_visualization();
     if (is_presentation_enabled()) {
         presentation_host_.initialise(
-            level_config->get_visual_config(level.setup),
-            IsValid(player_ship)
-                ? TOptional<FPlayerPresentationResources>{player_ship->get_presentation_resources()}
+            level_config_->get_visual_config(level.setup),
+            IsValid(player_ship_)
+                ? TOptional<FPlayerPresentationResources>{player_ship_
+                                                              ->get_presentation_resources()}
                 : NullOpt,
             level.setup.control_context,
             level.radii,
             frame);
         explosion_renderer_->submit(level.explosion_configurations, {});
-        if (IsValid(player_ship) && !frame.camera) {
-            visual->controller.Possess(player_ship);
+        if (IsValid(player_ship_) && !frame.camera) {
+            visual->controller.Possess(player_ship_);
         }
     }
 
@@ -232,7 +192,7 @@ auto ATestBatchOrchestrator::initialize_level(presentation::LevelInit const& lev
 /* **************************************** */
 // Presentation integration
 /* **************************************** */
-void ATestBatchOrchestrator::bind_presentation_components() {
+void ALevelPresentationActor::bind_presentation_components() {
     presentation_host_.bind_components({.lasers = laser_instances_,
                                         .capital_ships = capital_instances_,
                                         .fighters = fighter_instances_,
@@ -244,14 +204,10 @@ void ATestBatchOrchestrator::bind_presentation_components() {
                                         .soft_targets = soft_target_instances_,
                                         .collision_grid = collision_grid_visualization});
 }
-void ATestBatchOrchestrator::set_collision_overlays(FCollisionOverlayVisibility const visibility) {
-    collision_overlays_ = visibility;
-    refresh_collision_grid_visualization();
-}
-void ATestBatchOrchestrator::refresh_collision_grid_visualization() {
+void ALevelPresentationActor::refresh_collision_grid_visualization() {
     TOptional<FCollisionGridVisualizationSettings> settings;
     if ((collision_overlays_.grid || collision_overlays_.bounds) && is_presentation_enabled() &&
-        IsValid(level_config) && has_level()) {
+        IsValid(level_config_) && has_level()) {
         auto const grid{grid_};
         settings.Emplace(FCollisionGridVisualizationSettings{
             .grid = grid,
@@ -267,29 +223,15 @@ void ATestBatchOrchestrator::refresh_collision_grid_visualization() {
 /* **************************************** */
 // Simulation state
 /* **************************************** */
-void ATestBatchOrchestrator::present_level(time_type const delta_seconds,
-                                           presentation::LevelFrame const& frame) {
+void ALevelPresentationActor::present_level(double const delta_seconds,
+                                            presentation::LevelFrame const& frame) {
     check(has_level());
     status_ = frame.status;
-    if (IsValid(player_ship) && frame.player) {
-        player_ship->present_player(frame.player->velocity);
+    if (IsValid(player_ship_) && frame.player) {
+        player_ship_->present_player(frame.player->velocity);
     }
 
     presentation_host_.tick(delta_seconds, frame);
 }
-
-/* **************************************** */
-// Editor commands
-/* **************************************** */
-#if WITH_EDITOR
-void ATestBatchOrchestrator::apply_level_config() {
-    if (!IsValid(level_config)) {
-        UE_LOG(LogSandbox, Error, TEXT("Cannot apply a null level config."));
-        return;
-    }
-
-    set_level_config(*level_config);
-}
-#endif
 
 } // namespace ioj

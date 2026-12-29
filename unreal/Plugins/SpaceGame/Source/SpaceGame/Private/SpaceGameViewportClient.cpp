@@ -1,6 +1,6 @@
 #include "SpaceGameViewportClient.h"
 
-#include <SpaceGame/simulation/TestBatchOrchestrator.h>
+#include <SpaceGame/presentation/LevelPresentationActor.h>
 #include <SpaceGameRendering/MenuRenderer.h>
 
 #include <CanvasTypes.h>
@@ -25,7 +25,7 @@ void USpaceGameViewportClient::Draw(FViewport* viewport, FCanvas* canvas) {
 
     auto* const world{GetWorld()};
     if (world && canvas) {
-        for (TActorIterator<ioj::ATestBatchOrchestrator> actor{world}; actor; ++actor) {
+        for (TActorIterator<ioj::ALevelPresentationActor> actor{world}; actor; ++actor) {
             actor->draw_overlay(*canvas, output_);
             break;
         }
