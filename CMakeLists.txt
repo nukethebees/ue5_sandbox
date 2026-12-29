@@ -59,7 +59,6 @@ ExternalProject_Add(lispb-release
   BINARY_DIR "${lispb_release_dir}"
   CONFIGURE_COMMAND "${CMAKE_COMMAND}" --preset win-x64-clangcl-release -S <SOURCE_DIR> -B <BINARY_DIR>
   BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target lispb-executable
-  BUILD_BYPRODUCTS "${lispb_executable}"
   BUILD_ALWAYS ON
   INSTALL_COMMAND ""
   EXCLUDE_FROM_ALL ON
