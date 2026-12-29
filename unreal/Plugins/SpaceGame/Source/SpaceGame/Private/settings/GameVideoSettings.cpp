@@ -1,47 +1,27 @@
 #include "SpaceGame/settings/GameVideoSettings.h"
 
 #include "SpaceGame/settings/SpaceGameUserSettings.h"
-#include <ioj/settings/settings_result.h>
 #include <ioj/settings/video_settings.h>
 
 #include "CoreGlobals.h"
 #include "Engine/Engine.h"
-#include "HAL/Platform.h"
-#include "Logging/LogMacros.h"
-#include "Logging/LogVerbosity.h"
 #include "Templates/Casts.h"
 
-#include <expected>
-#include <string>
-
 namespace ioj {
-auto FGameVideoSettings::apply_quality(VideoSettings const& state) const -> SettingsResult {
-    auto* settings{user_settings()};
+void FGameVideoSettings::apply_quality(VideoSettings const& state) const {
+    if (!GEngine) {
+        return;
+    }
+
+    auto* settings{Cast<USpaceGameUserSettings>(GEngine->GetGameUserSettings())};
     if (settings == nullptr) {
-        return std::unexpected{"Game user settings are unavailable"};
+        return;
     }
 
     // Unreal can reload its bootstrap INI while validating an uninitialised settings object.
     settings->ValidateSettings();
     write_non_display(*settings, state);
     settings->ApplyNonResolutionSettings();
-    return {};
-}
-
-auto FGameVideoSettings::user_settings() const -> USpaceGameUserSettings* {
-    if (GEngine == nullptr) {
-        UE_LOG(LogTemp, Error, TEXT("Game settings are unavailable because the engine is null"));
-        return nullptr;
-    }
-
-    auto* result{Cast<USpaceGameUserSettings>(GEngine->GetGameUserSettings())};
-    if (result == nullptr) {
-        UE_LOG(LogTemp,
-               Error,
-               TEXT("Configured GameUserSettings class is not USpaceGameUserSettings"));
-    }
-
-    return result;
 }
 
 void FGameVideoSettings::write_non_display(USpaceGameUserSettings& settings,

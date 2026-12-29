@@ -31,7 +31,6 @@ class ApplicationCommandManager {
     void toggle_fullscreen();
     void synchronize_resize();
     void navigate(MenuDestination destination);
-    void close_settings_prompt(MainMenu& menu, SettingsPromptResult result);
 
     // Game supplies both simulation and previous_frame. Other contexts supply neither.
     // Outside requires a request output. Only Launch writes it.

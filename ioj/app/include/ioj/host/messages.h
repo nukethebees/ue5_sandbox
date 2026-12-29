@@ -1,10 +1,9 @@
 #pragma once
 
 #include <ioj/diagnostics.h>
-#include <ioj/index_span.h>
 #include <ioj/presentation/level_frame.h>
 #include <ioj/presentation/level_init.h>
-#include <ioj/settings/video_settings.h>
+#include <ioj/settings/screen_resolution.h>
 #include <ioj/try_numeric_cast.h>
 
 #include <cstdint>
@@ -46,15 +45,6 @@ struct ViewportResult {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-enum class PreferenceOperation : std::uint8_t { Startup, Save, Restore };
-struct ApplySettings {
-    PreferenceOperation operation;
-    VideoSettings values;
-};
-struct SettingsApplied {
-    PreferenceOperation operation;
-    IndexSpan error;
-};
 enum class IojToUnrealMessageKind : std::uint8_t {
     InitializeLevel,
     Frame,
@@ -68,7 +58,6 @@ struct IojToUnrealMessageHandle {
     std::uint16_t index;
 };
 enum class UnrealToIojMessageKind : std::uint8_t {
-    Applied,
     ViewportApplied,
     LevelInitialized,
     LevelWorldReady,

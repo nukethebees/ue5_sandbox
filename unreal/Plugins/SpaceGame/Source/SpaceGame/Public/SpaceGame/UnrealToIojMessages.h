@@ -33,22 +33,16 @@ struct UnrealToIojMessages {
 
     void clear() noexcept {
         order_.clear();
-        settings_results_.clear();
         level_results_.clear();
         viewport_results_.clear();
         characters_.clear();
     }
     auto view() const noexcept -> UnrealToIojMessagesView {
-        return {order_, settings_results_, level_results_, viewport_results_, characters_};
+        return {order_, level_results_, viewport_results_, characters_};
     }
 
     void viewport_applied(ViewportResult value) {
         append(UnrealToIojMessageKind::ViewportApplied, viewport_results_, value);
-    }
-    void settings_applied(PreferenceOperation operation, std::string_view error) {
-        append(UnrealToIojMessageKind::Applied,
-               settings_results_,
-               SettingsApplied{operation, append_text(error)});
     }
     void level_initialized(std::string_view error) {
         append(UnrealToIojMessageKind::LevelInitialized, level_results_, append_text(error));
@@ -71,7 +65,6 @@ struct UnrealToIojMessages {
     }
 
     VirtualArray<UnrealToIojMessageHandle> order_;
-    VirtualArray<SettingsApplied> settings_results_;
     VirtualArray<IndexSpan> level_results_;
     VirtualArray<ViewportResult> viewport_results_;
     VirtualArray<char> characters_;

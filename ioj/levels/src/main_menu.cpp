@@ -2,11 +2,11 @@
 
 #include <ioj/build_configuration.h>
 #include <ioj/duration.h>
+#include <ioj/input/input_actions.h>
 #include <ioj/input/logical/flight_controls.h>
 #include <ioj/settings/setting_control_kind.h>
 
 #include <algorithm>
-#include <cassert>
 #include <charconv>
 #include <string_view>
 #include <system_error>
@@ -89,8 +89,7 @@ auto MainMenu::binding_rows() const -> std::vector<ControlBindingRow> {
 }
 
 auto MainMenu::navigation_blocked() const -> bool {
-    return transaction_ != SettingsTransaction::Editing ||
-           draft_.binding_edit().prompt != BindingPrompt::Closed ||
+    return draft_.binding_edit().prompt != BindingPrompt::Closed ||
            profile_page_ == ProfilePage::Create;
 }
 void MainMenu::replace_catalog(std::vector<CatalogControl> entries,
@@ -166,10 +165,8 @@ void MainMenu::open(MenuScreen next, bool content) {
         focus_ = MenuTarget{MenuTarget::Kind::Level, selected_level_};
     }
     category_ = levels::authoring::LevelCatalogCategory::Playable;
-    settings_prompt_ = {};
-    transaction_ = {};
     profile_page_ = ProfilePage::Browse;
-    draft_.cancel();
+    draft_.choose_binding_action(BindingChoice::Cancel);
 }
 
 void MainMenu::select_page(MainMenuItem item) {
@@ -177,56 +174,6 @@ void MainMenu::select_page(MainMenuItem item) {
     if (screen_ == MenuScreen::Main) {
         focus_ = item;
     }
-}
-
-auto MainMenu::confirm_navigation(MenuDestination destination) -> bool {
-    assert(!navigation_blocked());
-    auto const current{screen_ == MenuScreen::Pause ? MenuDestination::make_pause_item(pause_item())
-                                                    : MenuDestination::make_page(page_)};
-    if (destination == current || !draft_.is_dirty()) {
-        return false;
-    }
-
-    settings_prompt_.destination = destination;
-    set_transaction(SettingsTransaction::ConfirmLeave);
-    return true;
-}
-
-auto MainMenu::dismiss_settings_prompt() -> MenuDestination {
-    assert(transaction_ == SettingsTransaction::ConfirmLeave ||
-           transaction_ == SettingsTransaction::Saving);
-    transaction_ = SettingsTransaction::Closing;
-    return std::exchange(settings_prompt_.destination, MenuDestination::make_none());
-}
-
-auto MainMenu::close_settings_prompt(SettingsPromptResult result) -> MenuUpdate {
-    assert(transaction_ == SettingsTransaction::Closing);
-    if (result == SettingsPromptResult::Discard) {
-        draft_.cancel();
-    }
-
-    set_transaction(SettingsTransaction::Editing);
-    return {focus_,
-            result == SettingsPromptResult::Saved ? MenuOperation::RefreshSettings
-                                                  : MenuOperation::Focus};
-}
-
-void MainMenu::set_transaction(SettingsTransaction next) {
-    if (next == transaction_) {
-        return;
-    }
-    if (next == SettingsTransaction::Editing) {
-        focus_ = settings_prompt_.return_focus;
-        settings_prompt_.destination = MenuDestination::make_none();
-    } else {
-        if (transaction_ == SettingsTransaction::Editing) {
-            settings_prompt_.return_focus = focus_;
-        }
-        if (next == SettingsTransaction::ConfirmLeave) {
-            focus_ = MenuControl::Save;
-        }
-    }
-    transaction_ = next;
 }
 
 void MainMenu::select_profile_page(ProfilePage next) {
@@ -245,9 +192,6 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings) const
     using enum MenuControl;
     if (screen_ == MenuScreen::Completion) {
         return {ReturnToLevels};
-    }
-    if (transaction_ == SettingsTransaction::ConfirmLeave) {
-        return {Save, Discard, Stay};
     }
     if (profile_page_ == ProfilePage::Create) {
         return {ProfileName, CancelCreate, ConfirmCreate};
@@ -308,7 +252,7 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings) const
         if (!draft_.is_at_defaults(*group)) {
             targets.emplace_back(ResetCategory);
         }
-        if (draft_.is_dirty()) {
+        if (draft_.is_dirty(*group)) {
             targets.emplace_back(Apply);
         }
     }
@@ -316,7 +260,7 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings) const
 }
 
 auto MainMenu::primary_target(PlayerSettingsView const& settings) const -> MenuTarget {
-    if (page_ == MainMenuItem::SelectLevel && transaction_ == SettingsTransaction::Editing) {
+    if (page_ == MainMenuItem::SelectLevel) {
         return selected_level_.empty() ? MenuTarget{category_}
                                        : MenuTarget{MenuTarget::Kind::Level, selected_level_};
     }
@@ -457,9 +401,6 @@ auto MainMenu::navigate(MenuCommand command, PlayerSettingsView const& settings)
         return activate(focus_, settings);
     }
     if (command == Back) {
-        if (transaction_ == SettingsTransaction::ConfirmLeave) {
-            return activate(MenuControl::Stay, settings);
-        }
         if (profile_page_ == ProfilePage::Create) {
             return activate(MenuControl::CancelCreate, settings);
         }
@@ -545,8 +486,7 @@ auto MainMenu::navigate(MenuCommand command, PlayerSettingsView const& settings)
                 return select(MenuTarget{MenuTarget::Kind::Profile, selected_profile_id_});
             }
         }
-        if (backward && screen_ == MenuScreen::Main &&
-            transaction_ == SettingsTransaction::Editing && profile_page_ == ProfilePage::Browse) {
+        if (backward && screen_ == MenuScreen::Main && profile_page_ == ProfilePage::Browse) {
             return select(page_);
         }
     }

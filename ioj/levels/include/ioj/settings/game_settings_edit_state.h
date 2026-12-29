@@ -68,9 +68,9 @@ struct BindingEdit {
 
 class GameSettingsEditState {
   public:
-    void begin(GameSettingsState applied, GameSettingsState defaults);
+    void initialize(GameSettingsState applied, GameSettingsState defaults);
+    void update_applied(GameSettingCategory category, GameSettingsState const& applied);
     void set_running_display(WindowDisplaySettings display);
-    void cancel();
     template <typename T>
     auto set_setting(GameSetting setting, T value) -> bool {
         auto const normalized{
@@ -108,7 +108,6 @@ class GameSettingsEditState {
             },
             pending_);
     }
-    auto is_dirty() const -> bool;
     auto is_dirty(GameSettingCategory category) const -> bool;
     auto is_at_defaults(GameSettingCategory category) const -> bool;
   private:

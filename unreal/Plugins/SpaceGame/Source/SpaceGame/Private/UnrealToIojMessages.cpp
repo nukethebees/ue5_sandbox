@@ -112,17 +112,9 @@ void host::UnrealToIojMessages::receive(host::IojToUnrealMessagesView const& mes
                 }
                 break;
             }
-            case ApplySettings: {
-                auto const& edit{messages.preferences[index]};
-                auto const result{FGameVideoSettings{}.apply_quality(edit.values)};
-                if (result) {
-                    settings_applied(edit.operation, {});
-                } else {
-                    settings_applied(edit.operation, result.error());
-                }
-
+            case ApplySettings:
+                FGameVideoSettings{}.apply_quality(messages.preferences[index]);
                 break;
-            }
             case Viewport: {
                 auto const& update{messages.viewports[index]};
                 viewport_applied({synchronize_viewport(update)});

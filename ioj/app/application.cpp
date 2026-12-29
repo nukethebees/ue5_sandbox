@@ -20,6 +20,7 @@
 #include <ioj/files.h>
 #include <ioj/host/message_views.h>
 #include <ioj/host/messages.h>
+#include <ioj/input/input_actions.h>
 #include <ioj/input/input_command.h>
 #include <ioj/input/observer_speed.h>
 #include <ioj/levels/authoring/definition_reader.h>
@@ -124,7 +125,7 @@ Application::Application(ApplicationErrors& errors,
     , input_{settings_.applied().controls, settings_.application().observer, memory_}
     , scripts_directory_{std::move(scripts_directory)}
     , run_mode_{run_mode} {
-    menu_.settings_draft().begin(settings_.applied(), settings_.defaults());
+    menu_.settings_draft().initialize(settings_.applied(), settings_.defaults());
 }
 
 void Application::run(std::wstring const& engine_command_line, CliArgs const& args) {
@@ -255,8 +256,7 @@ void Application::start_presentation() {
         return;
     }
 
-    ioj_to_unreal_messages_.apply_settings(
-        {host::PreferenceOperation::Startup, settings_.view().applied_values.video});
+    ioj_to_unreal_messages_.apply_settings(settings_.view().applied_values.video);
     if (settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
         if (auto result{window_.show(settings_, ioj_to_unreal_messages_)}; !result) {
             errors_.fatal(ApplicationErrorKind::ConfigureWindow, result.error());
@@ -623,18 +623,6 @@ void Application::consume_reply(host::UnrealToIojMessagesView const& incoming,
                               "Slate or Unreal viewport differs from the host client area");
             }
             break;
-        case Applied: {
-            auto const& reply{incoming.settings_results[index]};
-            auto const error{incoming.string(reply.error)};
-            if (reply.operation == host::PreferenceOperation::Startup) {
-                if (!error.empty()) {
-                    errors_.fatal(ApplicationErrorKind::ApplySettings, error);
-                }
-            } else {
-                finish_preferences(GameSettingCategory::Video, reply.operation, error);
-            }
-            break;
-        }
         case CriticalError:
             record_critical_error(errors_);
             return;
@@ -724,8 +712,7 @@ auto Application::dispatch_commands(DispatchContext context,
             case DispatchResult::Launch:
                 return dispatch;
             case DispatchResult::ToggleFullscreen:
-                if (settings_.launch_display_mode() == LaunchDisplayMode::Headless ||
-                    menu_.transaction() != SettingsTransaction::Editing) {
+                if (settings_.launch_display_mode() == LaunchDisplayMode::Headless) {
                     continue;
                 }
                 if (auto result{window_.toggle_fullscreen()}; !result) {
@@ -815,7 +802,7 @@ void Application::dispatch_menu_command(MenuCommand navigation) {
         (menu_.focus().kind == MenuTarget::Kind::PauseItem || navigation == MenuCommand::Back) &&
         !menu_.navigation_blocked()) {
         if (auto item{menu_.navigate_pause(navigation)}) {
-            request_navigation(MenuDestination::make_pause_item(*item));
+            commands_.navigate(MenuDestination::make_pause_item(*item));
         }
     } else if (auto update{menu_.navigate(navigation, settings_.view())}) {
         apply_menu(std::move(*update));
@@ -858,7 +845,7 @@ void Application::handle_action(host::PlayerAction action,
             break;
         case RequestResume:
             if (menu_.screen() == MenuScreen::Pause && !menu_.navigation_blocked()) {
-                request_navigation(MenuDestination::make_pause_item(host::PauseMenuItem::Resume));
+                commands_.navigate(MenuDestination::make_pause_item(host::PauseMenuItem::Resume));
             }
             break;
         case ToggleSimulationPause:
@@ -892,25 +879,17 @@ void Application::open_pause(sim::LevelSim& simulation) {
     }
 }
 
-void Application::request_navigation(MenuDestination destination) {
-    if (menu_.confirm_navigation(destination)) {
-        return;
-    }
-
-    commands_.navigate(destination);
-}
-
 void Application::apply_menu(MenuUpdate update) {
     if (update.operation != MenuOperation::Activate) {
         return;
     }
     auto const& target{update.target};
     if (target.kind == MenuTarget::Kind::PauseItem) {
-        request_navigation(MenuDestination::make_pause_item(target.pause_item()));
+        commands_.navigate(MenuDestination::make_pause_item(target.pause_item()));
         return;
     }
     if (target.kind == MenuTarget::Kind::Page) {
-        request_navigation(MenuDestination::make_page(target.page()));
+        commands_.navigate(MenuDestination::make_page(target.page()));
         return;
     }
     if (target.kind == MenuTarget::Kind::Profile || target.kind == MenuTarget::Kind::Outcome) {
@@ -945,16 +924,8 @@ void Application::apply_menu(MenuUpdate update) {
             commands_.launch({LevelHandle{index, level_generation_}, *options, duration});
             break;
         }
-        case Save:
         case Apply:
             apply_preferences();
-            break;
-        case Stay:
-        case Discard:
-            commands_.close_settings_prompt(menu_,
-                                            target.control() == Discard
-                                                ? SettingsPromptResult::Discard
-                                                : SettingsPromptResult::Stay);
             break;
         case ConfirmCreate:
         case ActivateProfile:
@@ -973,60 +944,33 @@ void Application::apply_menu(MenuUpdate update) {
 void Application::apply_preferences() {
     auto& draft{menu_.settings_draft()};
     auto const category{settings_category(menu_.page())};
-    if (!category || menu_.transaction() == SettingsTransaction::Saving || !draft.is_dirty()) {
+    if (!category || !draft.is_dirty(*category)) {
         return;
     }
 
     auto const& values{draft.pending()};
-    menu_.set_transaction(SettingsTransaction::Saving);
-    if (*category == GameSettingCategory::Video) {
-        ioj_to_unreal_messages_.apply_settings({host::PreferenceOperation::Save, values.video});
-        return;
-    }
-    finish_preferences(*category, host::PreferenceOperation::Save, {});
-}
-
-void Application::finish_preferences(GameSettingCategory category,
-                                     host::PreferenceOperation operation,
-                                     std::string_view error) {
-    auto& draft{menu_.settings_draft()};
-    if (operation == host::PreferenceOperation::Restore) {
-        if (!error.empty()) {
-            errors_.warn(ApplicationErrorKind::ApplySettings, error);
-        }
-        return;
-    }
-    auto const& values{draft.pending()};
-    auto const& original{draft.applied()};
-    if (!error.empty()) {
-        errors_.warn(ApplicationErrorKind::ApplySettings, error);
-    } else if (auto saved{settings_.save_category(category, values, original)}; !saved) {
+    if (auto saved{settings_.save_category(*category, values, draft.applied())}; !saved) {
         errors_.warn(ApplicationErrorKind::SaveSettings, saved.error());
-    } else {
-        switch (category) {
-            case GameSettingCategory::Video:
-                settings_.apply(values.video);
-                break;
-            case GameSettingCategory::Audio:
-                settings_.apply(values.audio);
-                break;
-            case GameSettingCategory::Controls:
-                settings_.apply(values.controls);
-                input_.refresh_bindings(devices_);
-                break;
-            default:
-                break;
-        }
-        draft.begin(settings_.view().applied_values, settings_.view().defaults);
-        commands_.close_settings_prompt(menu_, SettingsPromptResult::Saved);
         return;
     }
 
-    menu_.set_transaction(SettingsTransaction::Editing);
-    if (category == GameSettingCategory::Video) {
-        ioj_to_unreal_messages_.apply_settings(
-            {host::PreferenceOperation::Restore, original.video});
+    switch (*category) {
+        case GameSettingCategory::Video:
+            settings_.apply(values.video);
+            ioj_to_unreal_messages_.apply_settings(values.video);
+            break;
+        case GameSettingCategory::Audio:
+            settings_.apply(values.audio);
+            break;
+        case GameSettingCategory::Controls:
+            settings_.apply(values.controls);
+            input_.refresh_bindings(devices_);
+            break;
+        default:
+            break;
     }
+
+    draft.update_applied(*category, settings_.applied());
 }
 
 /* **************************************** */

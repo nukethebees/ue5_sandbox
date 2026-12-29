@@ -2,6 +2,7 @@
 
 #include <ioj/host/messages.h>
 #include <ioj/index_span.h>
+#include <ioj/settings/video_settings.h>
 
 #include <span>
 #include <string_view>
@@ -13,7 +14,7 @@ struct IojToUnrealMessagesView {
     std::span<IojToUnrealMessageHandle const> order;
     std::span<LevelInitialization const> initializations;
     std::span<LevelPresentation const> frames;
-    std::span<ApplySettings const> preferences;
+    std::span<VideoSettings const> preferences;
     std::span<ViewportUpdate const> viewports;
     // Borrowed from the native ImGui context for this host tick only.
     ImDrawData* menu{};
@@ -29,7 +30,6 @@ struct UnrealToIojMessagesView {
     }
 
     std::span<UnrealToIojMessageHandle const> order;
-    std::span<SettingsApplied const> settings_results;
     std::span<IndexSpan const> level_results;
     std::span<ViewportResult const> viewport_results;
     std::span<char const> characters;

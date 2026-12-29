@@ -20,7 +20,6 @@
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/menu/main_menu.h>
-#include <ioj/menu/menu_destination.h>
 #include <ioj/presentation/level_presentation_systems.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/save_browser.h>
@@ -36,7 +35,6 @@
 #include <memory_resource>
 #include <span>
 #include <string>
-#include <string_view>
 
 namespace ioj {
 struct CliArgs;
@@ -102,12 +100,8 @@ class Application {
                        sim::LevelSim& simulation,
                        std::chrono::steady_clock::time_point& previous_frame);
     void open_pause(sim::LevelSim& simulation);
-    void request_navigation(MenuDestination destination);
     void apply_menu(MenuUpdate update);
     void apply_preferences();
-    void finish_preferences(GameSettingCategory category,
-                            host::PreferenceOperation operation,
-                            std::string_view error);
     void publish_catalog();
     void clear_levels();
     auto append_level(levels::LevelDefinition&& definition, s7::S7FileIndex source) -> LevelHandle;

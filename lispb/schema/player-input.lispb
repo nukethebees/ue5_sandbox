@@ -73,10 +73,7 @@
   (value confirm-create)
   (value cancel-create)
   (value reset-category)
-  (value apply)
-  (value save)
-  (value discard)
-  (value stay))
+  (value apply))
 (enum main-menu-item
   :helpers (traits cycle-next cycle-previous)
   (value select-level)

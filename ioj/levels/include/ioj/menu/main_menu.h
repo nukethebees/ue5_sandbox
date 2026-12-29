@@ -7,7 +7,6 @@
 #include <ioj/input/physical/physical_key.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_catalog_category.h>
-#include <ioj/menu/menu_destination.h>
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/player_settings_view.h>
 
@@ -22,7 +21,6 @@ namespace ioj {
 auto settings_category(MainMenuItem page) -> std::optional<GameSettingCategory>;
 
 enum class MenuScreen : std::uint8_t { Main, Pause, Completion, Closed };
-enum class SettingsTransaction : std::uint8_t { Editing, ConfirmLeave, Saving, Closing };
 enum class ProfilePage : std::uint8_t { Browse, Create };
 enum class MenuOperation : std::uint8_t { Focus, Activate, RefreshSettings, BindingPrompt };
 
@@ -122,7 +120,6 @@ class MainMenu {
     auto screen() const -> MenuScreen { return screen_; }
     auto page() const -> MainMenuItem { return page_; }
     auto focus() const -> MenuTarget const& { return focus_; }
-    auto transaction() const -> SettingsTransaction { return transaction_; }
     auto selected_level() const -> std::string const& { return selected_level_; }
     auto selected_profile_id() const -> std::string const& { return selected_profile_id_; }
     auto navigation_blocked() const -> bool;
@@ -142,10 +139,6 @@ class MainMenu {
     auto navigate_pause(MenuCommand command) -> std::optional<host::PauseMenuItem>;
     void open(MenuScreen next, bool content = false);
     void select_page(MainMenuItem item);
-    auto confirm_navigation(MenuDestination destination) -> bool;
-    auto dismiss_settings_prompt() -> MenuDestination;
-    auto close_settings_prompt(SettingsPromptResult result) -> MenuUpdate;
-    void set_transaction(SettingsTransaction next);
     void select_profile_page(ProfilePage next);
     auto navigate(MenuCommand command, PlayerSettingsView const& settings)
         -> std::optional<MenuUpdate>;
@@ -168,24 +161,15 @@ class MainMenu {
     }
 
   private:
-    struct SettingsPrompt {
-        MenuTarget return_focus{MainMenuItem::SelectLevel};
-        MenuDestination destination{MenuDestination::make_none()};
-    };
-
     auto binding_rows() const -> std::vector<ControlBindingRow>;
     auto speed_value() const -> std::optional<double>;
     auto duration_value() const -> std::optional<double>;
-    auto accepts_input() const -> bool {
-        return screen_ != MenuScreen::Closed && transaction_ != SettingsTransaction::Saving &&
-               transaction_ != SettingsTransaction::Closing;
-    }
+    auto accepts_input() const -> bool { return screen_ != MenuScreen::Closed; }
 
     GameSettingsEditState draft_;
     MenuScreen screen_{MenuScreen::Main};
     MainMenuItem page_{MainMenuItem::SelectLevel};
     MenuTarget focus_{MainMenuItem::SelectLevel};
-    SettingsTransaction transaction_{};
     GameSettingDevice device_{GameSettingDevice::KeyboardMouse};
     levels::authoring::LevelCatalogCategory category_{};
     std::string selected_level_;
@@ -196,7 +180,6 @@ class MainMenu {
     std::string duration_;
     levels::PresentationMode presentation_mode_{levels::PresentationMode::Visual};
 
-    SettingsPrompt settings_prompt_;
     std::vector<CatalogControl> levels_;
     std::vector<std::string> profile_ids_;
     std::vector<std::string> outcome_ids_;

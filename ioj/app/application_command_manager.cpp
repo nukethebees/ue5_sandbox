@@ -49,15 +49,6 @@ void ApplicationCommandManager::navigate(MenuDestination destination) {
     commands_.push_back(ApplicationCommand::make_navigate(destination));
 }
 
-void ApplicationCommandManager::close_settings_prompt(MainMenu& menu, SettingsPromptResult result) {
-    auto const destination{menu.dismiss_settings_prompt()};
-    commands_.push_back(ApplicationCommand::make_close_settings_prompt(result));
-
-    if (result != SettingsPromptResult::Stay && destination.kind() != MenuDestinationKind::None) {
-        navigate(destination);
-    }
-}
-
 auto ApplicationCommandManager::dispatch(DispatchContext context,
                                          MainMenu& menu,
                                          PlayerSettings const& settings,
@@ -98,11 +89,6 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                     destination, menu, settings, simulation, previous_frame, presenting);
                 continue;
             }
-            case LoopControl::CloseSettingsPrompt:
-                if (menu.transaction() == SettingsTransaction::Closing) {
-                    menu.close_settings_prompt(command.close_settings_prompt());
-                }
-                continue;
             case LoopControl::Launch:
                 if (context == DispatchContext::Outside) {
                     *request = std::move(launches_[command.launch().value()]);
@@ -135,8 +121,6 @@ void ApplicationCommandManager::dispatch_navigation(
     std::chrono::steady_clock::time_point* previous_frame,
     bool presenting) {
     switch (destination.kind()) {
-        case MenuDestinationKind::None:
-            return;
         case MenuDestinationKind::Page:
             if (menu.screen() == MenuScreen::Main) {
                 auto const page{destination.page()};

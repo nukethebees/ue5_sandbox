@@ -2,6 +2,7 @@
 
 #include <ioj/host/message_views.h>
 #include <ioj/host/messages.h>
+#include <ioj/settings/video_settings.h>
 #include <ioj/virtual_array.h>
 
 #include <utility>
@@ -26,7 +27,7 @@ struct IojToUnrealMessages {
         append(IojToUnrealMessageKind::Frame, frames_, value);
     }
     void finish_level() { order_.push_back({IojToUnrealMessageKind::Finish, 0}); }
-    void apply_settings(ApplySettings value) {
+    void apply_settings(VideoSettings const& value) {
         append(IojToUnrealMessageKind::ApplySettings, preferences_, value);
     }
     void update_viewport(ViewportUpdate value) {
@@ -44,7 +45,7 @@ struct IojToUnrealMessages {
     VirtualArray<IojToUnrealMessageHandle> order_;
     VirtualArray<LevelInitialization> initializations_;
     VirtualArray<LevelPresentation> frames_;
-    VirtualArray<ApplySettings> preferences_;
+    VirtualArray<VideoSettings> preferences_;
     VirtualArray<ViewportUpdate> viewports_;
 };
 }

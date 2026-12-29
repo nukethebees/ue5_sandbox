@@ -17,7 +17,6 @@
   (value initialize-level)
   (value release-level-world)
   (value await-readiness)
-  (value apply-settings)
   (value save-settings)
   (value save-profile)
   (value save-score)
