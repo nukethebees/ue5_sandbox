@@ -245,8 +245,8 @@ TEST(PlayerFlight, MissileExpirySchedulesBlastWithoutContact) {
     advance_ticks(simulation, 1);
     auto const& blasts{simulation.frame_events().explosions};
     ASSERT_EQ(blasts.size(), 1U);
-    EXPECT_EQ(blasts.front().configuration, BlastKind::Missile);
-    EXPECT_NEAR(blasts.front().location.x(), origin + 50000.f / 60.f, 0.01f);
+    EXPECT_EQ(blasts[0].configuration, BlastKind::Missile);
+    EXPECT_NEAR(blasts[0].location.x(), origin + 50000.f / 60.f, 0.01f);
 }
 
 TEST(PlayerFlight, SecondaryFireRequiresNewPressAfterCooldown) {
@@ -389,7 +389,7 @@ TEST(PlayerFlight, HeldBoostStartsOnlyWhenBrakeReleases) {
     simulation.append_player_input({.events = released});
     advance_ticks(simulation, 1);
     ASSERT_EQ(events.size(), 1u);
-    EXPECT_EQ(events.front(), player::PlayerEventKind::BoostStarted);
+    EXPECT_EQ(events[0], player::PlayerEventKind::BoostStarted);
     advance_ticks(simulation, 1);
     EXPECT_TRUE(events.empty());
     EXPECT_EQ(player_sim(simulation).controller_state().effective_action,

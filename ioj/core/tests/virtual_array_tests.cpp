@@ -407,6 +407,34 @@ TEST(VirtualArrayTest, RemovePrefixPreservesOrderAndReusesStorage) {
     EXPECT_EQ(values[0], 6.f);
 }
 
+TEST(VirtualArrayTest, RemoveSuffixDestroysOnlyTheTailAndReusesStorage) {
+    TrackedElement::destructions = {};
+    VirtualArray<TrackedElement> values;
+    auto* const first{&values.emplace_back(0u)};
+    auto* const second{&values.emplace_back(1u)};
+    values.emplace_back(2u);
+    auto const capacity{values.capacity()};
+
+    values.remove_suffix(0);
+    ASSERT_EQ(values.size(), 3u);
+    values.remove_suffix(2);
+    ASSERT_EQ(values.size(), 1u);
+    EXPECT_EQ(&values[0], first);
+    EXPECT_EQ(values[0].index, 0u);
+    EXPECT_EQ(TrackedElement::destructions[0], 0u);
+    EXPECT_EQ(TrackedElement::destructions[1], 1u);
+    EXPECT_EQ(TrackedElement::destructions[2], 1u);
+    EXPECT_EQ(&values.emplace_back(3u), second);
+
+    values.remove_suffix(values.size());
+    EXPECT_TRUE(values.empty());
+    EXPECT_EQ(values.data(), first);
+    EXPECT_EQ(values.capacity(), capacity);
+    for (auto const count : TrackedElement::destructions) {
+        EXPECT_EQ(count, 1u);
+    }
+}
+
 TEST(VirtualArrayTest, ClearDestroysElementsAndReusesStorage) {
     TrackedElement::destructions = {};
     VirtualArray<TrackedElement> values;

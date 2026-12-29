@@ -7,12 +7,12 @@
 #include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/missiles/missiles.h>
 #include <ioj/sim/time/sim_clock.h>
+#include <ioj/virtual_array.h>
 
 #include <gtest/gtest.h>
 
 #include <array>
 #include <memory_resource>
-#include <vector>
 
 namespace ioj::sim::tests {
 TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
@@ -23,12 +23,12 @@ TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
     fixture.owners.refresh(fixture.queries);
 
     auto& memory{*std::pmr::new_delete_resource()};
-    ExplosionSystem queue{memory};
+    ExplosionSystem queue;
     Missiles missiles{memory, {}, SimClock{}};
     HealthManager manager;
     EntityDeathInfo deaths;
     HealthManager::Removals removals;
-    std::pmr::vector<ExplosionEvent> events;
+    VirtualArray<ExplosionEvent> events;
     auto& tables{fixture.owners.entity_tables};
     auto& ledger{fixture.owners.ledger};
     auto const resolve{[&](SimTick tick) {

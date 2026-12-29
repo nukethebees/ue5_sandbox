@@ -136,7 +136,7 @@ TEST(TickPhases, DeathCannotBeHealed) {
     auto const player{agents.spawn(EntityType::PlayerShip)};
     auto& memory{*std::pmr::new_delete_resource()};
     Missiles missiles{memory, {}, SimClock{}};
-    ExplosionSystem explosions{memory};
+    ExplosionSystem explosions;
     HealthManager manager;
     EntityDeathInfo deaths;
     HealthManager::Removals removals;
