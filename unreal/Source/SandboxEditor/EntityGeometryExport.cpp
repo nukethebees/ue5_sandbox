@@ -1,5 +1,6 @@
 #include "SandboxEditor/EntityGeometryExport.h"
 
+#include <ioj/files.h>
 #include <ioj/levels/authoring/game_configuration.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/settings/settings.h>
@@ -18,14 +19,13 @@
 #include <Engine/EngineTypes.h>
 #include <Engine/StaticMesh.h>
 #include <Engine/StaticMeshSocket.h>
-#include <HAL/FileManager.h>
 #include <Math/Box.h>
 #include <Math/Transform.h>
-#include <Misc/FileHelper.h>
 #include <Misc/Paths.h>
 #include <PhysicsEngine/AggregateGeom.h>
 #include <PhysicsEngine/BodySetup.h>
 
+#include <filesystem>
 #include <utility>
 
 namespace ioj::editor {
@@ -268,18 +268,16 @@ auto export_entity_geometry(FString const& path) -> std::expected<void, FString>
         return std::unexpected{to_fstring(valid.error().front())};
     }
 
-    auto const source{to_fstring(levels::authoring::serialize_entity_geometry(geometry))};
-    FString existing;
-    if (FFileHelper::LoadFileToString(existing, *path) && source == existing) {
+    auto const source{levels::authoring::serialize_entity_geometry(geometry)};
+    std::filesystem::path const destination{*FPaths::ConvertRelativePathToFull(path)};
+    if (auto const existing{ioj::read_file(destination)}; existing && *existing == source) {
         return {};
     }
-    auto const temp{FPaths::CreateTempFilename(*FPaths::GetPath(path))};
-    if (!FFileHelper::SaveStringToFile(
-            source, *temp, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) ||
-        !IFileManager::Get().Move(*path, *temp)) {
-        IFileManager::Get().Delete(*temp);
-        return std::unexpected{FString::Printf(TEXT("Cannot write geometry to %s."), *path)};
+
+    if (auto result{ioj::write_text_file_atomically(destination, source)}; !result) {
+        return std::unexpected{to_fstring(result.error())};
     }
+
     return {};
 }
 }
