@@ -4,14 +4,13 @@
 #include "app/application_error.h"
 #include <ioj/enum_strings.h>
 #include <ioj/require.h>
+#include <ioj/virtual_array.h>
 
-#include <cstdint>
 #include <cstdio>
 #include <expected>
 #include <print>
 #include <string>
 #include <utility>
-#include <vector>
 
 namespace ioj {
 using ApplicationResult = std::expected<void, ErrorHandle>;
@@ -25,11 +24,11 @@ class ApplicationErrors {
   public:
     auto add(ApplicationError reason, std::string&& message) -> ErrorHandle {
         auto const index{errors_.size()};
-        require(index <= ErrorHandle::value_layout.value_mask,
+        require(ErrorHandle::is_valid_value(index),
                 "Application error index exceeds its packed field");
 
         errors_.push_back({reason, std::move(message)});
-        return ErrorHandle{static_cast<std::uint32_t>(index)};
+        return ErrorHandle{index};
     }
 
     auto message(ErrorHandle handle) const -> std::string const& {
@@ -62,7 +61,7 @@ class ApplicationErrors {
     }
 
   private:
-    std::vector<Entry> errors_;
-    std::vector<ErrorHandle> additional_failures_;
+    VirtualArray<Entry> errors_;
+    VirtualArray<ErrorHandle> additional_failures_;
 };
 }
