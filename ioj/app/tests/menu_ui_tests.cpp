@@ -87,8 +87,7 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
                                              nullptr,
                                              false,
                                              &request)};
-        ASSERT_TRUE(outside);
-        EXPECT_EQ(*outside, DispatchResult::Continue);
+        EXPECT_EQ(outside, DispatchResult::Continue);
         EXPECT_EQ(menu.page(), destination);
         EXPECT_TRUE(commands.empty());
     };
@@ -97,8 +96,7 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
     click(level_editor);
     auto const entry{commands.dispatch(
         DispatchContext::Menu, menu, settings, errors, RunMode::Play, nullptr, false, nullptr)};
-    ASSERT_TRUE(entry);
-    ASSERT_EQ(*entry, DispatchResult::Leave);
+    ASSERT_EQ(entry, DispatchResult::Leave);
     EXPECT_EQ(menu.page(), MainMenuItem::SelectLevel);
     EXPECT_FALSE(commands.empty());
     finish_transition(MainMenuItem::LevelEditor);
@@ -110,8 +108,7 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
     click(select_level);
     auto const departure{commands.dispatch(
         DispatchContext::Editor, menu, settings, errors, RunMode::Play, nullptr, false, nullptr)};
-    ASSERT_TRUE(departure);
-    ASSERT_EQ(*departure, DispatchResult::Leave);
+    ASSERT_EQ(departure, DispatchResult::Leave);
     EXPECT_EQ(menu.page(), MainMenuItem::LevelEditor);
     EXPECT_FALSE(commands.empty());
     finish_transition(MainMenuItem::SelectLevel);

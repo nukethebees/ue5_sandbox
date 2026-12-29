@@ -86,8 +86,7 @@ TEST(PauseMenu, SaveResumesAfterClosingSettingsPrompt) {
 
     auto const dispatched{commands.dispatch(
         DispatchContext::Game, menu, settings, errors, RunMode::Play, &level, true, nullptr)};
-    ASSERT_TRUE(dispatched);
-    EXPECT_EQ(*dispatched, DispatchResult::Continue);
+    EXPECT_EQ(dispatched, DispatchResult::Continue);
     EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
     EXPECT_EQ(menu.screen(), MenuScreen::Closed);
     EXPECT_EQ(level.simulation.requested_state(), sim::LevelState::Running);
