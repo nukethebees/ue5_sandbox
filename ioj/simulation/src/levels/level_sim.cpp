@@ -3,7 +3,6 @@
 #include <ioj/enum_array.h>
 #include <ioj/frame_array.h>
 #include <ioj/parallel_for.h>
-#include <ioj/require.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
@@ -22,7 +21,6 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
-#include <limits>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -44,8 +42,6 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     : clock_{data.clock_settings}
     , tick_scratch_{worker_count}
     , phase_scratch_{worker_count}
-    , frame_events_{memory}
-    , explosions_{memory}
     , missiles_{memory, data.missiles, clock_}
     , mines_{memory}
     , entity_tables_{memory}
@@ -61,7 +57,7 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     , conditions_{memory}
     , timers_{std::move(data.timers)}
     , level_metadata_{std::move(data.level_metadata)}
-    , event_manager_{memory}
+    , event_manager_{std::move(data.level_events)}
     , spawn_manager_{
           data.fighter_launch_points,
           data.column_launch_count,
@@ -71,7 +67,6 @@ LevelSim::LevelSim(LevelSimInitData&& data,
           memory,
       } {
     conditions_ = std::move(data.conditions);
-    event_manager_ = std::move(data.level_events);
 
     initialise_subsystems(data);
 
@@ -188,14 +183,11 @@ auto LevelSim::advance(time_type const dt) -> std::optional<LevelResult> {
         auto const tick_period{static_cast<float>(clock_.tick_period())};
         advance_tick(tick_period);
 
-        auto const explosions{frame_events_.explosions.size()};
-        require(explosions <= std::numeric_limits<std::uint32_t>::max(),
-                "Explosion event count overflow");
         frame_events_.ticks.push_back({frame_events_.deaths.size(),
                                        frame_events_.laser_impacts.size(),
                                        frame_events_.capital_changes.size(),
                                        frame_events_.turret_changes.size(),
-                                       static_cast<std::uint32_t>(explosions)});
+                                       frame_events_.explosions.size()});
         profiling::mark_frame("Simulation");
         result = event_manager_.dispatch_tick_end(timers_, clock_, state_, points_);
         if (state_ != LevelState::Running) {

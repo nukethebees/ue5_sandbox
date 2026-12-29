@@ -33,7 +33,6 @@ LevelSpawnManager::LevelSpawnManager(std::span<settings::FighterLaunchPoint cons
                                        : static_cast<SpawnRequestCount>(launch_points_.size())}
     , max_live_carrier_fighters_per_team_{team_count == 0 ? 0
                                                           : max_live_carrier_fighters / team_count}
-    , carrier_launches_{&memory}
     , clearance_buffer_{clearance_buffer}
     , fighter_spawn_sources_{&memory} {
     if (!std::in_range<SpawnRequestCount>(launch_points_.size())) {

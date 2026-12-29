@@ -9,6 +9,7 @@
 #include <ioj/sim/levels/level_entity_ref.h>
 #include <ioj/sim/levels/level_spawn_tables.h>
 #include <ioj/team_array.h>
+#include <ioj/virtual_array.h>
 
 #include <cstdint>
 #include <memory_resource>
@@ -103,7 +104,7 @@ class LevelSpawnManager {
     std::pmr::vector<settings::FighterLaunchPoint> launch_points_;
     SpawnRequestCount fighters_per_carrier_launch_;
     EntityCount max_live_carrier_fighters_per_team_;
-    std::pmr::vector<CarrierLaunch> carrier_launches_;
+    VirtualArray<CarrierLaunch> carrier_launches_;
     FighterSpawnQueue launch_placements_;
     float clearance_buffer_;
     std::pmr::vector<FighterSpawnSource> fighter_spawn_sources_;

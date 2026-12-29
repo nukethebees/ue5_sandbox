@@ -10,7 +10,6 @@
 
 #include <algorithm>
 #include <cassert>
-#include <cstddef>
 #include <cstdint>
 #include <limits>
 
@@ -40,12 +39,12 @@ void LevelEventManager::add_spawn_group(EntityType const type,
     }
 }
 auto LevelEventManager::add_spawn_event(IndexSpan const groups) -> EventHandle {
-    auto const index{static_cast<std::uint32_t>(spawn_events_.size())};
+    auto const index{spawn_events_.size()};
     spawn_events_.push_back(groups);
     return EventHandle::make_spawn(index);
 }
 auto LevelEventManager::add_start_timer_event(StartTimerEvent const event) -> EventHandle {
-    auto const index{static_cast<std::uint32_t>(start_timer_events_.size())};
+    auto const index{start_timer_events_.size()};
     start_timer_events_.push_back(event);
     return EventHandle::make_start_timer(index);
 }
@@ -62,11 +61,10 @@ auto LevelEventManager::add_change_points_event(levels::ChangePointsEffect const
 }
 void LevelEventManager::add_trigger(ExprHandle const condition,
                                     std::span<EventHandle const> const events) {
-    IndexSpan const range{static_cast<std::uint32_t>(trigger_events_.size()),
-                          static_cast<std::uint32_t>(events.size())};
-    trigger_events_.insert(trigger_events_.end(), events.begin(), events.end());
-    active_triggers_.push_back(static_cast<TriggerIndex>(triggers_.size()));
-    triggers_.push_back({condition, range});
+    auto const first{trigger_events_.size()};
+    trigger_events_.push_back(events);
+    active_triggers_.push_back(triggers_.size());
+    triggers_.push_back({condition, IndexSpan::from_half_open(first, trigger_events_.size())});
 }
 
 /* **************************************** */
@@ -75,8 +73,8 @@ void LevelEventManager::add_trigger(ExprHandle const condition,
 void LevelEventManager::collect_ready(ConditionManager const& conditions) {
     IOJ_PROFILE_SCOPE("LevelEventManager::collect_ready");
     auto const count{active_triggers_.size()};
-    std::size_t retained{};
-    for (std::size_t index{}; index < count; ++index) {
+    std::uint32_t retained{};
+    for (std::uint32_t index{}; index < count; ++index) {
         auto const trigger_index{active_triggers_[index]};
         auto const trigger{triggers_[trigger_index]};
         if (!conditions.result(trigger.condition)) {
@@ -89,8 +87,7 @@ void LevelEventManager::collect_ready(ConditionManager const& conditions) {
         }
     }
     // Registrations appended during dispatch become eligible on the next collection.
-    active_triggers_.erase(active_triggers_.begin() + static_cast<std::ptrdiff_t>(retained),
-                           active_triggers_.begin() + static_cast<std::ptrdiff_t>(count));
+    active_triggers_.remove_suffix(count - retained);
 }
 void LevelEventManager::enqueue(EventHandle const event) {
     if (is_tick_end(event.kind())) {

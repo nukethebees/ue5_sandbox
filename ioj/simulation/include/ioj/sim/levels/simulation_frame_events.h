@@ -6,19 +6,12 @@
 #include <ioj/sim/levels/frame_event_counts.h>
 #include <ioj/sim/player/player_events.h>
 #include <ioj/sim/sim_tick.h>
-
-#include <memory_resource>
-#include <vector>
+#include <ioj/virtual_array.h>
 
 namespace ioj::sim {
 // Accumulate fixed-tick occurrences until the next outer advance.
 struct SimulationFrameEvents {
     using TickCounts = FrameEventCounts;
-
-    explicit SimulationFrameEvents(std::pmr::memory_resource& memory)
-        : ticks{&memory}
-        , explosions{&memory}
-        , player{&memory} {}
 
     void clear(SimTick tick) {
         base_tick = tick;
@@ -32,8 +25,8 @@ struct SimulationFrameEvents {
     }
 
     SimTick base_tick{};
-    std::pmr::vector<TickCounts> ticks;
-    std::pmr::vector<ExplosionEvent> explosions;
+    VirtualArray<TickCounts> ticks;
+    VirtualArray<ExplosionEvent> explosions;
     EntityDeathInfo deaths;
     LaserHitDetails laser_impacts;
     EntityFrameChanges capital_changes;

@@ -5,7 +5,7 @@
 namespace ioj::sim {
 void ExplosionSystem::resolve(SpatialQueryManager const& spatial,
                               HealthManager& health_manager,
-                              std::pmr::vector<ExplosionEvent>& events) {
+                              VirtualArray<ExplosionEvent>& events) {
 
     for (auto const& request : requests_) {
         auto const& blast{configurations_[request.configuration]};

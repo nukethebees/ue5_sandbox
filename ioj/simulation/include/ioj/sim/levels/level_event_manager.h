@@ -11,11 +11,11 @@
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/start_timer_event.h>
 #include <ioj/team_array.h>
+#include <ioj/virtual_array.h>
 
-#include <memory_resource>
+#include <cstdint>
 #include <optional>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 class ConditionManager;
@@ -27,16 +27,6 @@ struct LevelSpawnContext;
 class LevelEventManager {
   public:
     using TriggerIndex = std::uint32_t;
-
-    explicit LevelEventManager(
-        std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : spawn_events_{&memory}
-        , start_timer_events_{&memory}
-        , triggers_{&memory}
-        , trigger_events_{&memory}
-        , active_triggers_{&memory}
-        , preparation_events_{&memory}
-        , tick_end_events_{&memory} {}
 
     /* **************************************** */
     // Definitions
@@ -91,17 +81,17 @@ class LevelEventManager {
     FighterSpawnQueue fighter_spawns_;
     LevelCapitalSpawnEvents capital_spawns_;
     LevelTurretSpawnEvents turret_spawns_;
-    std::pmr::vector<IndexSpan> spawn_events_;
-    std::pmr::vector<StartTimerEvent> start_timer_events_;
+    VirtualArray<IndexSpan> spawn_events_;
+    VirtualArray<StartTimerEvent> start_timer_events_;
     ChangePointsEvents change_points_events_;
 
-    std::pmr::vector<EventTrigger> triggers_;
-    std::pmr::vector<EventHandle> trigger_events_;
-    std::pmr::vector<TriggerIndex> active_triggers_;
+    VirtualArray<EventTrigger> triggers_;
+    VirtualArray<EventHandle> trigger_events_;
+    VirtualArray<TriggerIndex> active_triggers_;
 
-    std::pmr::vector<EventHandle> preparation_events_;
-    std::size_t preparation_read_cursor_{};
-    std::pmr::vector<EventHandle> tick_end_events_;
-    std::size_t tick_end_read_cursor_{};
+    VirtualArray<EventHandle> preparation_events_;
+    std::uint32_t preparation_read_cursor_{};
+    VirtualArray<EventHandle> tick_end_events_;
+    std::uint32_t tick_end_read_cursor_{};
 };
 }
