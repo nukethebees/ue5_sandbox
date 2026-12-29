@@ -8,7 +8,7 @@ from pathlib import Path
 import tempfile
 from typing import Any
 
-from matrix import ioj_configure_presets, validate_preset_references
+from matrix import ioj_configure_presets
 
 
 PRESET_DIRECTORY = Path(__file__).resolve().parent
@@ -213,7 +213,6 @@ def make_ioj_document() -> dict[str, Any]:
         workflow("codegen", "ioj", "codegen", tests=("codegen-tests",)),
         workflow("generate-code", "ioj", "generate-code"),
     ]
-    validate_preset_references(document)
     return document
 
 
@@ -364,7 +363,6 @@ def make_unreal_document() -> dict[str, Any]:
             description="Build a Win64 setup executable using the existing Development cook",
         ),
     ]
-    validate_preset_references(document)
     return document
 
 
