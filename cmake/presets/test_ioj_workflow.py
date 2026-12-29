@@ -373,7 +373,7 @@ cmake_language(DEFER CALL check_simulation_policy)
         self.assertTrue({"ioj-simulation-tests"} <= ioj.keys())
         self.assertFalse(ioj.keys() & tools.keys())
         self.assertFalse(inventory("-L", "^all$").keys() & tools.keys())
-        self.assertEqual(tools.keys(), {"benchmark-tools", "coj", "game-package-tools"})
+        self.assertEqual(tools.keys(), {"benchmark-tools", "coj"})
         self.assertEqual(inventory("-L", "^ioj-simulation$", "-LE", "soak").keys(),
                          {"ioj-simulation-tests"})
         self.assertEqual(inventory("-L", "^ioj-simulation$").keys(),
