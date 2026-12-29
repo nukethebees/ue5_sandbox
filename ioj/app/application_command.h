@@ -138,10 +138,9 @@ enum class LoopControl : std::uint8_t {
     Launch = 0,
     ReturnToMainMenu = 1,
     Quit = 2,
-    Ready = 3,
-    RecoverToMainMenu = 4,
-    CloseSettingsPrompt = 5,
-    Navigate = 6,
+    RecoverToMainMenu = 3,
+    CloseSettingsPrompt = 4,
+    Navigate = 5,
 };
 } // namespace ioj
 namespace ioj {
@@ -196,7 +195,7 @@ struct ApplicationCommand
         return Base::is_valid() &&
                (extract<decltype(kind_layout)>() == LoopControl::Launch ||
                 (extract<decltype(kind_layout)>() >= LoopControl::ReturnToMainMenu &&
-                 extract<decltype(kind_layout)>() <= LoopControl::Ready &&
+                 extract<decltype(kind_layout)>() <= LoopControl::Quit &&
                  extract<PackedField<storage_type, storage_type, 0, 29>>() == 0) ||
                 extract<decltype(kind_layout)>() == LoopControl::RecoverToMainMenu ||
                 (extract<decltype(kind_layout)>() == LoopControl::CloseSettingsPrompt &&
@@ -222,9 +221,6 @@ struct ApplicationCommand
     }
     [[nodiscard]] static constexpr ApplicationCommand make_quit() noexcept {
         return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Quit));
-    }
-    [[nodiscard]] static constexpr ApplicationCommand make_ready() noexcept {
-        return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Ready));
     }
     [[nodiscard]] static constexpr ApplicationCommand
         make_recover_to_main_menu(ErrorHandle const recover_to_main_menu_value) noexcept {
