@@ -10,49 +10,24 @@ public class SandboxEditor : ModuleRules
         MinCpuArchX64 = MinimumCpuArchitectureX64.AVX2;
         PublicIncludePaths.Add(ModuleDirectory);
 
-        // Core dependencies
         PublicDependencyModuleNames.AddRange(new string[]
         {
-            "SandboxCore",
-            "Ioj",
             "Core",
             "CoreUObject",
             "Engine",
-            "UnrealEd", // Must be public for class inheritance
-            "EditorFramework" // Required by UnrealEd, must be public
+            "Ioj",
         });
 
-        // Editor-specific dependencies
         PrivateDependencyModuleNames.AddRange(new string[]
         {
-            "AssetRegistry", // For scanning data assets
-            "AssetTools",
-            "BlueprintEditorLibrary",
-            "BlueprintGraph", // Required by UnrealEd
-            "DesktopPlatform",
-            "EditorSubsystem",
-            "EditorStyle",
-            "EditorWidgets",
-            "EngineSettings", // Engine configuration access
-            "GraphEditor",
-            "PropertyEditor",
-            "RenderCore", // Often needed for material nodes
-            "RHI",
-            "Sandbox", // Reference to runtime module
-            "SandboxGameShared",
-            "SandboxShaders",
-            "SpaceGame",
-            "SpaceGameSimulation",
-            "SpaceGamePresentation",
-            "SpaceGameS7",
+            "PhysicsCore",
+            "SandboxCore",
+            "SandboxCoreEngine",
             "Slate",
             "SlateCore",
-            "SlateRHIRenderer",
-            "InputCore", // For SNumericVectorInputBox 
-            "ImageCore",
-            "ToolWidgets",
-            "ToolMenus", // For editor toolbar buttons
-            "WorkspaceMenuStructure",
+            "SpaceGame",
+            "SpaceGamePresentation",
+            "ToolMenus",
         });
     }
 }
