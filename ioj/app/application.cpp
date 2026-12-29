@@ -25,6 +25,7 @@
 #include <ioj/input/observer_speed.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_parser.h>
+#include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/menu/menu_destination.h>
@@ -357,13 +358,12 @@ void Application::queue_direct_launch(CliArgs const& args) {
     levels::LaunchOptions options;
     if (args.command == CliCommand::Observe) {
         options.observer_camera = args.observe.camera;
+    } else if (args.command == CliCommand::Benchmark && !definition->camera()) {
+        options.observer_camera = levels::ObserverCameraPose{};
     }
 
-    if (args.command == CliCommand::Observe || definition->camera()) {
+    if (options.observer_camera || definition->camera()) {
         options.control_context = levels::ControlContext::Observer;
-    }
-    if (args.command == CliCommand::Benchmark) {
-        options.control_context = levels::ControlContext::Benchmark;
     }
     auto const count{level_definitions_.size() + 1};
     if (count > LevelIndex::invalid) {
@@ -450,6 +450,7 @@ void Application::run_level_session(LaunchRequest request,
                 level.simulation.queue_level_end(*ticks);
             }
 
+            input_.set_camera_lock(run_mode_ == RunMode::Benchmark);
             menu_.begin_level();
             run_level_turns(level, level_result, index, benchmark, incoming, previous_input);
         });
@@ -619,7 +620,7 @@ void Application::prepare_level_frame(ActiveLevel& level,
                                       frame);
         ioj_to_unreal_messages_.initialize_level({init, frame});
     } else if (phase_ == PresentationPhase::Presenting) {
-        if (level.control_context() == levels::ControlContext::Player) {
+        if (level.options.control_context == levels::ControlContext::Player) {
             simulation.append_player_input(input_.ship_input());
         }
 
@@ -721,7 +722,7 @@ void Application::consume_level_replies(host::UnrealToIojMessagesView const& inc
                 level.previous_frame = std::chrono::steady_clock::now();
                 if (run_mode_ != RunMode::Benchmark &&
                     settings_.application().start_levels_paused) {
-                    auto const context{level.control_context()};
+                    auto const context{level.options.control_context};
                     if (context == levels::ControlContext::Player ||
                         context == levels::ControlContext::Observer) {
                         open_pause(level);
@@ -866,11 +867,9 @@ auto Application::level_route(ActiveLevel const& level) const -> InputRoute {
         return menu_route();
     }
 
-    switch (level.control_context()) {
+    switch (level.options.control_context) {
         case levels::ControlContext::Observer:
             return {InputContext::Observer};
-        case levels::ControlContext::Benchmark:
-            return {InputContext::Benchmark};
         case levels::ControlContext::Player: {
             auto const* ship{level.simulation.player_ship_simulation()};
             if (ship && ship->is_alive(level.simulation.entity_tables())) {
@@ -895,24 +894,20 @@ void Application::handle_action(host::PlayerAction action, ActiveLevel& level) {
                 request_navigation(MenuDestination::make_pause_item(host::PauseMenuItem::Resume));
             }
             break;
-        case BenchmarkNext:
-            menu_.next_benchmark_action();
-            break;
-        case BenchmarkActivate:
-            handle_action(menu_.selected_benchmark_action() == host::BenchmarkAction::End
-                              ? EndBenchmark
-                              : ToggleBenchmark,
-                          level);
-            break;
-        case ToggleBenchmark:
-            if (level.simulation.requested_state() == sim::LevelState::Running) {
-                level.simulation.pause();
-            } else {
-                level.resume();
+        case ToggleSimulationPause:
+            switch (level.simulation.requested_state()) {
+                case sim::LevelState::Running:
+                    level.simulation.pause();
+                    break;
+                case sim::LevelState::Paused:
+                    level.resume();
+                    break;
+                case sim::LevelState::Stopped:
+                    break;
             }
             break;
-        case EndBenchmark:
-            commands_.return_to_main_menu();
+        case ToggleCameraLock:
+            input_.toggle_camera_lock();
             break;
     }
 }

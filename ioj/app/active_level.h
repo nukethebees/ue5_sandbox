@@ -1,9 +1,7 @@
 #pragma once
 
 #include <ioj/bridge/level_frame.h>
-#include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>
-#include <ioj/levels/presentation_mode.h>
 #include <ioj/presentation/level_presentation_systems.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -24,12 +22,6 @@ struct ActiveLevel {
         : options{launch_options}
         , simulation{std::move(data), memory, tick_zero_end_result}
         , presentation{memory} {}
-
-    auto control_context() const -> levels::ControlContext {
-        return options.presentation_mode == levels::PresentationMode::SimulationOnly
-                 ? levels::ControlContext::Benchmark
-                 : options.control_context;
-    }
 
     void resume() {
         if (simulation.requested_state() == sim::LevelState::Paused) {

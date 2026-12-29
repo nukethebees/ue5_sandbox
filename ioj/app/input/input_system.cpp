@@ -102,6 +102,10 @@ auto menu_command(DigitalAction action) -> std::optional<MenuCommand> {
 }
 auto observer_action(PhysicalKey key) -> std::optional<DigitalAction> {
     switch (key) {
+        case PhysicalKey::P:
+            return DigitalAction::ToggleSimulationPause;
+        case PhysicalKey::L:
+            return DigitalAction::ToggleCameraLock;
         case PhysicalKey::D:
             return DigitalAction::ObserverRight;
         case PhysicalKey::A:
@@ -146,8 +150,6 @@ auto InputSystem::window_input_mode() const -> WindowInputMode {
             return observer_.look == ObserverLookMode::Camera ? RelativeMouse : Pointer;
         case InputContext::Menu:
             return menu_mode_ == MenuInputMode::TextEntry ? TextEntry : Pointer;
-        case InputContext::Benchmark:
-            return Pointer;
     }
     std::unreachable();
 }
@@ -218,17 +220,11 @@ void InputSystem::publish_transitions(std::size_t first) {
                     commands_.push_back(InputCommand::make_action(
                         route_.resume_available ? RequestResume : OpenPause));
                     break;
-                case DigitalAction::BenchmarkNext:
-                    commands_.push_back(InputCommand::make_action(BenchmarkNext));
+                case DigitalAction::ToggleSimulationPause:
+                    commands_.push_back(InputCommand::make_action(ToggleSimulationPause));
                     break;
-                case DigitalAction::BenchmarkActivate:
-                    commands_.push_back(InputCommand::make_action(BenchmarkActivate));
-                    break;
-                case DigitalAction::BenchmarkToggle:
-                    commands_.push_back(InputCommand::make_action(ToggleBenchmark));
-                    break;
-                case DigitalAction::BenchmarkEnd:
-                    commands_.push_back(InputCommand::make_action(EndBenchmark));
+                case DigitalAction::ToggleCameraLock:
+                    commands_.push_back(InputCommand::make_action(ToggleCameraLock));
                     break;
                 default:
                     break;
@@ -271,8 +267,8 @@ void InputSystem::routed_button(PhysicalKey key, DigitalAction action, ButtonSta
     auto const first{state_.transitions.size()};
     state_.button(action, edge);
     publish_transitions(first);
-    if (action == DigitalAction::ObserverToggleLook && first != state_.transitions.size() &&
-        edge == ButtonState::Pressed) {
+    if (!observer_.movement_locked && action == DigitalAction::ObserverToggleLook &&
+        first != state_.transitions.size() && edge == ButtonState::Pressed) {
         observer_.look = observer_.look == ObserverLookMode::Pointer ? ObserverLookMode::Camera
                                                                      : ObserverLookMode::Pointer;
     }
@@ -318,30 +314,14 @@ void InputSystem::button(PhysicalInputSystem& devices,
         return;
     }
 
-    auto& physical{devices.state()};
-    auto const navigation{
-        menu_action(key,
-                    route_.context == InputContext::Menu &&
-                        (physical.modifiers.left_shift() || physical.modifiers.right_shift()))};
-    if (route_.context == InputContext::Menu && navigation) {
-        routed_button(key, *navigation, edge);
-        return;
-    }
-    if (route_.context == InputContext::Observer) {
-        if (auto action{observer_action(key)}) {
+    if (route_.context == InputContext::Menu) {
+        auto const modifiers{devices.state().modifiers};
+        if (auto action{menu_action(key, modifiers.left_shift() || modifiers.right_shift())}) {
             routed_button(key, *action, edge);
         }
-        return;
-    }
-    if (route_.context == InputContext::Benchmark) {
-        if (navigation) {
-            auto const action{
-                *navigation == DigitalAction::MenuAccept ? DigitalAction::BenchmarkActivate
-                : *navigation == DigitalAction::MenuBack ? DigitalAction::BenchmarkEnd
-                                                         : DigitalAction::BenchmarkNext};
-            routed_button(key, action, edge);
-        } else if (is_pause_button(controls_.bindings, key)) {
-            routed_button(key, DigitalAction::BenchmarkToggle, edge);
+    } else if (route_.context == InputContext::Observer) {
+        if (auto action{observer_action(key)}) {
+            routed_button(key, *action, edge);
         }
     }
 }
@@ -431,14 +411,8 @@ void InputSystem::apply_pointer_button(PhysicalInputSystem& devices,
     }
     cursor_input_ = CursorInput::Pointer;
 
-    if (route_.context == InputContext::Menu &&
-        (menu_mode_ == MenuInputMode::BindingCapture ||
-         (route_.resume_available && is_pause_button(controls_.bindings, key)))) {
-        button(devices, key, state);
-        return;
-    }
-    if (route_.context != InputContext::Menu &&
-        !(route_.context == InputContext::Benchmark && key == PhysicalKey::LeftMouseButton)) {
+    if (route_.context != InputContext::Menu || menu_mode_ == MenuInputMode::BindingCapture ||
+        (route_.resume_available && is_pause_button(controls_.bindings, key))) {
         button(devices, key, state);
     }
 }
@@ -582,12 +556,26 @@ auto InputSystem::observer_input() const -> ObserverInput {
     auto const look{state_.axes_2d[Axis2dAction::ObserverLookDelta]};
     auto const speed{std::min(observer_.speed * (held.observer_fast() ? 4.f : 1.f),
                               observer_settings_.max_speed.get())};
+    if (observer_.movement_locked) {
+        return {.speed = speed};
+    }
+
     return {float(held.observer_right() - held.observer_left()),
             float(held.observer_forward() - held.observer_backward()),
             float(held.observer_up() - held.observer_down()),
             look.x() * 0.1f,
             look.y() * 0.1f,
             speed};
+}
+void InputSystem::set_camera_lock(bool locked) {
+    observer_.movement_locked = locked;
+    if (locked) {
+        observer_.look = ObserverLookMode::Pointer;
+        state_.axes_2d[Axis2dAction::ObserverLookDelta] = {};
+    }
+}
+void InputSystem::toggle_camera_lock() {
+    set_camera_lock(!observer_.movement_locked);
 }
 auto InputSystem::ship_input() -> sim::player::PlayerInputFrame {
     using enum sim::player::PlayerInputKind;

@@ -33,6 +33,14 @@ struct InputRoute {
 struct ObserverInputState {
     float speed{};
     ObserverLookMode look{ObserverLookMode::Pointer};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
+    bool movement_locked{};
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
 };
 
 class InputSystem {
@@ -51,6 +59,8 @@ class InputSystem {
     void repeat_navigation(PhysicalInputSystem const& devices, double seconds);
     auto window_input_mode() const -> WindowInputMode;
     auto observer_input() const -> ObserverInput;
+    void set_camera_lock(bool locked);
+    void toggle_camera_lock();
   private:
     enum class CursorInput : std::uint8_t { Pointer, Gamepad };
 
