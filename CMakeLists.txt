@@ -52,7 +52,7 @@ if(IOJ_ENABLE_ASAN)
 endif()
 
 include(ExternalProject)
-set(lispb_release_dir "${CMAKE_BINARY_DIR}/lispb-release")
+set(lispb_release_dir "${PROJECT_SOURCE_DIR}/out/host-tools/lispb")
 set(lispb_executable "${lispb_release_dir}/bin/lispb${CMAKE_EXECUTABLE_SUFFIX}")
 ExternalProject_Add(lispb-release
   SOURCE_DIR "${PROJECT_SOURCE_DIR}"
