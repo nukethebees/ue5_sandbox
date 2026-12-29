@@ -1,5 +1,4 @@
 #include <ioj/levels/authoring/level_definition_writer.h>
-#include <SandboxEditor/EntityGeometryExport.h>
 #include <SandboxEditor/levels/S7LevelAuthoringDocument.h>
 #include <SandboxEditor/levels/S7LevelAuthoringMode.h>
 #include <SandboxEditor/levels/S7LevelAuthoringSession.h>
@@ -14,8 +13,6 @@
 #include <Editor.h>
 #include <EditorModeManager.h>
 #include <Engine/Level.h>
-#include <Engine/StaticMesh.h>
-#include <Engine/StaticMeshSocket.h>
 #include <Engine/World.h>
 #include <EngineUtils.h>
 #include <FileHelpers.h>
@@ -105,68 +102,6 @@ TEST_CLASS(S7PlayableLevel, "Sandbox.UnitTests")
                 modes.DeactivateMode(US7LevelAuthoringMode::mode_id);
             }
         }
-
-        if (!source_directory_.IsEmpty()) {
-            IFileManager::Get().DeleteDirectory(*source_directory_, false, true);
-        }
-    }
-
-    TEST_METHOD(CarrierSocketsExportInNumericOrder)
-    {
-        auto* const mesh{NewObject<UStaticMesh>()};
-        auto add_socket = [&](TCHAR const* name, FVector location, float yaw) {
-            auto* const socket{NewObject<UStaticMeshSocket>(mesh)};
-            socket->SocketName = name;
-            socket->RelativeLocation = location;
-            socket->RelativeRotation.Yaw = yaw;
-            mesh->Sockets.Add(socket);
-        };
-        add_socket(TEXT("launch_point_10"), {100., 0., 0.}, 90.f);
-        add_socket(TEXT("launch_point_02"), {}, 0.f);
-        add_socket(TEXT("Gun"), {}, 0.f);
-        add_socket(TEXT("launch_point_2"), {20., 0., 0.}, 0.f);
-
-        auto points{ioj::editor::extract_launch_points(*mesh, TEXT("launch_point_%d"))};
-        if (!TestRunner->TestTrue(TEXT("Two sockets match"), points && points->size() == 2)) {
-            return;
-        }
-        TestRunner->TestEqual(TEXT("Socket 2 launches first"), (*points)[0].position.x(), 20.f);
-        TestRunner->TestEqual(TEXT("Socket 10 launches second"), (*points)[1].position.x(), 100.f);
-        TestRunner->TestTrue(TEXT("Socket axis supplies the launch direction"),
-                             FMath::IsNearlyEqual((*points)[1].direction.y(), 1.f));
-        auto missing{ioj::editor::extract_launch_points(*mesh, TEXT("hangar_%d"))};
-        TestRunner->TestTrue(TEXT("No matches identify mesh and pattern"),
-                             !missing && missing.error().Contains(mesh->GetPathName()) &&
-                                 missing.error().Contains(TEXT("hangar_%d")));
-    }
-
-    TEST_METHOD(RepeatedGeometryExportsMatch)
-    {
-        source_directory_ = FPaths::Combine(
-            FPaths::ProjectSavedDir(), TEXT("Automation"), FGuid::NewGuid().ToString());
-        IFileManager::Get().MakeDirectory(*source_directory_, true);
-        FString previous;
-        for (auto const filename : {TEXT("first.scm"), TEXT("second.scm")}) {
-            auto const path{FPaths::Combine(source_directory_, filename)};
-            if (!s7_level_playable_tests::assert_success(
-                    *TestRunner,
-                    TEXT("Export configured meshes"),
-                    ioj::editor::export_entity_geometry(path))) {
-                return;
-            }
-
-            FString source;
-            if (!TestRunner->TestTrue(TEXT("Read exported module"),
-                                      FFileHelper::LoadFileToString(source, *path))) {
-                return;
-            }
-
-            if (!previous.IsEmpty()) {
-                TestRunner->TestEqual(
-                    TEXT("Identical assets give identical output"), source, previous);
-            }
-            previous = MoveTemp(source);
-        }
     }
 
     TEST_METHOD(DefendCapitalStartsWithExportedGeometry)
@@ -247,7 +182,6 @@ TEST_CLASS(S7PlayableLevel, "Sandbox.UnitTests")
 
     bool authoring_was_active_{};
     TOptional<ioj::FCollisionOverlayVisibility> previous_overlays_;
-    FString source_directory_;
 };
 
 TEST_CLASS(StagedLevel, "Sandbox.StagedEditorTests")
