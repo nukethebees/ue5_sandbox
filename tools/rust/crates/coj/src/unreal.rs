@@ -15,8 +15,6 @@ pub(super) struct Arguments {
 #[derive(Clone, ValueEnum)]
 enum Operation {
     ResaveAssets,
-    GenerateScriptedLevelAssets,
-    GenerateWorldSoftTargetAssets,
 }
 
 #[derive(Deserialize)]
@@ -36,17 +34,6 @@ fn settings(build: &Path) -> Result<Paths, String> {
     .map_err(|error| format!("Invalid Unreal build paths: {error}"))
 }
 
-fn build_targets(root: &Path, build: &Path, targets: &[&str]) -> Result<i32, String> {
-    status(
-        Command::new("cmake")
-            .arg("--build")
-            .arg(build)
-            .arg("--target")
-            .args(targets)
-            .current_dir(root),
-    )
-}
-
 fn status(command: &mut Command) -> Result<i32, String> {
     command
         .status()
@@ -61,34 +48,34 @@ fn status(command: &mut Command) -> Result<i32, String> {
 
 pub fn run(args: Arguments) -> Result<i32, String> {
     let root = crate::worktree_root()?;
-    let commandlet = match args.operation {
-        Operation::ResaveAssets => "ResavePackages",
-        Operation::GenerateScriptedLevelAssets => "GenerateScriptedLevelAssets",
-        Operation::GenerateWorldSoftTargetAssets => "GenerateWorldSoftTargetAssets",
-    };
     let build = args
         .build_dir
         .unwrap_or_else(|| root.join("out/build/unreal-debug-game-editor"));
     let build = std::path::absolute(build).map_err(|e| e.to_string())?;
-    let code = build_targets(&root, &build, &["editor"])?;
+
+    let code = status(
+        Command::new("cmake")
+            .arg("--build")
+            .arg(&build)
+            .args(["--target", "editor"])
+            .current_dir(&root),
+    )?;
     if code != 0 {
         return Ok(code);
     }
+
     let settings = settings(&build)?;
-    let project = &settings.project;
-    let editor = &settings.editor_cmd;
-    let mut command = Command::new(editor);
-    command.arg(project).current_dir(&root);
-    command.arg(format!("-run={commandlet}"));
-    if commandlet == "ResavePackages" {
-        command.args(["-projectonly", "-fixupredirects", "-unattended"]);
-    } else {
-        command.args(["-unattended", "-nop4", "-nosplash", "-nosound", "-stdout"]);
-        if commandlet == "GenerateWorldSoftTargetAssets" {
-            command.args(["-RenderOffscreen", "-AllowCommandletRendering"]);
-        } else {
-            command.arg("-nullrhi");
-        }
+    match args.operation {
+        Operation::ResaveAssets => status(
+            Command::new(settings.editor_cmd)
+                .arg(settings.project)
+                .args([
+                    "-run=ResavePackages",
+                    "-projectonly",
+                    "-fixupredirects",
+                    "-unattended",
+                ])
+                .current_dir(root),
+        ),
     }
-    status(&mut command)
 }
