@@ -39,20 +39,7 @@ void update_instances(UInstancedStaticMeshComponent& component,
 }
 
 void FLevelPresentationHost::bind_components(FLevelPresentationComponents const components) {
-    check(!presentation_.IsSet());
-    check(components.is_valid());
     components_ = components;
-}
-
-void FLevelPresentationHost::configure_collision_grid(
-    TOptional<FCollisionGridVisualizationSettings> settings) {
-    if (!IsValid(components_.collision_grid)) {
-        UE_LOG(LogSandbox,
-               Error,
-               TEXT("Cannot configure collision visualization: component is invalid"));
-        return;
-    }
-    components_.collision_grid->configure(MoveTemp(settings));
 }
 
 void FLevelPresentationHost::initialise(FLevelVisualConfig config,
@@ -61,7 +48,6 @@ void FLevelPresentationHost::initialise(FLevelVisualConfig config,
                                         sim::EntityTypeRadii const& radii,
                                         presentation::LevelFrame const& frame) {
     check(!presentation_.IsSet());
-    check(components_.is_valid());
 
     components_.mines->SetStaticMesh(config.mine_mesh);
     components_.missiles->SetStaticMesh(config.missile_mesh);
@@ -74,8 +60,6 @@ void FLevelPresentationHost::initialise(FLevelVisualConfig config,
     update_instances(*components_.missiles, frame.missile_locations, frame.missile_directions);
     components_.sparks->initialise(config.presentation.gpu_sparks);
     presentation_.Emplace(components_, MoveTemp(config), MoveTemp(player), frame);
-    components_.collision_grid->update_entity_bounds(frame.entity_min_points,
-                                                     frame.entity_max_points);
     overlay_.initialise(radii, presentation_->config, components_.soft_targets, context);
     overlay_.update(components_.soft_targets, frame, 0.f);
 }
@@ -84,8 +68,6 @@ void FLevelPresentationHost::reset() {
     overlay_ = {};
     presentation_.Reset();
 
-    check(components_.is_valid());
-    components_.collision_grid->configure(NullOpt);
     components_.lasers->clear_instances();
     components_.fighters->clear_instances();
     components_.mines->ClearInstances();
@@ -104,8 +86,6 @@ void FLevelPresentationHost::tick(double const dt, presentation::LevelFrame cons
         return;
     }
 
-    components_.collision_grid->update_entity_bounds(frame.entity_min_points,
-                                                     frame.entity_max_points);
     overlay_.update(components_.soft_targets, frame, static_cast<float>(dt));
     if (!frame.events.ticks.empty()) {
         update_instances(*components_.mines, frame.mine_locations);

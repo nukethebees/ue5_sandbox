@@ -3,7 +3,6 @@
 #include <ioj/levels/presentation_mode.h>
 #include <ioj/presentation/level_frame.h>
 #include <ioj/presentation/level_init.h>
-#include <ioj/settings/presentation_styles.h>
 #include <SpaceGamePresentation/presentation/LevelPresentationHost.h>
 
 #include <CoreMinimal.h>
@@ -19,7 +18,6 @@ class UExplosionEffectRendererComponent;
 
 namespace ioj {
 class AGpuStarfieldActor;
-class UCollisionGridVisualizationComponent;
 class USandboxISMCComponent;
 class USpaceGameLevelConfig;
 class USparkRendererComponent;
@@ -44,14 +42,9 @@ class SPACEGAME_API ALevelPresentationActor final : public AActor {
 
   private:
     void EndPlay(EEndPlayReason::Type end_play_reason) override;
-    void bind_presentation_components();
-    void refresh_collision_grid_visualization();
     auto is_presentation_enabled() const -> bool {
         return has_level() && presentation_mode_.GetValue() == levels::PresentationMode::Visual;
     }
-
-    UPROPERTY(Transient)
-    TObjectPtr<UCollisionGridVisualizationComponent> collision_grid_visualization{nullptr};
 
     UPROPERTY(Transient)
     TObjectPtr<USandboxISMCComponent> laser_instances_;
@@ -83,12 +76,6 @@ class SPACEGAME_API ALevelPresentationActor final : public AActor {
     UPROPERTY(Transient)
     TObjectPtr<USpaceGameLevelConfig> level_config_;
 
-    FCollisionOverlayVisibility collision_overlays_{};
-    settings::CollisionVisualization collision_visualization_{};
-    FLevelPresentationHost presentation_host_;
-    sim::CollisionGridSpec grid_{};
-    TOptional<levels::PresentationMode> presentation_mode_;
-
     UPROPERTY(Transient)
     TObjectPtr<ATestSpaceShip> player_ship_;
 
@@ -97,6 +84,9 @@ class SPACEGAME_API ALevelPresentationActor final : public AActor {
 
     UPROPERTY(Transient)
     TObjectPtr<AGpuStarfieldActor> starfield_;
+
+    FLevelPresentationHost presentation_host_;
+    TOptional<levels::PresentationMode> presentation_mode_;
 };
 
 } // namespace ioj

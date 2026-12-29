@@ -3,7 +3,6 @@
 #include <ioj/presentation/level_init.h>
 #include <SpaceGamePresentation/presentation/EntityOverlayPresentation.h>
 #include <SpaceGamePresentation/presentation/LevelPresentation.h>
-#include <SpaceGamePresentation/simulation/CollisionGridVisualizationComponent.h>
 
 namespace ioj {
 // The actor retains reflected component ownership. Initialise after the native level finishes
@@ -17,7 +16,6 @@ class SPACEGAMEPRESENTATION_API FLevelPresentationHost {
     auto operator=(FLevelPresentationHost&&) -> FLevelPresentationHost& = delete;
 
     void bind_components(FLevelPresentationComponents components);
-    void configure_collision_grid(TOptional<FCollisionGridVisualizationSettings> settings);
     void initialise(FLevelVisualConfig config,
                     TOptional<FPlayerPresentationResources> player,
                     levels::ControlContext context,
@@ -26,7 +24,6 @@ class SPACEGAMEPRESENTATION_API FLevelPresentationHost {
     void reset();
     void tick(double dt, presentation::LevelFrame const& frame);
 
-    auto components() const -> FLevelPresentationComponents const& { return components_; }
     void draw_overlay(FCanvas& canvas, TObjectPtr<UTextureRenderTarget2D>& output) const {
         overlay_.draw(canvas, output);
     }

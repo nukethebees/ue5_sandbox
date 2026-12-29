@@ -39,7 +39,6 @@ class SPACEGAME_API USpaceGameLevelConfig : public UDataAsset {
                 mine_mesh,
                 missile_mesh};
     }
-    [[nodiscard]] auto is_valid(bool require_presentation = true) const noexcept -> bool;
     void get_validation_errors(TArray<FString>& errors,
                                bool require_presentation = true,
                                settings::Presentation const& presentation = {}) const;

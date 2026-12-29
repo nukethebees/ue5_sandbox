@@ -1,14 +1,12 @@
 #include "SpaceGame/presentation/LevelPresentationActor.h"
 
 #include <ioj/presentation/observer_camera.h>
-#include <SandboxGameShared/utilities/actor_utils.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
 #include <SpaceGame/UnrealEndpoint.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
-#include <SandboxCore/SrgbColourConversion.h>
 #include <SandboxCoreEngine/strings.h>
 #include <SandboxCoreEngine/TransformConversion.h>
 #include <SandboxShaders/ExplosionEffect/ExplosionEffectRendererComponent.h>
@@ -16,6 +14,7 @@
 
 #include <Camera/CameraActor.h>
 #include <Components/InstancedStaticMeshComponent.h>
+#include <Components/SceneComponent.h>
 #include <Engine/World.h>
 #include <GameFramework/PlayerController.h>
 #include <Kismet/GameplayStatics.h>
@@ -36,41 +35,59 @@ void destroy_level_actor(AActor* actor) {
 ALevelPresentationActor::ALevelPresentationActor() {
     PrimaryActorTick.bCanEverTick = false;
 
-    collision_grid_visualization = CreateDefaultSubobject<UCollisionGridVisualizationComponent>(
-        TEXT("CollisionGridVisualization"));
-    RootComponent = collision_grid_visualization;
+    RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+    RootComponent->SetMobility(EComponentMobility::Static);
+
     laser_instances_ = CreateDefaultSubobject<USandboxISMCComponent>(TEXT("Lasers"));
     laser_instances_->SetupAttachment(RootComponent);
+    laser_instances_->SetMobility(EComponentMobility::Movable);
+
     spark_renderer_ = CreateDefaultSubobject<USparkRendererComponent>(TEXT("Sparks"));
     spark_renderer_->SetupAttachment(RootComponent);
+    spark_renderer_->SetMobility(EComponentMobility::Static);
+
     explosion_renderer_ =
         CreateDefaultSubobject<UExplosionEffectRendererComponent>(TEXT("Explosions"));
     explosion_renderer_->SetupAttachment(RootComponent);
+    explosion_renderer_->SetMobility(EComponentMobility::Movable);
+
     capital_instances_ =
         CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("CapitalShips"));
     capital_instances_->SetupAttachment(RootComponent);
+    capital_instances_->SetMobility(EComponentMobility::Static);
+
     fighter_instances_ = CreateDefaultSubobject<USandboxISMCComponent>(TEXT("Fighters"));
     fighter_instances_->SetupAttachment(RootComponent);
+    fighter_instances_->SetMobility(EComponentMobility::Movable);
+
     turret_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Turrets"));
     turret_instances_->SetupAttachment(RootComponent);
+    turret_instances_->SetMobility(EComponentMobility::Static);
+
     mine_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Mines"));
     missile_instances_ = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Missiles"));
     for (auto* component : {mine_instances_.Get(), missile_instances_.Get()}) {
         component->SetupAttachment(RootComponent);
+        component->SetMobility(EComponentMobility::Static);
         component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         component->SetGenerateOverlapEvents(false);
         component->SetCanEverAffectNavigation(false);
     }
+
     soft_target_instances_ =
         CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("SoftTargets"));
     soft_target_instances_->SetupAttachment(RootComponent);
-
-    set_actor_component_mobility(*this, EComponentMobility::Static);
-    laser_instances_->SetMobility(EComponentMobility::Movable);
-    fighter_instances_->SetMobility(EComponentMobility::Movable);
-    explosion_renderer_->SetMobility(EComponentMobility::Movable);
     soft_target_instances_->SetMobility(EComponentMobility::Movable);
-    bind_presentation_components();
+
+    presentation_host_.bind_components({.lasers = laser_instances_,
+                                        .capital_ships = capital_instances_,
+                                        .fighters = fighter_instances_,
+                                        .turrets = turret_instances_,
+                                        .mines = mine_instances_,
+                                        .missiles = missile_instances_,
+                                        .sparks = spark_renderer_,
+                                        .explosions = explosion_renderer_,
+                                        .soft_targets = soft_target_instances_});
 }
 
 void ALevelPresentationActor::report_world_ready() {
@@ -160,10 +177,6 @@ auto ALevelPresentationActor::initialize_level(presentation::LevelInit const& le
         return std::unexpected{FString{TEXT("Visual level requires a player controller")}};
     }
 
-    if (!presentation_host_.components().is_valid()) {
-        return std::unexpected{FString{TEXT("Presentation infrastructure is incomplete")}};
-    }
-
     if (!frame.player && !frame.camera) {
         return std::unexpected{FString{TEXT("Playerless level requires an initial camera")}};
     }
@@ -207,9 +220,6 @@ auto ALevelPresentationActor::initialize_level(presentation::LevelInit const& le
 
     starfield_->set_starfield_settings(level.setup.starfield);
     presentation_mode_.Emplace(mode);
-    grid_ = level.grid;
-    collision_visualization_ = level.setup.presentation.collision_visualization;
-    refresh_collision_grid_visualization();
 
     presentation_host_.initialise(level_config_->get_visual_config(level.setup),
                                   MoveTemp(player_resources),
@@ -228,34 +238,6 @@ auto ALevelPresentationActor::initialize_level(presentation::LevelInit const& le
 /* **************************************** */
 // Presentation integration
 /* **************************************** */
-void ALevelPresentationActor::bind_presentation_components() {
-    presentation_host_.bind_components({.lasers = laser_instances_,
-                                        .capital_ships = capital_instances_,
-                                        .fighters = fighter_instances_,
-                                        .turrets = turret_instances_,
-                                        .mines = mine_instances_,
-                                        .missiles = missile_instances_,
-                                        .sparks = spark_renderer_,
-                                        .explosions = explosion_renderer_,
-                                        .soft_targets = soft_target_instances_,
-                                        .collision_grid = collision_grid_visualization});
-}
-void ALevelPresentationActor::refresh_collision_grid_visualization() {
-    TOptional<FCollisionGridVisualizationSettings> settings;
-    if ((collision_overlays_.grid || collision_overlays_.bounds) && is_presentation_enabled() &&
-        IsValid(level_config_) && has_level()) {
-        auto const grid{grid_};
-        settings.Emplace(FCollisionGridVisualizationSettings{
-            .grid = grid,
-            .line_colour = FLinearColor{to_unreal(collision_visualization_.line_colour)},
-            .line_thickness = collision_visualization_.line_thickness,
-            .visibility = collision_overlays_,
-        });
-    }
-
-    presentation_host_.configure_collision_grid(MoveTemp(settings));
-}
-
 void ALevelPresentationActor::present_level(double const delta_seconds,
                                             presentation::LevelFrame const& frame) {
     check(has_level());

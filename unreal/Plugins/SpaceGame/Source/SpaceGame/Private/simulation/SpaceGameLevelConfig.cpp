@@ -10,12 +10,6 @@ auto s7_level_config::load_canonical() -> USpaceGameLevelConfig* {
     return asset.LoadSynchronous();
 }
 
-auto USpaceGameLevelConfig::is_valid(bool const require_presentation) const noexcept -> bool {
-    TArray<FString> errors;
-    get_validation_errors(errors, require_presentation);
-    return errors.IsEmpty();
-}
-
 void
     USpaceGameLevelConfig::get_validation_errors(TArray<FString>& errors,
                                                  bool const require_presentation,
