@@ -41,7 +41,7 @@ auto main(int argc, char** argv) -> int {
 
         return 0;
     } catch (std::exception const& error) {
-        errors.print_fatal(errors.add(ApplicationError::UnexpectedException, error.what()));
+        errors.print_fatal(errors.fatal(ApplicationErrorKind::UnexpectedException, error.what()));
         return 1;
     }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

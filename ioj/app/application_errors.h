@@ -1,67 +1,55 @@
 #pragma once
 
-#include "app/application_command.h"
 #include "app/application_error.h"
-#include <ioj/enum_strings.h>
-#include <ioj/require.h>
+#include <ioj/strings.h>
 #include <ioj/virtual_array.h>
 
-#include <cstdio>
+#include <cassert>
+#include <cstddef>
 #include <expected>
-#include <print>
-#include <string>
-#include <utility>
+#include <span>
+#include <string_view>
 
 namespace ioj {
 using ApplicationResult = std::expected<void, ErrorHandle>;
 
 class ApplicationErrors {
-    struct Entry {
-        ApplicationError reason;
-        std::string message;
-    };
-
   public:
-    auto add(ApplicationError reason, std::string&& message) -> ErrorHandle {
-        auto const index{errors_.size()};
-        require(ErrorHandle::is_valid_value(index),
-                "Application error index exceeds its packed field");
-
-        errors_.push_back({reason, std::move(message)});
-        return ErrorHandle{index};
+    auto add(ApplicationErrorKind kind, ApplicationErrorSeverity severity, std::string_view message)
+        -> ErrorHandle {
+        auto const handle{ErrorHandle{errors_.size()}};
+        errors_.emplace_back(kind, severity, strings_.intern(message));
+        return handle;
     }
 
-    auto message(ErrorHandle handle) const -> std::string const& {
-        return errors_[handle.value()].message;
+    auto warn(ApplicationErrorKind kind, std::string_view message) -> ErrorHandle {
+        return add(kind, ApplicationErrorSeverity::Warning, message);
     }
 
-    auto reason(ErrorHandle handle) const -> ApplicationError {
-        return errors_[handle.value()].reason;
+    auto fatal(ApplicationErrorKind kind, std::string_view message) -> ErrorHandle {
+        return add(kind, ApplicationErrorSeverity::Fatal, message);
     }
 
-    void include_failure(ApplicationResult& primary, ApplicationResult next) {
-        if (next) {
-            return;
-        }
-        if (primary) {
-            primary = next;
-        } else {
-            additional_failures_.push_back(next.error());
-        }
+    auto message(ErrorHandle handle) const -> std::string_view {
+        return message(errors_[handle.value()]);
     }
 
-    void print_fatal(ErrorHandle primary) const {
-        auto const print = [this](ErrorHandle handle) {
-            std::println(stderr, "[{}] {}", to_string(reason(handle)), message(handle));
-        };
-        print(primary);
-        for (auto const failure : additional_failures_) {
-            print(failure);
-        }
+    auto message(ApplicationError const& error) const -> std::string_view {
+        return strings_.view(error.message());
+    }
+
+    auto pending() const -> std::span<ApplicationError const> {
+        return std::span{errors_}.subspan(addressed_);
+    }
+
+    void acknowledge(std::size_t count) {
+        assert(count <= pending().size());
+        addressed_ += count;
     }
 
   private:
-    VirtualArray<Entry> errors_;
-    VirtualArray<ErrorHandle> additional_failures_;
+    Strings strings_;
+    VirtualArray<ApplicationError> errors_;
+    std::size_t addressed_{};
 };
 }

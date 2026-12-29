@@ -125,7 +125,7 @@ class Application {
     void apply_menu(MenuUpdate update);
     void apply_preferences();
     void finish_preferences(GameSettingCategory category, host::SettingsAppliedView reply);
-    void show_error(ApplicationError reason, std::string message);
+    void show_error(ApplicationErrorKind reason, std::string_view message);
     void publish_catalog();
     void clear_levels();
     auto append_level(levels::LevelDefinition&& definition, s7::S7FileIndex source) -> LevelHandle;

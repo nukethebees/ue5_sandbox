@@ -118,8 +118,8 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                 break;
             case LoopControl::ReturnToMainMenu:
                 if (benchmark) {
-                    return std::unexpected{errors.add(ApplicationError::AwaitReadiness,
-                                                      "Level startup was cancelled")};
+                    return std::unexpected{errors.fatal(ApplicationErrorKind::AwaitReadiness,
+                                                        "Level startup was cancelled")};
                 }
                 if (context == DispatchContext::Outside) {
                     menu.open(MenuScreen::Main);
@@ -131,8 +131,8 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                 break;
             case LoopControl::Quit:
                 if (benchmark) {
-                    return std::unexpected{errors.add(ApplicationError::AwaitReadiness,
-                                                      "Engine exited before readiness")};
+                    return std::unexpected{errors.fatal(ApplicationErrorKind::AwaitReadiness,
+                                                        "Engine exited before readiness")};
                 }
                 break;
         }

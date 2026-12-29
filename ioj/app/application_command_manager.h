@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/application_command.h"
+#include "app/application_error.h"
 #include "app/launch_request.h"
 #include "app/run_mode.h"
 #include <ioj/menu/menu_destination.h>
