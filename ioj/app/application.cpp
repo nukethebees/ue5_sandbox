@@ -516,13 +516,8 @@ auto Application::run_level_turns(ActiveLevel& level,
             return {};
         }
 
-        auto const dispatch{commands_.dispatch_game(menu_,
-                                                    settings_,
-                                                    errors_,
-                                                    run_mode_,
-                                                    level,
-                                                    phase_ == PresentationPhase::Presenting,
-                                                    source_path)};
+        auto const dispatch{commands_.dispatch_game(
+            menu_, settings_, errors_, run_mode_, level, phase_ == PresentationPhase::Presenting)};
         if (!dispatch) {
             return std::unexpected{dispatch.error()};
         }
@@ -559,11 +554,6 @@ auto Application::run_level_turns(ActiveLevel& level,
 
         if (final_frame) {
             return {};
-        }
-
-        if (run_mode_ == RunMode::ExitWhenReady && phase_ == PresentationPhase::Presenting &&
-            !level_result && commands_.empty()) {
-            commands_.ready();
         }
     }
 }

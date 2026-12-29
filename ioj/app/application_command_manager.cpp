@@ -15,8 +15,6 @@
 
 #include <cstdint>
 #include <expected>
-#include <print>
-#include <string_view>
 #include <utility>
 
 namespace ioj {
@@ -41,10 +39,6 @@ void ApplicationCommandManager::quit() {
     commands_.push_back(ApplicationCommand::make_quit());
 }
 
-void ApplicationCommandManager::ready() {
-    commands_.push_back(ApplicationCommand::make_ready());
-}
-
 void ApplicationCommandManager::recover_to_main_menu(ErrorHandle error) {
     commands_.push_back(ApplicationCommand::make_recover_to_main_menu(error));
 }
@@ -67,8 +61,7 @@ auto ApplicationCommandManager::dispatch_menu(MainMenu& menu,
                                               ApplicationErrors& errors,
                                               RunMode mode)
     -> std::expected<DispatchResult, ErrorHandle> {
-    return dispatch(
-        DispatchContext::Menu, menu, settings, errors, mode, nullptr, false, {}, nullptr);
+    return dispatch(DispatchContext::Menu, menu, settings, errors, mode, nullptr, false, nullptr);
 }
 
 auto ApplicationCommandManager::dispatch_editor(MainMenu& menu,
@@ -76,8 +69,7 @@ auto ApplicationCommandManager::dispatch_editor(MainMenu& menu,
                                                 ApplicationErrors& errors,
                                                 RunMode mode)
     -> std::expected<DispatchResult, ErrorHandle> {
-    return dispatch(
-        DispatchContext::Editor, menu, settings, errors, mode, nullptr, false, {}, nullptr);
+    return dispatch(DispatchContext::Editor, menu, settings, errors, mode, nullptr, false, nullptr);
 }
 
 auto ApplicationCommandManager::dispatch_game(MainMenu& menu,
@@ -85,18 +77,10 @@ auto ApplicationCommandManager::dispatch_game(MainMenu& menu,
                                               ApplicationErrors& errors,
                                               RunMode mode,
                                               ActiveLevel& level,
-                                              bool presenting,
-                                              std::string_view source_path)
+                                              bool presenting)
     -> std::expected<DispatchResult, ErrorHandle> {
-    return dispatch(DispatchContext::Game,
-                    menu,
-                    settings,
-                    errors,
-                    mode,
-                    &level,
-                    presenting,
-                    source_path,
-                    nullptr);
+    return dispatch(
+        DispatchContext::Game, menu, settings, errors, mode, &level, presenting, nullptr);
 }
 
 auto ApplicationCommandManager::dispatch_benchmark(MainMenu& menu,
@@ -112,7 +96,6 @@ auto ApplicationCommandManager::dispatch_benchmark(MainMenu& menu,
                     RunMode::Benchmark,
                     &level,
                     presenting,
-                    {},
                     nullptr);
 }
 
@@ -123,7 +106,7 @@ auto ApplicationCommandManager::dispatch_after_leaving_child(MainMenu& menu,
                                                              LaunchRequest& request)
     -> std::expected<DispatchResult, ErrorHandle> {
     return dispatch(
-        DispatchContext::Outside, menu, settings, errors, mode, nullptr, false, {}, &request);
+        DispatchContext::Outside, menu, settings, errors, mode, nullptr, false, &request);
 }
 
 auto ApplicationCommandManager::dispatch(DispatchContext context,
@@ -133,11 +116,9 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                                          RunMode mode,
                                          ActiveLevel* level,
                                          bool presenting,
-                                         std::string_view source_path,
                                          LaunchRequest* request)
     -> std::expected<DispatchResult, ErrorHandle> {
-    auto const probe{context != DispatchContext::Menu &&
-                     (mode == RunMode::ExitWhenReady || mode == RunMode::Benchmark)};
+    auto const benchmark{context != DispatchContext::Menu && mode == RunMode::Benchmark};
     std::uint32_t i{};
     for (; i < commands_.size(); ++i) {
         if (context == DispatchContext::Editor) {
@@ -176,7 +157,7 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                 }
                 break;
             case LoopControl::ReturnToMainMenu:
-                if (probe) {
+                if (benchmark) {
                     return std::unexpected{errors.add(ApplicationError::AwaitReadiness,
                                                       "Level startup was cancelled")};
                 }
@@ -189,7 +170,7 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                 }
                 break;
             case LoopControl::RecoverToMainMenu:
-                if (probe || context == DispatchContext::Outside) {
+                if (benchmark || context == DispatchContext::Outside) {
                     return std::unexpected{command.recover_to_main_menu()};
                 }
                 if (context == DispatchContext::Game) {
@@ -197,23 +178,12 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                 }
                 break;
             case LoopControl::Quit:
-                if (probe) {
+                if (benchmark) {
                     return std::unexpected{errors.add(ApplicationError::AwaitReadiness,
                                                       "Engine exited before readiness")};
                 }
                 if (context == DispatchContext::Outside) {
                     return DispatchResult::Leave;
-                }
-                break;
-            case LoopControl::Ready:
-                if (context == DispatchContext::Benchmark) {
-                    continue;
-                }
-                if (context == DispatchContext::Outside) {
-                    return DispatchResult::Leave;
-                }
-                if (context == DispatchContext::Game) {
-                    std::println("Ready: {}", source_path);
                 }
                 break;
         }

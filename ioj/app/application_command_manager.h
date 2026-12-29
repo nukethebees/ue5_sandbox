@@ -8,7 +8,6 @@
 
 #include <cstdint>
 #include <expected>
-#include <string_view>
 
 namespace ioj {
 struct ActiveLevel;
@@ -25,7 +24,6 @@ class ApplicationCommandManager {
     void launch(LaunchRequest request);
     void return_to_main_menu();
     void quit();
-    void ready();
     void recover_to_main_menu(ErrorHandle error);
     void navigate(MenuDestination destination);
     void close_settings_prompt(MainMenu& menu, SettingsPromptResult result);
@@ -43,8 +41,7 @@ class ApplicationCommandManager {
                        ApplicationErrors& errors,
                        RunMode mode,
                        ActiveLevel& level,
-                       bool presenting,
-                       std::string_view source_path) -> std::expected<DispatchResult, ErrorHandle>;
+                       bool presenting) -> std::expected<DispatchResult, ErrorHandle>;
     auto dispatch_benchmark(MainMenu& menu,
                             PlayerSettings const& settings,
                             ApplicationErrors& errors,
@@ -66,7 +63,6 @@ class ApplicationCommandManager {
                   RunMode mode,
                   ActiveLevel* level,
                   bool presenting,
-                  std::string_view source_path,
                   LaunchRequest* request) -> std::expected<DispatchResult, ErrorHandle>;
     void dispatch_navigation(MenuDestination destination,
                              MainMenu& menu,

@@ -3,5 +3,5 @@
 #include <cstdint>
 
 namespace ioj {
-enum class RunMode : std::uint8_t { Play, ExitWhenReady, Benchmark };
+enum class RunMode : std::uint8_t { Play, Benchmark };
 }

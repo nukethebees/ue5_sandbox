@@ -113,11 +113,6 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
                                     ->transform(CLI::Validator{normalize_window_coordinate, ""})
                                     ->type_name("X Y")};
 
-    app.add_flag_callback(
-        "--exit-when-ready",
-        [&] { args.run_mode = RunMode::ExitWhenReady; },
-        "Exit after the level is ready (headless by default)");
-
     app.require_subcommand(0, 1);
     auto* const reset{app.add_subcommand("reset", "Delete selected player data and exit")
                           ->fallthrough()
@@ -166,14 +161,9 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
 
     try {
         app.parse(argc, argv);
-        if (args.command == CliCommand::MainMenu) {
-            if (args.launch_display_mode == LaunchDisplayMode::Headless) {
-                throw CLI::ValidationError("--display-mode",
-                                           "the main menu requires a visible window");
-            }
-            if (args.run_mode == RunMode::ExitWhenReady) {
-                throw CLI::ValidationError("--exit-when-ready", "requires play or observe");
-            }
+        if (args.command == CliCommand::MainMenu &&
+            args.launch_display_mode == LaunchDisplayMode::Headless) {
+            throw CLI::ValidationError("--display-mode", "the main menu requires a visible window");
         }
         if (window_position->count() && args.launch_display_mode &&
             *args.launch_display_mode != LaunchDisplayMode::Windowed) {
@@ -184,10 +174,6 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
                     simulation_benchmark::validate_benchmark_options(args.benchmark, *benchmark)};
                 !error.empty()) {
                 throw CLI::ValidationError("benchmark", error);
-            }
-            if (args.run_mode == RunMode::ExitWhenReady) {
-                throw CLI::ValidationError("--exit-when-ready",
-                                           "cannot be combined with benchmark");
             }
             args.run_mode = RunMode::Benchmark;
         }

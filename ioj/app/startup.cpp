@@ -5,7 +5,6 @@
 #include "app/application_errors.h"
 #include "app/cli_args.h"
 #include "app/engine.h"
-#include "app/run_mode.h"
 #include "app/startup_timings.h"
 #include <ioj/build_configuration.h>
 #include <ioj/files.h>
@@ -132,18 +131,11 @@ auto run_game(CliArgs args,
 
     timings.mark("Initialize SDL video");
     auto requested_mode{args.launch_display_mode};
-    if (!requested_mode) {
-        if (args.initial_window_position != WindowPosition{}) {
-            requested_mode = LaunchDisplayMode::Windowed;
-        } else if (args.run_mode == RunMode::ExitWhenReady) {
-            requested_mode = LaunchDisplayMode::Headless;
-        }
+    if (!requested_mode && args.initial_window_position != WindowPosition{}) {
+        requested_mode = LaunchDisplayMode::Windowed;
     }
-    auto const needs_gamepads{args.run_mode != RunMode::ExitWhenReady ||
-                              requested_mode != LaunchDisplayMode::Headless};
 
-    auto const gamepads_ready{!needs_gamepads || SDL_InitSubSystem(SDL_INIT_GAMEPAD)};
-    if (!gamepads_ready) {
+    if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
         return std::unexpected{errors.add(InitializeSdl, SDL_GetError())};
     }
 
