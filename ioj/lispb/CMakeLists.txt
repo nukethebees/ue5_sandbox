@@ -38,6 +38,22 @@ target_sources(lispb
     src/type_graph.cpp
     src/type_layouts.cpp
     src/validation.cpp
+    src/module_lookups.cpp
+    src/lexer.cpp
+    src/macro_evaluator.cpp
+    src/parser.cpp
+    src/reader.cpp
+    src/diagnostic_reader.cpp
+    src/diagnostics.cpp
+    src/forms.cpp
+    src/macro_expansions.cpp
+    src/source_location.cpp
+    src/sources.cpp
+    src/tokens.cpp
+    src/compiler.cpp
+    src/interpreter.cpp
+    src/format_generated.cpp
+    src/output.cpp
 )
 if(WIN32)
   target_link_libraries(lispb
@@ -49,40 +65,7 @@ else()
   target_sources(lispb PRIVATE src/platform/posix/output_path_key.cpp)
 endif()
 
-function(lispb_unity_group group)
-  target_sources(lispb
-    PRIVATE
-      ${ARGN}
-  )
-  set_source_files_properties(${ARGN} PROPERTIES UNITY_GROUP ${group})
-endfunction()
-
-lispb_unity_group(syntax
-  src/module_lookups.cpp
-  src/lexer.cpp
-  src/macro_evaluator.cpp
-  src/parser.cpp
-  src/reader.cpp
-  src/diagnostic_reader.cpp
-  src/diagnostics.cpp
-)
-lispb_unity_group(sources
-  src/forms.cpp
-  src/macro_expansions.cpp
-  src/source_location.cpp
-  src/sources.cpp
-  src/tokens.cpp
-)
-lispb_unity_group(driver
-  src/compiler.cpp
-  src/interpreter.cpp
-)
-lispb_unity_group(publication
-  src/format_generated.cpp
-  src/output.cpp
-)
 ioj_add_generated_static_checks(lispb "${CMAKE_CURRENT_SOURCE_DIR}/include/lispb")
-set_target_properties(lispb PROPERTIES UNITY_BUILD_MODE GROUP)
 target_compile_definitions(lispb
   PRIVATE
     IOJ_CLANG_FORMAT_EXECUTABLE="${IOJ_CLANG_FORMAT_EXECUTABLE}"
