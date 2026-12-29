@@ -25,11 +25,16 @@ endfunction()
 add_library(ioj_march INTERFACE)
 add_library(ioj::march ALIAS ioj_march)
 target_compile_definitions(ioj_march INTERFACE HWY_BASELINE_TARGETS=HWY_AVX2)
+# Match Highway's HWY_TARGET_STR_AVX2, including its SSE4 prerequisites.
 if(IOJ_IS_CLANG_CL)
-  target_compile_options(ioj_march INTERFACE /arch:AVX2)
+  set(march_options /arch:AVX2 /clang:-maes /clang:-mpclmul)
 else()
-  target_compile_options(ioj_march INTERFACE -mavx2)
+  set(march_options -mavx2 -maes -mpclmul -mbmi -mbmi2 -mfma -mf16c)
 endif()
+target_compile_options(ioj_march
+  INTERFACE
+    ${march_options}
+)
 
 add_library(ioj_release_optimization INTERFACE)
 add_library(ioj::release_optimization ALIAS ioj_release_optimization)
