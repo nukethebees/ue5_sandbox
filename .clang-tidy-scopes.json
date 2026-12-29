@@ -7,8 +7,7 @@
       "profiling"
     ],
     "simulation": [
-      "simulation",
-      "simulation_benchmark"
+      "simulation"
     ],
     "presentation": [
       "presentation"
