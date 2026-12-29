@@ -34,7 +34,7 @@ struct InputCommand : PackedValueBase<InputCommand, PackedStorage<std::uint16_t,
     using Base = PackedValueBase<InputCommand, PackedStorage<std::uint16_t, 12>{}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr PackedField<storage_type, InputCommandKind, 10, 2> kind_layout{};
-    static constexpr PackedField<storage_type, host::PlayerAction, 0, 3> action_layout{};
+    static constexpr PackedField<storage_type, host::PlayerAction, 0, 2> action_layout{};
     static constexpr PackedField<storage_type, MenuCommand, 0, 3> navigation_layout{};
     static constexpr PackedField<storage_type, PhysicalKey, 0, 10> capture_layout{};
     constexpr InputCommand() noexcept = delete;
@@ -148,7 +148,7 @@ struct InputCommand : PackedValueBase<InputCommand, PackedStorage<std::uint16_t,
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
                ((extract<decltype(kind_layout)>() == InputCommandKind::Action &&
-                 extract<PackedField<storage_type, storage_type, 3, 7>>() == 0 &&
+                 extract<PackedField<storage_type, storage_type, 2, 8>>() == 0 &&
                  is_valid_action(extract<decltype(action_layout)>())) ||
                 (extract<decltype(kind_layout)>() == InputCommandKind::Navigation &&
                  extract<PackedField<storage_type, storage_type, 3, 7>>() == 0 &&

@@ -10,32 +10,18 @@
 #include <cassert>
 #include <cstdint>
 namespace ioj::host {
-// Logical bit width: 3.
+// Logical bit width: 2.
 enum class PlayerAction : std::uint8_t {
     OpenPause = 0,
     RequestResume = 1,
-    BenchmarkNext = 2,
-    BenchmarkActivate = 3,
-    ToggleBenchmark = 4,
-    EndBenchmark = 5,
+    ToggleSimulationPause = 2,
+    ToggleCameraLock = 3,
 };
 } // namespace ioj::host
 namespace ioj {
 template <>
 inline constexpr MinMax<host::PlayerAction> enum_range<host::PlayerAction>{
-    host::PlayerAction::OpenPause, host::PlayerAction::EndBenchmark};
-} // namespace ioj
-namespace ioj::host {
-// Logical bit width: 1.
-enum class BenchmarkAction : std::uint8_t {
-    ToggleSimulation = 0,
-    End = 1,
-};
-} // namespace ioj::host
-namespace ioj {
-template <>
-inline constexpr MinMax<host::BenchmarkAction> enum_range<host::BenchmarkAction>{
-    host::BenchmarkAction::ToggleSimulation, host::BenchmarkAction::End};
+    host::PlayerAction::OpenPause, host::PlayerAction::ToggleCameraLock};
 } // namespace ioj
 namespace ioj::host {
 // Logical bit width: 3.
@@ -103,10 +89,8 @@ template <>
 struct EnumTraits<host::PlayerAction> {
     static constexpr std::array values{host::PlayerAction::OpenPause,
                                        host::PlayerAction::RequestResume,
-                                       host::PlayerAction::BenchmarkNext,
-                                       host::PlayerAction::BenchmarkActivate,
-                                       host::PlayerAction::ToggleBenchmark,
-                                       host::PlayerAction::EndBenchmark};
+                                       host::PlayerAction::ToggleSimulationPause,
+                                       host::PlayerAction::ToggleCameraLock};
 };
 } // namespace ioj
 namespace ioj {

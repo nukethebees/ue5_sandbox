@@ -36,13 +36,12 @@ enum class ApplicationErrorKind : std::uint8_t {
     SaveProfile = 17,
     SaveScore = 18,
     UnexpectedException = 19,
-    BenchmarkCancelled = 20,
 };
 } // namespace ioj
 namespace ioj {
 template <>
 inline constexpr MinMax<ApplicationErrorKind> enum_range<ApplicationErrorKind>{
-    ApplicationErrorKind::LocateFiles, ApplicationErrorKind::BenchmarkCancelled};
+    ApplicationErrorKind::LocateFiles, ApplicationErrorKind::UnexpectedException};
 } // namespace ioj
 namespace ioj {
 // Logical bit width: 1.
@@ -144,7 +143,7 @@ inline constexpr auto enum_strings<ApplicationErrorKind, Name>{PackedStrings{
     "LocateFiles\000LoadSettings\000OpenProfiles\000InitializeSdl\000ConfigureWindow\000Synchronize"
     "Viewport\000StartEngine\000TickEngine\000ShutdownEngine\000CriticalEngineFailure\000LoadCatalo"
     "g\000LoadLevel\000InitializeLevel\000ReleaseLevelWorld\000AwaitReadiness\000ApplySettings\000S"
-    "aveSettings\000SaveProfile\000SaveScore\000UnexpectedException\000BenchmarkCancelled",
-    std::array<std::uint16_t, 22>{0,   12,  25,  38,  52,  68,  88,  100, 111, 126, 148,
-                                  160, 170, 186, 204, 219, 233, 246, 258, 268, 288, 307}}};
+    "aveSettings\000SaveProfile\000SaveScore\000UnexpectedException",
+    std::array<std::uint16_t, 21>{0,   12,  25,  38,  52,  68,  88,  100, 111, 126, 148,
+                                  160, 170, 186, 204, 219, 233, 246, 258, 268, 288}}};
 } // namespace ioj
