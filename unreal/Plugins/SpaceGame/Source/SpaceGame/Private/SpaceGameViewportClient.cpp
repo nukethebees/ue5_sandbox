@@ -1,6 +1,6 @@
 #include "SpaceGameViewportClient.h"
 
-#include <SpaceGame/UnrealEndpoint.h>
+#include <SpaceGame/UnrealToIojMessages.h>
 #include <SpaceGameRendering/MenuRenderer.h>
 
 #include <CanvasTypes.h>
@@ -24,7 +24,7 @@ void USpaceGameViewportClient::Draw(FViewport* viewport, FCanvas* canvas) {
 
     auto* const world{GetWorld()};
     if (world && canvas) {
-        ioj::unreal_endpoint().draw_overlay(*world, *canvas, output_);
+        ioj::unreal_to_ioj_messages().draw_overlay(*world, *canvas, output_);
     }
 
     if (canvas && menu_draw_data_ && menu_atlas_) {

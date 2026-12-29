@@ -3,7 +3,7 @@
 #include <ioj/presentation/observer_camera.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
-#include <SpaceGame/UnrealEndpoint.h>
+#include <SpaceGame/UnrealToIojMessages.h>
 #include <SpaceGamePresentation/support/logging/SandboxLogCategories.h>
 #include <SpaceGameRendering/SparkRendererComponent.h>
 
@@ -95,19 +95,20 @@ void ALevelPresentationActor::report_world_ready() {
     level_config_ = s7_level_config::load_canonical();
     if (!HasActorBegunPlay() || !IsValid(level_config_) ||
         !IsValid(GetWorld()->GetFirstPlayerController())) {
-        unreal_endpoint().level_initialized("Level world requires a started presentation actor, "
-                                            "runtime config and player controller");
+        unreal_to_ioj_messages().level_initialized(
+            "Level world requires a started presentation actor, "
+            "runtime config and player controller");
         return;
     }
 
-    unreal_endpoint().level_world_ready(*this);
+    unreal_to_ioj_messages().level_world_ready(*this);
 #endif
 }
 
 void ALevelPresentationActor::EndPlay(EEndPlayReason::Type const end_play_reason) {
     release_level();
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
-    unreal_endpoint().release_world(*this);
+    unreal_to_ioj_messages().release_world(*this);
 #endif
     Super::EndPlay(end_play_reason);
 }

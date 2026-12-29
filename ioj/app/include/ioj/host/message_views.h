@@ -35,14 +35,4 @@ struct UnrealToIojMessagesView {
     std::span<ViewportResult const> viewport_results;
     std::span<char const> characters;
 };
-
-inline auto make_view(MessagesFromUnrealToIoj const& messages) noexcept -> UnrealToIojMessagesView {
-    return {
-        messages.order,
-        messages.settings_results,
-        messages.level_results,
-        messages.viewport_results,
-        messages.characters,
-    };
-}
 }

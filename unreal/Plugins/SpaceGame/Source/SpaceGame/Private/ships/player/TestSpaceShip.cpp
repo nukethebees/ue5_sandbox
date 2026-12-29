@@ -1,6 +1,6 @@
 #include "SpaceGame/ships/player/TestSpaceShip.h"
 
-#include <SpaceGame/UnrealEndpoint.h>
+#include <SpaceGame/UnrealToIojMessages.h>
 #include <SpaceGamePresentation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCoreEngine/VectorConversion.h>
@@ -22,7 +22,7 @@ void apply_space_dust_preset_command(TArray<FString> const& arguments, UWorld* c
         return;
     }
 
-    unreal_endpoint().apply_space_dust_debug_preset(*world, arguments[0]);
+    unreal_to_ioj_messages().apply_space_dust_debug_preset(*world, arguments[0]);
 }
 
 FAutoConsoleCommandWithWorldAndArgs space_dust_preset_console_command{

@@ -1,4 +1,4 @@
-#include "SpaceGame/UnrealEndpoint.h"
+#include "SpaceGame/UnrealToIojMessages.h"
 
 #include <ioj/host/game_host_api.h>
 #include <ioj/host/message_views.h>
@@ -31,26 +31,26 @@
 #endif
 
 namespace ioj {
-auto unreal_endpoint() -> host::UnrealEndpoint& {
-    static host::UnrealEndpoint endpoint;
-    return endpoint;
+auto unreal_to_ioj_messages() -> host::UnrealToIojMessages& {
+    static host::UnrealToIojMessages replies;
+    return replies;
 }
 
-auto host::UnrealEndpoint::has_level_in(UWorld const& world) const -> bool {
+auto host::UnrealToIojMessages::has_level_in(UWorld const& world) const -> bool {
     return IsValid(level_world_) && level_world_->GetWorld() == &world && level_world_->has_level();
 }
 
-void host::UnrealEndpoint::draw_overlay(UWorld const& world,
-                                        FCanvas& canvas,
-                                        TObjectPtr<UTextureRenderTarget2D>& output) const {
+void host::UnrealToIojMessages::draw_overlay(UWorld const& world,
+                                             FCanvas& canvas,
+                                             TObjectPtr<UTextureRenderTarget2D>& output) const {
     if (has_level_in(world)) {
         level_world_->draw_overlay(canvas, output);
     }
 }
 
 #if !UE_BUILD_SHIPPING
-void host::UnrealEndpoint::apply_space_dust_debug_preset(UWorld const& world,
-                                                         FStringView preset) const {
+void host::UnrealToIojMessages::apply_space_dust_debug_preset(UWorld const& world,
+                                                              FStringView preset) const {
     if (has_level_in(world)) {
         level_world_->apply_space_dust_debug_preset(preset);
     }
@@ -58,18 +58,18 @@ void host::UnrealEndpoint::apply_space_dust_debug_preset(UWorld const& world,
 #endif
 
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
-void host::UnrealEndpoint::level_world_ready(ALevelPresentationActor& actor) {
+void host::UnrealToIojMessages::level_world_ready(ALevelPresentationActor& actor) {
     check(!level_world_);
     level_world_ = &actor;
     send(UnrealToIojMessageKind::LevelWorldReady);
 }
-void host::UnrealEndpoint::release_world(ALevelPresentationActor& actor) {
+void host::UnrealToIojMessages::release_world(ALevelPresentationActor& actor) {
     if (level_world_ == &actor) {
         level_world_ = nullptr;
         send(UnrealToIojMessageKind::LevelWorldReleased);
     }
 }
-void host::UnrealEndpoint::receive(host::IojToUnrealMessagesView const& messages) {
+void host::UnrealToIojMessages::receive(host::IojToUnrealMessagesView const& messages) {
     auto* const viewport{GEngine ? GEngine->GameViewport.Get() : nullptr};
     auto* const world{viewport ? viewport->GetWorld() : nullptr};
     for (auto const [kind, index] : messages.order) {
@@ -137,7 +137,7 @@ void host::UnrealEndpoint::receive(host::IojToUnrealMessagesView const& messages
         }
     }
 }
-auto host::UnrealEndpoint::synchronize_viewport(ViewportUpdate const& update) -> bool {
+auto host::UnrealToIojMessages::synchronize_viewport(ViewportUpdate const& update) -> bool {
     auto const [width, height]{update.size};
     auto& client{*GEngine->GameViewport};
     auto const window{client.GetWindow().ToSharedRef()};
@@ -169,11 +169,11 @@ auto host::UnrealEndpoint::synchronize_viewport(ViewportUpdate const& update) ->
            viewport->GetSizeXY() == FIntPoint{width, height};
 }
 namespace {
-void report_engine_status(host::UnrealEndpoint& endpoint) {
+void report_engine_status(host::UnrealToIojMessages& replies) {
     if (GIsCriticalError) {
-        endpoint.critical_error();
+        replies.critical_error();
     } else if (IsEngineExitRequested()) {
-        endpoint.exit_requested();
+        replies.exit_requested();
     }
 }
 }
@@ -182,19 +182,19 @@ int IojGame_Start(void* instance,
                   wchar_t const* arguments,
                   host::IojToUnrealMessagesView const& ioj_to_unreal,
                   host::UnrealToIojMessagesView& unreal_to_ioj) {
-    auto& endpoint{unreal_endpoint()};
-    endpoint.clear();
-    endpoint.receive(ioj_to_unreal);
+    auto& replies{unreal_to_ioj_messages()};
+    replies.clear();
+    replies.receive(ioj_to_unreal);
     auto const status{
         UELibrary_InitW(static_cast<HINSTANCE>(instance), static_cast<HWND>(window), arguments)};
-    report_engine_status(endpoint);
-    unreal_to_ioj = endpoint.messages();
+    report_engine_status(replies);
+    unreal_to_ioj = replies.view();
     return status;
 }
 int IojGame_Tick(host::IojToUnrealMessagesView const& ioj_to_unreal,
                  host::UnrealToIojMessagesView& unreal_to_ioj) {
-    auto& endpoint{unreal_endpoint()};
-    endpoint.clear();
+    auto& replies{unreal_to_ioj_messages()};
+    replies.clear();
 
     TWeakObjectPtr<USpaceGameViewportClient> const viewport{
         Cast<USpaceGameViewportClient>(GEngine ? GEngine->GameViewport.Get() : nullptr)};
@@ -209,7 +209,7 @@ int IojGame_Tick(host::IojToUnrealMessagesView const& ioj_to_unreal,
 
     {
         IOJ_PROFILE_SCOPE("IojGame_Tick::receive");
-        endpoint.receive(ioj_to_unreal);
+        replies.receive(ioj_to_unreal);
     }
 
     int status{};
@@ -218,18 +218,18 @@ int IojGame_Tick(host::IojToUnrealMessagesView const& ioj_to_unreal,
         status = UELibrary_Tick();
     }
 
-    report_engine_status(endpoint);
-    unreal_to_ioj = endpoint.messages();
+    report_engine_status(replies);
+    unreal_to_ioj = replies.view();
     return status;
 }
 int IojGame_Shutdown(host::IojToUnrealMessagesView const& ioj_to_unreal,
                      host::UnrealToIojMessagesView& unreal_to_ioj) {
-    auto& endpoint{unreal_endpoint()};
-    endpoint.clear();
-    endpoint.receive(ioj_to_unreal);
+    auto& replies{unreal_to_ioj_messages()};
+    replies.clear();
+    replies.receive(ioj_to_unreal);
     auto const status{UELibrary_Shutdown()};
-    report_engine_status(endpoint);
-    unreal_to_ioj = endpoint.messages();
+    report_engine_status(replies);
+    unreal_to_ioj = replies.view();
     return status;
 }
 #endif
