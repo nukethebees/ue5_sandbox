@@ -13,7 +13,7 @@ Run `ioj.exe` without arguments to open the main menu. Select **Quit** to exit.
 
 For the optional button beep, place the original WAV at `%IOJ_ROOT%\audio\sci-fi_ds_2220mb\SCICmpt_Computer Beep High 01_B00M_SFDS.wav`. Each mouse press on a main-menu button restarts the first half-second at the saved master volume multiplied by the UI volume. If the file or audio device is unavailable, the game warns once at startup and continues silently.
 
-Run `ioj.exe play LevelScripts/big_battle/big_battle.scm` to start a level from its authored viewpoint. Common options can appear before or after a subcommand. Use `--exit-when-ready` with `play` or `observe` for a headless readiness check or `--display-mode windowed --window-size 1280x720` for a window.
+Run `ioj.exe play LevelScripts/big_battle/big_battle.scm` to start a level from its authored viewpoint. Common options such as `--display-mode windowed --window-size 1280x720` can appear before or after a subcommand.
 
 Run `ioj.exe reset preferences` to delete personal preferences, or `ioj.exe reset profiles` to delete all saved profiles, backups, and selection data. Use `ioj.exe reset preferences profiles` to delete both. The command exits after deletion. The next game launch recreates defaults.
 
@@ -29,13 +29,15 @@ For a rendered Development startup profile, launch `ioj.exe --startup-trace C:\p
 
 Run `ioj.exe benchmark --level <path> --seconds <N>` to measure a level. The standalone build accepts the same command as `ioj-headless.exe benchmark`. [Benchmarking](../../docs/benchmarks.md)
 
+Run `ioj.exe benchmark --level LevelScripts/startup_smoke_test/startup_smoke_test.scm --seconds 1 --display-mode windowed` to check rendered startup. The game prints benchmark JSON and exits after one simulated second.
+
 ## Failure handling
 
 Application owns failure details and cleanup.
 
 | Failure | Result |
 | --- | --- |
-| Direct-launch construction or readiness probe | Return failure to caller. |
+| Direct-launch construction or benchmark failure | Return failure to caller. |
 | Cleanup after failure | Preserve the first failure; report additional failures in order. |
 
 ## Shipping installer
