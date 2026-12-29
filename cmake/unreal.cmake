@@ -129,7 +129,8 @@ function(add_unreal_packaging_targets)
       -cook
       -skipstage
       "-unrealexe=${UE_EDITOR_CMD_EXE}"
-      "-cookoutputdir=${IOJ_GAME_COOK_ROOT}/Windows"
+      # Unreal substitutes both the platform name and its separate _Del cleanup directory.
+      "-cookoutputdir=${IOJ_GAME_COOK_ROOT}/[Platform]"
     )
 
     add_unreal_build_cook_run_target(cook
