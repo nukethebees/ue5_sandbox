@@ -96,10 +96,9 @@ endfunction()
 # <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
 
 function(add_unreal_build_cook_run_target target_name)
-  cmake_parse_arguments(PARSE_ARGV 1 uat "" "COMMENT" "ARGUMENTS;PRE_COMMAND")
+  cmake_parse_arguments(PARSE_ARGV 1 uat "" "COMMENT" "ARGUMENTS")
 
   add_custom_target(${target_name}
-    ${uat_PRE_COMMAND}
     COMMAND
       cmd.exe /d /c call "${UE_RUN_UAT_SCRIPT}" BuildCookRun
       "-project=${IOJ_UPROJECT}"
@@ -157,31 +156,18 @@ function(add_unreal_packaging_targets)
   cmake_path(GET IOJ_GAME_STAGE_EXECUTABLE PARENT_PATH staged_host_directory)
   file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/IojGame.path"
     CONTENT "${IOJ_GAME_STAGE_EXECUTABLE}\n")
-  # Resolve binary paths outside the staging commands so only the standalone stage builds the app.
   set(stage_script "${CMAKE_CURRENT_BINARY_DIR}/stage-game.cmake")
   configure_file("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/stage_game.cmake.in" "${stage_script}.in" @ONLY)
   file(GENERATE OUTPUT "${stage_script}" INPUT "${stage_script}.in")
 
-  set(stage_targets stage)
-  if(UE_CONFIGURATION STREQUAL "Development")
-    list(APPEND stage_targets stage-existing)
-  endif()
-
-  foreach(stage_target IN LISTS stage_targets)
-    set(pre_command)
-    if(stage_target STREQUAL "stage-existing")
-      set(pre_command COMMAND "${CMAKE_COMMAND}" -Dcheck_inputs=ON -P "${stage_script}")
-    endif()
-    add_unreal_build_cook_run_target(${stage_target}
-      COMMENT "Staging Sandbox ${UE_PLATFORM} ${UE_CONFIGURATION}"
-      PRE_COMMAND ${pre_command}
-      ARGUMENTS -skipcook -stage -NoBootstrapExe ${container_arguments}
-    )
-    add_custom_command(TARGET ${stage_target} POST_BUILD
-      COMMAND "${CMAKE_COMMAND}" -P "${stage_script}"
-      VERBATIM
-    )
-  endforeach()
+  add_unreal_build_cook_run_target(stage
+    COMMENT "Staging Sandbox ${UE_PLATFORM} ${UE_CONFIGURATION}"
+    ARGUMENTS -skipcook -stage -NoBootstrapExe ${container_arguments}
+  )
+  add_custom_command(TARGET stage POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -P "${stage_script}"
+    VERBATIM
+  )
   add_dependencies(stage ioj-game)
 
   add_unreal_build_cook_run_target(archive
