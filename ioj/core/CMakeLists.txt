@@ -63,6 +63,7 @@ target_sources(ioj-core-tests
     tests/index_span_tests.cpp
     tests/linear_container_tests.cpp
     tests/loop_bounds_tests.cpp
+    tests/strings_tests.cpp
     tests/projectile_intercept_tests.cpp
     tests/vector_math_tests.cpp
     tests/vector3d_tests.cpp

@@ -25,7 +25,6 @@ target_link_libraries(codegen-generated-compile-fixture
 add_executable(lispb-tests)
 target_sources(lispb-tests
   PRIVATE
-    syntax/strings_tests.cpp
     generator_tests.cpp
     diagnostics_tests.cpp
     compiler_tests.cpp

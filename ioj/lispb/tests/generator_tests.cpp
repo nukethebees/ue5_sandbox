@@ -1,4 +1,5 @@
 #include "temporary_project.h"
+#include <ioj/strings.h>
 
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
@@ -7,7 +8,6 @@
 #include <lispb/output.h>
 #include <lispb/output_files.h>
 #include <lispb/publication_options.h>
-#include <lispb/strings.h>
 
 #include <gtest/gtest.h>
 
@@ -33,7 +33,7 @@ auto check_files(Diagnostics& diagnostics,
 
 class OutputTest : public testing::Test {
   protected:
-    Strings strings_;
+    ioj::Strings strings_;
     Diagnostics output_diagnostics_{strings_};
     test_support::TemporaryProject project_{
         "generator", ::testing::UnitTest::GetInstance()->current_test_info()->name()};
@@ -51,7 +51,7 @@ TEST_F(OutputTest, ReportsMissingGeneratedFilesAsStale) {
 class InvalidDirectOutputPaths : public testing::TestWithParam<OutputFiles> {};
 
 TEST_P(InvalidDirectOutputPaths, RejectsPaths) {
-    Strings strings;
+    ioj::Strings strings;
     Diagnostics diagnostics{strings};
     auto const directory{std::filesystem::temp_directory_path() /
                          "lispb-direct-output-validation-test"};

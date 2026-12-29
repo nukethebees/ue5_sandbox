@@ -1,6 +1,7 @@
 #include "temporary_project.h"
 #include "text_expectations.h"
 #include <ioj/enum_traits.h>
+#include <ioj/strings.h>
 
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
@@ -12,7 +13,6 @@
 #include <lispb/reader.h>
 #include <lispb/source_span.h>
 #include <lispb/sources.h>
-#include <lispb/strings.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/token_kind.h>
 #include <lispb/tokens.h>
@@ -104,7 +104,7 @@ TEST(TypeId, PreservesCanonicalTypeEncodings) {
 }
 
 TEST(TypeGraph, ResolvesFundamentalTypesWithoutRegistration) {
-    Strings strings;
+    ioj::Strings strings;
     TypeGraph const graph{strings};
     EXPECT_FALSE(graph.is_signed_integer(TypeId::make_boolean()));
 
@@ -137,7 +137,7 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
     static_assert(first.is_valid() && first.index() == 0 && first.kind() == FormKind::Symbol);
     static_assert(last.is_valid() && last.index() == 0xffffff && last.kind() == FormKind::List);
 
-    Strings strings;
+    ioj::Strings strings;
     Diagnostics diagnostics{strings};
     Sources sources{strings};
     Tokens tokens;
@@ -178,7 +178,7 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
 }
 
 TEST(Forms, PreservesExpansionProvenanceForSharedTokens) {
-    Strings strings;
+    ioj::Strings strings;
     Tokens tokens;
     Forms forms{tokens};
     constexpr SourceSpan original{SourceFileId{0}, 4, 8, ExpansionId{0}};

@@ -1,8 +1,9 @@
+#include <ioj/strings.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/macro_expansions.h>
 #include <lispb/sources.h>
-#include <lispb/strings.h>
 
 #include <gtest/gtest.h>
 
@@ -17,7 +18,7 @@ template <Kind kind>
 concept Recordable = requires(Diagnostics& diagnostics) { diagnostics.add<kind>({}); };
 static_assert(!Recordable<Kind::Success>);
 TEST(Diagnostics, PropagatesOneEvaluationAcrossBothResultKinds) {
-    Strings strings;
+    ioj::Strings strings;
     Diagnostics diagnostics{strings};
     auto const failure{diagnostics.add<Kind::UnknownProperty>({}, "bad")};
     int calls{};
@@ -71,7 +72,7 @@ TEST(DiagnosticsDeathTest, RejectsRuntimeSuccessAsFailure) {
 }
 
 TEST(Diagnostics, RendersCausesOnceAlongsideIndependentErrors) {
-    Strings strings;
+    ioj::Strings strings;
     Sources sources{strings};
     Diagnostics diagnostics{strings};
     auto cause{diagnostics.add<Kind::CannotOpenLispbSource>({}, "file", "missing")};

@@ -1,4 +1,5 @@
 #include "text_expectations.h"
+#include <ioj/strings.h>
 
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -12,7 +13,6 @@
 #include <lispb/cpp/unary_operator.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
-#include <lispb/strings.h>
 
 #include <gtest/gtest.h>
 
@@ -44,7 +44,7 @@ struct CppIRTest : testing::Test {
         return render(std::move(body));
     }
 
-    Strings strings;
+    ioj::Strings strings;
     Diagnostics diagnostics{strings};
     CppTypes types{strings};
     CppIR ir{strings, types};
