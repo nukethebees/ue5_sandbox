@@ -57,21 +57,6 @@ static void advance_instruction(tasks::InstructionHandle& instruction) {
     instruction = tasks::InstructionHandle{instruction.index() + 1};
 }
 
-static void publish_navigation_counters(NavigationCounters const& counters) {
-    profiling::plot("Sandbox/FightersAvoiding", counters.avoiding_fighter_count);
-    profiling::plot("Sandbox/FighterNavigationTraces", counters.hard_trace_count);
-    profiling::plot("Sandbox/FightersSeparating", counters.separating_fighter_count);
-    profiling::plot("Sandbox/FighterSeparationQueries", counters.separation_query_count);
-    profiling::plot("Sandbox/FighterSeparationCandidates", counters.separation_candidate_count);
-    profiling::plot("Sandbox/FighterDenseDirectionSelections",
-                    counters.dense_direction_selection_count);
-    profiling::plot("Sandbox/FighterSteeringMemory", counters.separating_fighter_count);
-    profiling::plot("Sandbox/FighterNavigationClear", counters.clear_risk_count);
-    profiling::plot("Sandbox/FighterNavigationNearby", counters.nearby_risk_count);
-    profiling::plot("Sandbox/FighterNavigationActive", counters.active_risk_count);
-    profiling::plot("Sandbox/FighterNavigationImmediate", counters.immediate_risk_count);
-}
-
 /* **************************************** */
 // Configuration
 /* **************************************** */
@@ -82,7 +67,6 @@ void Sim::initialise(FighterSimConfig const& new_config,
     IOJ_PROFILE_SCOPE("fighters::Sim::initialise");
     config_ = RuntimeConfig{new_config, fire_point_distance, clock};
     profiling::plot("Sandbox/FighterCount", 0);
-    publish_navigation_counters({});
     attack_cleaner_ = 0;
     assert(config_.fire_point_distance >= 0.f);
 }
@@ -313,7 +297,6 @@ void Sim::plan_movement(ThinkingInputs const inputs) {
     IOJ_PROFILE_SCOPE("fighters::Sim::plan_movement");
     auto const count{entities_.size()};
     if (count == 0) {
-        publish_navigation_counters({});
         return;
     }
 
@@ -463,7 +446,6 @@ void Sim::update_navigation_steering(ThinkingInputs const inputs) {
     scan_alternative_navigation(scratch, clearance, scan_distance, inputs);
     select_navigation_alternatives(scratch, safe_progress_distance, inputs.locations);
     apply_navigation_choices(scratch);
-    publish_navigation_counters(scratch.counters);
 }
 void Sim::collect_navigation_updates(NavigationScratch& scratch) {
     IOJ_PROFILE_SCOPE("fighters::Sim::collect_navigation_updates");
@@ -534,8 +516,6 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
                                                                            separation_radius,
                                                                            fighter_id,
                                                                            nearby_fighters)};
-        ++scratch.counters.separation_query_count;
-        scratch.counters.separation_candidate_count += n_nearby;
 
         for (std::uint32_t index{}; index < n_nearby; ++index) {
             auto const id{nearby_fighters[index]};
@@ -583,9 +563,7 @@ void Sim::update_separation_observations(NavigationScratch& scratch, ThinkingInp
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-        if (dense_traffic) {
-            ++scratch.counters.dense_direction_selection_count;
-        }
+
         separation_steering.set(fighter_index, observation.steering_memory);
         scratch.observed_risk_tiers[fighter_index] =
             static_cast<std::uint8_t>(observation.risk_tier);
@@ -743,7 +721,6 @@ void Sim::execute_navigation_sweeps(NavigationScratch& scratch,
     // Fighters contribute soft steering; solid entities (including the parent capital) block.
     inputs.spatial_query_manager.sweep_closest_aabbs(
         starts, ends, moving_half_extent, hit_locations, scratch.trace_hits.entities.view());
-    scratch.counters.hard_trace_count += trace_count;
 }
 void Sim::select_navigation_alternatives(NavigationScratch& scratch,
                                          float const safe_progress_distance,
@@ -811,7 +788,6 @@ void Sim::apply_navigation_choices(NavigationScratch& scratch) {
         remaining_ticks[element] = period;
     }
 
-    auto const separation_steering{sim::separation_steering(entities_)};
     auto const movement_directions{sim::movement_directions(entities_)};
     auto const float_biases{entities_.float_biases()};
 
@@ -823,37 +799,13 @@ void Sim::apply_navigation_choices(NavigationScratch& scratch) {
         }
 
         auto const element{static_cast<std::size_t>(index)};
-        auto const steering{separation_steering[index]};
-        if (!native_math::is_nearly_zero(steering.x(), steering.y(), steering.z(), 1.e-4f)) {
-            ++scratch.counters.separating_fighter_count;
-        }
         auto const choice{choices[element].value()};
         if (is_avoidance_direction_choice(choice)) {
             auto const frame{
                 make_avoidance_frame(movement_directions[index], float_biases[element])};
             movement_directions.set(index, make_avoidance_direction(frame, choice));
-            ++scratch.counters.avoiding_fighter_count;
         } else if (choice == AvoidanceChoice::stop_movement) {
             movement_directions.set(index, Vector3f{0.f, 0.f, 0.f});
-            ++scratch.counters.avoiding_fighter_count;
-        }
-
-        switch (static_cast<NavigationRiskTier>(risk_tiers[element].value())) {
-            case NavigationRiskTier::Clear:
-                ++scratch.counters.clear_risk_count;
-                break;
-            case NavigationRiskTier::Nearby:
-                ++scratch.counters.nearby_risk_count;
-                break;
-            case NavigationRiskTier::Active:
-                ++scratch.counters.active_risk_count;
-                break;
-            case NavigationRiskTier::Immediate:
-                ++scratch.counters.immediate_risk_count;
-                break;
-            default:
-                assert(false);
-                break;
         }
     }
 }

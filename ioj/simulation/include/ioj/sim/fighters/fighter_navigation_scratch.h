@@ -3,7 +3,6 @@
 #include "ioj/frame_array.h"
 #include "ioj/sim/collision/collision_data.h"
 #include "ioj/sim/collision/trace_scratch.h"
-#include "ioj/sim/fighters/navigation_counters.h"
 
 #include <cstdint>
 #include <memory_resource>
@@ -30,6 +29,5 @@ struct NavigationScratch {
     FrameArray<std::uint32_t> trace_fighter_indices;
     FrameArray<std::int8_t> trace_choice_indices;
     FrameArray<std::uint8_t> observed_risk_tiers;
-    NavigationCounters counters{};
 };
 }
