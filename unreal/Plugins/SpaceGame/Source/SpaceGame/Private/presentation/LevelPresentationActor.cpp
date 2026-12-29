@@ -1,8 +1,6 @@
 #include "SpaceGame/presentation/LevelPresentationActor.h"
 
-#include <ioj/expected.h>
-#include <ioj/host/messages.h>
-#include <ioj/levels/launch_options.h>
+#include <ioj/presentation/observer_camera.h>
 #include <SandboxGameShared/utilities/actor_utils.h>
 #include <SpaceGame/ships/player/TestSpaceShip.h>
 #include <SpaceGame/simulation/SpaceGameLevelConfig.h>
@@ -12,22 +10,26 @@
 
 #include <SandboxCore/SrgbColourConversion.h>
 #include <SandboxCoreEngine/strings.h>
+#include <SandboxCoreEngine/TransformConversion.h>
 #include <SandboxShaders/ExplosionEffect/ExplosionEffectRendererComponent.h>
 #include <SandboxShaders/GpuStarfield/GpuStarfieldActor.h>
 
-#include "Logging/LogVerbosity.h"
+#include <Camera/CameraActor.h>
 #include <Components/InstancedStaticMeshComponent.h>
-#include <CoreGlobals.h>
 #include <Engine/World.h>
-#include <EngineUtils.h>
 #include <GameFramework/PlayerController.h>
-#include <Misc/Paths.h>
+#include <Kismet/GameplayStatics.h>
 #include <SandboxISMCComponent.h>
 
-#include <expected>
-#include <optional>
-
 namespace ioj {
+namespace {
+void destroy_level_actor(AActor* actor) {
+    if (IsValid(actor) && !actor->IsActorBeingDestroyed()) {
+        actor->Destroy();
+    }
+}
+}
+
 /* **************************************** */
 // World and level lifecycle
 /* **************************************** */
@@ -92,103 +94,137 @@ void ALevelPresentationActor::EndPlay(EEndPlayReason::Type const end_play_reason
 #endif
     Super::EndPlay(end_play_reason);
 }
+
 void ALevelPresentationActor::release_level() {
+    if (is_presentation_enabled()) {
+        presentation_host_.reset();
+    }
+    presentation_mode_.Reset();
+
     if (IsValid(player_ship_)) {
         player_ship_->clear_player_frame();
     }
 
-    presentation_host_.reset();
-    status_ = {};
+    auto* const world{GetWorld()};
+    if (IsValid(world) && !world->bIsTearingDown) {
+        if (IsValid(observer_camera_)) {
+            if (auto* const controller{world->GetFirstPlayerController()}; IsValid(controller)) {
+                controller->SetViewTarget(controller);
+            }
+        }
+
+        destroy_level_actor(observer_camera_);
+        destroy_level_actor(player_ship_);
+        destroy_level_actor(starfield_);
+    }
+
+    observer_camera_ = nullptr;
+    player_ship_ = nullptr;
+    starfield_ = nullptr;
 }
 
 /* **************************************** */
-// Level preparation and startup
+// Level initialization
 /* **************************************** */
 auto ALevelPresentationActor::initialize_level(presentation::LevelInit const& level,
                                                presentation::LevelFrame const& frame)
-    -> FLevelLoadResult {
-    presentation_mode_ = level.setup.presentation_mode;
-    auto const fail{[](ELevelLoadErrorCode const code, FString message) -> FLevelLoadResult {
-        FLevelLoadErrors errors;
-        errors.errors.Add({.code = code, .message = MoveTemp(message)});
-        return ioj::err<FLevelLoadResult>(MoveTemp(errors));
-    }};
+    -> std::expected<void, FString> {
     if (has_level()) {
-        return fail(ELevelLoadErrorCode::InvalidLevelState, TEXT("A level is already initialized"));
+        return std::unexpected{FString{TEXT("A level is already initialized")}};
     }
 
     auto* const world{GetWorld()};
-    if (!IsValid(world)) {
-        return fail(ELevelLoadErrorCode::InvalidWorld, TEXT("Presentation world is invalid"));
+    if (!IsValid(world) || world->bIsTearingDown) {
+        return std::unexpected{FString{TEXT("Presentation world is invalid")}};
     }
 
     if (!IsValid(level_config_)) {
-        return fail(ELevelLoadErrorCode::InvalidLevelConfig,
-                    TEXT("Level configuration is invalid"));
+        return std::unexpected{FString{TEXT("Level configuration is invalid")}};
     }
 
-    std::optional<FLevelVisualLoad> visual;
-    if (is_presentation_enabled()) {
-        auto* const controller{world->GetFirstPlayerController()};
-        if (!IsValid(controller)) {
-            return fail(ELevelLoadErrorCode::MissingInfrastructure,
-                        TEXT("Visual level requires a player controller"));
-        }
-
-        if (!presentation_host_.components().is_valid()) {
-            return fail(ELevelLoadErrorCode::MissingInfrastructure,
-                        TEXT("Presentation infrastructure is incomplete"));
-        }
-
-        visual.emplace(*controller);
-    }
-
-    auto loaded{FLevelLoader::load({.world = *world,
-                                    .config = *level_config_,
-                                    .player_frame = frame.player,
-                                    .camera = frame.camera,
-                                    .player = player_ship_,
-                                    .visual = visual})};
-    if (!loaded) {
-        return loaded;
-    }
-
+    auto const mode{level.setup.presentation_mode};
     TArray<FString> messages;
     level_config_->get_validation_errors(
-        messages, is_presentation_enabled(), level.setup.presentation);
+        messages, mode == levels::PresentationMode::Visual, level.setup.presentation);
     if (!messages.IsEmpty()) {
-        return fail(ELevelLoadErrorCode::InvalidLevelConfig, FString::Join(messages, TEXT("\n")));
+        return std::unexpected{FString::Join(messages, TEXT("\n"))};
     }
 
-    if (is_presentation_enabled()) {
-        for (TActorIterator<AGpuStarfieldActor> actor{world}; actor; ++actor) {
-            actor->set_starfield_settings(level.setup.starfield);
+    if (mode == levels::PresentationMode::SimulationOnly) {
+        presentation_mode_.Emplace(mode);
+        return {};
+    }
+
+    auto* const controller{world->GetFirstPlayerController()};
+    if (!IsValid(controller)) {
+        return std::unexpected{FString{TEXT("Visual level requires a player controller")}};
+    }
+
+    if (!presentation_host_.components().is_valid()) {
+        return std::unexpected{FString{TEXT("Presentation infrastructure is incomplete")}};
+    }
+
+    if (!frame.player && !frame.camera) {
+        return std::unexpected{FString{TEXT("Playerless level requires an initial camera")}};
+    }
+
+    TOptional<FPlayerPresentationResources> player_resources;
+    if (frame.player) {
+        if (!IsValid(level_config_->player_ship_class)) {
+            return std::unexpected{FString{TEXT("Player ship class is invalid")}};
         }
+
+        auto const transform{to_unreal(frame.player->transform)};
+        player_ship_ =
+            world->SpawnActorDeferred<ATestSpaceShip>(level_config_->player_ship_class, transform);
+        if (!IsValid(player_ship_)) {
+            return std::unexpected{FString{TEXT("Failed to begin spawning the player")}};
+        }
+
+        player_ship_->AutoPossessPlayer = EAutoReceiveInput::Disabled;
+        player_ship_->present_player(frame.player->velocity);
+        if (!IsValid(UGameplayStatics::FinishSpawningActor(player_ship_, transform))) {
+            return std::unexpected{FString{TEXT("Failed to finish spawning the player")}};
+        }
+
+        player_resources.Emplace(player_ship_->get_presentation_resources());
     }
 
-    status_ = frame.status;
+    if (frame.camera) {
+        observer_camera_ = world->SpawnActor<ACameraActor>(ACameraActor::StaticClass(),
+                                                           to_unreal(frame.camera->transform));
+        if (!IsValid(observer_camera_)) {
+            return std::unexpected{FString{TEXT("Failed to spawn the observer camera")}};
+        }
+
+        controller->SetViewTarget(observer_camera_);
+    }
+
+    starfield_ = world->SpawnActor<AGpuStarfieldActor>();
+    if (!IsValid(starfield_)) {
+        return std::unexpected{FString{TEXT("Failed to spawn the starfield")}};
+    }
+
+    starfield_->set_starfield_settings(level.setup.starfield);
+    presentation_mode_.Emplace(mode);
     grid_ = level.grid;
     collision_visualization_ = level.setup.presentation.collision_visualization;
     refresh_collision_grid_visualization();
-    if (is_presentation_enabled()) {
-        presentation_host_.initialise(
-            level_config_->get_visual_config(level.setup),
-            IsValid(player_ship_)
-                ? TOptional<FPlayerPresentationResources>{player_ship_
-                                                              ->get_presentation_resources()}
-                : NullOpt,
-            level.setup.control_context,
-            level.radii,
-            frame);
-        explosion_renderer_->submit(level.explosion_configurations, {});
-        if (IsValid(player_ship_) && !frame.camera) {
-            visual->controller.Possess(player_ship_);
-        }
+
+    presentation_host_.initialise(level_config_->get_visual_config(level.setup),
+                                  MoveTemp(player_resources),
+                                  level.setup.control_context,
+                                  level.radii,
+                                  frame);
+    explosion_renderer_->submit(level.explosion_configurations, {});
+    if (!frame.camera) {
+        controller->Possess(player_ship_);
     }
 
     UE_LOG(LogSandbox, Display, TEXT("Level ready: %s"), *to_fstring(level.setup.source_path));
     return {};
 }
+
 /* **************************************** */
 // Presentation integration
 /* **************************************** */
@@ -220,13 +256,17 @@ void ALevelPresentationActor::refresh_collision_grid_visualization() {
     presentation_host_.configure_collision_grid(MoveTemp(settings));
 }
 
-/* **************************************** */
-// Simulation state
-/* **************************************** */
 void ALevelPresentationActor::present_level(double const delta_seconds,
                                             presentation::LevelFrame const& frame) {
     check(has_level());
-    status_ = frame.status;
+    if (!is_presentation_enabled()) {
+        return;
+    }
+
+    if (IsValid(observer_camera_) && frame.camera) {
+        observer_camera_->SetActorTransform(to_unreal(frame.camera->transform));
+    }
+
     if (IsValid(player_ship_) && frame.player) {
         player_ship_->present_player(frame.player->velocity);
     }

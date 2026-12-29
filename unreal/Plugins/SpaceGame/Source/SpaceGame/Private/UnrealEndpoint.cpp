@@ -6,22 +6,18 @@
 
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
 #include "SpaceGameViewportClient.h"
-#include <ioj/presentation/observer_camera.h>
 #include <ioj/profiling/scope.h>
 #include <SpaceGame/presentation/LevelPresentationActor.h>
 #include <SpaceGame/settings/GameVideoSettings.h>
 
 #include <SandboxCoreEngine/strings.h>
-#include <SandboxCoreEngine/TransformConversion.h>
 
-#include <Camera/CameraActor.h>
 #include <CoreGlobals.h>
 #include <Engine/Engine.h>
 #include <Engine/GameInstance.h>
 #include <Engine/GameViewportClient.h>
 #include <Engine/World.h>
 #include <Framework/Application/SlateApplication.h>
-#include <GameFramework/PlayerController.h>
 #include <GenericPlatform/GenericWindow.h>
 #include <Kismet/GameplayStatics.h>
 #include <Misc/ScopeExit.h>
@@ -79,8 +75,9 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
                 auto result{level_world_->initialize_level(init.level, init.frame)};
                 std::string error;
                 if (!result) {
-                    auto const message{
-                        result.error().format(to_fstring(init.level.setup.source_path))};
+                    auto const message{FString::Printf(TEXT("Failed to load '%s':\n%s"),
+                                                       *to_fstring(init.level.setup.source_path),
+                                                       *result.error())};
                     UE_LOG(LogTemp, Error, TEXT("%s"), *message);
                     level_world_->release_level();
                     error = to_string(message);
@@ -90,12 +87,6 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
             }
             case Frame: {
                 auto const& frame{messages.frames[index]};
-                if (frame.frame.camera) {
-                    auto* const controller{world->GetFirstPlayerController()};
-                    if (auto* camera{Cast<ACameraActor>(controller->GetViewTarget())}) {
-                        camera->SetActorTransform(to_unreal(frame.frame.camera->transform));
-                    }
-                }
                 level_world_->present_level(frame.seconds, frame.frame);
                 break;
             }
