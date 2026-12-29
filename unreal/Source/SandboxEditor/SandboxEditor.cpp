@@ -16,29 +16,31 @@
 #include "Textures/SlateIcon.h"
 #include "ToolMenus.h"
 
-#include <expected>
-
 #define LOCTEXT_NAMESPACE "FSandboxEditorModule"
 
 DEFINE_LOG_CATEGORY_STATIC(LogEntityGeometryExport, Log, All);
 
 namespace ioj::editor {
-static auto export_shared_entity_geometry() -> std::expected<void, FString> {
+static void export_shared_entity_geometry(bool const show_dialog) {
     auto const path{to_unreal_path(paths::entity_geometry(*level_scripts_directory()))};
-    auto result{export_entity_geometry(path)};
-    if (!result) {
+    auto const result{export_entity_geometry(path)};
+    if (result) {
+        UE_LOG(LogEntityGeometryExport, Display, TEXT("Exported entity geometry to %s"), *path);
+    } else {
         UE_LOG(LogEntityGeometryExport, Error, TEXT("Exporting %s: %s"), *path, *result.error());
-        return result;
     }
 
-    UE_LOG(LogEntityGeometryExport, Display, TEXT("Exported entity geometry to %s"), *path);
-    return {};
+    if (show_dialog) {
+        FMessageDialog::Open(EAppMsgType::Ok,
+                             result ? LOCTEXT("SavedGeometry", "Saved shared entity geometry.")
+                                    : FText::FromString(result.error()));
+    }
 }
 
 static FAutoConsoleCommand export_geometry_command{
     TEXT("Sandbox.ExportEntityGeometry"),
     TEXT("Export shared entity geometry for native simulation."),
-    FConsoleCommandDelegate::CreateLambda([] { export_shared_entity_geometry(); })};
+    FConsoleCommandDelegate::CreateStatic(&export_shared_entity_geometry, false)};
 } // namespace ioj::editor
 
 void FSandboxEditorModule::StartupModule() {
@@ -65,12 +67,7 @@ void FSandboxEditorModule::register_menu_extensions() {
         LOCTEXT("Geometry", "Export Entity Geometry"),
         LOCTEXT("GeometryTip", "Export shared mesh bounds and attachment points."),
         FSlateIcon{},
-        FUIAction{FExecuteAction::CreateLambda([] {
-            auto const result{ioj::editor::export_shared_entity_geometry()};
-            FMessageDialog::Open(EAppMsgType::Ok,
-                                 result ? LOCTEXT("SavedGeometry", "Saved shared entity geometry.")
-                                        : FText::FromString(result.error()));
-        })});
+        FUIAction{FExecuteAction::CreateStatic(&ioj::editor::export_shared_entity_geometry, true)});
 }
 
 #undef LOCTEXT_NAMESPACE
