@@ -112,21 +112,12 @@ endfunction()
 # <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
 
 function(add_unreal_build_cook_run_target target_name)
-  cmake_parse_arguments(PARSE_ARGV 1 uat "" "COMMENT;SHIPPING_OUTPUT" "ARGUMENTS;PRE_COMMAND")
+  cmake_parse_arguments(PARSE_ARGV 1 uat "" "COMMENT" "ARGUMENTS;PRE_COMMAND")
 
   ioj_validate_arguments(uat "add_unreal_build_cook_run_target(${target_name})" COMMENT)
 
-  set(clean_output)
-  if(UE_CONFIGURATION STREQUAL "Shipping" AND uat_SHIPPING_OUTPUT)
-    set(clean_output COMMAND "${CMAKE_COMMAND}"
-      "-Dconfiguration_root=${IOJ_GAME_CONFIGURATION_ROOT}"
-      "-Doutput=${uat_SHIPPING_OUTPUT}"
-      -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/clean_shipping_output.cmake")
-  endif()
-
   add_custom_target(${target_name}
     ${uat_PRE_COMMAND}
-    ${clean_output}
     COMMAND
       cmd.exe /d /c call "${UE_RUN_UAT_SCRIPT}" BuildCookRun
       "-project=${IOJ_UPROJECT}"
@@ -200,7 +191,6 @@ function(add_unreal_packaging_targets)
       set(pre_command COMMAND "${CMAKE_COMMAND}" -Dcheck_inputs=ON -P "${stage_script}")
     endif()
     add_unreal_build_cook_run_target(${stage_target}
-      SHIPPING_OUTPUT "${IOJ_GAME_STAGE_DIRECTORY}"
       COMMENT "Staging Sandbox ${UE_PLATFORM} ${UE_CONFIGURATION}"
       PRE_COMMAND ${pre_command}
       ARGUMENTS -skipcook -stage -NoBootstrapExe ${container_arguments}
@@ -213,7 +203,6 @@ function(add_unreal_packaging_targets)
   add_dependencies(stage ioj-game)
 
   add_unreal_build_cook_run_target(archive
-    SHIPPING_OUTPUT "${IOJ_GAME_ARCHIVE_DIRECTORY}"
     COMMENT "Archiving Sandbox ${UE_PLATFORM} ${UE_CONFIGURATION}"
     ARGUMENTS
       -skipcook
