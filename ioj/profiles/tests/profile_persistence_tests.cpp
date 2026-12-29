@@ -2,7 +2,8 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/constrained_strings.h>
 #include <ioj/profiles/profile_manager.h>
-#include <ioj/profiles/profile_storage.h>
+#include <ioj/profiles/score_record.h>
+#include <ioj/profiles/timestamp.h>
 
 #include <gtest/gtest.h>
 
@@ -16,7 +17,7 @@
 #include <string>
 
 namespace ioj {
-TEST(ProfileStorage, RecoversValidBackupWhenPrimaryIsCorruptOrMissing) {
+TEST(ProfilePersistence, RecoversValidBackupWhenPrimaryIsCorruptOrMissing) {
     ProfileDirectory directory;
     auto root{directory.root / std::filesystem::path{u8"profiles-λ-保存"}};
     auto manager{ProfileManager::open(root, IOJ_LEVEL_SCRIPTS)};
@@ -43,7 +44,7 @@ TEST(ProfileStorage, RecoversValidBackupWhenPrimaryIsCorruptOrMissing) {
     EXPECT_TRUE(
         recovered->append_score_record({.level_name = NonEmptyString::make("after recovery")}));
 }
-TEST(ProfileStorage, RecoversValidBackupAfterChecksumValidModuleFailure) {
+TEST(ProfilePersistence, RecoversValidBackupAfterChecksumValidModuleFailure) {
     ProfileDirectory directory;
     auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager);
@@ -61,7 +62,7 @@ TEST(ProfileStorage, RecoversValidBackupAfterChecksumValidModuleFailure) {
     ASSERT_EQ(recovered->active_records().size(), 1u);
     EXPECT_EQ(recovered->active_records().front(), original);
 }
-TEST(ProfileStorage, FailedReplacementPreservesPublishedRecordsAndRollsBackManager) {
+TEST(ProfilePersistence, FailedReplacementPreservesPublishedRecordsAndRollsBackManager) {
     ProfileDirectory directory;
     auto const root{directory.path / "profiles"};
     auto manager{ProfileManager::open(root, IOJ_LEVEL_SCRIPTS)};
@@ -83,7 +84,7 @@ TEST(ProfileStorage, FailedReplacementPreservesPublishedRecordsAndRollsBackManag
         EXPECT_EQ(entry.path().filename().string().find(".tmp."), std::string::npos);
     }
 }
-TEST(ProfileStorage, ListsCorruptInactiveProfileAndReportsFailureWhenLoaded) {
+TEST(ProfilePersistence, ListsCorruptInactiveProfileAndReportsFailureWhenLoaded) {
     ProfileDirectory directory;
     auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager);
@@ -101,7 +102,7 @@ TEST(ProfileStorage, ListsCorruptInactiveProfileAndReportsFailureWhenLoaded) {
     ASSERT_TRUE(
         reloaded->append_score_record({.level_name = NonEmptyString::make("active level")}));
 }
-TEST(ProfileStorage, RejectsChecksumValidIncompatibleVersion) {
+TEST(ProfilePersistence, RejectsChecksumValidIncompatibleVersion) {
     ProfileDirectory directory;
     auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager);
@@ -116,27 +117,32 @@ TEST(ProfileStorage, RejectsChecksumValidIncompatibleVersion) {
     EXPECT_NE(incompatible.error().find("selection.bsave"), std::string::npos);
     EXPECT_NE(incompatible.error().find("Unsupported save version 2"), std::string::npos);
 }
-TEST(ProfileStorage, RoundTripsNestedRecordsAndTimestampBoundaries) {
+TEST(ProfilePersistence, RoundTripsNestedRecordsAndTimestampBoundaries) {
     ProfileDirectory directory;
-    auto const storage{ProfileStorage::at(directory.root, IOJ_LEVEL_SCRIPTS)};
-    ASSERT_TRUE(storage) << storage.error();
-    ProfileSnapshot const original{
-        .metadata = {.profile_id = NonEmptyString::make("fixture"),
-                     .display_name =
-                         NonEmptyString::make("Quote \" slash \\ newline\n\t\x01 UTF-8 \xc3\xa9"),
-                     .created_at = std::numeric_limits<Timestamp>::min()},
-        .score_records = {{.date = std::numeric_limits<Timestamp>::max(),
-                           .level_name = NonEmptyString::make("synthetic"),
-                           .team = Team::White,
-                           .outcome = LevelOutcome::Defeat,
-                           .kills = 7,
-                           .time_seconds = NonNegativeFinite<float>{0.125f}}}};
-    ASSERT_TRUE(storage->save(original));
-    auto const loaded{storage->load("fixture")};
-    ASSERT_TRUE(loaded) << loaded.error();
-    EXPECT_EQ(*loaded, original);
+    auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
+    ASSERT_TRUE(manager) << manager.error();
+    std::array const records{
+        ScoreRecord{.date = std::numeric_limits<Timestamp>::min(),
+                    .level_name =
+                        NonEmptyString::make("Quote \" slash \\ newline\n\t\x01 UTF-8 \xc3\xa9")},
+        ScoreRecord{.date = std::numeric_limits<Timestamp>::max(),
+                    .level_name = NonEmptyString::make("synthetic"),
+                    .team = Team::White,
+                    .outcome = LevelOutcome::Defeat,
+                    .kills = 7,
+                    .time_seconds = NonNegativeFinite<float>{0.125f}},
+    };
+    ASSERT_TRUE(manager->reset_test_profile(records));
+
+    auto const reloaded{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
+    ASSERT_TRUE(reloaded) << reloaded.error();
+    EXPECT_EQ(reloaded->active_metadata(), manager->active_metadata());
+    EXPECT_EQ(reloaded->active_metadata().created_at, std::numeric_limits<Timestamp>::min());
+    ASSERT_EQ(reloaded->active_records().size(), records.size());
+    EXPECT_EQ(reloaded->active_records()[0], records[0]);
+    EXPECT_EQ(reloaded->active_records()[1], records[1]);
 }
-TEST(ProfileStorage, FailedSelectionRemovesNewProfileAndPreservesActiveProfile) {
+TEST(ProfilePersistence, FailedSelectionRemovesNewProfileAndPreservesActiveProfile) {
     ProfileDirectory directory;
     auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager);
@@ -155,7 +161,7 @@ TEST(ProfileStorage, FailedSelectionRemovesNewProfileAndPreservesActiveProfile) 
     }
     EXPECT_EQ(profile_count, 1u);
 }
-TEST(ProfileStorage, AppendingScoresLeavesSelectionAndOtherProfileFilesUntouched) {
+TEST(ProfilePersistence, AppendingScoresLeavesSelectionAndOtherProfileFilesUntouched) {
     ProfileDirectory directory;
     auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager);
@@ -177,7 +183,7 @@ TEST(ProfileStorage, AppendingScoresLeavesSelectionAndOtherProfileFilesUntouched
         EXPECT_EQ(std::filesystem::last_write_time(path), saved_time) << path;
     }
 }
-TEST(ProfileStorage, EvaluatesComputedSelectionAndIgnoresPrivateModuleBindings) {
+TEST(ProfilePersistence, EvaluatesComputedSelectionAndIgnoresPrivateModuleBindings) {
     ProfileDirectory directory;
     auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager);
@@ -193,15 +199,14 @@ TEST(ProfileStorage, EvaluatesComputedSelectionAndIgnoresPrivateModuleBindings) 
     EXPECT_EQ(reloaded->active_profile_id(), "Default Profile");
 }
 
-TEST(ProfileStorage, RejectsInvalidEnumsBeforePublishing) {
+TEST(ProfilePersistence, RejectsInvalidEnumsBeforePublishing) {
     ProfileDirectory directory;
-    auto storage{ProfileStorage::at(directory.root, IOJ_LEVEL_SCRIPTS)};
-    ASSERT_TRUE(storage);
-    ProfileSnapshot const invalid{.metadata = {.profile_id = NonEmptyString::make("fixture"),
-                                               .display_name = NonEmptyString::make("Fixture")},
-                                  .score_records = {{.level_name = NonEmptyString::make("level"),
-                                                     .team = static_cast<Team>(255)}}};
-    EXPECT_FALSE(storage->save(invalid));
-    EXPECT_FALSE(std::filesystem::exists(directory.root / "fixture.bsave"));
+    auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
+    ASSERT_TRUE(manager);
+    std::array const invalid{
+        ScoreRecord{.level_name = NonEmptyString::make("level"), .team = static_cast<Team>(255)}};
+    EXPECT_FALSE(manager->reset_test_profile(invalid));
+    EXPECT_EQ(manager->active_profile_id(), "Default Profile");
+    EXPECT_FALSE(std::filesystem::exists(directory.root / "Test Profile.bsave"));
 }
 }

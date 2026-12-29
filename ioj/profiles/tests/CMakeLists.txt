@@ -2,7 +2,7 @@ add_executable(ioj-profiles-tests)
 target_sources(ioj-profiles-tests
   PRIVATE
     profile_tests.cpp
-    profile_storage_tests.cpp
+    profile_persistence_tests.cpp
     browser_tests.cpp
     progression_tests.cpp
 )
