@@ -9,7 +9,5 @@ enum class GameSettingOptionProvider : std::uint8_t {
     FrameRateLimits,
     GraphicsPresets,
     QualityLevels,
-    SupportedResolutions,
-    WindowModes,
 };
 } // namespace ioj

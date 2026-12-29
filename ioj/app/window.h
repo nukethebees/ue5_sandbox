@@ -29,10 +29,6 @@ class Window {
     static auto create(std::filesystem::path position_file) -> std::expected<Window, std::string>;
     auto desktop_resolution() const -> std::expected<ScreenResolution, std::string>;
     auto sdl_window() const -> SDL_Window* { return window_; }
-    auto supported_resolutions() const -> std::vector<ScreenResolution> const& {
-        return supported_resolutions_;
-    }
-    auto refresh_resolutions() -> PlatformResult;
     auto restore_position(WindowPosition requested) -> PlatformResult;
     auto save_position() -> PlatformResult;
     auto show(PlayerSettings& settings, host::NativeEndpoint& endpoint) -> PlatformResult;
@@ -56,6 +52,5 @@ class Window {
     SDL_Window* window_{};
     std::filesystem::path position_file_;
     WindowPosition floating_position_;
-    std::vector<ScreenResolution> supported_resolutions_;
 };
 }

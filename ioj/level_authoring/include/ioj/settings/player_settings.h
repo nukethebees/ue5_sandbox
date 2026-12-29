@@ -49,11 +49,7 @@ class PlayerSettings {
 
     auto saved_display() const -> WindowDisplaySettings;
     auto view() const -> PlayerSettingsView {
-        return {application_settings_,
-                applied_settings_,
-                default_settings_,
-                launch_display_mode_,
-                saved_settings_.video.resolution};
+        return {application_settings_, applied_settings_, default_settings_};
     }
 
   private:

@@ -301,7 +301,6 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings) const
         for (auto const& row : game_setting_descriptors()) {
             if (row.category == *group &&
                 (row.device == GameSettingDevice::Shared || row.device == device_) &&
-                row.control_kind != SettingControlKind::Custom &&
                 settings.is_available(draft_.pending(), row.id)) {
                 targets.emplace_back(row.id);
             }
@@ -365,9 +364,7 @@ auto MainMenu::edit_text(MenuControl control, std::string text) -> std::optional
     return {};
 }
 
-auto MainMenu::activate(MenuTarget target,
-                        PlayerSettingsView const& settings,
-                        std::span<ScreenResolution const> resolutions)
+auto MainMenu::activate(MenuTarget target, PlayerSettingsView const& settings)
     -> std::optional<MenuUpdate> {
     if (!accepts_input()) {
         return {};
@@ -391,32 +388,11 @@ auto MainMenu::activate(MenuTarget target,
         return {};
     }
     focus_ = target;
-    if (target.kind == MenuTarget::Kind::Control) {
-        using enum MenuControl;
-        switch (target.control()) {
-            case ResetCategory: {
-                auto const category{settings_category(page_)};
-                if (category) {
-                    draft_.reset_category(*category);
-                    if (*category == GameSettingCategory::Video) {
-                        if (!settings.is_available(draft_.pending(), GameSetting::WindowMode)) {
-                            draft_.set_setting(GameSetting::WindowMode,
-                                               draft_.applied().video.window_mode);
-                        } else if (draft_.pending().video.window_mode ==
-                                   GameWindowMode::Fullscreen) {
-                            draft_.set_setting(GameSetting::WindowMode, GameWindowMode::Borderless);
-                        }
-                        if (!settings.is_available(draft_.pending(), GameSetting::Resolution)) {
-                            draft_.set_setting(GameSetting::Resolution,
-                                               draft_.applied().video.resolution);
-                        }
-                    }
-                }
-                return MenuUpdate{target, MenuOperation::RefreshSettings};
-            }
-            default:
-                break;
+    if (target == MenuTarget{MenuControl::ResetCategory}) {
+        if (auto const category{settings_category(page_)}) {
+            draft_.reset_category(*category);
         }
+        return MenuUpdate{target, MenuOperation::RefreshSettings};
     }
     if (target == MenuTarget{MenuControl::SimulationOnly}) {
         presentation_mode_ = presentation_mode_ == levels::PresentationMode::Visual
@@ -432,11 +408,11 @@ auto MainMenu::activate(MenuTarget target,
         auto const setting{target.setting()};
         auto const& row{game_setting_descriptor(setting)};
         if (row.control_kind == SettingControlKind::Toggle) {
-            settings.set_setting(draft_, setting, !draft_.value<bool>(setting), resolutions);
+            settings.set_setting(draft_, setting, !draft_.value<bool>(setting));
             return MenuUpdate{target, MenuOperation::RefreshSettings};
         }
         if (row.control_kind == SettingControlKind::Choice) {
-            return navigate(MenuCommand::Right, settings, resolutions);
+            return navigate(MenuCommand::Right, settings);
         }
         return {};
     }
@@ -473,9 +449,7 @@ auto MainMenu::activate(MenuTarget target,
     return MenuUpdate{std::move(target), MenuOperation::Activate};
 }
 
-auto MainMenu::navigate(MenuCommand command,
-                        PlayerSettingsView const& settings,
-                        std::span<ScreenResolution const> resolutions)
+auto MainMenu::navigate(MenuCommand command, PlayerSettingsView const& settings)
     -> std::optional<MenuUpdate> {
     using enum MenuCommand;
     if (!accepts_input()) {
@@ -483,20 +457,20 @@ auto MainMenu::navigate(MenuCommand command,
     }
     if (command == Accept) {
         if (focus_ == MenuTarget{MenuControl::ProfileName}) {
-            return activate(MenuControl::ConfirmCreate, settings, resolutions);
+            return activate(MenuControl::ConfirmCreate, settings);
         }
         if (focus_ == MenuTarget{MenuControl::BattleSpeed} ||
             focus_ == MenuTarget{MenuControl::BattleDuration}) {
-            return navigate(Next, settings, resolutions);
+            return navigate(Next, settings);
         }
-        return activate(focus_, settings, resolutions);
+        return activate(focus_, settings);
     }
     if (command == Back) {
         if (transaction_ == SettingsTransaction::ConfirmLeave) {
-            return activate(MenuControl::Stay, settings, resolutions);
+            return activate(MenuControl::Stay, settings);
         }
         if (profile_page_ == ProfilePage::Create) {
-            return activate(MenuControl::CancelCreate, settings, resolutions);
+            return activate(MenuControl::CancelCreate, settings);
         }
         if (screen_ == MenuScreen::Main) {
             return select(page_);
@@ -527,16 +501,13 @@ auto MainMenu::navigate(MenuCommand command,
                     auto const current{draft_.value<float>(setting)};
                     auto const value{std::clamp(
                         current + (backward ? -row.step : row.step), row.minimum, row.maximum)};
-                    settings.set_setting(draft_, setting, static_cast<float>(value), resolutions);
+                    settings.set_setting(draft_, setting, static_cast<float>(value));
                     break;
                 }
                 case SettingControlKind::Choice: {
                     bool has_choices{};
                     settings.visit_choices(
-                        draft_.pending(),
-                        setting,
-                        resolutions,
-                        [&](auto current, auto const& choices) {
+                        draft_.pending(), setting, [&](auto current, auto const& choices) {
                             if (choices.empty()) {
                                 return;
                             }
@@ -546,7 +517,7 @@ auto MainMenu::navigate(MenuCommand command,
                             auto const index{it == choices.end() ? 0 : it - choices.begin()};
                             auto const count{choices.size()};
                             auto const next{(index + count + (backward ? -1 : 1)) % count};
-                            settings.set_setting(draft_, setting, choices[next].value, resolutions);
+                            settings.set_setting(draft_, setting, choices[next].value);
                         });
                     if (!has_choices) {
                         return {};
@@ -554,14 +525,12 @@ auto MainMenu::navigate(MenuCommand command,
                     break;
                 }
                 case SettingControlKind::Toggle:
-                    settings.set_setting(draft_, setting, !backward, resolutions);
+                    settings.set_setting(draft_, setting, !backward);
                     break;
                 default:
                     visit_game_setting(
                         setting,
-                        [&](auto value) {
-                            settings.set_setting(draft_, setting, value, resolutions);
-                        },
+                        [&](auto value) { settings.set_setting(draft_, setting, value); },
                         draft_.pending());
                     break;
             }
@@ -573,7 +542,7 @@ auto MainMenu::navigate(MenuCommand command,
             auto const tab{focus_.category()};
             auto index{static_cast<int>(tab) + (backward ? -1 : 1)};
             if (index >= 0 && index <= static_cast<int>(Category::Benchmark)) {
-                return activate(static_cast<Category>(index), settings, resolutions);
+                return activate(static_cast<Category>(index), settings);
             }
         }
         if (focus_.is_row()) {

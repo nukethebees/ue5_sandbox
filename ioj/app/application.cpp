@@ -850,13 +850,6 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         return {};
     }
 
-    if (window.display_changed() && menu_.screen() == MenuScreen::Main &&
-        menu_.page() == MainMenuItem::Video) {
-        if (auto result{window_.refresh_resolutions()}; !result) {
-            return std::unexpected{
-                errors_.add(ApplicationError::SynchronizeViewport, std::move(result.error()))};
-        }
-    }
     if (window.viewport_changed()) {
         if (auto result{synchronize_resize()}; !result) {
             return result;
@@ -876,8 +869,7 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         switch (command.kind()) {
             case InputCommandKind::ToggleFullscreen: {
                 if (settings_.launch_display_mode() == LaunchDisplayMode::Headless ||
-                    menu_.transaction() != SettingsTransaction::Editing ||
-                    menu_.settings_draft().has_display_edits()) {
+                    menu_.transaction() != SettingsTransaction::Editing) {
                     break;
                 }
                 if (auto result{window_.toggle_fullscreen()}; !result) {
@@ -920,8 +912,7 @@ void Application::dispatch_menu_command(MenuCommand navigation) {
         if (auto item{menu_.navigate_pause(navigation)}) {
             request_navigation(MenuDestination::make_pause_item(*item));
         }
-    } else if (auto update{
-                   menu_.navigate(navigation, settings_.view(), window_.supported_resolutions())}) {
+    } else if (auto update{menu_.navigate(navigation, settings_.view())}) {
         apply_menu(std::move(*update));
     }
 }

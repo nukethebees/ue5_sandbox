@@ -358,8 +358,7 @@
   (case capture physical-key)
   (case toggle-fullscreen))
 
-(packed-record window-input-events
-  (packed-flags close-requested viewport-changed display-changed keyboard-changed))
+(packed-record window-input-events (packed-flags close-requested viewport-changed keyboard-changed))
 
 (enum physical-event-kind
   (value button)

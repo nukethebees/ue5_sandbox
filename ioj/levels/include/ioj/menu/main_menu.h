@@ -12,7 +12,6 @@
 
 #include <cstdint>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -153,13 +152,11 @@ class MainMenu {
     auto close_settings_prompt(SettingsPromptResult result) -> MenuUpdate;
     void set_transaction(SettingsTransaction next);
     void select_profile_page(ProfilePage next);
-    auto navigate(MenuCommand command,
-                  PlayerSettingsView const& settings,
-                  std::span<ScreenResolution const> resolutions) -> std::optional<MenuUpdate>;
+    auto navigate(MenuCommand command, PlayerSettingsView const& settings)
+        -> std::optional<MenuUpdate>;
     auto edit_text(MenuControl control, std::string text) -> std::optional<MenuUpdate>;
-    auto activate(MenuTarget target,
-                  PlayerSettingsView const& settings,
-                  std::span<ScreenResolution const> resolutions) -> std::optional<MenuUpdate>;
+    auto activate(MenuTarget target, PlayerSettingsView const& settings)
+        -> std::optional<MenuUpdate>;
     auto content_targets(PlayerSettingsView const& settings) const -> std::vector<MenuTarget>;
     auto primary_target(PlayerSettingsView const& settings) const -> MenuTarget;
     auto select(MenuTarget target) -> MenuUpdate;

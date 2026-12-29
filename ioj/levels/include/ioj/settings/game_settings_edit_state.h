@@ -4,6 +4,8 @@
 #include <ioj/settings/game_setting_choice.h>
 #include <ioj/settings/game_setting_value_type.h>
 #include <ioj/settings/game_settings.h>
+#include <ioj/settings/game_window_mode.h>
+#include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/window_display_settings.h>
 
 #include <algorithm>
@@ -24,7 +26,8 @@ auto game_setting_is_available(GameSettingAvailabilityProvider provider,
 template <typename T>
 auto normalize_game_setting_value(GameSettingDescriptor const& descriptor, T value)
     -> std::optional<T> {
-    if (descriptor.value_type != game_setting_value_type(std::type_identity<T>{})) {
+    if (descriptor.control_kind == SettingControlKind::Custom ||
+        descriptor.value_type != game_setting_value_type(std::type_identity<T>{})) {
         return {};
     }
 
@@ -39,7 +42,8 @@ auto normalize_game_setting_value(GameSettingDescriptor const& descriptor, T val
         }
     }
 
-    if constexpr (!std::same_as<T, bool> && !std::same_as<T, ScreenResolution>) {
+    if constexpr (!std::same_as<T, bool> && !std::same_as<T, ScreenResolution> &&
+                  !std::same_as<T, GameWindowMode>) {
         if (descriptor.control_kind == SettingControlKind::Choice &&
             descriptor.options_provider != GameSettingOptionProvider::None) {
             auto const choices{game_setting_choices<T>(descriptor.options_provider)};
@@ -65,7 +69,6 @@ struct BindingEdit {
 class GameSettingsEditState {
   public:
     void begin(GameSettingsState applied, GameSettingsState defaults);
-    auto has_display_edits() const -> bool;
     void set_running_display(WindowDisplaySettings display);
     void cancel();
     template <typename T>

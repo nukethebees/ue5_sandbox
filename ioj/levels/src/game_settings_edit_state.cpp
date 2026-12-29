@@ -2,6 +2,7 @@
 
 #include <ioj/enum_traits.h>
 #include <ioj/input/logical/flight_controls.h>
+#include <ioj/settings/setting_control_kind.h>
 
 #include <algorithm>
 #include <array>
@@ -37,24 +38,6 @@ auto game_setting_is_available(GameSettingAvailabilityProvider const provider,
            state.video.aa_method != GameAntiAliasingMethod::Off;
 }
 
-auto resolution_choices(std::span<ScreenResolution const> resolutions)
-    -> std::vector<GameSettingChoice<ScreenResolution>> {
-    std::vector<ScreenResolution> sorted{resolutions.begin(), resolutions.end()};
-    std::erase_if(sorted, [](auto const value) { return value.width <= 0 || value.height <= 0; });
-    std::ranges::sort(sorted, [](auto const left, auto const right) {
-        return left.width == right.width ? left.height < right.height : left.width < right.width;
-    });
-    auto const duplicates{std::ranges::unique(sorted)};
-    sorted.erase(duplicates.begin(), duplicates.end());
-    std::vector<GameSettingChoice<ScreenResolution>> result;
-    result.reserve(sorted.size());
-    for (auto const resolution : sorted) {
-        result.push_back({resolution, std::format("{} x {}", resolution.width, resolution.height)});
-    }
-
-    return result;
-}
-
 auto frame_rate_choices() -> std::vector<GameSettingChoice<float>> {
     std::vector<GameSettingChoice<float>> result{{0.f, "Uncapped"}};
     for (auto const limit : {30, 60, 90, 120, 144, 165, 240}) {
@@ -64,16 +47,9 @@ auto frame_rate_choices() -> std::vector<GameSettingChoice<float>> {
     return result;
 }
 
-auto GameSettingsEditState::has_display_edits() const -> bool {
-    return pending_.video.window_mode != applied_.video.window_mode ||
-           pending_.video.resolution != applied_.video.resolution;
-}
-
 void GameSettingsEditState::set_running_display(WindowDisplaySettings display) {
-    if (!has_display_edits()) {
-        pending_.video.window_mode = display.mode;
-        pending_.video.resolution = display.resolution;
-    }
+    pending_.video.window_mode = display.mode;
+    pending_.video.resolution = display.resolution;
     applied_.video.window_mode = display.mode;
     applied_.video.resolution = display.resolution;
 }
@@ -128,7 +104,8 @@ void GameSettingsEditState::reset_category(GameSettingCategory const category) {
     }
 
     for (auto const& descriptor : game_setting_descriptors()) {
-        if (descriptor.category == category) {
+        if (descriptor.category == category &&
+            descriptor.control_kind != SettingControlKind::Custom) {
             visit_game_setting(
                 descriptor.id,
                 [&](auto value) { set_game_setting_value(pending_, descriptor.id, value); },
@@ -274,6 +251,7 @@ auto GameSettingsEditState::is_at_defaults(GameSettingCategory const category) c
 
     for (auto const& descriptor : game_setting_descriptors()) {
         if (descriptor.category == category &&
+            descriptor.control_kind != SettingControlKind::Custom &&
             !setting_values_equal(descriptor.id, pending_, defaults_)) {
             return false;
         }
