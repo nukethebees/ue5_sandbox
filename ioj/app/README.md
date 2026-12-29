@@ -25,7 +25,7 @@ Use `ioj.exe observe <level> --position X Y Z --orientation PITCH YAW ROLL` to w
 
 Set `:observer` in `LevelScripts/Settings/application.scm` to tune movement. Each wheel notch changes speed by `:speed-step`, which is also the minimum speed. Shift multiplies speed by four up to `:max-speed`. The initial speed is 50,000 Unreal units per second, clamped to that range.
 
-For a rendered Development startup profile, launch `ioj.exe --startup-trace C:\path\to\startup.utrace play LevelScripts/big_battle/big_battle.scm` with a new filename in an existing directory. After the first tick the game prints native phase durations to standard error. Close the game to finish the Unreal Insights recording.
+To profile Development startup, launch `ioj.exe --profiling play LevelScripts/big_battle/big_battle.scm` and connect Tracy to `127.0.0.1` while the game is running. Recording starts after command-line parsing. Look for the messages `Unreal started` and `First presentation tick complete` alongside the native startup zones.
 
 Run `ioj.exe benchmark --level <path> --seconds <N>` to measure a level. The standalone build accepts the same command as `ioj-headless.exe benchmark`. [Benchmarking](../../docs/benchmarks.md)
 

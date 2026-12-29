@@ -63,6 +63,8 @@ Fighter loading writes timings and peak memory to `.local/benchmarks/fighter-swa
 | Measure a headless level | `./out/build/ioj-benchmark/bin/ioj-headless.exe benchmark --level LevelScripts/Batch_benchmark/Batch_benchmark.scm --seconds 20` |
 | Find the measured interval in Tracy | `& $driver tracy-report --trace .local/benchmarks/run.tracy --filter 'Benchmark measured ticks'` |
 
-Game runs use simulated seconds and print JSON. To capture a trace, append `--wait-for-profiler 60` to the headless command, connect Tracy Profiler and save `.local/benchmarks/run.tracy`.
+Game runs use simulated seconds and print JSON. The `environment.tracy_enabled` field reports whether Tracy ran. Profiling is off by default.
+
+In Tracy-enabled builds, add `--profiling` before `benchmark` to record from startup. Append `--wait-for-profiler 60` to wait up to 60 seconds for a connection before timing begins. The wait option requires `--profiling`. Connect Tracy to `127.0.0.1` and save the capture as `.local/benchmarks/run.tracy`.
 
 `tracy-report` requires a matching `tracy-csvexport` on `PATH`. Use `--from-seconds` and `--to-seconds` to narrow a subsystem report.
