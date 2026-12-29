@@ -182,9 +182,10 @@ inline constexpr MinMax<LoopControl> enum_range<LoopControl>{LoopControl::Launch
                                                              LoopControl::Navigate};
 } // namespace ioj
 namespace ioj {
-struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uint32_t, 32>{}> {
+struct ApplicationCommand
+    : PackedValueBase<ApplicationCommand, PackedStorage<std::uint32_t, 32>{}> {
   public:
-    using Base = PackedValueBase<ApplicationWork, PackedStorage<std::uint32_t, 32>{}>;
+    using Base = PackedValueBase<ApplicationCommand, PackedStorage<std::uint32_t, 32>{}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr PackedField<storage_type, LoopControl, 29, 3> kind_layout{};
     static constexpr PackedField<storage_type, storage_type, 0, 29> launch_layout{};
@@ -192,8 +193,8 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
     static constexpr PackedField<storage_type, SettingsPromptResult, 0, 2>
         close_settings_prompt_layout{};
     static constexpr PackedField<storage_type, storage_type, 0, 6> navigate_layout{};
-    constexpr ApplicationWork() noexcept = delete;
-    [[nodiscard]] constexpr auto operator<=>(ApplicationWork const&) const noexcept = default;
+    constexpr ApplicationCommand() noexcept = delete;
+    [[nodiscard]] constexpr auto operator<=>(ApplicationCommand const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(LoopControl const value) noexcept {
         return value <= kind_layout.range.max;
     }
@@ -240,7 +241,7 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
                                                extract<decltype(navigate_layout)>()))
                      .is_valid()));
     }
-    [[nodiscard]] static constexpr ApplicationWork
+    [[nodiscard]] static constexpr ApplicationCommand
         make_launch(LaunchRequestIndex const launch_value) noexcept {
         assert((launch_value.is_valid()));
         return from_raw(
@@ -248,16 +249,16 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
                                       packed_pack<decltype(launch_layout)>(
                                           static_cast<storage_type>(launch_value.raw_value()))));
     }
-    [[nodiscard]] static constexpr ApplicationWork make_return_to_main_menu() noexcept {
+    [[nodiscard]] static constexpr ApplicationCommand make_return_to_main_menu() noexcept {
         return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::ReturnToMainMenu));
     }
-    [[nodiscard]] static constexpr ApplicationWork make_quit() noexcept {
+    [[nodiscard]] static constexpr ApplicationCommand make_quit() noexcept {
         return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Quit));
     }
-    [[nodiscard]] static constexpr ApplicationWork make_ready() noexcept {
+    [[nodiscard]] static constexpr ApplicationCommand make_ready() noexcept {
         return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Ready));
     }
-    [[nodiscard]] static constexpr ApplicationWork
+    [[nodiscard]] static constexpr ApplicationCommand
         make_recover_to_main_menu(ErrorHandle const recover_to_main_menu_value) noexcept {
         assert((recover_to_main_menu_value.is_valid()));
         return from_raw(static_cast<storage_type>(
@@ -265,14 +266,14 @@ struct ApplicationWork : PackedValueBase<ApplicationWork, PackedStorage<std::uin
             packed_pack<decltype(recover_to_main_menu_layout)>(
                 static_cast<storage_type>(recover_to_main_menu_value.raw_value()))));
     }
-    [[nodiscard]] static constexpr ApplicationWork make_close_settings_prompt(
+    [[nodiscard]] static constexpr ApplicationCommand make_close_settings_prompt(
         SettingsPromptResult const close_settings_prompt_value) noexcept {
         assert((is_valid_close_settings_prompt(close_settings_prompt_value)));
         return from_raw(static_cast<storage_type>(
             packed_pack<decltype(kind_layout)>(LoopControl::CloseSettingsPrompt) |
             packed_pack<decltype(close_settings_prompt_layout)>(close_settings_prompt_value)));
     }
-    [[nodiscard]] static constexpr ApplicationWork
+    [[nodiscard]] static constexpr ApplicationCommand
         make_navigate(MenuDestination const navigate_value) noexcept {
         assert((navigate_value.is_valid()));
         return from_raw(
