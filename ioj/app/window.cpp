@@ -1,6 +1,6 @@
 #include "app/window.h"
 
-#include "app/ioj_endpoint.h"
+#include "app/ioj_to_unreal_messages.h"
 #include <ioj/files.h>
 #include <ioj/host/messages.h>
 #include <ioj/profiling/scope.h>
@@ -100,7 +100,8 @@ auto Window::save_position() -> PlatformResult {
         position_file_, std::format("{} {}\n", floating_position_.x, floating_position_.y));
 }
 
-auto Window::show(PlayerSettings& settings, host::IojEndpoint& endpoint) -> PlatformResult {
+auto Window::show(PlayerSettings& settings, host::IojToUnrealMessages& ioj_to_unreal)
+    -> PlatformResult {
     if (!SDL_ShowWindow(window_) || !SDL_SyncWindow(window_)) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
@@ -110,10 +111,10 @@ auto Window::show(PlayerSettings& settings, host::IojEndpoint& endpoint) -> Plat
         return std::unexpected{std::move(actual.error())};
     }
     settings.set_running_display(*actual);
-    return synchronize(endpoint, host::ViewportOperation::Show);
+    return synchronize(ioj_to_unreal, host::ViewportOperation::Show);
 }
 
-auto Window::synchronize_resize(PlayerSettings& settings, host::IojEndpoint& endpoint)
+auto Window::synchronize_resize(PlayerSettings& settings, host::IojToUnrealMessages& ioj_to_unreal)
     -> PlatformResult {
     if (SDL_GetWindowFlags(window_) & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED)) {
         return {};
@@ -124,7 +125,7 @@ auto Window::synchronize_resize(PlayerSettings& settings, host::IojEndpoint& end
         return std::unexpected{std::move(actual.error())};
     }
     settings.set_running_display(*actual);
-    return synchronize(endpoint, host::ViewportOperation::Resize);
+    return synchronize(ioj_to_unreal, host::ViewportOperation::Resize);
 }
 
 auto Window::toggle_fullscreen() -> PlatformResult {
@@ -135,9 +136,9 @@ auto Window::toggle_fullscreen() -> PlatformResult {
     return {};
 }
 
-void Window::queue_activations(host::IojEndpoint& endpoint) {
+void Window::queue_activations(host::IojToUnrealMessages& ioj_to_unreal) {
     for (auto const& event : activations_) {
-        endpoint.activate_window(event);
+        ioj_to_unreal.activate_window(event);
     }
     activations_.clear();
 }
@@ -159,8 +160,8 @@ auto Window::configure(WindowDisplaySettings requested)
     return actual;
 }
 
-auto Window::synchronize(host::IojEndpoint& endpoint, host::ViewportOperation operation)
-    -> PlatformResult {
+auto Window::synchronize(host::IojToUnrealMessages& ioj_to_unreal,
+                         host::ViewportOperation operation) -> PlatformResult {
     int x{};
     int y{};
     auto actual{display()};
@@ -175,8 +176,8 @@ auto Window::synchronize(host::IojEndpoint& endpoint, host::ViewportOperation op
         floating_position_ = {x, y};
     }
 
-    queue_activations(endpoint);
-    endpoint.update_viewport({operation, x, y, actual->resolution});
+    queue_activations(ioj_to_unreal);
+    ioj_to_unreal.update_viewport({operation, x, y, actual->resolution});
     return {};
 }
 

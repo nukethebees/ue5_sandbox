@@ -91,24 +91,6 @@ struct UnrealToIojMessageHandle {
     std::uint16_t index;
 };
 
-struct MessagesFromIojToUnreal {
-    void clear() noexcept {
-        order.clear();
-        initializations.clear();
-        frames.clear();
-        preferences.clear();
-        viewports.clear();
-        activations.clear();
-    }
-
-    VirtualArray<IojToUnrealMessageHandle> order;
-    VirtualArray<LevelInitialization> initializations;
-    VirtualArray<LevelPresentation> frames;
-    VirtualArray<ApplySettings> preferences;
-    VirtualArray<ViewportUpdate> viewports;
-    VirtualArray<WindowActivation> activations;
-};
-
 struct MessagesFromUnrealToIoj {
     void clear() noexcept {
         order.clear();

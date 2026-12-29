@@ -16,7 +16,7 @@
 namespace ioj {
 class PlayerSettings;
 namespace host {
-struct IojEndpoint;
+struct IojToUnrealMessages;
 }
 
 class Window {
@@ -31,19 +31,19 @@ class Window {
     auto sdl_window() const -> SDL_Window* { return window_; }
     auto restore_position(WindowPosition requested) -> PlatformResult;
     auto save_position() -> PlatformResult;
-    auto show(PlayerSettings& settings, host::IojEndpoint& endpoint) -> PlatformResult;
-    auto synchronize_resize(PlayerSettings& settings, host::IojEndpoint& endpoint)
+    auto show(PlayerSettings& settings, host::IojToUnrealMessages& ioj_to_unreal) -> PlatformResult;
+    auto synchronize_resize(PlayerSettings& settings, host::IojToUnrealMessages& ioj_to_unreal)
         -> PlatformResult;
     auto toggle_fullscreen() -> PlatformResult;
     auto activations() -> std::vector<host::WindowActivation>& { return activations_; }
-    void queue_activations(host::IojEndpoint& endpoint);
+    void queue_activations(host::IojToUnrealMessages& ioj_to_unreal);
     auto configure(WindowDisplaySettings requested)
         -> std::expected<WindowDisplaySettings, std::string>;
 
   private:
     explicit Window(SDL_Window* window)
         : window_{window} {}
-    auto synchronize(host::IojEndpoint& endpoint, host::ViewportOperation operation)
+    auto synchronize(host::IojToUnrealMessages& ioj_to_unreal, host::ViewportOperation operation)
         -> PlatformResult;
 
     auto display() const -> std::expected<WindowDisplaySettings, std::string>;

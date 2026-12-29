@@ -6,7 +6,7 @@
 #include "app/engine.h"
 #include "app/input/input_system.h"
 #include "app/input/physical/physical_input_system.h"
-#include "app/ioj_endpoint.h"
+#include "app/ioj_to_unreal_messages.h"
 #include "app/launch_request.h"
 #include "app/menu_ui.h"
 #include "app/run_mode.h"
@@ -135,7 +135,7 @@ class Application {
     MenuUi menu_ui_;
     ProfileManager profiles_;
     SaveGameBrowser profile_browser_;
-    host::IojEndpoint endpoint_;
+    host::IojToUnrealMessages ioj_to_unreal_messages_;
     PhysicalInputSystem devices_;
     InputSystem input_;
     Audio audio_;

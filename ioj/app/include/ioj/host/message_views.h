@@ -36,19 +36,6 @@ struct UnrealToIojMessagesView {
     std::span<char const> characters;
 };
 
-inline auto make_view(MessagesFromIojToUnreal const& messages, ImDrawData* menu = nullptr) noexcept
-    -> IojToUnrealMessagesView {
-    return {
-        messages.order,
-        messages.initializations,
-        messages.frames,
-        messages.preferences,
-        messages.viewports,
-        messages.activations,
-        menu,
-    };
-}
-
 inline auto make_view(MessagesFromUnrealToIoj const& messages) noexcept -> UnrealToIojMessagesView {
     return {
         messages.order,

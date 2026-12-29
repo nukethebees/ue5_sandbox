@@ -13,7 +13,7 @@
 namespace ioj {
 class Window;
 namespace host {
-struct IojEndpoint;
+struct IojToUnrealMessages;
 }
 
 inline constexpr ScreenResolution startup_size{1280, 720};
@@ -33,13 +33,13 @@ auto initial_display(std::optional<LaunchDisplayMode> requested_mode,
 auto start_engine(Window& window,
                   std::wstring const& arguments,
                   LaunchDisplayMode mode,
-                  host::IojEndpoint& endpoint,
+                  host::IojToUnrealMessages& ioj_to_unreal,
                   host::UnrealToIojMessagesView& incoming) -> PlatformResult;
 
 auto shutdown_engine(Window& window,
-                     host::IojEndpoint& endpoint,
+                     host::IojToUnrealMessages& ioj_to_unreal,
                      host::UnrealToIojMessagesView& incoming) -> PlatformResult;
-auto tick_engine(host::IojEndpoint& endpoint,
+auto tick_engine(host::IojToUnrealMessages& ioj_to_unreal,
                  ImDrawData* menu,
                  host::UnrealToIojMessagesView& incoming) -> PlatformResult;
 }

@@ -1,6 +1,6 @@
 #include "app/engine.h"
 
-#include "app/ioj_endpoint.h"
+#include "app/ioj_to_unreal_messages.h"
 #include "app/window.h"
 #include "app/windows/system.h"
 #include "app/windows/window.h"
@@ -16,7 +16,7 @@ namespace ioj {
 auto start_engine(Window& window,
                   std::wstring const& arguments,
                   LaunchDisplayMode mode,
-                  host::IojEndpoint& endpoint,
+                  host::IojToUnrealMessages& ioj_to_unreal,
                   host::UnrealToIojMessagesView& incoming) -> PlatformResult {
     IOJ_PROFILE_SCOPE("start_engine");
     if (mode != LaunchDisplayMode::Headless) {
@@ -27,9 +27,9 @@ auto start_engine(Window& window,
     auto const status{IojGame_Start(GetModuleHandleW(nullptr),
                                     native_handle(window.sdl_window()),
                                     arguments.c_str(),
-                                    endpoint.messages(),
+                                    ioj_to_unreal.view(),
                                     incoming)};
-    endpoint.clear();
+    ioj_to_unreal.clear();
     if (status != 0) {
         disconnect_unreal_window(window.sdl_window());
         return std::unexpected{std::format("Engine initialization failed ({})", status)};
@@ -37,11 +37,11 @@ auto start_engine(Window& window,
     return {};
 }
 
-auto tick_engine(host::IojEndpoint& endpoint,
+auto tick_engine(host::IojToUnrealMessages& ioj_to_unreal,
                  ImDrawData* menu,
                  host::UnrealToIojMessagesView& incoming) -> PlatformResult {
-    auto const status{IojGame_Tick(endpoint.messages(menu), incoming)};
-    endpoint.clear();
+    auto const status{IojGame_Tick(ioj_to_unreal.view(menu), incoming)};
+    ioj_to_unreal.clear();
     if (status != 0) {
         return std::unexpected{std::format("Engine tick failed ({})", status)};
     }
@@ -49,12 +49,12 @@ auto tick_engine(host::IojEndpoint& endpoint,
 }
 
 auto shutdown_engine(Window& window,
-                     host::IojEndpoint& endpoint,
+                     host::IojToUnrealMessages& ioj_to_unreal,
                      host::UnrealToIojMessagesView& incoming) -> PlatformResult {
-    window.queue_activations(endpoint);
+    window.queue_activations(ioj_to_unreal);
     disconnect_unreal_window(window.sdl_window());
-    auto const status{IojGame_Shutdown(endpoint.messages(), incoming)};
-    endpoint.clear();
+    auto const status{IojGame_Shutdown(ioj_to_unreal.view(), incoming)};
+    ioj_to_unreal.clear();
     if (status != 0) {
         return std::unexpected{std::format("Game exited with an error ({})", status)};
     }

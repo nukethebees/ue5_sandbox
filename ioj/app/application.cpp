@@ -8,7 +8,7 @@
 #include "app/cli_args.h"
 #include "app/engine.h"
 #include "app/input/input_system.h"
-#include "app/ioj_endpoint.h"
+#include "app/ioj_to_unreal_messages.h"
 #include "app/launch_request.h"
 #include "app/level_editor.h"
 #include "app/menu_ui.h"
@@ -146,10 +146,13 @@ void Application::run(std::wstring const& engine_command_line, CliArgs const& ar
         audio_.initialize();
     }
 
-    endpoint_.clear();
+    ioj_to_unreal_messages_.clear();
     host::UnrealToIojMessagesView incoming{};
-    if (auto result{start_engine(
-            window_, engine_command_line, settings_.launch_display_mode(), endpoint_, incoming)};
+    if (auto result{start_engine(window_,
+                                 engine_command_line,
+                                 settings_.launch_display_mode(),
+                                 ioj_to_unreal_messages_,
+                                 incoming)};
         !result) {
         errors_.fatal(ApplicationErrorKind::StartEngine, result.error());
         record_critical_replies(errors_, incoming);
@@ -172,7 +175,7 @@ void Application::run(std::wstring const& engine_command_line, CliArgs const& ar
 
     incoming = {};
     capture_exceptions(errors_, [&] {
-        if (auto status{shutdown_engine(window_, endpoint_, incoming)}; !status) {
+        if (auto status{shutdown_engine(window_, ioj_to_unreal_messages_, incoming)}; !status) {
             errors_.fatal(ApplicationErrorKind::ShutdownEngine, status.error());
         }
     });
@@ -198,7 +201,7 @@ void Application::run_application_session(CliArgs const& args,
         if (!errors_.pending().empty()) {
             return;
         }
-        window_.queue_activations(endpoint_);
+        window_.queue_activations(ioj_to_unreal_messages_);
         tick_presentation(incoming);
         if (!errors_.pending().empty()) {
             return;
@@ -271,10 +274,10 @@ void Application::start_presentation() {
         return;
     }
 
-    endpoint_.apply_settings(
+    ioj_to_unreal_messages_.apply_settings(
         {host::PreferenceOperation::Startup, settings_.view().applied_values.video});
     if (settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
-        if (auto result{window_.show(settings_, endpoint_)}; !result) {
+        if (auto result{window_.show(settings_, ioj_to_unreal_messages_)}; !result) {
             errors_.fatal(ApplicationErrorKind::ConfigureWindow, result.error());
         }
     }
@@ -284,7 +287,7 @@ void Application::run_main_menu(host::UnrealToIojMessagesView& incoming,
                                 std::chrono::steady_clock::time_point& previous_input) {
     for (;;) {
         process_input(input_seconds(previous_input), nullptr);
-        window_.queue_activations(endpoint_);
+        window_.queue_activations(ioj_to_unreal_messages_);
 
         if (present_menu_frame(incoming, DispatchContext::Menu) == DispatchResult::Leave) {
             return;
@@ -298,7 +301,7 @@ void Application::run_level_editor(host::UnrealToIojMessagesView& incoming,
     for (;;) {
         auto const seconds{input_seconds(previous_input)};
         process_input(seconds, nullptr);
-        window_.queue_activations(endpoint_);
+        window_.queue_activations(ioj_to_unreal_messages_);
         if (commands_.empty()) {
             editor.advance(seconds);
         }
@@ -395,7 +398,7 @@ void Application::tick_presentation(host::UnrealToIojMessagesView& incoming) {
         }
         frame = menu_frame.draw_data;
     }
-    if (auto engine{tick_engine(endpoint_, frame, incoming)}; !engine) {
+    if (auto engine{tick_engine(ioj_to_unreal_messages_, frame, incoming)}; !engine) {
         errors_.fatal(ApplicationErrorKind::TickEngine, engine.error());
         record_critical_replies(errors_, incoming);
     }
@@ -449,7 +452,7 @@ void Application::run_level_turns(ActiveLevel& level,
     auto const readiness_deadline{std::chrono::steady_clock::now() + readiness_timeout};
     if (phase_ != PresentationPhase::Initializing) {
         phase_ = PresentationPhase::AwaitingWorld;
-        endpoint_.open_level();
+        ioj_to_unreal_messages_.open_level();
     }
 
     auto const source_path{path_to_utf8(sources_.path(level_sources_[index.value()]))};
@@ -472,7 +475,7 @@ void Application::run_level_turns(ActiveLevel& level,
                 level, level_definitions()[index.value()], *benchmark, incoming, previous_input);
         }
         IOJ_PROFILE_SCOPE("Application::run_level_turns::frame");
-        window_.queue_activations(endpoint_);
+        window_.queue_activations(ioj_to_unreal_messages_);
         prepare_level_frame(level, level_result, index, source_path);
         auto const final_frame{phase_ == PresentationPhase::Presenting && level_result};
         tick_presentation(incoming);
@@ -485,7 +488,7 @@ void Application::run_level_turns(ActiveLevel& level,
         }
 
         process_input(input_seconds(previous_input), &level);
-        window_.queue_activations(endpoint_);
+        window_.queue_activations(ioj_to_unreal_messages_);
 
         if (final_frame) {
             return;
@@ -502,7 +505,7 @@ void Application::run_rendered_benchmark(ActiveLevel& level,
         for (;;) {
             auto frame{bridge::level_frame(level.simulation, level.frame_storage)};
             level.presentation.update(level.simulation.clock(), seconds, frame);
-            endpoint_.present_frame({seconds, frame});
+            ioj_to_unreal_messages_.present_frame({seconds, frame});
             tick_presentation(incoming);
             if (errors_.pending().empty()) {
                 consume_level_replies(incoming, level);
@@ -513,7 +516,7 @@ void Application::run_rendered_benchmark(ActiveLevel& level,
             }
 
             process_input(input_seconds(previous_input), &level);
-            window_.queue_activations(endpoint_);
+            window_.queue_activations(ioj_to_unreal_messages_);
 
             dispatch_commands(DispatchContext::Benchmark, &level, nullptr);
             if (auto const pending{errors_.pending()}; !pending.empty()) {
@@ -544,7 +547,7 @@ void Application::run_rendered_benchmark(ActiveLevel& level,
 
 void Application::close_level(ActiveLevel& level, std::optional<sim::LevelResult>& level_result) {
     if (!errors_.pending().empty()) {
-        endpoint_.clear();
+        ioj_to_unreal_messages_.clear();
     }
 
     bool finalized{};
@@ -571,13 +574,13 @@ void Application::close_level(ActiveLevel& level, std::optional<sim::LevelResult
 
         if (phase_ == PresentationPhase::Presenting) {
             phase_ = PresentationPhase::Released;
-            endpoint_.finish_level();
+            ioj_to_unreal_messages_.finish_level();
         }
 
         finalized = true;
     });
     if (!finalized) {
-        endpoint_.clear();
+        ioj_to_unreal_messages_.clear();
     }
 }
 
@@ -598,7 +601,7 @@ void Application::prepare_level_frame(ActiveLevel& level,
                                       initial_observer_speed(settings_.application().observer),
                                       init,
                                       frame);
-        endpoint_.initialize_level({init, frame});
+        ioj_to_unreal_messages_.initialize_level({init, frame});
     } else if (phase_ == PresentationPhase::Presenting) {
         if (level.control_context() == levels::ControlContext::Player) {
             simulation.append_player_input(input_.ship_input());
@@ -617,12 +620,12 @@ void Application::prepare_level_frame(ActiveLevel& level,
             simulation.state() == sim::LevelState::Running || !frame.events.ticks.empty() ? seconds
                                                                                           : 0.0};
         level.presentation.update(simulation.clock(), visual_seconds, frame);
-        endpoint_.present_frame({visual_seconds, frame});
+        ioj_to_unreal_messages_.present_frame({visual_seconds, frame});
     }
 }
 
 /* **************************************** */
-// Endpoint replies
+// Unreal replies
 /* **************************************** */
 void Application::consume_reply(host::UnrealToIojMessagesView const& incoming,
                                 host::UnrealToIojMessageHandle handle) {
@@ -754,7 +757,8 @@ auto Application::dispatch_commands(DispatchContext context,
                 }
                 [[fallthrough]];
             case DispatchResult::SynchronizeResize: {
-                if (auto result{window_.synchronize_resize(settings_, endpoint_)}; !result) {
+                if (auto result{window_.synchronize_resize(settings_, ioj_to_unreal_messages_)};
+                    !result) {
                     errors_.fatal(ApplicationErrorKind::SynchronizeViewport, result.error());
                     return DispatchResult::Leave;
                 }
@@ -996,7 +1000,7 @@ void Application::apply_preferences() {
     auto const& values{draft.pending()};
     menu_.set_transaction(SettingsTransaction::Saving);
     if (*category == GameSettingCategory::Video) {
-        endpoint_.apply_settings({host::PreferenceOperation::Save, values.video});
+        ioj_to_unreal_messages_.apply_settings({host::PreferenceOperation::Save, values.video});
         return;
     }
     finish_preferences(*category, host::PreferenceOperation::Save, {});
@@ -1040,7 +1044,8 @@ void Application::finish_preferences(GameSettingCategory category,
 
     menu_.set_transaction(SettingsTransaction::Editing);
     if (category == GameSettingCategory::Video) {
-        endpoint_.apply_settings({host::PreferenceOperation::Restore, original.video});
+        ioj_to_unreal_messages_.apply_settings(
+            {host::PreferenceOperation::Restore, original.video});
     }
 }
 
