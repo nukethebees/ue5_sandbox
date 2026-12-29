@@ -11,6 +11,7 @@ set(core_sources
   src/trigonometry.cpp
   src/virtual_region.cpp
   src/page_allocator.cpp
+  src/memory_resource.cpp
   src/chunk_resource.cpp
   src/scratch_memory.cpp
   src/projectile_intercept.cpp
