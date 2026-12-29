@@ -1,4 +1,5 @@
 #include <ioj/levels/logic_payload_store.h>
+#include <ioj/memory/memory_resource.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/expressions/condition_manager.h>
@@ -9,7 +10,6 @@
 #include <gtest/gtest.h>
 
 #include <array>
-#include <memory_resource>
 #include <span>
 #include <utility>
 #include <vector>
@@ -25,7 +25,7 @@ struct Samples {
         return handles;
     }
     void evaluate() {
-        conditions.evaluate({ledger, timers, {}, tables, *std::pmr::new_delete_resource()});
+        conditions.evaluate({ledger, timers, {}, tables, memory::new_delete_resource()});
     }
 
     ConditionManager conditions;

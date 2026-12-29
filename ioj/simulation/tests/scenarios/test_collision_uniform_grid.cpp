@@ -19,7 +19,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <memory_resource>
 #include <optional>
 #include <random>
 #include <span>
@@ -494,7 +493,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridFilteredRebuildPreservesO
     EXPECT_EQ(survivors[1], ids[2]);
     EXPECT_EQ(survivors[2], ids[3]);
 
-    FrameArray<OverlapEntryCount> counts{std::pmr::get_default_resource()};
+    FrameArray<OverlapEntryCount> counts;
     fixture.queries.detect_overlaps(counts);
     ASSERT_EQ(counts.num(), 3u);
     EXPECT_EQ(counts[0], 1u);
