@@ -43,11 +43,6 @@
 			"Name": "SpaceGame",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
-		},
-		{
-			"Name": "SpaceGameS7",
-			"Type": "Runtime",
-			"LoadingPhase": "PreDefault"
 		}
 	]
 }
