@@ -1,4 +1,4 @@
-if(IOJ_POLICY_AVAILABLE)
+if(IOJ_POLICY)
   add_test(
     NAME IojPolicy.Compiler
     COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/llvm/policy/tests/run.py"

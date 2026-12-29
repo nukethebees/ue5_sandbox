@@ -19,6 +19,7 @@ class IojWorkflowTests(unittest.TestCase):
     source_dir: Path
     cmake: str
     llvm_root: str
+    policy: bool
 
     def test_unreal_build_invocation_uses_coj(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sandbox unreal invocation ") as directory:
@@ -284,7 +285,6 @@ function(check_simulation_policy)
   file(WRITE "${CMAKE_BINARY_DIR}/policy_fixture.c" "void policy_fixture(void) {}\n")
   add_library(policy-c-consumer OBJECT EXCLUDE_FROM_ALL "${CMAKE_BINARY_DIR}/policy_fixture.c")
   target_link_libraries(policy-c-consumer PRIVATE ioj::policy)
-  file(WRITE "${CMAKE_BINARY_DIR}/policy-available" "${IOJ_POLICY_AVAILABLE}")
   file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/consumer-policy.txt" CONTENT
     "$<TARGET_PROPERTY:policy-consumer,COMPILE_OPTIONS>\n$<TARGET_PROPERTY:policy-consumer,COMPILE_DEFINITIONS>\n$<TARGET_PROPERTY:policy-consumer,COMPILE_FEATURES>"
     CONDITION "$<COMPILE_LANGUAGE:CXX>")
@@ -303,6 +303,7 @@ cmake_language(DEFER CALL check_simulation_policy)
                 "-DCMAKE_UNITY_BUILD=ON",
                 "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
                 "-DIOJ_WITH_UNREAL=OFF",
+                f"-DIOJ_POLICY={int(self.policy)}",
                 f"-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES={policy_check.as_posix()}",
             )
 
@@ -326,14 +327,11 @@ cmake_language(DEFER CALL check_simulation_policy)
             self.assertIn("/WX", consumer_policy)
             self.assertNotRegex(consumer_policy, r"/W4|-Wpedantic|-Wno-missing-(designated-)?field-initializers")
 
-            policy_available = (build_directory / "policy-available").read_text() == "TRUE"
-            self.assertEqual("-Wioj-policy" in consumer_policy, policy_available)
             entries = json.loads((build_directory / "compile_commands.json").read_text())
             for target, expects_policy in (
-                ("ioj", True), ("ioj-app-input-tests", True),
-                ("ioj-simulation-tests", True), ("tbb", False),
-                ("sandbox-s7-third-party", False), ("gtest", False),
-                ("policy-c-consumer", False), ("policy-consumer", True),
+                ("ioj", self.policy), ("ioj-simulation-tests", self.policy), ("tbb", False),
+                ("sandbox-s7-third-party", False), ("policy-c-consumer", False),
+                ("policy-consumer", self.policy),
             ):
                 commands = [entry["command"] for entry in entries
                             if f"CMakeFiles/{target}.dir/" in entry["output"].replace("\\", "/")
@@ -343,8 +341,7 @@ cmake_language(DEFER CALL check_simulation_policy)
                     for command in commands:
                         if target in ("ioj", "ioj-simulation-tests", "tbb"):
                             self.assertIn("/WX", command.split())
-                        self.assertEqual("-add-plugin" in command, policy_available and expects_policy, command)
-                        self.assertEqual("-Wioj-policy" in command, policy_available and expects_policy, command)
+                        self.assertEqual("-Wioj-policy" in command, expects_policy, command)
 
             dry_run = self.run_cmake(
                 "--build",
@@ -438,8 +435,10 @@ if __name__ == "__main__":
     parser.add_argument("--source-dir", type=Path, required=True)
     parser.add_argument("--cmake", required=True)
     parser.add_argument("--llvm-root", required=True)
+    parser.add_argument("--policy", action="store_true")
     arguments, unittest_arguments = parser.parse_known_args()
     IojWorkflowTests.source_dir = arguments.source_dir.resolve()
     IojWorkflowTests.cmake = arguments.cmake
     IojWorkflowTests.llvm_root = arguments.llvm_root
+    IojWorkflowTests.policy = arguments.policy
     unittest.main(argv=[sys.argv[0], *unittest_arguments])

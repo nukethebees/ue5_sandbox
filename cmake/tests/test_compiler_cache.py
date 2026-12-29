@@ -35,9 +35,6 @@ class CompilerCacheTests(unittest.TestCase):
                 self.assertNotEqual(failed.returncode, 0, failed.stdout + failed.stderr)
                 self.assertRegex(failed.stdout + failed.stderr, diagnostic)
 
-            (root / "cmake").mkdir()
-            shutil.copyfile(self.source_dir / "cmake/policy.cmake", root / "cmake/policy.cmake")
-            shutil.copytree(self.source_dir / "cmake/tests/ioj_policy", root / "cmake/tests/ioj_policy")
             config = root / "tools/llvm/policy/restrictions.json"
             config.parent.mkdir(parents=True)
             shutil.copyfile(self.source_dir / "tools/llvm/policy/restrictions.json", config)
@@ -67,7 +64,7 @@ struct HeaderStatus { bool value; };
 struct Prefix { fixture::Value value; };
 """ + suppressed_field)
             (source / "probe.cpp").write_text("int read(fixture::Value const& value) { return value.number; }\n")
-            module = self.source_dir / "cmake/compiler_cache.cmake"
+            modules = self.source_dir / "cmake"
             plain = source / "plain.cpp"
             plain.write_text('#include "value.hpp"\nfixture::Value plain_value;\n' + suppressed_field)
             (root / "CMakeLists.txt").write_text(f'''\
@@ -77,16 +74,15 @@ set(IOJ_IS_CLANG_CL TRUE)
 set(genex_cxx "$<COMPILE_LANGUAGE:CXX>")
 
 set(msvc_cl "{msvc_compiler.as_posix()}")
-include("{module.as_posix()}")
+include("{modules.as_posix()}/compiler_cache.cmake")
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
-set(IOJ_POLICY {"ON" if self.policy else "OFF"} CACHE STRING "")
-include(cmake/policy.cmake)
+include("{modules.as_posix()}/policy.cmake")
 add_subdirectory(ioj)
 ''')
             (source / "CMakeLists.txt").write_text('''\
 add_library(probe OBJECT probe.cpp)
 target_precompile_headers(probe PRIVATE pch.hpp)
-if(IOJ_POLICY_AVAILABLE)
+if(IOJ_POLICY)
   add_library(plain OBJECT plain.cpp)
   foreach(target IN ITEMS plain probe)
     target_link_libraries(${target} PRIVATE ioj::policy)
@@ -96,6 +92,7 @@ endif()
 ''')
             build = root / "build"
             run(self.cmake, "-S", str(root), "-B", str(build), "-G", "Ninja",
+                f"-DIOJ_POLICY={int(self.policy)}",
                 f"-DCMAKE_CXX_COMPILER={compiler}", f"-DCMAKE_AR={self.archiver}",
                 "-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY",
                 "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache;compiler_check=content;sloppiness=pch_defines,time_macros")
@@ -186,7 +183,7 @@ endif()
                 (source / "probe.cpp").write_text("struct PchConsumer { bool value; };\n")
                 run(self.cmake, "-S", str(root), "-B", str(build), "-DIOJ_POLICY=OFF")
                 run(self.cmake, "--build", str(build))
-                run(self.cmake, "-S", str(root), "-B", str(build), "-DIOJ_POLICY=AUTO")
+                run(self.cmake, "-S", str(root), "-B", str(build), "-DIOJ_POLICY=ON")
                 build_with_violation()
                 run(self.cmake, "-S", str(root), "-B", str(build), "-DIOJ_POLICY_WARNINGS_AS_ERRORS=OFF",
                     "-DCMAKE_COMPILE_WARNING_AS_ERROR=ON")
