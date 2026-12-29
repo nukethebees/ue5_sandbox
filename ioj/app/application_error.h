@@ -6,12 +6,16 @@
 #include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
+#include "ioj/packed_value.h"
+#include "ioj/string_id.h"
 
 #include <array>
+#include <cassert>
+#include <compare>
 #include <cstdint>
 namespace ioj {
 // Logical bit width: 5.
-enum class ApplicationError : std::uint8_t {
+enum class ApplicationErrorKind : std::uint8_t {
     LocateFiles = 0,
     LoadSettings = 1,
     OpenProfiles = 2,
@@ -32,20 +36,115 @@ enum class ApplicationError : std::uint8_t {
     SaveProfile = 17,
     SaveScore = 18,
     UnexpectedException = 19,
+    BenchmarkCancelled = 20,
 };
 } // namespace ioj
 namespace ioj {
 template <>
-inline constexpr MinMax<ApplicationError> enum_range<ApplicationError>{
-    ApplicationError::LocateFiles, ApplicationError::UnexpectedException};
+inline constexpr MinMax<ApplicationErrorKind> enum_range<ApplicationErrorKind>{
+    ApplicationErrorKind::LocateFiles, ApplicationErrorKind::BenchmarkCancelled};
+} // namespace ioj
+namespace ioj {
+// Logical bit width: 1.
+enum class ApplicationErrorSeverity : std::uint8_t {
+    Warning = 0,
+    Fatal = 1,
+};
 } // namespace ioj
 namespace ioj {
 template <>
-inline constexpr auto enum_strings<ApplicationError, Name>{PackedStrings{
+inline constexpr MinMax<ApplicationErrorSeverity> enum_range<ApplicationErrorSeverity>{
+    ApplicationErrorSeverity::Warning, ApplicationErrorSeverity::Fatal};
+} // namespace ioj
+namespace ioj {
+struct ApplicationError : PackedValueBase<ApplicationError, PackedStorage<std::uint64_t, 38>{}> {
+  public:
+    using Base = PackedValueBase<ApplicationError, PackedStorage<std::uint64_t, 38>{}>;
+    using packed_integer_tag = packed::IntegerTag;
+    static constexpr PackedField<storage_type, ApplicationErrorKind, 0, 5> kind_layout{};
+    static constexpr PackedField<storage_type, ApplicationErrorSeverity, 5, 1> severity_layout{};
+    static constexpr PackedField<storage_type, storage_type, 6, 32> message_layout{};
+    static constexpr PackedField<storage_type, std::uint32_t, 6, 32> message_value_layout{};
+    constexpr ApplicationError() noexcept = default;
+    constexpr explicit ApplicationError(ApplicationErrorKind const kind_value,
+                                        ApplicationErrorSeverity const severity_value,
+                                        StringId const message_value) noexcept
+        : Base{static_cast<storage_type>(
+              packed_pack<decltype(kind_layout)>(kind_value) |
+              packed_pack<decltype(severity_layout)>(severity_value) |
+              packed_pack<decltype(message_layout)>(
+                  static_cast<storage_type>(message_value.raw_value())))} {
+        assert((is_valid_kind(kind_value)));
+        assert((is_valid_severity(severity_value)));
+        assert((message_value.is_valid()));
+    }
+    [[nodiscard]] constexpr auto operator<=>(ApplicationError const&) const noexcept = default;
+    [[nodiscard]] static constexpr bool is_valid_kind(ApplicationErrorKind const value) noexcept {
+        return value <= kind_layout.range.max;
+    }
+    [[nodiscard]] constexpr ApplicationErrorKind kind() const noexcept {
+        return extract<decltype(kind_layout)>();
+    }
+    constexpr void set_kind(ApplicationErrorKind const value) noexcept {
+        assert((is_valid_kind(value)));
+        insert<decltype(kind_layout)>(value);
+    }
+    [[nodiscard]] static constexpr bool
+        is_valid_severity(ApplicationErrorSeverity const value) noexcept {
+        return value <= severity_layout.range.max;
+    }
+    [[nodiscard]] constexpr ApplicationErrorSeverity severity() const noexcept {
+        return extract<decltype(severity_layout)>();
+    }
+    constexpr void set_severity(ApplicationErrorSeverity const value) noexcept {
+        assert((is_valid_severity(value)));
+        insert<decltype(severity_layout)>(value);
+    }
+    [[nodiscard]] constexpr StringId message() const noexcept {
+        return StringId::from_raw(
+            static_cast<StringId::storage_type>(extract<decltype(message_layout)>()));
+    }
+    constexpr void set_message(StringId const value) noexcept {
+        assert((value.is_valid()));
+        insert<decltype(message_layout)>(static_cast<storage_type>(value.raw_value()));
+    }
+    [[nodiscard]] constexpr std::uint32_t message_value() const noexcept {
+        return extract<decltype(message_value_layout)>();
+    }
+    constexpr void set_message_value(std::uint32_t const value) noexcept {
+        insert<decltype(message_value_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && (is_valid_kind(extract<decltype(kind_layout)>()) &&
+                                    is_valid_severity(extract<decltype(severity_layout)>()));
+    }
+};
+struct ErrorHandle : PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 32>{}> {
+  public:
+    using Base = PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 32>{}>;
+    using packed_integer_tag = packed::ScalarTag;
+    using value_type = std::uint32_t;
+    static constexpr PackedField<storage_type, value_type, 0, storage.encoded_bits> value_layout{};
+    constexpr ErrorHandle() noexcept = default;
+    constexpr explicit ErrorHandle(value_type const value) noexcept
+        : Base{packed_pack<decltype(value_layout)>(value)} {}
+    [[nodiscard]] constexpr auto operator<=>(ErrorHandle const&) const noexcept = default;
+    [[nodiscard]] static constexpr bool is_valid_value(value_type const) noexcept { return true; }
+    [[nodiscard]] constexpr value_type value() const noexcept {
+        return extract<decltype(value_layout)>();
+    }
+    constexpr void set_value(value_type const value) noexcept {
+        insert<decltype(value_layout)>(value);
+    }
+};
+} // namespace ioj
+namespace ioj {
+template <>
+inline constexpr auto enum_strings<ApplicationErrorKind, Name>{PackedStrings{
     "LocateFiles\000LoadSettings\000OpenProfiles\000InitializeSdl\000ConfigureWindow\000Synchronize"
     "Viewport\000StartEngine\000TickEngine\000ShutdownEngine\000CriticalEngineFailure\000LoadCatalo"
     "g\000LoadLevel\000InitializeLevel\000ReleaseLevelWorld\000AwaitReadiness\000ApplySettings\000S"
-    "aveSettings\000SaveProfile\000SaveScore\000UnexpectedException",
-    std::array<std::uint16_t, 21>{0,   12,  25,  38,  52,  68,  88,  100, 111, 126, 148,
-                                  160, 170, 186, 204, 219, 233, 246, 258, 268, 288}}};
+    "aveSettings\000SaveProfile\000SaveScore\000UnexpectedException\000BenchmarkCancelled",
+    std::array<std::uint16_t, 22>{0,   12,  25,  38,  52,  68,  88,  100, 111, 126, 148,
+                                  160, 170, 186, 204, 219, 233, 246, 258, 268, 288, 307}}};
 } // namespace ioj
