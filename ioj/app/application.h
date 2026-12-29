@@ -2,7 +2,6 @@
 
 #include "app/application_command.h"
 #include "app/application_command_manager.h"
-#include "app/application_error.h"
 #include "app/application_errors.h"
 #include "app/engine.h"
 #include "app/input/input_system.h"
@@ -28,7 +27,6 @@
 
 #include <chrono>
 #include <cstdint>
-#include <expected>
 #include <filesystem>
 #include <memory>
 #include <memory_resource>
@@ -75,13 +73,12 @@ class Application {
                                  host::UnrealMessages& incoming,
                                  StartupTimings& timings) -> ApplicationResult;
     auto start_presentation() -> ApplicationResult;
-    auto run_main_menu(host::UnrealMessages& incoming,
-                       std::chrono::steady_clock::time_point& previous_input) -> ApplicationResult;
-    auto run_level_editor(host::UnrealMessages& incoming,
-                          std::chrono::steady_clock::time_point& previous_input)
-        -> ApplicationResult;
+    void run_main_menu(host::UnrealMessages& incoming,
+                       std::chrono::steady_clock::time_point& previous_input);
+    void run_level_editor(host::UnrealMessages& incoming,
+                          std::chrono::steady_clock::time_point& previous_input);
     auto present_menu_frame(host::UnrealMessages& incoming, DispatchContext context)
-        -> std::expected<DispatchResult, ErrorHandle>;
+        -> DispatchResult;
     auto queue_direct_launch(CliArgs const& args) -> ApplicationResult;
     auto tick_presentation(host::UnrealMessages& incoming) -> ApplicationResult;
     auto run_level_session(LaunchRequest request,
@@ -112,8 +109,7 @@ class Application {
     auto consume_level_replies(host::UnrealMessages const& incoming, ActiveLevel& level)
         -> ApplicationResult;
     auto dispatch_commands(DispatchContext context, ActiveLevel* level, LaunchRequest* request)
-        -> std::expected<DispatchResult, ErrorHandle>;
-    auto synchronize_resize() -> ApplicationResult;
+        -> DispatchResult;
     void process_input(double seconds, ActiveLevel* level);
     void dispatch_menu_command(MenuCommand navigation);
     auto menu_route() const -> InputRoute;

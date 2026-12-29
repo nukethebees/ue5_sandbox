@@ -232,11 +232,11 @@ auto Application::run_application_session(CliArgs const& args,
     for (;;) {
         LaunchRequest request{};
         auto const dispatch{dispatch_commands(DispatchContext::Outside, nullptr, &request)};
-        if (!dispatch) {
-            return std::unexpected{dispatch.error()};
+        if (!handle_errors()) {
+            return outcome_;
         }
 
-        switch (*dispatch) {
+        switch (dispatch) {
             case DispatchResult::Leave:
                 return {};
             case DispatchResult::Launch: {
@@ -249,7 +249,7 @@ auto Application::run_application_session(CliArgs const& args,
                 continue;
             }
             default:
-                assert(*dispatch == DispatchResult::Continue);
+                assert(dispatch == DispatchResult::Continue);
                 break;
         }
 
@@ -287,26 +287,20 @@ auto Application::start_presentation() -> ApplicationResult {
     return {};
 }
 
-auto Application::run_main_menu(host::UnrealMessages& incoming,
-                                std::chrono::steady_clock::time_point& previous_input)
-    -> ApplicationResult {
+void Application::run_main_menu(host::UnrealMessages& incoming,
+                                std::chrono::steady_clock::time_point& previous_input) {
     for (;;) {
         process_input(input_seconds(previous_input), nullptr);
         window_.queue_activations(endpoint_);
 
-        auto const dispatch{present_menu_frame(incoming, DispatchContext::Menu)};
-        if (!dispatch) {
-            return std::unexpected{dispatch.error()};
-        }
-        if (*dispatch == DispatchResult::Leave) {
-            return {};
+        if (present_menu_frame(incoming, DispatchContext::Menu) == DispatchResult::Leave) {
+            return;
         }
     }
 }
 
-auto Application::run_level_editor(host::UnrealMessages& incoming,
-                                   std::chrono::steady_clock::time_point& previous_input)
-    -> ApplicationResult {
+void Application::run_level_editor(host::UnrealMessages& incoming,
+                                   std::chrono::steady_clock::time_point& previous_input) {
     LevelEditor editor;
     for (;;) {
         auto const seconds{input_seconds(previous_input)};
@@ -316,34 +310,31 @@ auto Application::run_level_editor(host::UnrealMessages& incoming,
             editor.advance(seconds);
         }
 
-        auto const dispatch{present_menu_frame(incoming, DispatchContext::Editor)};
-        if (!dispatch) {
-            return std::unexpected{dispatch.error()};
-        }
-        if (*dispatch == DispatchResult::Leave) {
-            return {};
+        if (present_menu_frame(incoming, DispatchContext::Editor) == DispatchResult::Leave) {
+            return;
         }
     }
 }
 
 auto Application::present_menu_frame(host::UnrealMessages& incoming, DispatchContext context)
-    -> std::expected<DispatchResult, ErrorHandle> {
+    -> DispatchResult {
     auto const dispatch{dispatch_commands(context, nullptr, nullptr)};
-    if (!dispatch || *dispatch == DispatchResult::Leave) {
-        return dispatch;
+    if (!handle_errors() || dispatch == DispatchResult::Leave) {
+        return DispatchResult::Leave;
     }
 
-    if (auto result{tick_presentation(incoming)}; !result) {
-        return std::unexpected{result.error()};
+    if (!tick_presentation(incoming)) {
+        return DispatchResult::Leave;
     }
 
     for (auto const handle : incoming.order) {
-        if (auto result{consume_reply(incoming, handle)}; !result) {
-            return std::unexpected{result.error()};
+        if (!consume_reply(incoming, handle)) {
+            return DispatchResult::Leave;
         }
     }
 
-    return dispatch_commands(context, nullptr, nullptr);
+    auto const after_frame{dispatch_commands(context, nullptr, nullptr)};
+    return handle_errors() ? after_frame : DispatchResult::Leave;
 }
 
 auto Application::queue_direct_launch(CliArgs const& args) -> ApplicationResult {
@@ -473,11 +464,8 @@ auto Application::run_level_turns(ActiveLevel& level,
     auto const source_path{path_to_utf8(sources_.path(level_sources_[index.value()]))};
     for (;;) {
         auto const dispatch{dispatch_commands(DispatchContext::Game, &level, nullptr)};
-        if (!dispatch) {
-            return std::unexpected{dispatch.error()};
-        }
-        if (*dispatch == DispatchResult::Leave) {
-            return {};
+        if (!handle_errors() || dispatch == DispatchResult::Leave) {
+            return outcome_;
         }
 
         if ((phase_ == PresentationPhase::AwaitingWorld ||
@@ -740,8 +728,7 @@ auto Application::consume_level_replies(host::UnrealMessages const& incoming, Ac
 /* **************************************** */
 auto Application::dispatch_commands(DispatchContext context,
                                     ActiveLevel* level,
-                                    LaunchRequest* request)
-    -> std::expected<DispatchResult, ErrorHandle> {
+                                    LaunchRequest* request) -> DispatchResult {
     for (;;) {
         auto const dispatch{commands_.dispatch(context,
                                                menu_,
@@ -751,11 +738,8 @@ auto Application::dispatch_commands(DispatchContext context,
                                                level,
                                                phase_ == PresentationPhase::Presenting,
                                                request)};
-        if (!dispatch) {
-            return dispatch;
-        }
 
-        switch (*dispatch) {
+        switch (dispatch) {
             case DispatchResult::Continue:
             case DispatchResult::Leave:
             case DispatchResult::Launch:
@@ -770,24 +754,18 @@ auto Application::dispatch_commands(DispatchContext context,
                     continue;
                 }
                 [[fallthrough]];
-            case DispatchResult::SynchronizeResize:
-                if (auto result{synchronize_resize()}; !result) {
-                    return std::unexpected{result.error()};
+            case DispatchResult::SynchronizeResize: {
+                if (auto result{window_.synchronize_resize(settings_, endpoint_)}; !result) {
+                    errors_.fatal(ApplicationErrorKind::SynchronizeViewport, result.error());
+                    return DispatchResult::Leave;
                 }
+
+                auto const& video{settings_.applied().video};
+                menu_.settings_draft().set_running_display({video.window_mode, video.resolution});
                 break;
+            }
         }
     }
-}
-
-auto Application::synchronize_resize() -> ApplicationResult {
-    if (auto result{window_.synchronize_resize(settings_, endpoint_)}; !result) {
-        return std::unexpected{
-            errors_.fatal(ApplicationErrorKind::SynchronizeViewport, result.error())};
-    }
-
-    auto const& video{settings_.applied().video};
-    menu_.settings_draft().set_running_display({video.window_mode, video.resolution});
-    return {};
 }
 
 /* **************************************** */
