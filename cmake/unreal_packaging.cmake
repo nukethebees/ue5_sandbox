@@ -46,8 +46,8 @@ function(add_unreal_packaging_targets)
     set(cook_arguments
       -cook
       -skipstage
-      "-unrealexe=${UE_DEVELOPMENT_EDITOR_CMD_EXE}"
-      "-cookoutputdir=${IOJ_GAME_COOK_DIRECTORY}"
+      "-unrealexe=${UE_EDITOR_CMD_EXE}"
+      "-cookoutputdir=${IOJ_GAME_COOK_ROOT}/Windows"
     )
 
     add_unreal_build_cook_run_target(cook
@@ -111,7 +111,7 @@ function(add_unreal_packaging_targets)
       -NoBootstrapExe
       -archive
       ${container_arguments}
-      "-archivedirectory=${IOJ_GAME_ARCHIVE_ROOT}"
+      "-archivedirectory=${IOJ_GAME_ARCHIVE_DIRECTORY}"
   )
 
   # Non-Shipping archives are updated in place and may contain the older stock launcher.

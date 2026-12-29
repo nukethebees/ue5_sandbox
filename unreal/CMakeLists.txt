@@ -14,20 +14,21 @@ if(NOT UE_ROOT)
     "-DUE_ROOT=<engine-root>, or set UE_ROOT in CMakeUserPresets.json.")
 endif()
 
-include("${PROJECT_SOURCE_DIR}/cmake/unreal_paths.cmake")
 cmake_path(ABSOLUTE_PATH UE_ROOT BASE_DIRECTORY "${PROJECT_SOURCE_DIR}" NORMALIZE
   OUTPUT_VARIABLE UE_ROOT_ABSOLUTE)
-sandbox_get_unreal_editor_names(UE_EDITOR_NAME UE_EDITOR_CMD_NAME "${UE_CONFIGURATION}")
-sandbox_configure_unreal_engine_paths(UE "${UE_ROOT_ABSOLUTE}"
-  "${UE_EDITOR_NAME}" "${UE_EDITOR_CMD_NAME}")
+set(engine_build_dir "${UE_ROOT_ABSOLUTE}/Engine/Build")
+set(engine_bin "${UE_ROOT_ABSOLUTE}/Engine/Binaries/Win64")
+set(UE_BUILD_SCRIPT "${engine_build_dir}/BatchFiles/RunUBT.bat")
+set(UE_RUN_UAT_SCRIPT "${engine_build_dir}/BatchFiles/RunUAT.bat")
+set(UE_UNREAL_PAK_EXE "${engine_bin}/UnrealPak.exe")
 
-if(EXISTS "${UE_ROOT_ABSOLUTE}/Engine/Build/InstalledBuild.txt" OR NOT EXISTS "${UE_BUILD_SCRIPT}")
+if(EXISTS "${engine_build_dir}/InstalledBuild.txt" OR NOT EXISTS "${UE_BUILD_SCRIPT}")
   message(FATAL_ERROR
     "UE_ROOT='${UE_ROOT_ABSOLUTE}' must point to the patched UE 5.8.4 source build. "
     "The game DLL requires a unique UBT build environment.")
 endif()
 
-file(READ "${UE_ROOT_ABSOLUTE}/Engine/Build/Build.version" engine_build)
+file(READ "${engine_build_dir}/Build.version" engine_build)
 foreach(component IN ITEMS MajorVersion MinorVersion PatchVersion)
   string(JSON ${component} GET "${engine_build}" ${component})
 endforeach()
@@ -35,41 +36,44 @@ if(NOT "${MajorVersion}.${MinorVersion}.${PatchVersion}" STREQUAL "5.8.4")
   message(FATAL_ERROR "Sandbox requires the patched Unreal Engine 5.8.4 source tree. UE_ROOT='${UE_ROOT_ABSOLUTE}' contains ${MajorVersion}.${MinorVersion}.${PatchVersion}.")
 endif()
 
-if(NOT EXISTS "${UE_RUN_UAT_SCRIPT}")
-  message(FATAL_ERROR
-    "UE_ROOT='${UE_ROOT_ABSOLUTE}' is not a usable Unreal Engine installation. "
-    "Expected to find '${UE_RUN_UAT_SCRIPT}'.")
-endif()
+foreach(tool IN ITEMS "${UE_RUN_UAT_SCRIPT}" "${UE_UNREAL_PAK_EXE}")
+  if(NOT EXISTS "${tool}")
+    message(FATAL_ERROR "UE_ROOT='${UE_ROOT_ABSOLUTE}' is missing '${tool}'.")
+  endif()
+endforeach()
 
 # A source-engine editor executable is an output of the editor build.
-if(NOT EXISTS "${UE_UNREAL_PAK_EXE}")
-  message(FATAL_ERROR
-    "UE_ROOT='${UE_ROOT_ABSOLUTE}' is not a usable Unreal Engine installation. "
-    "Expected to find '${UE_UNREAL_PAK_EXE}'.")
+set(editor_name UnrealEditor)
+if(UE_CONFIGURATION MATCHES "^(Debug|DebugGame)$")
+  string(APPEND editor_name "-Win64-${UE_CONFIGURATION}")
 endif()
-
+set(UE_EDITOR_EXE "${engine_bin}/${editor_name}.exe")
+set(UE_EDITOR_CMD_EXE "${engine_bin}/${editor_name}-Cmd.exe")
 set(IOJ_UPROJECT "${IOJ_UNREAL_PROJECT_DIR}/Sandbox.uproject")
-if(DEFINED ENV{IOJ_GAME_ARTIFACT_ROOT} AND
-    NOT "$ENV{IOJ_GAME_ARTIFACT_ROOT}" STREQUAL "")
-  set(sandbox_game_artifact_root_default "$ENV{IOJ_GAME_ARTIFACT_ROOT}")
-else()
-  set(sandbox_game_artifact_root_default "${PROJECT_SOURCE_DIR}/out/game-package")
+
+set(artifact_root "$ENV{IOJ_GAME_ARTIFACT_ROOT}")
+if(artifact_root STREQUAL "")
+  set(artifact_root "${PROJECT_SOURCE_DIR}/out/game-package")
 endif()
-set(IOJ_GAME_ARTIFACT_ROOT "${sandbox_game_artifact_root_default}" CACHE PATH
+set(IOJ_GAME_ARTIFACT_ROOT "${artifact_root}" CACHE PATH
   "Root directory for cooked, staged, and archived game artifacts")
-set(game_artifact_configuration "${UE_CONFIGURATION}")
-set(IOJ_GAME_TARGET Sandbox)
+cmake_path(ABSOLUTE_PATH IOJ_GAME_ARTIFACT_ROOT BASE_DIRECTORY "${PROJECT_SOURCE_DIR}" NORMALIZE
+  OUTPUT_VARIABLE artifact_root)
+set(platform_root "${artifact_root}/${UE_PLATFORM}")
 if(IOJ_SHIPPING_BENCHMARKING)
-  set(game_artifact_configuration ShippingBenchmarking)
   set(IOJ_GAME_TARGET SandboxBenchmarking)
+  set(IOJ_GAME_CONFIGURATION_ROOT "${platform_root}/ShippingBenchmarking")
+else()
+  set(IOJ_GAME_TARGET Sandbox)
+  set(IOJ_GAME_CONFIGURATION_ROOT "${platform_root}/${UE_CONFIGURATION}")
 endif()
-sandbox_configure_game_artifact_paths(IOJ_GAME
-  "${IOJ_GAME_ARTIFACT_ROOT}" "${PROJECT_SOURCE_DIR}"
-  "${UE_PLATFORM}" "${game_artifact_configuration}")
-set(IOJ_GAME_ARTIFACT_ROOT_ABSOLUTE "${IOJ_GAME_ROOT}")
-set(IOJ_GAME_PLATFORM_ROOT "${IOJ_GAME_ROOT}/${UE_PLATFORM}")
-set(IOJ_GAME_CONFIGURATION_ROOT
-  "${IOJ_GAME_PLATFORM_ROOT}/${game_artifact_configuration}")
+set(IOJ_GAME_COOK_ROOT "${platform_root}/cook")
+set(IOJ_GAME_STAGE_ROOT "${IOJ_GAME_CONFIGURATION_ROOT}/stage")
+set(IOJ_GAME_STAGE_DIRECTORY "${IOJ_GAME_STAGE_ROOT}/Windows")
+set(IOJ_GAME_STAGE_EXECUTABLE "${IOJ_GAME_STAGE_DIRECTORY}/Sandbox/Binaries/Win64/ioj.exe")
+set(IOJ_GAME_ARCHIVE_DIRECTORY "${IOJ_GAME_CONFIGURATION_ROOT}/archive")
+set(IOJ_GAME_VERIFICATION_ROOT "${IOJ_GAME_CONFIGURATION_ROOT}/verification")
+
 sandbox_add_rust_host_tool(
   game-package-tools
   IOJ_GAME_PACKAGE_TOOLS
@@ -131,7 +135,7 @@ if(UE_CONFIGURATION STREQUAL "Development")
     LABELS staged-editor
   )
   set_tests_properties(Sandbox.StagedEditorLevelTests PROPERTIES
-    ENVIRONMENT "IOJ_GAME_ARTIFACT_ROOT=${IOJ_GAME_ARTIFACT_ROOT_ABSOLUTE}"
+    ENVIRONMENT "IOJ_GAME_ARTIFACT_ROOT=${artifact_root}"
   )
 endif()
 add_unreal_automation_test(
