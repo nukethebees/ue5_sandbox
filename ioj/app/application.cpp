@@ -18,7 +18,6 @@
 #include <ioj/bridge/level_catalog.h>
 #include <ioj/bridge/level_frame.h>
 #include <ioj/bridge/level_score.h>
-#include <ioj/expected.h>
 #include <ioj/files.h>
 #include <ioj/host/messages.h>
 #include <ioj/input/input_command.h>
@@ -57,13 +56,11 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <exception>
 #include <expected>
 #include <filesystem>
 #include <memory>
 #include <optional>
-#include <print>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -91,23 +88,16 @@ auto capture_exceptions(ApplicationErrors& errors, auto operation) -> Applicatio
 #endif
 }
 
-auto lifecycle_result(host::UnrealMessageKind kind, ApplicationErrors& errors)
-    -> ApplicationResult {
-    using enum host::UnrealMessageKind;
-    switch (kind) {
-        case CriticalError:
-            return std::unexpected{errors.fatal(ApplicationErrorKind::CriticalEngineFailure,
-                                                "Unreal reported a critical error")};
-        default:
-            return {};
-    }
+auto record_critical_error(ApplicationErrors& errors) -> ErrorHandle {
+    return errors.fatal(ApplicationErrorKind::CriticalEngineFailure,
+                        "Unreal reported a critical error");
 }
 
-void include_lifecycle_failures(ApplicationErrors& errors,
-                                ApplicationResult& result,
-                                host::UnrealMessages const& incoming) {
+void record_critical_replies(ApplicationErrors& errors, host::UnrealMessages const& incoming) {
     for (auto const message : incoming.order) {
-        errors.include_failure(result, lifecycle_result(message.kind, errors));
+        if (message.kind == host::UnrealMessageKind::CriticalError) {
+            record_critical_error(errors);
+        }
     }
 }
 
@@ -165,34 +155,33 @@ auto Application::run(std::wstring const& engine_command_line,
     if (auto result{start_engine(
             window_, engine_command_line, settings_.launch_display_mode(), endpoint_, incoming)};
         !result) {
-        auto failure{err<ApplicationResult>(
-            errors_.fatal(ApplicationErrorKind::StartEngine, result.error()))};
-        include_lifecycle_failures(errors_, failure, incoming);
-        return failure;
+        errors_.fatal(ApplicationErrorKind::StartEngine, result.error());
+        record_critical_replies(errors_, incoming);
+        return handle_errors();
     }
 
-    timings.mark("Start Unreal");
-    auto result{capture_exceptions(
-        errors_, [&] { return run_application_session(args, incoming, timings); })};
-    errors_.include_failure(result, capture_exceptions(errors_, [&]() -> ApplicationResult {
-                                if (auto saved{window_.save_position()}; !saved) {
-                                    return std::unexpected{errors_.fatal(
-                                        ApplicationErrorKind::SaveSettings, saved.error())};
-                                }
-                                return {};
-                            }));
+    capture_exceptions(errors_, [&] {
+        timings.mark("Start Unreal");
+        return run_application_session(args, incoming, timings);
+    });
+    handle_errors();
 
-    incoming = {};
-    auto shutdown{capture_exceptions(errors_, [&]() -> ApplicationResult {
-        if (auto status{shutdown_engine(window_, endpoint_, incoming)}; !status) {
-            return std::unexpected{
-                errors_.fatal(ApplicationErrorKind::ShutdownEngine, status.error())};
+    capture_exceptions(errors_, [&]() -> ApplicationResult {
+        if (auto saved{window_.save_position()}; !saved) {
+            errors_.fatal(ApplicationErrorKind::SaveSettings, saved.error());
         }
         return {};
-    })};
-    errors_.include_failure(result, shutdown);
-    include_lifecycle_failures(errors_, result, incoming);
-    return result;
+    });
+
+    incoming = {};
+    capture_exceptions(errors_, [&]() -> ApplicationResult {
+        if (auto status{shutdown_engine(window_, endpoint_, incoming)}; !status) {
+            errors_.fatal(ApplicationErrorKind::ShutdownEngine, status.error());
+        }
+        return {};
+    });
+    record_critical_replies(errors_, incoming);
+    return handle_errors();
 }
 
 auto Application::handle_errors() -> ApplicationResult {
@@ -250,17 +239,15 @@ auto Application::run_application_session(CliArgs const& args,
         switch (*dispatch) {
             case DispatchResult::Leave:
                 return {};
-            case DispatchResult::Launch:
-                if (args.command == CliCommand::Benchmark) {
-                    return run_level_session(
-                        std::move(request), &args.benchmark, incoming, previous_input);
-                }
-                if (auto result{
-                        run_level_session(std::move(request), nullptr, incoming, previous_input)};
-                    !result) {
-                    return result;
+            case DispatchResult::Launch: {
+                auto const* benchmark{args.command == CliCommand::Benchmark ? &args.benchmark
+                                                                            : nullptr};
+                run_level_session(std::move(request), benchmark, incoming, previous_input);
+                if (!handle_errors() || benchmark) {
+                    return outcome_;
                 }
                 continue;
+            }
             default:
                 assert(*dispatch == DispatchResult::Continue);
                 break;
@@ -270,11 +257,14 @@ auto Application::run_application_session(CliArgs const& args,
             return {};
         }
 
-        auto result{menu_.page() == MainMenuItem::LevelEditor
-                        ? run_level_editor(incoming, previous_input)
-                        : run_main_menu(incoming, previous_input)};
-        if (!result) {
-            return result;
+        if (menu_.page() == MainMenuItem::LevelEditor) {
+            run_level_editor(incoming, previous_input);
+        } else {
+            run_main_menu(incoming, previous_input);
+        }
+
+        if (!handle_errors()) {
+            return outcome_;
         }
     }
 }
@@ -420,10 +410,9 @@ auto Application::tick_presentation(host::UnrealMessages& incoming) -> Applicati
         frame = menu_frame.draw_data;
     }
     if (auto engine{tick_engine(endpoint_, frame, incoming)}; !engine) {
-        auto failure{err<ApplicationResult>(
-            errors_.fatal(ApplicationErrorKind::TickEngine, engine.error()))};
-        include_lifecycle_failures(errors_, failure, incoming);
-        return failure;
+        auto const failure{errors_.fatal(ApplicationErrorKind::TickEngine, engine.error())};
+        record_critical_replies(errors_, incoming);
+        return std::unexpected{failure};
     }
     return {};
 }
@@ -457,12 +446,13 @@ auto Application::run_level_session(LaunchRequest request,
     return capture_exceptions(errors_, [&]() -> ApplicationResult {
         std::optional<sim::LevelResult> level_result;
         ActiveLevel level{memory_, request.options, std::move(*built), level_result};
-        auto result{capture_exceptions(errors_, [&]() -> ApplicationResult {
+        capture_exceptions(errors_, [&]() -> ApplicationResult {
             menu_.begin_level();
             return run_level_turns(level, level_result, index, benchmark, incoming, previous_input);
-        })};
-        close_level(level, level_result, result);
-        return result;
+        });
+        handle_errors();
+        close_level(level, level_result);
+        return handle_errors();
     });
 }
 
@@ -534,10 +524,10 @@ auto Application::run_rendered_benchmark(ActiveLevel& level,
             level.presentation.update(level.simulation.clock(), seconds, frame);
             endpoint_.present_frame({seconds, frame});
             if (auto result{tick_presentation(incoming)}; !result) {
-                return {std::unexpect, errors_.message(result.error())};
+                return std::unexpected{std::string{errors_.message(result.error())}};
             }
             if (auto result{consume_level_replies(incoming, level)}; !result) {
-                return {std::unexpect, errors_.message(result.error())};
+                return std::unexpected{std::string{errors_.message(result.error())}};
             }
 
             process_input(input_seconds(previous_input), &level);
@@ -545,7 +535,7 @@ auto Application::run_rendered_benchmark(ActiveLevel& level,
 
             if (auto result{dispatch_commands(DispatchContext::Benchmark, &level, nullptr)};
                 !result) {
-                return {std::unexpect, errors_.message(result.error())};
+                return std::unexpected{std::string{errors_.message(result.error())}};
             }
 
             if (level.simulation.requested_state() != sim::LevelState::Paused) {
@@ -567,10 +557,8 @@ auto Application::run_rendered_benchmark(ActiveLevel& level,
     return {};
 }
 
-void Application::close_level(ActiveLevel& level,
-                              std::optional<sim::LevelResult>& level_result,
-                              ApplicationResult& result) {
-    if (!result) {
+void Application::close_level(ActiveLevel& level, std::optional<sim::LevelResult>& level_result) {
+    if (!outcome_) {
         endpoint_.clear();
     }
 
@@ -579,8 +567,8 @@ void Application::close_level(ActiveLevel& level,
         auto const benchmark{run_mode_ == RunMode::Benchmark};
         if (!level_result && simulation.state() != sim::LevelState::Stopped) {
             level_result =
-                simulation.stop_run(benchmark && result ? sim::RunOutcome::make_finished()
-                                                        : sim::RunOutcome::make_quit());
+                simulation.stop_run(benchmark && outcome_ ? sim::RunOutcome::make_finished()
+                                                          : sim::RunOutcome::make_quit());
         }
 
         assert(benchmark || level_result);
@@ -591,12 +579,7 @@ void Application::close_level(ActiveLevel& level,
             if (saved) {
                 profile_browser_.invalidate();
             } else {
-                auto const error{errors_.warn(ApplicationErrorKind::SaveScore, saved.error())};
-                if (result) {
-                    std::println(stderr, "{}", errors_.message(error));
-                } else {
-                    errors_.include_failure(result, std::unexpected{error});
-                }
+                errors_.warn(ApplicationErrorKind::SaveScore, saved.error());
             }
         }
 
@@ -609,7 +592,6 @@ void Application::close_level(ActiveLevel& level,
     })};
     if (!finalized) {
         endpoint_.clear();
-        errors_.include_failure(result, finalized);
     }
 }
 
@@ -693,7 +675,7 @@ auto Application::consume_reply(host::UnrealMessages const& incoming,
             break;
         }
         case CriticalError:
-            return lifecycle_result(handle.kind, errors_);
+            return std::unexpected{record_critical_error(errors_)};
     }
     return {};
 }
@@ -784,7 +766,7 @@ auto Application::dispatch_commands(DispatchContext context,
                     continue;
                 }
                 if (auto result{window_.toggle_fullscreen()}; !result) {
-                    show_error(ApplicationErrorKind::ConfigureWindow, result.error());
+                    errors_.warn(ApplicationErrorKind::ConfigureWindow, result.error());
                     continue;
                 }
                 [[fallthrough]];
@@ -994,8 +976,8 @@ void Application::apply_menu(MenuUpdate update) {
                 return;
             }
             if (entry == definitions.end()) {
-                show_error(ApplicationErrorKind::LoadLevel,
-                           "The selected level is no longer available.");
+                errors_.warn(ApplicationErrorKind::LoadLevel,
+                             "The selected level is no longer available.");
                 return;
             }
             auto const index{static_cast<std::uint16_t>(entry - definitions.begin())};
@@ -1048,28 +1030,16 @@ void Application::finish_preferences(GameSettingCategory category,
     auto& draft{menu_.settings_draft()};
     if (reply.operation == host::PreferenceOperation::Restore) {
         if (!reply.error.empty()) {
-            show_error(ApplicationErrorKind::ApplySettings, reply.error);
+            errors_.warn(ApplicationErrorKind::ApplySettings, reply.error);
         }
         return;
     }
     auto const& values{draft.pending()};
     auto const& original{draft.applied()};
-    ApplicationResult result;
     if (!reply.error.empty()) {
-        result = std::unexpected{errors_.warn(ApplicationErrorKind::ApplySettings, reply.error)};
-    }
-    if (result) {
-        if (auto saved{settings_.save_category(category, values, original)}; !saved) {
-            result =
-                std::unexpected{errors_.warn(ApplicationErrorKind::SaveSettings, saved.error())};
-        }
-    }
-    if (!result) {
-        menu_.set_transaction(SettingsTransaction::Editing);
-        if (category == GameSettingCategory::Video) {
-            endpoint_.apply_settings({host::PreferenceOperation::Restore, original.video});
-        }
-        std::println(stderr, "{}", errors_.message(result.error()));
+        errors_.warn(ApplicationErrorKind::ApplySettings, reply.error);
+    } else if (auto saved{settings_.save_category(category, values, original)}; !saved) {
+        errors_.warn(ApplicationErrorKind::SaveSettings, saved.error());
     } else {
         switch (category) {
             case GameSettingCategory::Video:
@@ -1087,12 +1057,13 @@ void Application::finish_preferences(GameSettingCategory category,
         }
         draft.begin(settings_.view().applied_values, settings_.view().defaults);
         commands_.close_settings_prompt(menu_, SettingsPromptResult::Saved);
+        return;
     }
-}
 
-void Application::show_error(ApplicationErrorKind reason, std::string_view message) {
-    auto const error{errors_.warn(reason, message)};
-    std::println(stderr, "{}", errors_.message(error));
+    menu_.set_transaction(SettingsTransaction::Editing);
+    if (category == GameSettingCategory::Video) {
+        endpoint_.apply_settings({host::PreferenceOperation::Restore, original.video});
+    }
 }
 
 /* **************************************** */
@@ -1105,9 +1076,7 @@ void Application::publish_catalog() {
     auto loaded{levels::authoring::DefinitionReader{}.read_root_file(sources_, catalog_path)};
     if (!loaded) {
         menu_.clear_catalog();
-        auto const error{errors_.warn(ApplicationErrorKind::LoadCatalog,
-                                      levels::format_diagnostics(loaded.error()))};
-        std::println(stderr, "{}", errors_.message(error));
+        errors_.warn(ApplicationErrorKind::LoadCatalog, levels::format_diagnostics(loaded.error()));
         return;
     }
 
@@ -1117,9 +1086,8 @@ void Application::publish_catalog() {
         std::ranges::count(rows.levels, true, &presentation::LevelListing::unlocked))};
     if (count > LevelIndex::invalid) {
         menu_.clear_catalog();
-        auto const error{errors_.warn(ApplicationErrorKind::LoadCatalog,
-                                      "Too many unlocked levels (maximum 65535).")};
-        std::println(stderr, "{}", errors_.message(error));
+        errors_.warn(ApplicationErrorKind::LoadCatalog,
+                     "Too many unlocked levels (maximum 65535).");
         return;
     }
     std::vector<CatalogControl> entries;
@@ -1251,14 +1219,11 @@ void Application::profile_action(MenuControl action) {
         if (action != MenuControl::RefreshProfiles) {
             menu_.select_profile(profiles_.active_profile_id());
         }
-    } else if (result == Result::persistence_failed && action != MenuControl::ConfirmCreate) {
+    } else if (result == Result::persistence_failed) {
         auto const reason{action == MenuControl::RefreshProfiles
                               ? ApplicationErrorKind::OpenProfiles
                               : ApplicationErrorKind::SaveProfile};
-        show_error(reason, detail);
-    } else if (result == Result::persistence_failed) {
-        auto const error{errors_.warn(ApplicationErrorKind::SaveProfile, detail)};
-        std::println(stderr, "{}", errors_.message(error));
+        errors_.warn(reason, detail);
     }
     publish_profiles();
 }
