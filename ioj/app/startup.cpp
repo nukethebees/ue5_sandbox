@@ -89,10 +89,6 @@ auto run_game(CliArgs args,
         args.user_directory = std::filesystem::absolute(args.user_directory);
     }
 
-    if (!args.editor_scripts_directory.empty()) {
-        args.editor_scripts_directory = std::filesystem::absolute(args.editor_scripts_directory);
-    }
-
     if (args.command == CliCommand::Observe || args.command == CliCommand::Play) {
         auto& level_path{args.command == CliCommand::Observe ? args.observe.level
                                                              : args.play.level};
@@ -103,17 +99,13 @@ auto run_game(CliArgs args,
         }
     }
 
-    auto const scripts_directory{args.editor_scripts_directory.empty()
-                                     ? paths::level_scripts(project_directory)
-                                     : args.editor_scripts_directory};
+    auto const scripts_directory{paths::level_scripts(project_directory)};
     auto local_data{local_app_data()};
     if (!local_data) {
         return std::unexpected{errors.add(LocateFiles, std::move(local_data.error()))};
     }
 
-    auto const settings_path{paths::personal_preferences(
-        args.user_directory, args.editor_scripts_directory, *local_data)};
-
+    auto const settings_path{paths::personal_preferences(args.user_directory, *local_data)};
     auto const save_directory{
         paths::profile_saves(project_directory, args.user_directory, *local_data, shipping)};
     timings.mark("Locate game files");

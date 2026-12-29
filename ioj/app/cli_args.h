@@ -37,7 +37,6 @@ struct CliArgs {
     ObserveArgs observe;
     simulation_benchmark::BenchmarkOptions benchmark;
     WindowPosition initial_window_position{};
-    std::filesystem::path editor_scripts_directory;
     std::filesystem::path user_directory;
     std::filesystem::path startup_trace;
     std::optional<LaunchDisplayMode> launch_display_mode;

@@ -155,10 +155,6 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
         args.observe.camera.orientation = {orientation.x(), orientation.y(), orientation.z()};
     });
 
-    app.add_option("--editor-scripts",
-                   args.editor_scripts_directory,
-                   "Read settings and preferences from this LevelScripts directory")
-        ->check(CLI::ExistingDirectory);
     app.add_option("--user-dir",
                    args.user_directory,
                    "Use this directory for Unreal saves and personal preferences");

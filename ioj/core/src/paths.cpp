@@ -8,19 +8,8 @@ auto project_file(std::filesystem::path const& project_directory) -> std::filesy
     return project_directory / "Sandbox.uproject";
 }
 
-auto staged_game_marker(std::filesystem::path const& saved_directory) -> std::filesystem::path {
-    return saved_directory / "IojGame.path";
-}
-
 auto level_scripts(std::filesystem::path const& project_directory) -> std::filesystem::path {
     return project_directory / "LevelScripts";
-}
-
-auto level_script(std::filesystem::path const& script_root, std::filesystem::path const& level_name)
-    -> std::filesystem::path {
-    auto file{script_root / level_name / level_name};
-    file += ".scm";
-    return file;
 }
 
 auto ui_icon(std::filesystem::path const& plugin_directory, std::filesystem::path const& icon_name)
@@ -54,10 +43,6 @@ auto application_settings(std::filesystem::path const& script_root) -> std::file
     return script_root / "Settings/application.scm";
 }
 
-auto editor_config(std::filesystem::path const& level_directory) -> std::filesystem::path {
-    return level_directory / "editor-config.scm";
-}
-
 auto window_position(std::filesystem::path const& preferences_directory) -> std::filesystem::path {
     return preferences_directory / "window-position.txt";
 }
@@ -67,14 +52,9 @@ auto profile_selection(std::filesystem::path const& save_directory) -> std::file
 }
 
 auto personal_preferences(std::filesystem::path const& user_directory,
-                          std::filesystem::path const& editor_scripts_directory,
                           std::filesystem::path const& local_data) -> std::filesystem::path {
     if (!user_directory.empty()) {
         return user_directory / "Config/preferences.scm";
-    }
-
-    if (!editor_scripts_directory.empty()) {
-        return editor_scripts_directory / "Settings/preferences.scm";
     }
 
     return local_data / "IsleOfJebbers/Config/preferences.scm";
