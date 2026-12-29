@@ -1,7 +1,6 @@
 #include "SpaceGamePresentation/presentation/FighterPresentation.h"
 
 #include <ioj/profiling/scope.h>
-#include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCoreEngine/uobject_utils.h>
@@ -14,7 +13,7 @@
 
 namespace ioj {
 FFighterPresentation::FFighterPresentation(USandboxISMCComponent& component,
-                                           FTeamColours const& team_colours)
+                                           TeamArray<FLinearColor> const& team_colours)
     : instances{&component}
     , team_colours_{team_colours} {}
 
@@ -99,7 +98,7 @@ void FFighterPresentation::update_ismc(presentation::AgentDisplayBatch const& en
                 transform_rotations[local_index] = rotation;
 
                 auto custom_data{chunk.custom_data(local_index)};
-                auto const& colour{team_colours_[to_unreal(teams[index])]};
+                auto const& colour{team_colours_[teams[index]]};
                 custom_data[0] = colour.R;
                 custom_data[1] = colour.G;
                 custom_data[2] = colour.B;

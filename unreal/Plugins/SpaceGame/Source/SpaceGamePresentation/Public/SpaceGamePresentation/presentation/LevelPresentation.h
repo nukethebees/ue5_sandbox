@@ -1,6 +1,6 @@
 #pragma once
 #include <ioj/presentation/level_frame.h>
-#include <SpaceGamePresentation/entities/TeamColours.h>
+#include <ioj/team_array.h>
 #include <SpaceGamePresentation/presentation/CapitalPresentation.h>
 #include <SpaceGamePresentation/presentation/FighterPresentation.h>
 #include <SpaceGamePresentation/presentation/LaserPresentation.h>
@@ -8,6 +8,8 @@
 #include <SpaceGamePresentation/presentation/TurretPresentation.h>
 
 #include <SandboxShaders/ExplosionEffect/ExplosionEffectRendererComponent.h>
+
+#include <Math/Color.h>
 
 class UExplosionEffectRendererComponent;
 
@@ -43,7 +45,7 @@ struct SPACEGAMEPRESENTATION_API FLevelPresentation {
     void tick(presentation::LevelFrame const& frame);
     FLevelVisualConfig const config;
   private:
-    FTeamColours const team_colours_;
+    TeamArray<FLinearColor> const team_colours_;
     UExplosionEffectRendererComponent& explosions_;
     USparkRendererComponent& sparks_;
   public:

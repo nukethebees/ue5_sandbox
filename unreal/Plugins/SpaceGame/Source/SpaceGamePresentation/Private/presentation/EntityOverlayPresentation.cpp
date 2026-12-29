@@ -1,7 +1,10 @@
 #include "SpaceGamePresentation/presentation/EntityOverlayPresentation.h"
 
+#include <ioj/enum_traits.h>
+#include <ioj/levels/team.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/team_array.h>
+#include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGameRendering/ColourConversion.h>
 #include <SpaceGameRendering/EntityOverlay/EntityOverlayRenderer.h>
@@ -63,8 +66,7 @@ void FEntityOverlayPresentation::initialise(sim::EntityTypeRadii const& radii,
     };
     TeamArray<ui::Color4f> colours;
     for (auto const team : EnumTraits<Team>::values) {
-        auto const colour{team_colours[static_cast<ETestTeam>(team)]};
-        colours[team] = to_native(colour);
+        colours[team] = to_native(team_colours[team]);
     }
     entity_overlay_team_colours_ = {colours, colours, colours};
     entity_overlay_maximum_health_ = level_config.health_maximums;

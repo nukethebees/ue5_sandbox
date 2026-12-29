@@ -2,7 +2,6 @@
 
 #include <ioj/profiling/scope.h>
 #include <SpaceGamePresentation/entities/TestBatchActorCore.h>
-#include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCore/array_checks.h>
@@ -16,7 +15,7 @@
 
 namespace ioj {
 FTurretPresentation::FTurretPresentation(UInstancedStaticMeshComponent& component,
-                                         FTeamColours const& team_colours)
+                                         TeamArray<FLinearColor> const& team_colours)
     : instances{&component}
     , team_colours_{team_colours} {}
 
@@ -65,7 +64,7 @@ void FTurretPresentation::update_visual_data(presentation::InstanceChanges const
                                        FVector{to_unreal(changes.locations[row])}};
             auto const instance{instances->AddInstanceById(transform, is_world_space)};
             instance_ids_.Add(id, instance);
-            auto const colour{team_colours_[to_unreal(changes.teams[row])]};
+            auto const colour{team_colours_[changes.teams[row]]};
             float const rgb[]{colour.R, colour.G, colour.B};
             instances->SetCustomDataById(instance, rgb);
         }
@@ -102,7 +101,7 @@ void FTurretPresentation::add_initial_visual_instances(
 
     for (int32 i{0}; i < n_to_add; ++i) {
         auto const base{i * n_custom_ismc_floats};
-        auto const& colour{team_colours_[to_unreal(teams[i])]};
+        auto const& colour{team_colours_[teams[i]]};
         custom_data[base + 0] = colour.R;
         custom_data[base + 1] = colour.G;
         custom_data[base + 2] = colour.B;

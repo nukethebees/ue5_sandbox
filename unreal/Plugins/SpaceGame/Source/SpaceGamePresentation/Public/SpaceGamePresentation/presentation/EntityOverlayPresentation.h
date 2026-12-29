@@ -9,7 +9,6 @@
 #include <ioj/settings/entity_overlay.h>
 #include <ioj/sim/entities/entity_type_radii.h>
 #include <ioj/ui/types.h>
-#include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/WorldSoftTargetMaterialData.h>
 #include <SpaceGameRendering/EntityOverlay/EntityOverlayFrameStore.h>
 #include <SpaceGameRendering/EntityOverlay/EntityOverlayTypes.h>

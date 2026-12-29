@@ -3,7 +3,6 @@
 #include <ioj/profiling/scope.h>
 #include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/lasers/laser_source.h>
-#include <SpaceGamePresentation/entities/TestTeamConversion.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCoreEngine/RotatorConversion.h>
@@ -17,7 +16,7 @@ TRACE_DECLARE_INT_COUNTER(SandboxTestLaserISMCCount, TEXT("Sandbox/TestLaserISMC
 
 namespace ioj {
 FLaserPresentation::FLaserPresentation(USandboxISMCComponent& component,
-                                       FTeamColours const& team_colours)
+                                       TeamArray<FLinearColor> const& team_colours)
     : instances{&component}
     , team_colours_{team_colours} {}
 
@@ -67,7 +66,7 @@ auto FLaserPresentation::source_colour(sim::LaserSource const source) const -> F
         case sim::EntityType::PlayerShip:
         case sim::EntityType::Fighter:
         case sim::EntityType::Turret:
-            return team_colours_[to_unreal(source.team)];
+            return team_colours_[source.team];
         default:
             return FLinearColor::White;
     }

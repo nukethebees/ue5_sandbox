@@ -1,12 +1,13 @@
 #pragma once
 
 #include <ioj/presentation/agent_display_batch.h>
+#include <ioj/team_array.h>
 #include <ioj/vector_views.h>
-#include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/support/DrawDebugConfig.h>
 
 #include <CoreMinimal.h>
+#include <Math/Color.h>
 
 namespace ioj {
 class USandboxISMCComponent;
@@ -19,7 +20,8 @@ struct SPACEGAMEPRESENTATION_API FFighterPresentation {
   public:
     static constexpr int32 n_custom_ismc_floats{3};
 
-    FFighterPresentation(USandboxISMCComponent& component, FTeamColours const& team_colours);
+    FFighterPresentation(USandboxISMCComponent& component,
+                         TeamArray<FLinearColor> const& team_colours);
 
     void set_actor_config(FFighterConfig const* new_config) noexcept;
   private:
@@ -35,7 +37,7 @@ struct SPACEGAMEPRESENTATION_API FFighterPresentation {
     void draw_debug_locations(Vec3fView<true> locations);
 
     USandboxISMCComponent* instances{nullptr};
-    FTeamColours const& team_colours_;
+    TeamArray<FLinearColor> const& team_colours_;
 
     FFighterConfig const* actor_config{nullptr};
     TArray<int32> visible_indices_;

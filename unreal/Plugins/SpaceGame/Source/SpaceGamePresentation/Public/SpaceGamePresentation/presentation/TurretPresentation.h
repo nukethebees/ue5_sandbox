@@ -1,12 +1,13 @@
 #pragma once
 #include <ioj/presentation/level_frame.h>
+#include <ioj/team_array.h>
 #include <ioj/vector_views.h>
-#include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/support/DrawDebugConfig.h>
 
 #include <Components/InstancedStaticMeshComponent.h>
 #include <CoreMinimal.h>
+#include <Math/Color.h>
 
 class UInstancedStaticMeshComponent;
 
@@ -21,7 +22,8 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
     static constexpr bool is_world_space{false};
     static constexpr int32 n_custom_ismc_floats{3};
 
-    FTurretPresentation(UInstancedStaticMeshComponent& component, FTeamColours const& team_colours);
+    FTurretPresentation(UInstancedStaticMeshComponent& component,
+                        TeamArray<FLinearColor> const& team_colours);
     void set_actor_config(FTurretConfig const* new_config,
                           settings::TurretPresentation const& settings) noexcept;
   private:
@@ -41,7 +43,7 @@ struct SPACEGAMEPRESENTATION_API FTurretPresentation {
 
     TMap<uint32, FPrimitiveInstanceId> instance_ids_;
     UInstancedStaticMeshComponent* instances{nullptr};
-    FTeamColours const& team_colours_;
+    TeamArray<FLinearColor> const& team_colours_;
 
     FDrawDebugConfig debug_drawer;
     bool draw_debug_entity_info_enabled{false};

@@ -1,12 +1,13 @@
 #pragma once
 #include <ioj/presentation/level_frame.h>
+#include <ioj/team_array.h>
 #include <ioj/vector_views.h>
-#include <SpaceGamePresentation/entities/TeamColours.h>
 #include <SpaceGamePresentation/presentation/LevelActorSettings.h>
 #include <SpaceGamePresentation/support/DrawDebugConfig.h>
 
 #include <Components/InstancedStaticMeshComponent.h>
 #include <CoreMinimal.h>
+#include <Math/Color.h>
 
 class UInstancedStaticMeshComponent;
 
@@ -22,7 +23,7 @@ struct SPACEGAMEPRESENTATION_API FCapitalPresentation {
     static constexpr int32 n_custom_ismc_floats{3};
 
     FCapitalPresentation(UInstancedStaticMeshComponent& component,
-                         FTeamColours const& team_colours);
+                         TeamArray<FLinearColor> const& team_colours);
 
     void set_actor_config(FCapitalShipConfig const* new_config) noexcept;
   private:
@@ -39,7 +40,7 @@ struct SPACEGAMEPRESENTATION_API FCapitalPresentation {
     FCapitalShipConfig const* actor_config{nullptr};
     TMap<uint32, FPrimitiveInstanceId> instance_ids_;
     UInstancedStaticMeshComponent* instances{nullptr};
-    FTeamColours const& team_colours_;
+    TeamArray<FLinearColor> const& team_colours_;
 };
 
 } // namespace ioj
