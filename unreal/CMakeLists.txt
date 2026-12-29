@@ -81,9 +81,6 @@ sandbox_add_rust_host_tool(
 configure_file("${PROJECT_SOURCE_DIR}/cmake/unreal-paths.json.in"
   "${PROJECT_BINARY_DIR}/unreal-paths.json" @ONLY)
 
-include("${PROJECT_SOURCE_DIR}/cmake/unreal.cmake")
-include("${PROJECT_SOURCE_DIR}/cmake/unreal_packaging.cmake")
-
 add_subdirectory(cmake)
 
 foreach(target IN ITEMS launch-editor debug-editor)
@@ -166,8 +163,7 @@ add_unreal_automation_test(
   LABELS usfloader
 )
 
-sandbox_make_automation_exec_commands(ismc_render_test_commands
-  "StartsWith:SandboxISMC.RenderTests")
+sandbox_make_automation_exec_commands(ismc_render_test_commands SandboxISMC.RenderTests)
 add_unreal_editor_test(SandboxISMC.RenderTests
   ARGUMENTS
     "${ismc_render_test_commands}"
@@ -186,8 +182,7 @@ set_property(TARGET unreal-unit-tests PROPERTY FOLDER "Sandbox/Unreal/Tests")
 sandbox_project_enables_plugin(experiments_enabled "${IOJ_UPROJECT}" SandboxExperiments)
 option(IOJ_ENABLE_COLD_SHADER_TESTS "Register explicit fresh shader compilation tests" OFF)
 if(experiments_enabled)
-  sandbox_make_automation_exec_commands(material_compilation_test_commands
-    "StartsWith:SandboxShaders.MaterialCompilation")
+  sandbox_make_automation_exec_commands(material_compilation_test_commands SandboxShaders.MaterialCompilation)
   add_unreal_editor_test(SandboxShaders.MaterialCompilation
     ARGUMENTS
       "${material_compilation_test_commands}"
@@ -208,8 +203,7 @@ if(experiments_enabled)
   endif()
 endif()
 
-sandbox_make_automation_exec_commands(included_function_compilation_test_commands
-  "StartsWith:USFLoader.IncludedFunctionCompilation")
+sandbox_make_automation_exec_commands(included_function_compilation_test_commands USFLoader.IncludedFunctionCompilation)
 add_unreal_editor_test(USFLoader.IncludedFunctionCompilation
   ARGUMENTS
     "${included_function_compilation_test_commands}"
@@ -240,10 +234,7 @@ set(all_editor_automation_filters
 if(experiments_enabled)
   list(APPEND all_editor_automation_filters SandboxShaders.MaterialCompilation)
 endif()
-sandbox_make_automation_filter_expression(all_editor_automation_expression
-  ${all_editor_automation_filters})
-sandbox_make_automation_exec_commands(all_editor_automation_commands
-  "${all_editor_automation_expression}")
+sandbox_make_automation_exec_commands(all_editor_automation_commands ${all_editor_automation_filters})
 add_unreal_editor_test(Sandbox.AllEditorTests
   ARGUMENTS
     "${all_editor_automation_commands}"

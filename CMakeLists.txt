@@ -35,7 +35,7 @@ if(IOJ_LISPB_HOST_BUILD)
   return()
 endif()
 
-include(cmake/ue_cache_vars.cmake)
+include(cmake/unreal.cmake)
 option(IOJ_WITH_UNREAL "Configure Unreal Engine integration and targets" ON)
 option(IOJ_SHIPPING_BENCHMARKING "Instrument the Shipping game for benchmarks" OFF)
 if(IOJ_SHIPPING_BENCHMARKING)
