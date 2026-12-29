@@ -1,32 +1,30 @@
 #pragma once
 
+#include <ioj/memory/memory_resource.h>
+#include <ioj/require.h>
+
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
-#include <memory_resource>
 #include <span>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 
 namespace ioj {
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
-// Contiguous frame-local array with fixed identity. The memory resource is borrowed and must
-// outlive the array. Views, references, and iterators are invalidated by storage reallocation.
-// Destroy the array before reclaiming its resource; retain no views beyond that lifetime.
-// Require non-throwing relocation and destruction. Construct elements normally; pass any
-// resource needed by their internal allocations explicitly to their constructors.
+// Fixed-identity frame-local array. Destroy the array and finish all access before reclaiming
+// storage from the borrowed resource. Reallocation invalidates views, references and iterators.
+// Each operation requires nonthrowing construction for the arguments it uses. Pass resources
+// for internal element allocations explicitly to element constructors.
 template <typename T>
     requires (std::is_nothrow_move_constructible_v<T> && std::is_nothrow_destructible_v<T>)
 class FrameArray {
   public:
-    explicit FrameArray(std::pmr::memory_resource* const resource)
+    FrameArray() noexcept
+        : FrameArray{&memory::new_delete_resource()} {}
+    explicit FrameArray(memory::MemoryResource* const resource) noexcept
         : resource_{resource} {
         assert(resource != nullptr);
     }
@@ -35,7 +33,7 @@ class FrameArray {
     FrameArray(FrameArray&&) = delete;
     auto operator=(FrameArray const&) -> FrameArray& = delete;
     auto operator=(FrameArray&&) -> FrameArray& = delete;
-    ~FrameArray() {
+    ~FrameArray() noexcept {
         clear();
         deallocate(data_, capacity_);
     }
@@ -46,7 +44,7 @@ class FrameArray {
     auto num() const noexcept -> std::uint32_t { return size_; }
     auto is_empty() const noexcept -> bool { return size_ == 0; }
 
-    void reserve(std::uint32_t const count) {
+    void reserve(std::uint32_t const count) noexcept {
         if (count <= capacity_) {
             return;
         }
@@ -55,8 +53,8 @@ class FrameArray {
         replace_storage(new_data, count);
     }
 
-    void set_num(std::uint32_t const count)
-        requires std::is_default_constructible_v<T>
+    void set_num(std::uint32_t const count) noexcept
+        requires std::is_nothrow_default_constructible_v<T>
     {
         if (count <= size_) {
             destroy_from(count);
@@ -68,13 +66,7 @@ class FrameArray {
         } else {
             auto const new_capacity{growth_capacity(count)};
             auto* const new_data{allocate(new_capacity)};
-            try {
-                // Finish potentially throwing construction before moving existing values.
-                std::uninitialized_value_construct_n(new_data + size_, count - size_);
-            } catch (...) {
-                deallocate(new_data, new_capacity);
-                throw;
-            }
+            std::uninitialized_value_construct_n(new_data + size_, count - size_);
             replace_storage(new_data, new_capacity);
         }
 
@@ -82,8 +74,9 @@ class FrameArray {
     }
 
     // Assign newly exposed elements before reading or relocating them.
-    void set_num_uninitialised(std::uint32_t const count)
-        requires (std::is_trivially_default_constructible_v<T> &&
+    void set_num_uninitialised(std::uint32_t const count) noexcept
+        requires (std::is_nothrow_default_constructible_v<T> &&
+                  std::is_trivially_default_constructible_v<T> &&
                   std::is_trivially_destructible_v<T>)
     {
         if (count <= size_) {
@@ -98,7 +91,7 @@ class FrameArray {
 
     void clear() noexcept { destroy_from(0); }
 
-    void remove_at_swap(std::uint32_t const index)
+    void remove_at_swap(std::uint32_t const index) noexcept
         requires std::is_nothrow_move_assignable_v<T>
     {
         assert(index < size_);
@@ -108,33 +101,27 @@ class FrameArray {
         destroy_from(size_ - 1);
     }
 
-    auto add(T const& value) -> T&
-        requires std::is_copy_constructible_v<T>
+    auto add(T const& value) noexcept -> T&
+        requires std::is_nothrow_copy_constructible_v<T>
     {
         return emplace(value);
     }
 
-    auto add(T&& value) -> T& { return emplace(std::move(value)); }
+    auto add(T&& value) noexcept -> T& { return emplace(std::move(value)); }
 
     template <typename... Args>
-        requires std::is_constructible_v<T, Args...>
-    auto emplace(Args&&... args) -> T& {
-        if (size_ == max_supported_size) {
-            throw std::length_error{"FrameArray size exceeds its supported range"};
-        }
+        requires std::is_nothrow_constructible_v<T, Args...>
+    auto emplace(Args&&... args) noexcept -> T& {
+        assert(size_ < max_supported_size);
 
         if (size_ < capacity_) {
             std::construct_at(data_ + size_, std::forward<Args>(args)...);
         } else {
             auto const new_capacity{growth_capacity(size_ + 1)};
             auto* const new_data{allocate(new_capacity)};
-            try {
-                // Consume arguments before relocation invalidates references into the array.
-                std::construct_at(new_data + size_, std::forward<Args>(args)...);
-            } catch (...) {
-                deallocate(new_data, new_capacity);
-                throw;
-            }
+
+            // Consume arguments before relocation invalidates references into the array.
+            std::construct_at(new_data + size_, std::forward<Args>(args)...);
             replace_storage(new_data, new_capacity);
         }
 
@@ -168,22 +155,19 @@ class FrameArray {
          std::numeric_limits<std::size_t>::max() / sizeof(T),
          static_cast<std::size_t>(std::numeric_limits<std::ptrdiff_t>::max()) / sizeof(T)}))};
 
-    static void check_size(std::uint32_t const count) {
-        if (count > max_supported_size) {
-            throw std::length_error{"FrameArray size exceeds its supported range"};
-        }
-    }
-
-    auto growth_capacity(std::uint32_t const count) const -> std::uint32_t {
-        check_size(count);
+    auto growth_capacity(std::uint32_t const count) const noexcept -> std::uint32_t {
+        assert(count <= max_supported_size);
         auto const doubled{capacity_ > max_supported_size / 2 ? max_supported_size : capacity_ * 2};
         return std::max(count, doubled);
     }
 
-    auto allocate(std::uint32_t const count) -> T* {
-        check_size(count);
-        return static_cast<T*>(
-            resource_->allocate(static_cast<std::size_t>(count) * sizeof(T), alignof(T)));
+    auto allocate(std::uint32_t const count) noexcept -> T* {
+        assert(count <= max_supported_size);
+
+        auto* const data{
+            resource_->allocate(static_cast<std::size_t>(count) * sizeof(T), alignof(T))};
+        require(data != nullptr, "FrameArray allocation failed");
+        return static_cast<T*>(data);
     }
 
     void deallocate(T* const data, std::uint32_t const capacity) noexcept {
@@ -211,12 +195,9 @@ class FrameArray {
         size_ = count;
     }
 
-    std::pmr::memory_resource* resource_;
+    memory::MemoryResource* resource_;
     T* data_{};
     std::uint32_t size_{};
     std::uint32_t capacity_{};
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 }
