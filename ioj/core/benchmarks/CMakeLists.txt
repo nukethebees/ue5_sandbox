@@ -33,6 +33,6 @@ if(IOJ_IS_CLANG_CL AND NOT IOJ_WITH_UNREAL)
   ioj_add_virtual_array_benchmark(ioj-virtual-array-eh-off)
   target_compile_options(ioj-virtual-array-eh-off
     PRIVATE
-      /EHs-c-
+      ${exceptions_disabled}
   )
 endif()

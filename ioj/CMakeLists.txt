@@ -17,17 +17,14 @@ target_link_libraries(ioj_defaults
 )
 
 if(IOJ_IS_CLANG_CL)
-  target_compile_options(ioj_defaults
-    INTERFACE
-      "$<${genex_cxx}:-fstrict-aliasing>"
-      "$<${genex_cxx}:/GR->"
-  )
+  set(default_options -fstrict-aliasing /GR-)
 else()
-  target_compile_options(ioj_defaults
-    INTERFACE
-      "$<${genex_cxx}:-fno-rtti>"
-  )
+  set(default_options -fno-rtti)
 endif()
+target_compile_options(ioj_defaults
+  INTERFACE
+    "$<${genex_cxx}:${default_options}>"
+)
 
 add_library(ioj-core-headers INTERFACE)
 add_library(ioj::core_headers ALIAS ioj-core-headers)
@@ -78,16 +75,14 @@ target_link_libraries(ioj-common
     TBB::tbb
 )
 if(UE_CONFIGURATION STREQUAL "Shipping")
-  target_compile_definitions(ioj-common
-    INTERFACE
-      IOJ_SHIPPING=1
-  )
+  set(shipping 1)
 else()
-  target_compile_definitions(ioj-common
-    INTERFACE
-      IOJ_SHIPPING=0
-  )
+  set(shipping 0)
 endif()
+target_compile_definitions(ioj-common
+  INTERFACE
+    IOJ_SHIPPING=${shipping}
+)
 
 add_library(ioj STATIC)
 add_library(ioj-exceptions OBJECT)
@@ -103,24 +98,20 @@ target_link_libraries(ioj-exceptions
 )
 
 if(IOJ_IS_CLANG_CL)
-  target_compile_options(ioj
-    PRIVATE
-      /EHs-c-
-  )
-  target_compile_options(ioj-exceptions
-    PRIVATE
-      /EHsc
-  )
+  set(exceptions_disabled /EHs-c-)
+  set(exceptions_enabled /EHsc)
 else()
-  target_compile_options(ioj
-    PRIVATE
-      -fno-exceptions
-  )
-  target_compile_options(ioj-exceptions
-    PRIVATE
-      -fexceptions
-  )
+  set(exceptions_disabled -fno-exceptions)
+  set(exceptions_enabled -fexceptions)
 endif()
+target_compile_options(ioj
+  PRIVATE
+    ${exceptions_disabled}
+)
+target_compile_options(ioj-exceptions
+  PRIVATE
+    ${exceptions_enabled}
+)
 
 foreach(target IN ITEMS ioj ioj-exceptions)
   target_link_libraries(${target}
