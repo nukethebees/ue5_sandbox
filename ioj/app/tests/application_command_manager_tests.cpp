@@ -50,8 +50,8 @@ TEST(ApplicationCommandManager, ConsumesBenchmarkCancellationBeforeAndDuringMeas
     MainMenu menu;
     for (auto context : {DispatchContext::Game, DispatchContext::Benchmark}) {
         for (auto command : {LoopControl::Quit, LoopControl::ReturnToMainMenu}) {
-            SCOPED_TRACE(context);
-            SCOPED_TRACE(command);
+            SCOPED_TRACE(context == DispatchContext::Game ? "Game" : "Benchmark");
+            SCOPED_TRACE(command == LoopControl::Quit ? "Quit" : "ReturnToMainMenu");
             ApplicationCommandManager commands;
             ApplicationErrors errors;
             if (command == LoopControl::Quit) {
