@@ -6,6 +6,7 @@
 #include "app/application_errors.h"
 #include "app/engine.h"
 #include "app/input/input_system.h"
+#include "app/input/physical/physical_input_system.h"
 #include "app/launch_request.h"
 #include "app/menu_ui.h"
 #include "app/native_endpoint.h"
@@ -152,6 +153,7 @@ class Application {
     ProfileManager profiles_;
     SaveGameBrowser profile_browser_;
     host::NativeEndpoint endpoint_;
+    PhysicalInputSystem devices_;
     InputSystem input_;
     Audio audio_;
     PresentationPhase phase_{PresentationPhase::Starting};

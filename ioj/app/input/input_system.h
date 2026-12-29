@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory_resource>
+#include <span>
 #include <vector>
 
 namespace ioj {
@@ -36,21 +37,18 @@ struct ObserverInputState {
 
 class InputSystem {
   public:
-    InputSystem(SDL_Window& window,
-                ControlsSettings const& controls,
+    InputSystem(ControlsSettings const& controls,
                 ObserverSettings observer_settings,
                 std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
-    auto poll() -> WindowInputEvents;
-    auto events() const -> PhysicalInputBatch const& { return devices_.events(); }
-    void map_pending_events();
+    auto poll(PhysicalInputSystem& devices) -> WindowInputEvents;
+    void map_pending_events(PhysicalInputSystem& devices);
     auto commands() const -> std::span<InputCommand const> { return commands_; }
-    auto keyboard() const -> KeyboardLayout const& { return devices_.keyboard(); }
     auto ship_input() -> sim::player::PlayerInputFrame;
-    void synchronize(InputRoute route, MenuInputMode mode);
-    void refresh_bindings();
+    void synchronize(PhysicalInputSystem& devices, InputRoute route, MenuInputMode mode);
+    void refresh_bindings(PhysicalInputSystem& devices);
 
-    void map_events(PhysicalInputBatch const& events);
-    void repeat_navigation(double seconds);
+    void map_events(PhysicalInputSystem& devices, PhysicalInputBatch const& events);
+    void repeat_navigation(PhysicalInputSystem const& devices, double seconds);
     auto window_input_mode() const -> WindowInputMode;
     auto observer_input() const -> ObserverInput;
   private:
@@ -61,22 +59,27 @@ class InputSystem {
         DigitalAction action;
     };
 
-    void button(PhysicalKey key, ButtonState edge, bool repeat = false);
+    void button(PhysicalInputSystem& devices,
+                PhysicalKey key,
+                ButtonState edge,
+                bool repeat = false);
     void routed_button(PhysicalKey key, DigitalAction action, ButtonState edge);
     void publish_transitions(std::size_t first);
-    void apply_button(PhysicalKey key, host::Modifiers modifiers, ButtonState state, bool repeat);
-    void apply_pointer_button(PhysicalKey key, ButtonState state);
-    void apply_axis(PhysicalKey key, float position);
-    void apply_motion(Vector2f delta);
-    void apply_wheel(float steps);
-    void apply_focus(WindowFocus focus);
-    void apply_disconnect();
+    void apply_button(PhysicalInputSystem& devices,
+                      PhysicalKey key,
+                      host::Modifiers modifiers,
+                      ButtonState state,
+                      bool repeat);
+    void apply_pointer_button(PhysicalInputSystem& devices, PhysicalKey key, ButtonState state);
+    void apply_axis(PhysicalInputSystem& devices, PhysicalKey key, float position);
+    void apply_motion(PhysicalInputSystem& devices, Vector2f delta);
+    void apply_wheel(PhysicalInputSystem& devices, float steps);
+    void apply_focus(PhysicalInputSystem& devices, WindowFocus focus);
+    void apply_disconnect(PhysicalInputSystem& devices);
     void release_context();
 
     ControlsSettings const& controls_;
     ObserverSettings observer_settings_;
-    PhysicalInputSystem devices_;
-    PhysicalInputState& physical_;
     std::pmr::vector<InputCommand> commands_;
     std::pmr::vector<sim::player::PlayerInputKind> ship_events_;
     LogicalInputState state_;

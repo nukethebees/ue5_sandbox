@@ -138,10 +138,8 @@ Application::Application(ApplicationErrors& errors,
     , sources_{std::move(sources)}
     , settings_{std::move(settings)}
     , profiles_{std::move(profiles)}
-    , input_{*window_.sdl_window(),
-             settings_.applied().controls,
-             settings_.application().observer,
-             memory_}
+    , devices_{*window_.sdl_window(), memory_}
+    , input_{settings_.applied().controls, settings_.application().observer, memory_}
     , scripts_directory_{std::move(scripts_directory)}
     , run_mode_{run_mode} {
     menu_.settings_draft().begin(settings_.applied(), settings_.defaults());
@@ -415,7 +413,7 @@ auto Application::tick_presentation(host::UnrealMessages& incoming) -> Applicati
         }
 
         auto const menu_frame{
-            menu_ui_.draw(menu_, size, input_.events(), pixel_density, commands_)};
+            menu_ui_.draw(menu_, size, devices_.events(), pixel_density, commands_)};
         if (menu_frame.event == MenuUiEvent::ButtonPressed) {
             audio_.play_button_pressed(settings_.applied().audio);
         }
@@ -893,7 +891,7 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
     auto const now{std::chrono::steady_clock::now()};
     auto const seconds{std::min(
         0.1, std::chrono::duration<double>{now - std::exchange(previous_input, now)}.count())};
-    auto const window{input_.poll()};
+    auto const window{input_.poll(devices_)};
     window_.queue_activations(endpoint_);
     if (window.close_requested()) {
         commands_.quit();
@@ -918,9 +916,9 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
         }
     }
 
-    input_.synchronize(route, menu_.input_mode());
-    input_.map_pending_events();
-    input_.repeat_navigation(seconds);
+    input_.synchronize(devices_, route, menu_.input_mode());
+    input_.map_pending_events(devices_);
+    input_.repeat_navigation(devices_, seconds);
 
     for (std::size_t i{}; i < input_.commands().size(); ++i) {
         auto const command{input_.commands()[i]};
@@ -1224,7 +1222,7 @@ void Application::finish_preferences(GameSettingCategory category,
                 break;
             case GameSettingCategory::Controls:
                 settings_.apply(values.controls);
-                input_.refresh_bindings();
+                input_.refresh_bindings(devices_);
                 break;
             default:
                 break;
