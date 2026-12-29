@@ -70,14 +70,14 @@ class SdlPlayerInput : public ::testing::Test {
         SDL_DestroyWindow(window_);
         SDL_Quit();
     }
-    void frame(InputSystem& input) {
+    void frame(PhysicalInputSystem& devices, InputSystem& input) {
         auto& view{presentation_};
-        input.poll();
+        input.poll(devices);
         auto const route{menu_.screen() == MenuScreen::Pause
                              ? InputRoute{InputContext::Menu, !menu_.navigation_blocked()}
                              : view.route};
-        input.synchronize(route, view.mode);
-        input.map_pending_events();
+        input.synchronize(devices, route, view.mode);
+        input.map_pending_events(devices);
         for (auto const& command : input.commands()) {
             switch (command.kind()) {
                 case InputCommandKind::ToggleFullscreen:
@@ -155,22 +155,23 @@ TEST_F(SdlPlayerInput, AltEnterConsumesEnter) {
     constexpr std::array toggle{InputCommand::make_toggle_fullscreen()};
     ioj::testing::set_bindings(settings_.bindings,
                                {{FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::Enter}});
-    InputSystem input{*window_, settings_, {}};
+    PhysicalInputSystem devices{*window_};
+    InputSystem input{settings_, {}};
     key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_LALT);
     key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_NONE, false);
-    frame(input);
+    frame(devices, input);
     EXPECT_TRUE(std::ranges::equal(input.commands(), toggle));
 
     key_event(SDLK_RETURN, SDL_SCANCODE_RETURN);
     key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_NONE, false);
-    frame(input);
+    frame(devices, input);
     EXPECT_TRUE(std::ranges::equal(input.commands(),
                                    std::array{InputCommand::make_navigation(MenuCommand::Accept)}));
 
     presentation_.route = {InputContext::Gameplay};
     key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_RALT);
     key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_NONE, false);
-    frame(input);
+    frame(devices, input);
     EXPECT_TRUE(std::ranges::equal(input.commands(), toggle));
     EXPECT_TRUE(input.ship_input().events.empty());
 }
@@ -182,36 +183,37 @@ TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
             {FlightMapping::FlightAccelerateKeyboardMouse, PhysicalKey::W},
             {FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::LeftShift},
         });
-    InputSystem input{*window_, settings_, {}};
+    PhysicalInputSystem devices{*window_};
+    InputSystem input{settings_, {}};
     auto& view{presentation_};
-    EXPECT_EQ(input.keyboard().label(PhysicalKey::W),
+    EXPECT_EQ(devices.keyboard().label(PhysicalKey::W),
               SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_W, SDL_KMOD_NONE, false)));
     key_event(SDLK_DOWN, SDL_SCANCODE_DOWN);
-    frame(input);
+    frame(devices, input);
     EXPECT_EQ(view.commands, std::vector{MenuCommand::Down});
     key_event(SDLK_TAB,
               SDL_SCANCODE_TAB,
               SDL_KMOD_RSHIFT | SDL_KMOD_LCTRL | SDL_KMOD_RALT | SDL_KMOD_LGUI | SDL_KMOD_CAPS);
-    frame(input);
+    frame(devices, input);
     EXPECT_EQ(view.commands.back(), MenuCommand::Previous);
     key_event(SDLK_TAB, SDL_SCANCODE_TAB, SDL_KMOD_NONE, false);
     key_event(SDLK_TAB,
               SDL_SCANCODE_TAB,
               SDL_KMOD_LSHIFT | SDL_KMOD_RCTRL | SDL_KMOD_LALT | SDL_KMOD_RGUI);
-    frame(input);
+    frame(devices, input);
     EXPECT_EQ(view.commands.back(), MenuCommand::Previous);
 
     view.route = {InputContext::Gameplay, false};
     key_event(SDLK_Z, SDL_SCANCODE_W);
     key_event(SDLK_LSHIFT, SDL_SCANCODE_LSHIFT);
-    frame(input);
+    frame(devices, input);
     EXPECT_EQ(input.ship_input().accelerator, 1.f);
     ASSERT_EQ(input.ship_input().events.size(), 1u);
     EXPECT_EQ(input.ship_input().events.front(), sim::player::PlayerInputKind::BoostPressed);
 
     view.route = {InputContext::Observer};
     key_event(SDLK_D, SDL_SCANCODE_D);
-    frame(input);
+    frame(devices, input);
     ASSERT_TRUE(view.motion);
     EXPECT_EQ(view.motion->right, 1.f);
     EXPECT_EQ(input.ship_input().accelerator, 0.f);
@@ -224,7 +226,7 @@ TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
     key_event(SDLK_DOWN, SDL_SCANCODE_DOWN);
     key_event(SDLK_RETURN, SDL_SCANCODE_RETURN);
     key_event(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
-    frame(input);
+    frame(devices, input);
     EXPECT_EQ(view.actions,
               (std::vector{host::PlayerAction::BenchmarkNext,
                            host::PlayerAction::BenchmarkActivate,
@@ -238,50 +240,52 @@ TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightViewerAndBenchmark) {
     key_event(SDLK_DOWN, SDL_SCANCODE_DOWN);
     key_event(SDLK_A, SDL_SCANCODE_UNKNOWN);
     key_event(SDLK_RETURN, SDL_SCANCODE_KP_ENTER);
-    frame(input);
+    frame(devices, input);
     EXPECT_EQ(view.keys, (std::vector<PhysicalKey>{PhysicalKey::Down, PhysicalKey::NumPadEnter}));
     EXPECT_EQ(view.commands.size(), 3u);
 }
 
 class LogicalPlayerInput : public SdlPlayerInput {
   protected:
-    void map(InputSystem& input) {
-        input.map_events(batch_);
+    void map(PhysicalInputSystem& devices, InputSystem& input) {
+        input.map_events(devices, batch_);
         batch_.clear();
     }
     PhysicalInputBatch batch_;
 };
 
 TEST_F(LogicalPlayerInput, NativeCursorReturnsOnMouseMotionFocusLossOrGamepadDisconnect) {
-    InputSystem input{*window_, settings_, {}};
-    input.synchronize({InputContext::Menu}, {});
+    PhysicalInputSystem devices{*window_};
+    InputSystem input{settings_, {}};
+    input.synchronize(devices, {InputContext::Menu}, {});
     EXPECT_TRUE(SDL_CursorVisible());
 
     auto const use_gamepad = [&] {
         batch_.button(PhysicalKey::GamepadDPadDown, {}, ButtonState::Pressed);
         batch_.button(PhysicalKey::GamepadDPadDown, {}, ButtonState::Released);
-        map(input);
+        map(devices, input);
         EXPECT_FALSE(SDL_CursorVisible());
     };
 
     use_gamepad();
     batch_.motion({10.f, 20.f}, {1.f, 0.f});
-    map(input);
+    map(devices, input);
     EXPECT_TRUE(SDL_CursorVisible());
 
     use_gamepad();
     batch_.order.push_back({PhysicalEventKind::Disconnect, 0});
-    map(input);
+    map(devices, input);
     EXPECT_TRUE(SDL_CursorVisible());
 
     use_gamepad();
     batch_.order.push_back({PhysicalEventKind::FocusLost, 0});
-    map(input);
+    map(devices, input);
     EXPECT_TRUE(SDL_CursorVisible());
 }
 
 TEST_F(LogicalPlayerInput, MenuCommandsPublishOwnedPressesAndRepeats) {
-    InputSystem input{*window_, settings_, {}};
+    PhysicalInputSystem devices{*window_};
+    InputSystem input{settings_, {}};
     using enum ButtonState;
     host::Modifiers shift{};
     shift.set_left_shift(true);
@@ -290,7 +294,7 @@ TEST_F(LogicalPlayerInput, MenuCommandsPublishOwnedPressesAndRepeats) {
                    host::Modifiers modifiers = {},
                    bool repeat = false) {
         batch_.button(code, modifiers, edge, repeat);
-        map(input);
+        map(devices, input);
     };
     key(PhysicalKey::Tab, Pressed, shift);
     key(PhysicalKey::Tab, Pressed, {}, true);
@@ -298,10 +302,10 @@ TEST_F(LogicalPlayerInput, MenuCommandsPublishOwnedPressesAndRepeats) {
     key(PhysicalKey::Tab, Pressed, {}, true);
     key(PhysicalKey::GamepadDPadDown, Pressed);
     key(PhysicalKey::Down, Pressed);
-    input.repeat_navigation(0.41);
+    input.repeat_navigation(devices, 0.41);
     key(PhysicalKey::GamepadDPadDown, Released);
-    input.repeat_navigation(0.41);
-    input.synchronize({InputContext::Gameplay}, {});
+    input.repeat_navigation(devices, 0.41);
+    input.synchronize(devices, {InputContext::Gameplay}, {});
 
     ASSERT_EQ(input.commands().size(), 4u);
     for (std::size_t i{}; i < 4; ++i) {
@@ -311,14 +315,15 @@ TEST_F(LogicalPlayerInput, MenuCommandsPublishOwnedPressesAndRepeats) {
 }
 
 TEST_F(LogicalPlayerInput, AcceptAndBackPublishOnlyTheirInitialPress) {
-    InputSystem input{*window_, settings_, {}};
+    PhysicalInputSystem devices{*window_};
+    InputSystem input{settings_, {}};
     for (auto const key : {PhysicalKey::Enter, PhysicalKey::Escape}) {
         batch_.button(key, {}, ButtonState::Pressed);
-        map(input);
+        map(devices, input);
         batch_.button(key, {}, ButtonState::Pressed, true);
-        map(input);
+        map(devices, input);
         batch_.button(key, {}, ButtonState::Released);
-        map(input);
+        map(devices, input);
     }
 
     auto const commands{input.commands()};
@@ -334,17 +339,18 @@ TEST_F(SdlPlayerInput, RoutesNavigationToPauseOnTheFollowingTurn) {
             {FlightMapping::GeneralPauseKeyboardMouse, PhysicalKey::Escape},
             {FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::LeftShift},
         });
-    InputSystem input{*window_, settings_, {}};
+    PhysicalInputSystem devices{*window_};
+    InputSystem input{settings_, {}};
     auto& view{presentation_};
     view.route = {InputContext::Gameplay};
     key_event(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
-    frame(input);
+    frame(devices, input);
     ASSERT_EQ(menu_.screen(), MenuScreen::Pause);
     EXPECT_EQ(menu_.focus().pause_item(), host::PauseMenuItem::Resume);
 
     key_event(SDLK_DOWN, SDL_SCANCODE_DOWN);
     key_event(SDLK_LSHIFT, SDL_SCANCODE_LSHIFT);
-    frame(input);
+    frame(devices, input);
     EXPECT_EQ(view.actions, std::vector{host::PlayerAction::OpenPause});
     EXPECT_TRUE(view.commands.empty());
     EXPECT_EQ(menu_.focus().pause_item(), host::PauseMenuItem::Controls);
@@ -353,16 +359,17 @@ TEST_F(SdlPlayerInput, RoutesNavigationToPauseOnTheFollowingTurn) {
 
 TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
     ObserverSettings const movement{.max_speed{72000.f}, .speed_step{8000.f}};
-    InputSystem input{*window_, settings_, movement};
-    input.synchronize({InputContext::Observer}, {});
+    PhysicalInputSystem devices{*window_};
+    InputSystem input{settings_, movement};
+    input.synchronize(devices, {InputContext::Observer}, {});
     batch_.pointer_button({}, PhysicalKey::RightMouseButton, ButtonState::Pressed, 1);
-    map(input);
+    map(devices, input);
     batch_.motion({}, {20.f, 10.f});
-    map(input);
+    map(devices, input);
     batch_.wheel({}, 1.f);
-    map(input);
+    map(devices, input);
     batch_.button(PhysicalKey::D, {}, ButtonState::Pressed);
-    map(input);
+    map(devices, input);
     auto const motion{input.observer_input()};
     EXPECT_FLOAT_EQ(motion.speed, 58000.f);
     EXPECT_FLOAT_EQ(motion.right, 1.f);
@@ -370,12 +377,12 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
     EXPECT_FLOAT_EQ(motion.pitch, -1.f);
 
     batch_.button(PhysicalKey::LeftShift, {}, ButtonState::Pressed);
-    map(input);
+    map(devices, input);
     auto const fast{input.observer_input()};
     EXPECT_FLOAT_EQ(fast.speed, 72000.f);
 
     batch_.order.push_back({PhysicalEventKind::FocusLost, 0});
-    map(input);
+    map(devices, input);
     EXPECT_EQ(input.window_input_mode(), WindowInputMode::Pointer);
     auto const stopped{input.observer_input()};
     EXPECT_FLOAT_EQ(stopped.speed, 58000.f);
@@ -384,12 +391,12 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
     EXPECT_FLOAT_EQ(stopped.pitch, 0.f);
 
     batch_.order.push_back({PhysicalEventKind::FocusGained, 0});
-    map(input);
-    input.synchronize({InputContext::Menu}, {});
-    input.poll();
+    map(devices, input);
+    input.synchronize(devices, {InputContext::Menu}, {});
+    input.poll(devices);
     batch_.button(PhysicalKey::GamepadDPadDown, {}, ButtonState::Pressed);
-    map(input);
-    input.repeat_navigation(0.41);
+    map(devices, input);
+    input.repeat_navigation(devices, 0.41);
     ASSERT_EQ(input.commands().size(), 2u);
     EXPECT_EQ(input.commands().front().navigation(), MenuCommand::Down);
     EXPECT_EQ(input.commands().back().navigation(), MenuCommand::Down);
@@ -402,14 +409,15 @@ TEST_F(SdlPlayerInput, FocusChangesAndButtonsInOnePollRespectEventOrder) {
             {FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::LeftShift},
             {FlightMapping::FlightBrakeKeyboardMouse, PhysicalKey::S},
         });
-    InputSystem input{*window_, settings_, {}};
+    PhysicalInputSystem devices{*window_};
+    InputSystem input{settings_, {}};
     presentation_.route = {InputContext::Gameplay};
-    frame(input);
+    frame(devices, input);
     ASSERT_TRUE(push_focus(SDL_EVENT_WINDOW_FOCUS_LOST));
     key_event(SDLK_LSHIFT, SDL_SCANCODE_LSHIFT);
     ASSERT_TRUE(push_focus(SDL_EVENT_WINDOW_FOCUS_GAINED));
     key_event(SDLK_S, SDL_SCANCODE_S);
-    frame(input);
+    frame(devices, input);
     EXPECT_TRUE(std::ranges::equal(input.ship_input().events,
                                    std::array{sim::player::PlayerInputKind::BrakePressed}));
 }
@@ -421,14 +429,15 @@ TEST_F(LogicalPlayerInput, SecondaryFireOnlyEmitsPressEdges) {
             {FlightMapping::FlightFireSecondaryKeyboardMouse, PhysicalKey::MiddleMouseButton},
             {FlightMapping::FlightFireSecondaryGamepad, PhysicalKey::GamepadFaceButtonBottom},
         });
-    InputSystem input{*window_, settings_, {}};
-    input.synchronize({InputContext::Gameplay}, {});
+    PhysicalInputSystem devices{*window_};
+    InputSystem input{settings_, {}};
+    input.synchronize(devices, {InputContext::Gameplay}, {});
     batch_.pointer_button({}, PhysicalKey::MiddleMouseButton, ButtonState::Pressed, 1);
     batch_.pointer_button({}, PhysicalKey::MiddleMouseButton, ButtonState::Released, 1);
     batch_.button(PhysicalKey::GamepadFaceButtonBottom, {}, ButtonState::Pressed);
     batch_.button(PhysicalKey::GamepadFaceButtonBottom, {}, ButtonState::Pressed, true);
     batch_.button(PhysicalKey::GamepadFaceButtonBottom, {}, ButtonState::Released);
-    map(input);
+    map(devices, input);
     using enum sim::player::PlayerInputKind;
     EXPECT_TRUE(std::ranges::equal(input.ship_input().events,
                                    std::array{FireSecondaryPressed, FireSecondaryPressed}));
@@ -441,12 +450,13 @@ TEST_F(LogicalPlayerInput, HeldAxisNeedsANewActivationAcrossContextRebindAndFocu
             {FlightMapping::FlightFirePrimaryGamepad, PhysicalKey::GamepadRightTriggerAxis},
             {FlightMapping::FlightFirePrimaryKeyboardMouse, PhysicalKey::LeftMouseButton},
         });
-    InputSystem input{*window_, settings_, {}};
+    PhysicalInputSystem devices{*window_};
+    InputSystem input{settings_, {}};
     using enum sim::player::PlayerInputKind;
-    auto route = [&](InputContext context) { input.synchronize({context}, {}); };
+    auto route = [&](InputContext context) { input.synchronize(devices, {context}, {}); };
     auto sample = [&](float value) {
         batch_.axis(PhysicalKey::GamepadRightTriggerAxis, value);
-        map(input);
+        map(devices, input);
     };
     route(InputContext::Gameplay);
     sample(0.50f);
@@ -457,24 +467,24 @@ TEST_F(LogicalPlayerInput, HeldAxisNeedsANewActivationAcrossContextRebindAndFocu
     sample(0.9f);
     sample(0.40f);
     sample(0.51f);
-    input.refresh_bindings();
+    input.refresh_bindings(devices);
     sample(0.7f);
     sample(0.3f);
     sample(0.6f);
     batch_.order.push_back({PhysicalEventKind::FocusLost, 0});
-    map(input);
+    map(devices, input);
     sample(0.7f);
     batch_.order.push_back({PhysicalEventKind::FocusGained, 0});
-    map(input);
+    map(devices, input);
     sample(0.8f);
     sample(0.39f);
     sample(0.6f);
     batch_.pointer_button({}, PhysicalKey::LeftMouseButton, ButtonState::Pressed, 1);
-    map(input);
+    map(devices, input);
     batch_.order.push_back({PhysicalEventKind::Disconnect, 0});
-    map(input);
+    map(devices, input);
     batch_.pointer_button({}, PhysicalKey::LeftMouseButton, ButtonState::Released, 1);
-    map(input);
+    map(devices, input);
     EXPECT_TRUE(std::ranges::equal(input.ship_input().events,
                                    std::array{FirePressed,
                                               FireReleased,
@@ -487,15 +497,16 @@ TEST_F(LogicalPlayerInput, HeldAxisNeedsANewActivationAcrossContextRebindAndFocu
 }
 
 TEST_F(LogicalPlayerInput, RebindingFireToAnAlreadyHeldStickWaitsForNeutral) {
-    InputSystem input{*window_, settings_, {}};
-    input.synchronize({InputContext::Gameplay}, {});
+    PhysicalInputSystem devices{*window_};
+    InputSystem input{settings_, {}};
+    input.synchronize(devices, {InputContext::Gameplay}, {});
     auto sample = [&](float value) {
         batch_.axis(PhysicalKey::GamepadRightX, value);
-        map(input);
+        map(devices, input);
     };
     sample(-0.8f);
     settings_.bindings[FlightMapping::FlightFirePrimaryGamepad] = PhysicalKey::GamepadRightX;
-    input.refresh_bindings();
+    input.refresh_bindings(devices);
     sample(-0.6f);
     using enum sim::player::PlayerInputKind;
     EXPECT_TRUE(input.ship_input().events.empty());
@@ -516,7 +527,8 @@ TEST_F(SdlPlayerInput, UnpluggingVirtualGamepadReleasesFlightButton) {
             {FlightMapping::FlightBoostGamepad, PhysicalKey::GamepadRightShoulder},
             {FlightMapping::FlightAccelerateGamepad, PhysicalKey::GamepadLeftTriggerAxis},
         });
-    InputSystem input{*window_, settings_, {}};
+    PhysicalInputSystem devices{*window_};
+    InputSystem input{settings_, {}};
     auto& view{presentation_};
     view.route = {InputContext::Gameplay, false};
     SDL_VirtualJoystickDesc device{};
@@ -528,34 +540,34 @@ TEST_F(SdlPlayerInput, UnpluggingVirtualGamepadReleasesFlightButton) {
     device.naxes = SDL_GAMEPAD_AXIS_COUNT;
     auto const id{SDL_AttachVirtualJoystick(&device)};
     ASSERT_NE(id, 0u) << SDL_GetError();
-    frame(input);
+    frame(devices, input);
     auto* const gamepad{SDL_GetGamepadFromID(id)};
     ASSERT_NE(gamepad, nullptr) << SDL_GetError();
     auto* const stick{SDL_GetGamepadJoystick(gamepad)};
     ASSERT_TRUE(SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, true));
     SDL_UpdateJoysticks();
-    frame(input);
+    frame(devices, input);
     ASSERT_EQ(input.ship_input().events.size(), 1u);
     EXPECT_EQ(input.ship_input().events.front(), sim::player::PlayerInputKind::BoostPressed);
     ASSERT_TRUE(SDL_SetJoystickVirtualAxis(stick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 32767));
     SDL_UpdateJoysticks();
-    frame(input);
+    frame(devices, input);
     EXPECT_FLOAT_EQ(input.ship_input().accelerator, 1.f);
     view.route = {InputContext::Menu, true};
-    frame(input);
+    frame(devices, input);
     EXPECT_FLOAT_EQ(input.ship_input().accelerator, 0.f);
     view.route = {InputContext::Gameplay, false};
-    frame(input);
+    frame(devices, input);
     EXPECT_FLOAT_EQ(input.ship_input().accelerator, 1.f);
     EXPECT_TRUE(input.ship_input().events.empty());
     ASSERT_TRUE(SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, false));
     SDL_UpdateJoysticks();
-    frame(input);
+    frame(devices, input);
     ASSERT_TRUE(SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, true));
     SDL_UpdateJoysticks();
-    frame(input);
+    frame(devices, input);
     ASSERT_TRUE(SDL_DetachVirtualJoystick(id));
-    frame(input);
+    frame(devices, input);
     ASSERT_EQ(input.ship_input().events.size(), 1u);
     EXPECT_EQ(input.ship_input().events.front(), sim::player::PlayerInputKind::BoostReleased);
 }
