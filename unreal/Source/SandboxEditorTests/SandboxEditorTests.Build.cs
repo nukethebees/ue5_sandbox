@@ -12,24 +12,15 @@ public class SandboxEditorTests : ModuleRules
         PrivateDependencyModuleNames.AddRange(new string[]
         {
             "SandboxEditor",
-            "SandboxShaders",
-            "SandboxCore",
             "Ioj",
-            "SpaceGame",
-            "SpaceGamePresentation",
             "SpaceGameRendering",
-            "SpaceGameSimulation",
             "Core",
             "CoreUObject",
             "Engine",
             "UnrealEd",
-            "AssetRegistry",
             "CQTest",
-            "PropertyEditor",
             "RenderCore",
             "RHI",
-            "Slate",
-            "SlateCore",
         });
     }
 }
