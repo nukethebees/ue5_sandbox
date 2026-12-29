@@ -3,8 +3,6 @@
 #include <ioj/host/game_host_api.h>
 #include <SpaceGame/presentation/LevelPresentationActor.h>
 
-#include <memory_resource>
-
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
 #include "SpaceGameViewportClient.h"
 #include <ioj/profiling/scope.h>
@@ -32,7 +30,7 @@
 
 namespace ioj {
 auto unreal_endpoint() -> host::UnrealEndpoint& {
-    static host::UnrealEndpoint endpoint{*std::pmr::new_delete_resource()};
+    static host::UnrealEndpoint endpoint;
     return endpoint;
 }
 
@@ -58,30 +56,22 @@ void host::UnrealEndpoint::apply_space_dust_debug_preset(UWorld const& world,
 #endif
 
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
-namespace {
-auto apply_preferences(host::ApplySettings const& edit) -> std::string {
-    if (auto result{FGameVideoSettings{}.apply_quality(edit.values)}; !result) {
-        return result.error();
-    }
-    return {};
-}
-}
 void host::UnrealEndpoint::level_world_ready(ALevelPresentationActor& actor) {
     check(!level_world_);
     level_world_ = &actor;
-    send(UnrealMessageKind::LevelWorldReady);
+    send(MessageFromUnrealToIojKind::LevelWorldReady);
 }
 void host::UnrealEndpoint::release_world(ALevelPresentationActor& actor) {
     if (level_world_ == &actor) {
         level_world_ = nullptr;
-        send(UnrealMessageKind::LevelWorldReleased);
+        send(MessageFromUnrealToIojKind::LevelWorldReleased);
     }
 }
-void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
+void host::UnrealEndpoint::receive(host::MessagesFromIojToUnrealView const& messages) {
     auto* const viewport{GEngine ? GEngine->GameViewport.Get() : nullptr};
     auto* const world{viewport ? viewport->GetWorld() : nullptr};
     for (auto const [kind, index] : messages.order) {
-        using enum host::NativeMessageKind;
+        using enum host::MessageFromIojToUnrealKind;
         switch (kind) {
             case OpenLevel:
                 UGameplayStatics::OpenLevel(world, TEXT("/SpaceGame/Levels/GameRuntime"));
@@ -92,17 +82,19 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
                     level_initialized("Level world was released before initialization");
                     break;
                 }
+
                 auto result{level_world_->initialize_level(init.level, init.frame)};
-                std::string error;
                 if (!result) {
                     auto const message{FString::Printf(TEXT("Failed to load '%s':\n%s"),
                                                        *to_fstring(init.level.setup.source_path),
                                                        *result.error())};
                     UE_LOG(LogTemp, Error, TEXT("%s"), *message);
                     level_world_->release_level();
-                    error = to_string(message);
+                    level_initialized(to_string(message));
+                } else {
+                    level_initialized({});
                 }
-                level_initialized(std::move(error));
+
                 break;
             }
             case Frame: {
@@ -120,7 +112,13 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
             }
             case ApplySettings: {
                 auto const& edit{messages.preferences[index]};
-                settings_applied({edit.operation, apply_preferences(edit)});
+                auto const result{FGameVideoSettings{}.apply_quality(edit.values)};
+                if (result) {
+                    settings_applied(edit.operation, {});
+                } else {
+                    settings_applied(edit.operation, result.error());
+                }
+
                 break;
             }
             case Viewport: {
