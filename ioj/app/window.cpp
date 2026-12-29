@@ -35,11 +35,10 @@ Window::Window(Window&& other) noexcept
 
 auto Window::create(std::filesystem::path position_file) -> std::expected<Window, std::string> {
     IOJ_PROFILE_SCOPE("Window::create");
-    Window result{
-        SDL_CreateWindow("Isle of Jebbers",
-                         startup_size.width,
-                         startup_size.height,
-                         SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY)};
+    Window result{SDL_CreateWindow("Isle of Jebbers",
+                                   startup_size.width,
+                                   startup_size.height,
+                                   SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE)};
     if (!result.window_) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
