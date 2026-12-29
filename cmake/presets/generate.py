@@ -145,10 +145,6 @@ def make_ioj_document() -> dict[str, Any]:
             cacheVariables={"IOJ_BUILD_DEVELOPER_TOOLS": False},
         ),
         configure(
-            "lispb-host", "Shared Release Lispb host tool", "windows-clang-cl",
-            cacheVariables={"IOJ_LISPB_ONLY": True, "CMAKE_BUILD_TYPE": "Release"},
-        ),
-        configure(
             "win-x64-clangcl-debug-tidy", "Ioj Windows x64 clang-cl Debug + clang-tidy", "win-x64-clangcl-debug",
             binaryDir="${sourceDir}/out/build/win-x64-clangcl-debug/clang-tidy",
             cacheVariables={
@@ -162,8 +158,7 @@ def make_ioj_document() -> dict[str, Any]:
         ),
     ]
     document["buildPresets"] = [
-        build("format", "lispb-host", "format"),
-        build("lispb-host", "lispb-host", "lispb-host"),
+        build("format", "ioj", "format"),
         build("ioj-lean", "ioj-lean", "ioj"),
         build("task-start", "ioj", "task-start-build"),
         build("tool-tests", "win-x64-clangcl-debug", "developer-tools-build"),
@@ -173,7 +168,6 @@ def make_ioj_document() -> dict[str, Any]:
         *(build(name, name, "ioj-tests") for name in variant_names),
         build(
             "codegen", "ioj",
-            "lispb-host",
             "lispb-tests",
             "lispb-generated-cpp-tests",
             "check-generated-code",
@@ -194,8 +188,7 @@ def make_ioj_document() -> dict[str, Any]:
         test("codegen-tests", "ioj", {"label": "codegen"}),
     ]
     document["workflowPresets"] = [
-        workflow("format", "lispb-host", "format"),
-        workflow("lispb-host", "lispb-host", "lispb-host"),
+        workflow("format", "ioj", "format"),
         workflow("ioj-lean", "ioj-lean", "ioj-lean"),
         workflow("task-start", "ioj", "task-start"),
         workflow(

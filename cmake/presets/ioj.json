@@ -151,15 +151,6 @@
       }
     },
     {
-      "name": "lispb-host",
-      "displayName": "Shared Release Lispb host tool",
-      "inherits": "windows-clang-cl",
-      "cacheVariables": {
-        "IOJ_LISPB_ONLY": true,
-        "CMAKE_BUILD_TYPE": "Release"
-      }
-    },
-    {
       "name": "win-x64-clangcl-debug-tidy",
       "displayName": "Ioj Windows x64 clang-cl Debug + clang-tidy",
       "inherits": "win-x64-clangcl-debug",
@@ -177,16 +168,9 @@
   "buildPresets": [
     {
       "name": "format",
-      "configurePreset": "lispb-host",
+      "configurePreset": "ioj",
       "targets": [
         "format"
-      ]
-    },
-    {
-      "name": "lispb-host",
-      "configurePreset": "lispb-host",
-      "targets": [
-        "lispb-host"
       ]
     },
     {
@@ -291,7 +275,6 @@
       "name": "codegen",
       "configurePreset": "ioj",
       "targets": [
-        "lispb-host",
         "lispb-tests",
         "lispb-generated-cpp-tests",
         "check-generated-code"
@@ -456,24 +439,11 @@
       "steps": [
         {
           "type": "configure",
-          "name": "lispb-host"
+          "name": "ioj"
         },
         {
           "type": "build",
           "name": "format"
-        }
-      ]
-    },
-    {
-      "name": "lispb-host",
-      "steps": [
-        {
-          "type": "configure",
-          "name": "lispb-host"
-        },
-        {
-          "type": "build",
-          "name": "lispb-host"
         }
       ]
     },
