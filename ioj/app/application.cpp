@@ -541,7 +541,7 @@ void Application::run_level_session(LaunchRequest request,
                                               : 0.0};
                 presentation.update(simulation.clock(), visual_seconds, frame);
                 ioj_to_unreal_messages_.present_frame({visual_seconds, frame});
-                return tick_unreal();
+                tick_unreal();
             };
 
             while (!level_result) {
@@ -552,10 +552,7 @@ void Application::run_level_session(LaunchRequest request,
 
                 auto const seconds{capped_elapsed_seconds(previous_frame)};
                 level_result = simulation.advance(seconds);
-
-                if (!present_frame(seconds)) {
-                    return;
-                }
+                present_frame(seconds);
             }
 
             poll_and_route_input();
