@@ -43,8 +43,9 @@ class Window {
   private:
     explicit Window(SDL_Window* window)
         : window_{window} {}
-    auto synchronize(host::IojToUnrealMessages& ioj_to_unreal, host::ViewportOperation operation)
-        -> PlatformResult;
+    auto synchronize(host::IojToUnrealMessages& ioj_to_unreal,
+                     host::ViewportOperation operation,
+                     ScreenResolution resolution) -> PlatformResult;
 
     auto display() const -> std::expected<WindowDisplaySettings, std::string>;
 

@@ -111,7 +111,7 @@ auto Window::show(PlayerSettings& settings, host::IojToUnrealMessages& ioj_to_un
         return std::unexpected{std::move(actual.error())};
     }
     settings.set_running_display(*actual);
-    return synchronize(ioj_to_unreal, host::ViewportOperation::Show);
+    return synchronize(ioj_to_unreal, host::ViewportOperation::Show, actual->resolution);
 }
 
 auto Window::synchronize_resize(PlayerSettings& settings, host::IojToUnrealMessages& ioj_to_unreal)
@@ -125,7 +125,7 @@ auto Window::synchronize_resize(PlayerSettings& settings, host::IojToUnrealMessa
         return std::unexpected{std::move(actual.error())};
     }
     settings.set_running_display(*actual);
-    return synchronize(ioj_to_unreal, host::ViewportOperation::Resize);
+    return synchronize(ioj_to_unreal, host::ViewportOperation::Resize, actual->resolution);
 }
 
 auto Window::toggle_fullscreen() -> PlatformResult {
@@ -161,13 +161,10 @@ auto Window::configure(WindowDisplaySettings requested)
 }
 
 auto Window::synchronize(host::IojToUnrealMessages& ioj_to_unreal,
-                         host::ViewportOperation operation) -> PlatformResult {
+                         host::ViewportOperation operation,
+                         ScreenResolution resolution) -> PlatformResult {
     int x{};
     int y{};
-    auto actual{display()};
-    if (!actual) {
-        return std::unexpected{std::move(actual.error())};
-    }
     if (!SDL_GetWindowPosition(window_, &x, &y)) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
@@ -177,7 +174,7 @@ auto Window::synchronize(host::IojToUnrealMessages& ioj_to_unreal,
     }
 
     queue_activations(ioj_to_unreal);
-    ioj_to_unreal.update_viewport({operation, x, y, actual->resolution});
+    ioj_to_unreal.update_viewport({operation, x, y, resolution});
     return {};
 }
 
