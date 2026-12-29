@@ -20,8 +20,6 @@ if(WIN32 AND IOJ_IS_CLANG_CL)
   )
 endif()
 
-add_subdirectory(msvc_environment)
-
 set(plugin_fixture "${CMAKE_CURRENT_BINARY_DIR}/plugins.uproject")
 file(WRITE "${plugin_fixture}" [=[{"Plugins":[
   {"Name":"EnabledPlugin","Enabled":true},
