@@ -17,10 +17,6 @@
 	path = ioj/third_party/cli11
 	url = https://github.com/CLIUtils/CLI11.git
 	shallow = true
-[submodule "ioj/third_party/nlohmann_json"]
-	path = ioj/third_party/nlohmann_json
-	url = https://github.com/nlohmann/json.git
-	shallow = true
 [submodule "ioj/third_party/sdl"]
 	path = ioj/third_party/sdl
 	url = https://github.com/libsdl-org/SDL.git
