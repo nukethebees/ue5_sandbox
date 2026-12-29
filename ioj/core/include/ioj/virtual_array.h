@@ -59,12 +59,7 @@ class VirtualArray {
         return element_capacity(region_.capacity_pages() * memory::os_page_size);
     }
 
-    void clear() noexcept {
-        if (!empty()) {
-            std::destroy_n(data(), size_);
-            size_ = 0;
-        }
-    }
+    void clear() noexcept { remove_suffix(size_); }
 
     void remove_prefix(size_type const count) noexcept(std::is_nothrow_move_assignable_v<T>) {
         assert(count <= size_);
@@ -72,9 +67,16 @@ class VirtualArray {
             return;
         }
 
-        auto* const new_end{std::move(begin() + count, end(), begin())};
-        std::destroy_n(new_end, count);
-        size_ -= count;
+        std::move(begin() + count, end(), begin());
+        remove_suffix(count);
+    }
+
+    void remove_suffix(size_type const count) noexcept {
+        assert(count <= size_);
+        if (count != 0) {
+            std::destroy_n(end() - count, count);
+            size_ -= count;
+        }
     }
 
     void reserve(size_type const element_count) noexcept {
