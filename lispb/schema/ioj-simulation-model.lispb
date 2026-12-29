@@ -73,18 +73,6 @@
   (member team team :default (team 'white))
   (member type entity-type :default (entity-type 'turret)))
 
-(record navigation-counters
-  (member separating-fighter-count i32)
-  (member avoiding-fighter-count i32)
-  (member clear-risk-count i32)
-  (member nearby-risk-count i32)
-  (member active-risk-count i32)
-  (member immediate-risk-count i32)
-  (member separation-query-count i32)
-  (member separation-candidate-count i32)
-  (member dense-direction-selection-count i32)
-  (member hard-trace-count i32))
-
 (enum player-input-kind
   (value boost-pressed)
   (value boost-released)
@@ -168,8 +156,6 @@
 #include <limits>
       }cpp#)
     (namespace "ioj" index-span))
-  (header "ioj/simulation/include/ioj/sim/fighters/navigation_counters.h"
-    (namespace "ioj::sim::fighters" navigation-counters))
   (header "ioj/levels/include/ioj/sim/player/player_input_kind.h"
     (namespace "ioj::sim::player" player-input-kind))
   (header "ioj/levels/include/ioj/sim/player/player_event_kind.h"
