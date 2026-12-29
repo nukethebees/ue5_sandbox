@@ -163,8 +163,6 @@ enum class MenuControl : std::uint8_t {
     Save = 14,
     Discard = 15,
     Stay = 16,
-    KeepDisplay = 17,
-    RevertDisplay = 18,
 };
 inline constexpr std::array<MenuControl, 3ULL> menu_control_text_entry_values{
     MenuControl::BattleSpeed, MenuControl::BattleDuration, MenuControl::ProfileName};
@@ -176,7 +174,7 @@ inline constexpr std::array<MenuControl, 3ULL> menu_control_text_entry_values{
 namespace ioj {
 template <>
 inline constexpr MinMax<MenuControl> enum_range<MenuControl>{MenuControl::ReturnToLevels,
-                                                             MenuControl::RevertDisplay};
+                                                             MenuControl::Stay};
 } // namespace ioj
 namespace ioj {
 // Logical bit width: 4.
