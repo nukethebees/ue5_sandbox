@@ -153,7 +153,7 @@ def make_ioj_document() -> dict[str, Any]:
             binaryDir="${sourceDir}/out/build/win-x64-clangcl-debug/clang-tidy",
             cacheVariables={
                 "IOJ_ENABLE_CLANG_TIDY": True,
-                "IOJ_POLICY": "OFF",
+                "IOJ_POLICY": False,
                 "IOJ_WITH_UNREAL": True,
                 "UE_ROOT": "$env{UE_ROOT}",
                 "CMAKE_DISABLE_PRECOMPILE_HEADERS": True,

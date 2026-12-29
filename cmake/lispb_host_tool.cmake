@@ -9,11 +9,11 @@ foreach(variable IN ITEMS
     CMAKE_MAKE_PROGRAM
     CMAKE_C_COMPILER_LAUNCHER
     CMAKE_CXX_COMPILER_LAUNCHER
-    IOJ_POLICY
 )
   string(APPEND lispb_host_cache "set(${variable} [==[${${variable}}]==] CACHE STRING \"\" FORCE)\n")
 endforeach()
 string(APPEND lispb_host_cache
+  "set(IOJ_POLICY ${IOJ_POLICY} CACHE BOOL \"\" FORCE)\n"
   "set(IOJ_POLICY_WARNINGS_AS_ERRORS ${IOJ_POLICY_WARNINGS_AS_ERRORS} CACHE BOOL \"\" FORCE)\n"
   "set(CMAKE_BUILD_TYPE ${IOJ_HOST_TOOLS_CONFIGURATION} CACHE STRING \"\" FORCE)\n"
   "set(IOJ_LISPB_HOST_BUILD ON CACHE INTERNAL \"\" FORCE)\n"
