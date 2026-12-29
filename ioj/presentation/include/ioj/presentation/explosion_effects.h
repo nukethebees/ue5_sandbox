@@ -10,6 +10,7 @@
 #include <ioj/presentation/level_frame.h>
 #include <ioj/settings/presentation.h>
 #include <ioj/sim/sim_tick.h>
+#include <ioj/virtual_array.h>
 
 #include <array>
 #include <cstddef>
@@ -51,8 +52,8 @@ class ExplosionEffects {
 
     std::pmr::vector<Burst> pattern_;
 
-    std::pmr::vector<Pending> pending_;
-    std::pmr::vector<ExplosionSpawn> spawns_;
+    VirtualArray<Pending> pending_;
+    VirtualArray<ExplosionSpawn> spawns_;
     std::pmr::vector<ExplosionSpawnRange> ranges_;
 };
 }

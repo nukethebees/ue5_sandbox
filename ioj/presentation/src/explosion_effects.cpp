@@ -17,8 +17,6 @@
 namespace ioj::presentation {
 ExplosionEffects::ExplosionEffects(std::pmr::memory_resource& memory)
     : pattern_{&memory}
-    , pending_{&memory}
-    , spawns_{&memory}
     , ranges_{&memory} {}
 
 void ExplosionEffects::initialize(settings::Presentation const& styles,
@@ -77,10 +75,10 @@ void ExplosionEffects::append(sim::SimClock const& clock,
 }
 
 void ExplosionEffects::flush_through(sim::SimClock const& clock, sim::SimTick tick) {
-    while (!pending_.empty() && pending_.front().spawn_tick <= tick) {
+    while (!pending_.empty() && pending_[0].spawn_tick <= tick) {
         std::pop_heap(pending_.begin(), pending_.end(), Pending::later);
-        auto const entry{pending_.back()};
-        pending_.pop_back();
+        auto const entry{pending_[pending_.size() - 1]};
+        pending_.remove_suffix(1);
         append(clock, entry.spawn_tick, entry.spawn);
     }
 }
