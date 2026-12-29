@@ -15,7 +15,6 @@ struct IojToUnrealMessagesView {
     std::span<LevelPresentation const> frames;
     std::span<ApplySettings const> preferences;
     std::span<ViewportUpdate const> viewports;
-    std::span<WindowActivation const> activations;
     // Borrowed from the native ImGui context for this host tick only.
     ImDrawData* menu{};
 };

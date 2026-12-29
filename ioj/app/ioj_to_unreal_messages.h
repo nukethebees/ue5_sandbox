@@ -9,7 +9,7 @@
 namespace ioj::host {
 struct IojToUnrealMessages {
     auto view(ImDrawData* menu = nullptr) const noexcept -> IojToUnrealMessagesView {
-        return {order_, initializations_, frames_, preferences_, viewports_, activations_, menu};
+        return {order_, initializations_, frames_, preferences_, viewports_, menu};
     }
     void clear() noexcept {
         order_.clear();
@@ -17,7 +17,6 @@ struct IojToUnrealMessages {
         frames_.clear();
         preferences_.clear();
         viewports_.clear();
-        activations_.clear();
     }
 
     void initialize_level(LevelInitialization value) {
@@ -33,9 +32,6 @@ struct IojToUnrealMessages {
     void update_viewport(ViewportUpdate value) {
         append(IojToUnrealMessageKind::Viewport, viewports_, value);
     }
-    void activate_window(WindowActivation value) {
-        append(IojToUnrealMessageKind::Activation, activations_, value);
-    }
     void open_level() { order_.push_back({IojToUnrealMessageKind::OpenLevel, 0}); }
 
   private:
@@ -50,6 +46,5 @@ struct IojToUnrealMessages {
     VirtualArray<LevelPresentation> frames_;
     VirtualArray<ApplySettings> preferences_;
     VirtualArray<ViewportUpdate> viewports_;
-    VirtualArray<WindowActivation> activations_;
 };
 }

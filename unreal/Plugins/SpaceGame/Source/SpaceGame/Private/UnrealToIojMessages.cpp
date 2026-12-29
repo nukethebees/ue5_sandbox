@@ -128,12 +128,6 @@ void host::UnrealToIojMessages::receive(host::IojToUnrealMessagesView const& mes
                 viewport_applied({synchronize_viewport(update)});
                 break;
             }
-            case Activation: {
-                auto const& event{messages.activations[index]};
-                UELibrary_WndProc(
-                    static_cast<HWND>(event.window), event.message, event.wp, event.lp);
-                break;
-            }
         }
     }
 }
@@ -161,7 +155,6 @@ auto host::UnrealToIojMessages::synchronize_viewport(ViewportUpdate const& updat
     if (update.operation == ViewportOperation::Show) {
         slate.UsePlatformCursorForCursorUser(false);
         client.SetIgnoreInput(true);
-        slate.ProcessApplicationActivationEvent(native_window->IsForegroundWindow());
     }
 
     auto const measured{window->GetSizeInScreen()};

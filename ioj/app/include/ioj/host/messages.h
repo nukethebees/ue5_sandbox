@@ -46,12 +46,6 @@ struct ViewportResult {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-struct WindowActivation {
-    void* window;
-    unsigned message;
-    std::uintptr_t wp;
-    std::intptr_t lp;
-};
 enum class PreferenceOperation : std::uint8_t { Startup, Save, Restore };
 struct ApplySettings {
     PreferenceOperation operation;
@@ -67,8 +61,7 @@ enum class IojToUnrealMessageKind : std::uint8_t {
     Finish,
     ApplySettings,
     OpenLevel,
-    Viewport,
-    Activation
+    Viewport
 };
 struct IojToUnrealMessageHandle {
     IojToUnrealMessageKind kind;
