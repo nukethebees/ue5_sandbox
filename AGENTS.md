@@ -73,7 +73,7 @@ If a reference member would substantially simplify the code, ask the maintainer 
 
 # Planning and execution
 
-- Do not use sub-agents unless asked
+- Use sub-agents if it helps
 - Use apply_patch for ordinary source edits.
 - Use scripts only for genuinely repetitive bulk transformations.
 - Group related statements into logical paragraphs separated by blank lines. Keep operations and their immediate error checks together.
