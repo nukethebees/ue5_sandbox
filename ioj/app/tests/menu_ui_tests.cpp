@@ -105,7 +105,7 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
     finish_transition(MainMenuItem::SelectLevel);
 }
 
-TEST(MenuUi, ClosingClearsPreviousFrame) {
+TEST(MenuUi, ReopeningSkipsElapsedTimeSinceClose) {
     MainMenu menu;
     MenuUi ui;
     PhysicalInputBatch const events;
@@ -113,9 +113,14 @@ TEST(MenuUi, ClosingClearsPreviousFrame) {
     constexpr ScreenResolution size{1280, 720};
     menu.open(MenuScreen::Pause);
     ASSERT_NE(ui.draw(menu, size, events, 1.f, commands).draw_data, nullptr);
+
     menu.open(MenuScreen::Closed);
-    EXPECT_EQ(ui.draw(menu, size, events, 1.f, commands).draw_data, nullptr);
-    menu.open(MenuScreen::Completion);
-    EXPECT_EQ(ui.draw(menu, size, events, 1.f, commands).draw_data, nullptr);
+    ui.reset_frame_time();
+
+    constexpr float initial_delta{1.f / 60.f};
+    ImGui::GetIO().DeltaTime = initial_delta;
+    menu.open(MenuScreen::Pause);
+    ASSERT_NE(ui.draw(menu, size, events, 1.f, commands).draw_data, nullptr);
+    EXPECT_EQ(ImGui::GetIO().DeltaTime, initial_delta);
 }
 }
