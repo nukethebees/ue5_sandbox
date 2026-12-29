@@ -49,16 +49,38 @@ class SimulationBenchmarkCommandLine : public testing::Test {
 };
 
 TEST_F(SimulationBenchmarkCommandLine, ParsesRequiredOptions) {
-    auto const result{
-        parse({"--seconds", "1.5", "--game-speed", "100", "--wait-for-profiler", "5"})};
+    auto const result{parse({"--seconds", "1.5", "--game-speed", "100"})};
 
     ASSERT_TRUE(result.options.has_value()) << result.standard_error;
     EXPECT_EQ(result.options->level_path, level_.path());
     EXPECT_DOUBLE_EQ(result.options->simulated_seconds, 1.5);
     EXPECT_EQ(result.options->game_speed, 100u);
+    EXPECT_FALSE(result.profiling);
+    EXPECT_FALSE(result.options->profiler_connection_timeout_seconds.has_value());
+}
+
+TEST_F(SimulationBenchmarkCommandLine, ProfilingRequiresTracySupport) {
+    auto const result{parse({"--seconds", "1", "--profiling"})};
+#if defined(IOJ_WITH_TRACY)
+    ASSERT_TRUE(result.options.has_value()) << result.standard_error;
+    EXPECT_TRUE(result.profiling);
+    EXPECT_FALSE(result.options->profiler_connection_timeout_seconds.has_value());
+#else
+    EXPECT_FALSE(result.options.has_value());
+    EXPECT_NE(result.exit_code, 0);
+#endif
+}
+
+#if defined(IOJ_WITH_TRACY)
+TEST_F(SimulationBenchmarkCommandLine, ParsesProfilerWaitWithProfiling) {
+    auto const result{parse({"--seconds", "1", "--profiling", "--wait-for-profiler", "5"})};
+
+    ASSERT_TRUE(result.options.has_value()) << result.standard_error;
+    EXPECT_TRUE(result.profiling);
     ASSERT_TRUE(result.options->profiler_connection_timeout_seconds.has_value());
     EXPECT_DOUBLE_EQ(*result.options->profiler_connection_timeout_seconds, 5.0);
 }
+#endif
 
 TEST_F(SimulationBenchmarkCommandLine, ParsesFighterStressOptions) {
     auto const result{parse({"--seconds",
@@ -115,7 +137,9 @@ INSTANTIATE_TEST_SUITE_P(
             {"--seconds", "1", "--fighter-stress", "--saturation-timeout-seconds", "0"}},
         InvalidArguments{"NonPositiveSeconds", {"--seconds", "0"}},
         InvalidArguments{"NonPositiveGameSpeed", {"--seconds", "1", "--game-speed", "0"}},
-        InvalidArguments{"NonPositiveProfilerWait", {"--seconds", "1", "--wait-for-profiler", "0"}},
+        InvalidArguments{"WaitWithoutProfiling", {"--seconds", "1", "--wait-for-profiler", "5"}},
+        InvalidArguments{"NonPositiveProfilerWait",
+                         {"--seconds", "1", "--profiling", "--wait-for-profiler", "0"}},
         InvalidArguments{"WarmupWithoutFighterStress",
                          {"--seconds", "1", "--warmup-seconds", "5"},
                          "--fighter-stress"}),
