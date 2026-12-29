@@ -3,6 +3,7 @@
 #include "cpp_requests.h"
 #include "property.h"
 #include <ioj/enum_traits.h>
+#include <ioj/index.h>
 #include <ioj/index_span.h>
 #include <ioj/linear_set.h>
 #include <ioj/min_max.h>
@@ -18,7 +19,6 @@
 #include <lispb/exprs.h>
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
-#include <lispb/index.h>
 #include <lispb/indices.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
@@ -90,17 +90,17 @@ class ActiveSymbolGuard {
     std::vector<ModuleSymbolId>& active_;
 };
 
-auto current_frame(EvalContext const& context) -> Index<LexicalFrame> {
+auto current_frame(EvalContext const& context) -> ioj::Index<LexicalFrame> {
     if (context.frames.empty()) {
         return {};
     }
 
-    return Index<LexicalFrame>{static_cast<std::uint32_t>(context.frames.size() - 1)};
+    return ioj::Index<LexicalFrame>{static_cast<std::uint32_t>(context.frames.size() - 1)};
 }
 
 class LexicalFrameGuard {
   public:
-    LexicalFrameGuard(EvalContext& context, Index<LexicalFrame> parent)
+    LexicalFrameGuard(EvalContext& context, ioj::Index<LexicalFrame> parent)
         : context_{context} {
         auto const offset{static_cast<std::uint32_t>(context.binding_names.size())};
         context.frames.push_back({parent, {offset, 0}});
@@ -567,7 +567,7 @@ auto Interpreter::lookup_value(EvalContext& context, FormId form) -> ErrorOr<Exp
     auto const token{forms_.token(form)};
     auto const name{tokens_.text_id(token)};
     auto frame_id{current_frame(context)};
-    while (frame_id != Index<LexicalFrame>{}) {
+    while (frame_id != ioj::Index<LexicalFrame>{}) {
         auto const& frame{context.frames[frame_id.value]};
         for (auto i{frame.bindings.end()}; i > frame.bindings.offset; --i) {
             if (context.binding_names[i - 1] == name) {
@@ -1997,11 +1997,11 @@ auto Interpreter::resolve_width(TypeId type) -> DiagnosticId {
 /* **************************************** */
 namespace {
 template <typename T>
-auto append_config(std::vector<T>& column, T value) -> Index<T> {
+auto append_config(std::vector<T>& column, T value) -> ioj::Index<T> {
     auto const row{column.size()};
     assert(std::in_range<std::uint32_t>(row));
     column.push_back(std::move(value));
-    return Index<T>{static_cast<std::uint32_t>(row)};
+    return ioj::Index<T>{static_cast<std::uint32_t>(row)};
 }
 
 template <typename T>
@@ -2526,7 +2526,7 @@ auto Interpreter::apply_s7_group(EvalContext& context,
                 return err<Result>(incompatible_operand(context, op, argument, sources[i]));
             }
 
-            group.types.push_back(Index<S7Type>{config.row});
+            group.types.push_back(ioj::Index<S7Type>{config.row});
             continue;
         }
 

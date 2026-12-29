@@ -1,13 +1,13 @@
 #pragma once
 
-#include <lispb/index.h>
+#include <ioj/index.h>
 
 namespace lispb {
 
 class Strings;
 class Diagnostics;
 
-using StringId = Index<Strings, 0>;
-using DiagnosticId = Index<Diagnostics>;
+using StringId = ioj::Index<Strings, 0>;
+using DiagnosticId = ioj::Index<Diagnostics>;
 
 }

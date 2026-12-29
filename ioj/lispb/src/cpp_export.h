@@ -1,8 +1,8 @@
 #pragma once
 #include "cpp_requests.h"
+#include <ioj/index.h>
 
 #include <lispb/cpp/indices.h>
-#include <lispb/index.h>
 #include <lispb/indices.h>
 #include <lispb/type_id.h>
 
@@ -22,7 +22,7 @@ struct ResolvedHeader {
     StringId include_path;
     std::vector<TypeId> declarations;
 };
-using HeaderId = Index<ResolvedHeader>;
+using HeaderId = ioj::Index<ResolvedHeader>;
 
 struct CppExport {
     struct Representation {

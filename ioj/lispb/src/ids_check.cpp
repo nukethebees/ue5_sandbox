@@ -1,12 +1,13 @@
+#include <ioj/index.h>
+
 #include <lispb/cpp/cpp_declaration_id.h>
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/node_id.h>
 #include <lispb/expr.h>
-#include <lispb/index.h>
 
 namespace lispb {
 
-static_assert(sizeof(Index<void>) == 4);
+static_assert(sizeof(ioj::Index<void>) == 4);
 static_assert(sizeof(Expr) == 4);
 
 }

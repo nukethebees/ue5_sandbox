@@ -3,6 +3,7 @@
 #include "cpp_requests.h"
 #include "s7_exports.h"
 #include <ioj/enum_array.h>
+#include <ioj/index.h>
 #include <ioj/index_span.h>
 #include <ioj/linear_map.h>
 
@@ -13,7 +14,6 @@
 #include <lispb/expr_id.h>
 #include <lispb/exprs.h>
 #include <lispb/form_id.h>
-#include <lispb/index.h>
 #include <lispb/indices.h>
 #include <lispb/integer_scalars.h>
 #include <lispb/language_keyword.h>
@@ -38,7 +38,7 @@ struct Enumerators;
 struct RecordMember;
 
 struct LexicalFrame {
-    Index<LexicalFrame> parent;
+    ioj::Index<LexicalFrame> parent;
     ioj::IndexSpan bindings;
 };
 
@@ -101,7 +101,7 @@ class Interpreter {
 
     struct S7Group {
         StringId path;
-        std::vector<Index<S7Type>> types;
+        std::vector<ioj::Index<S7Type>> types;
     };
 
     auto eval(EvalContext& context, FormId form) -> ErrorOr<ExprId>;

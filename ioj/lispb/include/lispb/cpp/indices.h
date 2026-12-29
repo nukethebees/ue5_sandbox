@@ -1,6 +1,6 @@
 #pragma once
 
-#include <lispb/index.h>
+#include <ioj/index.h>
 
 namespace lispb::cpp {
 
@@ -12,9 +12,9 @@ struct Functions;
 struct Parameters;
 }
 
-using CppTypeId = Index<CppTypes>;
-using ExternalDeclarationId = Index<ExternalDeclarationTag>;
-using FunctionId = Index<ir::Functions>;
-using FunctionParameterId = Index<ir::Parameters>;
+using CppTypeId = ioj::Index<CppTypes>;
+using ExternalDeclarationId = ioj::Index<ExternalDeclarationTag>;
+using FunctionId = ioj::Index<ir::Functions>;
+using FunctionParameterId = ioj::Index<ir::Parameters>;
 
 } // namespace lispb::cpp

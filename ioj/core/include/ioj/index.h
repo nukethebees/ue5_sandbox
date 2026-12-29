@@ -6,7 +6,7 @@
 #include <functional>
 #include <limits>
 
-namespace lispb {
+namespace ioj {
 
 // DefaultValue preserves the owning store's empty/default index convention.
 template <typename Tag, std::uint32_t DefaultValue = std::numeric_limits<std::uint32_t>::max()>
@@ -18,8 +18,8 @@ struct Index {
 }
 
 template <typename Tag, std::uint32_t DefaultValue>
-struct std::hash<lispb::Index<Tag, DefaultValue>> {
-    constexpr auto operator()(lispb::Index<Tag, DefaultValue> const index) const noexcept
+struct std::hash<ioj::Index<Tag, DefaultValue>> {
+    constexpr auto operator()(ioj::Index<Tag, DefaultValue> const index) const noexcept
         -> std::size_t {
         return index.value;
     }
