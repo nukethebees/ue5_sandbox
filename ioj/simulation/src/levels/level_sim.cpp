@@ -50,7 +50,6 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     , player_ship_simulation_{data.player.value_or(player::PlayerSpawnData{}),
                               clock_,
                               data.missiles.fire_cooldown}
-    , input_queue_{memory}
     , fighters_simulation_{memory}
     , capital_ships_simulation_{memory}
     , turrets_simulation_{memory}
