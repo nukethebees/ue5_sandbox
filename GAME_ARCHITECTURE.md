@@ -118,15 +118,19 @@ flowchart TD
     Launch[Start game] --> World[LevelWorldReady]
     World -->|menu selection or direct launch| Build[Construct ActiveLevel]
     Build -->|tick-zero result| Keep[Level session keeps first LevelResult]
-    Build -->|unfinished| Ready[Await world and initialization]
+    Build -->|unfinished| Duration{Duration supplied?}
+    Duration -->|yes| Queue[Schedule finish timer] --> Ready[Await world and initialization]
+    Duration -->|no| Ready
     Ready --> Run[Advance and present]
-    Run -->|Finished or Won| Keep
+    Run --> Dispatch[Dispatch authored events and scheduled timers]
+    Dispatch -->|Finished or Won| Keep
+    Dispatch -->|active| Run
     Keep --> Final[Present final frame once initialized]
     Final --> Input[Process replies and input] --> Close[Close level]
     Keep -->|failure| Close
     Ready -->|cancel or failure| Close
-    Run -->|interruption or benchmark duration| Close
-    Close -->|unfinished| Stop["Successful benchmark duration → Finished<br/>Otherwise → Quit"]
+    Run -->|interruption| Close
+    Close -->|unfinished| Stop[Quit]
     Close -->|already stopped| Score{Normal run with player<br/>and Finished or Won?}
     Stop --> Score
     Score -->|yes| Save[Append score once] --> Release[Finish presentation and destroy ActiveLevel]

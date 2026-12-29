@@ -17,7 +17,7 @@ Run `ioj.exe play LevelScripts/big_battle/big_battle.scm` to start a level from 
 
 Run `ioj.exe reset preferences` to delete personal preferences, or `ioj.exe reset profiles` to delete all saved profiles, backups, and selection data. Use `ioj.exe reset preferences profiles` to delete both. The command exits after deletion. The next game launch recreates defaults.
 
-Completing a level exits the game. Pausing opens an empty Pause window. Keyboard and gamepad pause navigation remain active, including the option to return to the main menu. The native application handles audio. Unreal runs with sound disabled.
+Completing a directly launched level exits the game. The pause menu supports keyboard and gamepad navigation. The native application handles audio. Unreal runs with sound disabled.
 
 Windowed launches use the saved resolution and restore the previous desktop position. Use `--window-position -1600 80` to launch a window at explicit coordinates. Closing the game saves its position beside its personal preferences.
 
@@ -27,9 +27,11 @@ Set `:observer` in `LevelScripts/Settings/application.scm` to tune movement. Eac
 
 To profile Development startup, launch `ioj.exe --profiling play LevelScripts/big_battle/big_battle.scm` and connect Tracy to `127.0.0.1` while the game is running. Recording starts after command-line parsing. Look for the messages `Unreal started` and `First presentation tick complete` alongside the native startup zones.
 
-Run `ioj.exe benchmark --level <path> --seconds <N>` to measure a level. The standalone build accepts the same command as `ioj-headless.exe benchmark`. [Benchmarking](../../docs/benchmarks.md)
+Battle Viewer and rendered benchmarks share observer controls. Press **P** to pause or resume simulation and **L** to lock or unlock the camera. An unlocked camera can move while paused. Configured pause-menu bindings take priority. Battle Viewer starts unlocked and accepts a blank duration for an open-ended session.
 
-Run `ioj.exe benchmark --level LevelScripts/startup_smoke_test/startup_smoke_test.scm --seconds 1 --display-mode windowed` to check rendered startup. The game prints benchmark JSON and exits after one simulated second.
+Run `ioj.exe benchmark --level LevelScripts/startup_smoke_test/startup_smoke_test.scm --seconds 1 --display-mode windowed` to check rendered startup. Rendered benchmarks start with the camera locked. Use `ioj-headless.exe benchmark --level <path> --seconds <N>` for standalone runs.
+
+[Benchmarks](../../docs/benchmarks.md) start running regardless of the pause preference. Supply positive simulated seconds and optionally `--game-speed` (integer 1–100, default 1). The process exits at the scheduled finish, an earlier level result or a manual exit. Benchmarks never save scores.
 
 ## Failure handling
 
