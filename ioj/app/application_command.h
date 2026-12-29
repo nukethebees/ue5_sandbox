@@ -138,9 +138,10 @@ enum class LoopControl : std::uint8_t {
     Launch = 0,
     ReturnToMainMenu = 1,
     Quit = 2,
-    RecoverToMainMenu = 3,
-    CloseSettingsPrompt = 4,
-    Navigate = 5,
+    ToggleFullscreen = 3,
+    SynchronizeResize = 4,
+    CloseSettingsPrompt = 5,
+    Navigate = 6,
 };
 } // namespace ioj
 namespace ioj {
@@ -156,7 +157,6 @@ struct ApplicationCommand
     using packed_integer_tag = packed::IntegerTag;
     static constexpr PackedField<storage_type, LoopControl, 29, 3> kind_layout{};
     static constexpr PackedField<storage_type, storage_type, 0, 29> launch_layout{};
-    static constexpr PackedField<storage_type, storage_type, 0, 29> recover_to_main_menu_layout{};
     static constexpr PackedField<storage_type, SettingsPromptResult, 0, 2>
         close_settings_prompt_layout{};
     static constexpr PackedField<storage_type, storage_type, 0, 6> navigate_layout{};
@@ -172,11 +172,6 @@ struct ApplicationCommand
         assert((extract<decltype(kind_layout)>() == LoopControl::Launch));
         return LaunchRequestIndex::from_raw(
             static_cast<LaunchRequestIndex::storage_type>(extract<decltype(launch_layout)>()));
-    }
-    [[nodiscard]] constexpr ErrorHandle recover_to_main_menu() const noexcept {
-        assert((extract<decltype(kind_layout)>() == LoopControl::RecoverToMainMenu));
-        return ErrorHandle::from_raw(static_cast<ErrorHandle::storage_type>(
-            extract<decltype(recover_to_main_menu_layout)>()));
     }
     [[nodiscard]] static constexpr bool
         is_valid_close_settings_prompt(SettingsPromptResult const value) noexcept {
@@ -195,9 +190,8 @@ struct ApplicationCommand
         return Base::is_valid() &&
                (extract<decltype(kind_layout)>() == LoopControl::Launch ||
                 (extract<decltype(kind_layout)>() >= LoopControl::ReturnToMainMenu &&
-                 extract<decltype(kind_layout)>() <= LoopControl::Quit &&
+                 extract<decltype(kind_layout)>() <= LoopControl::SynchronizeResize &&
                  extract<PackedField<storage_type, storage_type, 0, 29>>() == 0) ||
-                extract<decltype(kind_layout)>() == LoopControl::RecoverToMainMenu ||
                 (extract<decltype(kind_layout)>() == LoopControl::CloseSettingsPrompt &&
                  extract<PackedField<storage_type, storage_type, 2, 27>>() == 0 &&
                  is_valid_close_settings_prompt(
@@ -222,13 +216,11 @@ struct ApplicationCommand
     [[nodiscard]] static constexpr ApplicationCommand make_quit() noexcept {
         return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Quit));
     }
-    [[nodiscard]] static constexpr ApplicationCommand
-        make_recover_to_main_menu(ErrorHandle const recover_to_main_menu_value) noexcept {
-        assert((recover_to_main_menu_value.is_valid()));
-        return from_raw(static_cast<storage_type>(
-            packed_pack<decltype(kind_layout)>(LoopControl::RecoverToMainMenu) |
-            packed_pack<decltype(recover_to_main_menu_layout)>(
-                static_cast<storage_type>(recover_to_main_menu_value.raw_value()))));
+    [[nodiscard]] static constexpr ApplicationCommand make_toggle_fullscreen() noexcept {
+        return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::ToggleFullscreen));
+    }
+    [[nodiscard]] static constexpr ApplicationCommand make_synchronize_resize() noexcept {
+        return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::SynchronizeResize));
     }
     [[nodiscard]] static constexpr ApplicationCommand make_close_settings_prompt(
         SettingsPromptResult const close_settings_prompt_value) noexcept {
