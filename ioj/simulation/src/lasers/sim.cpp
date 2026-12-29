@@ -1,11 +1,11 @@
 #include "ioj/sim/lasers/sim.h"
 
 #include <ioj/parallel_for.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_scratch.h>
 #include <ioj/sim/health_manager.h>
 #include <ioj/sim/lasers/laser_hit_details.h>
-#include <ioj/sim/profiling.h>
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/time/sim_clock.h>
 #include <ioj/sim/vector_projections.h>

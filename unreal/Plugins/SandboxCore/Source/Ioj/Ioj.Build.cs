@@ -43,7 +43,7 @@ public class Ioj : ModuleRules
             PublicDefinitions.AddRange(new[]
             {
                 "IOJ_WITH_TRACY", "TRACY_ENABLE", "TRACY_IMPORTS", "TRACY_MANUAL_LIFETIME",
-                "TRACY_NO_BROADCAST", "TRACY_NO_CRASH_HANDLER", "TRACY_ON_DEMAND", "TRACY_ONLY_LOCALHOST"
+                "TRACY_NO_BROADCAST", "TRACY_NO_CRASH_HANDLER", "TRACY_ONLY_LOCALHOST"
             });
         }
 

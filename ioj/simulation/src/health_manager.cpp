@@ -1,5 +1,6 @@
 #include <ioj/sim/health_manager.h>
 
+#include <ioj/profiling/scope.h>
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/entities/entity_life_state.h>
@@ -8,7 +9,6 @@
 #include <ioj/sim/explosions/explosions.h>
 #include <ioj/sim/levels/blast_kind.h>
 #include <ioj/sim/missiles/missiles.h>
-#include <ioj/sim/profiling.h>
 
 #include <cassert>
 #include <cstdint>

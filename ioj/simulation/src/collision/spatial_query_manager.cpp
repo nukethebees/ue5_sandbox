@@ -5,6 +5,7 @@
 #include <ioj/frame_array.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/math_types.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/cell_coord.h>
 #include <ioj/sim/collision/collision_data.h>
@@ -15,7 +16,6 @@
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health_type.h>
-#include <ioj/sim/profiling.h>
 #include <ioj/vector_value_math.h>
 #include <ioj/vector_views.h>
 #include <ioj/world_aabb.h>

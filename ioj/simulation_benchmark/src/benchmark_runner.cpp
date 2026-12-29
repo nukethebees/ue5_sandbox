@@ -4,13 +4,13 @@
 #include <ioj/format_writer.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_parser.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/s7/sources.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_outcome.h>
-#include <ioj/sim/profiling.h>
 #include <ioj/sim/time/sim_clock.h>
 
 #include <nlohmann/json.hpp>
@@ -184,7 +184,7 @@ auto measure_workload(BenchmarkOptions const& options,
     }
 
     if (options.profiler_connection_timeout_seconds.has_value()) {
-        if (!sim::profiling::available) {
+        if (!profiling::available) {
             return ioj::err<Result>("profiler support is not enabled in this benchmark build");
         }
 
@@ -194,7 +194,7 @@ auto measure_workload(BenchmarkOptions const& options,
         auto const timeout{
             std::chrono::duration<double>{*options.profiler_connection_timeout_seconds}};
         auto const deadline{std::chrono::steady_clock::now() + timeout};
-        while (!sim::profiling::is_connected()) {
+        while (!profiling::is_connected()) {
             if (std::chrono::steady_clock::now() >= deadline) {
                 return ioj::err<Result>("timed out waiting for a profiler connection");
             }
@@ -208,10 +208,10 @@ auto measure_workload(BenchmarkOptions const& options,
         }
     }
 
+    IOJ_PROFILE_SCOPE("Fighter simulation benchmark");
 #if defined(IOJ_WITH_TRACY)
-    ZoneScopedN("Fighter simulation benchmark");
-    if (fighter_stress) {
-        ZoneNameF("Fighter simulation benchmark: %u fighters", cap);
+    if (fighter_stress && ZoneIsActiveV(ioj_profile_zone)) {
+        ZoneNameVF(ioj_profile_zone, "Fighter simulation benchmark: %u fighters", cap);
     }
 #endif
 
@@ -471,7 +471,7 @@ auto to_json(BenchmarkResult const& result) -> std::string {
         result.hardware_threads,
         nlohmann::json(result.compiler).dump(),
         nlohmann::json(result.build_type).dump(),
-        sim::profiling::available);
+        profiling::available);
     return output;
 }
 } // namespace ioj::simulation_benchmark

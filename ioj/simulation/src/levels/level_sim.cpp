@@ -3,6 +3,7 @@
 #include <ioj/enum_array.h>
 #include <ioj/frame_array.h>
 #include <ioj/parallel_for.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
@@ -12,7 +13,6 @@
 #include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/player/fire_requests.h>
 #include <ioj/sim/player/phase_interface.h>
-#include <ioj/sim/profiling.h>
 #include <ioj/sim/tasks/task_allocation_context.h>
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/turrets/phase_interface.h>

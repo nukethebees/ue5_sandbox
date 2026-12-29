@@ -1,10 +1,10 @@
 #include "ioj/sim/capital_ships/sim.h"
 
+#include <ioj/profiling/scope.h>
 #include <ioj/require.h>
 #include <ioj/sim/entities/entity_frame_changes.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/levels/spawn_context.h>
-#include <ioj/sim/profiling.h>
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/time/sim_clock.h>
 #include <ioj/sim/vector_projections.h>

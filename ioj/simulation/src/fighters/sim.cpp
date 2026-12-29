@@ -3,6 +3,7 @@
 #include <ioj/countdown.h>
 #include <ioj/frame_array.h>
 #include <ioj/periodic_tick_countdown.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/projectile_intercept.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
@@ -16,7 +17,6 @@
 #include <ioj/sim/fighters/fighter_projections.h>
 #include <ioj/sim/lasers/laser_source.h>
 #include <ioj/sim/lasers/sim.h>
-#include <ioj/sim/profiling.h>
 #include <ioj/sim/tasks/task_manager.h>
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/time/sim_clock.h>

@@ -5,6 +5,7 @@
 #include <ioj/loop_bounds.h>
 #include <ioj/parallel_for.h>
 #include <ioj/periodic_tick_countdown.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/projectile_intercept.h>
 #include <ioj/require.h>
 #include <ioj/rotator_math.h>
@@ -19,7 +20,6 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/levels/spawn_context.h>
-#include <ioj/sim/profiling.h>
 #include <ioj/sim/time/phase_checks.h>
 #include <ioj/sim/time/sim_clock.h>
 #include <ioj/sim/turrets/turret_projections.h>

@@ -1,6 +1,7 @@
 #include "ioj/sim/player/sim.h"
 
 #include <ioj/diagnostics.h>
+#include <ioj/profiling/scope.h>
 #include <ioj/quaternion.h>
 #include <ioj/rigid_transform3f.h>
 #include <ioj/rotator_math.h>
@@ -13,7 +14,6 @@
 #include <ioj/sim/player/player_input_frame.h>
 #include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/player/space_ship_common.h>
-#include <ioj/sim/profiling.h>
 #include <ioj/sim/vector_projections.h>
 #include <ioj/vector_value_math.h>
 
