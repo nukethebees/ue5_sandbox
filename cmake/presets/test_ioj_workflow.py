@@ -35,7 +35,7 @@ class IojWorkflowTests(unittest.TestCase):
                 'add_unreal_target(editor SandboxEditor)\n', encoding="utf-8",
             )
             build = fixture / "build"
-            self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja")
+            self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja", "-DIOJ_ENABLE_UBA_CACHE=OFF")
             commands = self.run_cmake("--build", str(build), "--target", "editor", "--", "-t", "commands")
             self.assertIn("coj unreal-build", commands)
             for argument in ("--target SandboxEditor", "--platform Win64", "--configuration DebugGame"):
@@ -55,7 +55,7 @@ class IojWorkflowTests(unittest.TestCase):
                 'set(IOJ_UPROJECT "Game Root/Game.uproject")\n'
                 'set(UE_RUN_UAT_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/Engine Root/RunUAT.bat")\n'
                 'set(UE_PLATFORM Win64)\nset(UE_CONFIGURATION Development)\n'
-                'add_unreal_automation_test(Ordinary FILTERS Sandbox.UnitTests LABELS unit)\n'
+                'add_unreal_automation_test(Ordinary FILTERS Sandbox.UnitTests Sandbox.LevelTests LABELS unit)\n'
                 'add_unreal_build_cook_run_target(cook COMMENT "Cooking" ARGUMENTS -cook)\n'
                 f'configure_file("{self.source_dir.as_posix()}/cmake/unreal-paths.json.in" '
                 '"${CMAKE_BINARY_DIR}/unreal-paths.json" @ONLY)\n', encoding="utf-8",
@@ -71,7 +71,8 @@ class IojWorkflowTests(unittest.TestCase):
                 self.assertNotRegex(text, r"(?i)-ddc|LocalDataCachePath|ZenDataPath")
             self.assertIn("-nullrhi", tests)
             self.assertIn("-unattended", tests)
-            self.assertIn("StartsWith:Sandbox.UnitTests", tests)
+            self.assertIn("-ExecCmds=Automation RunTests StartsWith:Sandbox.UnitTests+StartsWith:Sandbox.LevelTests; Quit",
+                          tests)
             self.assertIn("TEST COMPLETE", tests)
             self.assertIn("BuildCookRun", commands)
             if os.name == "nt":

@@ -20,7 +20,6 @@ if(WIN32 AND IOJ_IS_CLANG_CL)
   )
 endif()
 
-add_subdirectory(unreal_paths)
 add_subdirectory(unreal_arguments)
 add_subdirectory(msvc_environment)
 
