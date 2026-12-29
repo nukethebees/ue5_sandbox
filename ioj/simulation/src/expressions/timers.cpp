@@ -1,6 +1,5 @@
 #include <ioj/sim/expressions/timers.h>
 
-#include <algorithm>
 #include <cassert>
 #include <cstdint>
 
@@ -9,6 +8,11 @@ auto Timers::add() -> TimerHandle {
     assert(states_.size() < TimerHandle::invalid_value);
     TimerHandle const handle{states_.size()};
     states_.push_back(detail::TimerState::NotStarted);
+    return handle;
+}
+auto Timers::add(TimerTicks const duration) -> TimerHandle {
+    auto const handle{add()};
+    start(handle, duration);
     return handle;
 }
 auto Timers::add(std::uint32_t const count, std::pmr::memory_resource& memory)
@@ -36,25 +40,6 @@ void Timers::start(TimerHandle const handle, TimerTicks const duration) {
     state = detail::TimerState::Started;
     remaining_ticks_.push_back(duration);
     owners_.push_back(handle);
-}
-auto Timers::start_run_limit(TimerTicks const duration) -> TimerHandle {
-    assert(!run_limit_.is_valid());
-    run_limit_ = add();
-    start(run_limit_, duration);
-    return run_limit_;
-}
-auto Timers::run_ticks_remaining() const -> std::optional<TimerTicks> {
-    if (!run_limit_.is_valid()) {
-        return std::nullopt;
-    }
-
-    if (elapsed(run_limit_)) {
-        return 0;
-    }
-
-    auto const it{std::ranges::find(owners_, run_limit_)};
-    assert(it != owners_.end());
-    return remaining_ticks_[static_cast<std::uint32_t>(it - owners_.begin())];
 }
 void Timers::tick(TimerTicks const ticks) {
     assert(ticks >= 0);

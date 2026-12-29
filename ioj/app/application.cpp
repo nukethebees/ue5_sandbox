@@ -416,7 +416,6 @@ void Application::run_level_session(LaunchRequest request,
     auto const& options{request.options};
     sim::LevelRunTiming const timing{
         .time_scale = PositiveFinite<double>::make(options.requested_time_scale.get()),
-        .duration = options.simulated_duration,
     };
     auto built{sim::make_level_simulation_init_data(
         definition, sim::LevelSimInitData{memory_}, timing, memory_)};

@@ -56,6 +56,7 @@ struct LevelSim {
     void start();
     void pause();
     void resume();
+    void queue_level_end(TimerTicks delay);
 
     /* **************************************** */
     // Simulation
@@ -104,9 +105,6 @@ struct LevelSim {
     auto events() -> LevelEventManager& { return event_manager_; }
     auto events() const -> LevelEventManager const& { return event_manager_; }
     auto task_manager() const -> tasks::TaskManager const& { return task_manager_; }
-    auto run_ticks_remaining() const -> std::optional<TimerTicks> {
-        return timers_.run_ticks_remaining();
-    }
     auto level_metadata() const -> levels::LevelMetadata const& { return level_metadata_; }
     auto spatial_query_manager() const -> SpatialQueryManager const& { return spatial_queries_; }
   private:

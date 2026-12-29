@@ -7,13 +7,10 @@
 #include <ioj/rigid_transform3f.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/entity_aabbs.h>
-#include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/levels/level_compilation.h>
-#include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/levels/simulation_settings.h>
 #include <ioj/sim/vector_projections.h>
 
-#include <array>
 #include <format>
 #include <memory_resource>
 #include <utility>
@@ -189,18 +186,7 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
     if (!compiled) {
         return ioj::err<LevelSimulationBuildResult>(std::move(compiled.error()));
     }
-    if (timing.duration) {
-        auto ticks{
-            levels::compile_timer_duration(*timing.duration, inputs.clock_settings.tick_rate)};
-        if (!ticks) {
-            return ioj::err<LevelSimulationBuildResult>(std::move(ticks.error()));
-        }
 
-        auto const timer{inputs.timers.start_run_limit(*ticks)};
-        auto const elapsed{inputs.conditions.add_timer_elapsed(timer)};
-        std::array const effects{EventHandle::make_stop_run(RunOutcome::make_finished())};
-        inputs.level_events.add_trigger(elapsed, effects);
-    }
     if (auto valid{validate_level_simulation_init_data(inputs)}; !valid) {
         return ioj::err<LevelSimulationBuildResult>(std::move(valid.error()));
     }
