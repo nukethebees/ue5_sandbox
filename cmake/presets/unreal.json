@@ -181,13 +181,6 @@
       ]
     },
     {
-      "name": "unreal-development-stage-existing",
-      "configurePreset": "unreal-development-editor",
-      "targets": [
-        "stage-existing"
-      ]
-    },
-    {
       "name": "unreal-development-archive",
       "configurePreset": "unreal-development-editor",
       "targets": [
@@ -469,36 +462,6 @@
       ]
     },
     {
-      "name": "unreal-development-cook-only",
-      "steps": [
-        {
-          "type": "configure",
-          "name": "unreal-development-editor"
-        },
-        {
-          "type": "build",
-          "name": "unreal-development-cook-incremental"
-        }
-      ]
-    },
-    {
-      "name": "unreal-development-editor-cook-and-stage",
-      "steps": [
-        {
-          "type": "configure",
-          "name": "unreal-development-editor"
-        },
-        {
-          "type": "build",
-          "name": "unreal-development-cook-incremental"
-        },
-        {
-          "type": "build",
-          "name": "unreal-development-stage-existing"
-        }
-      ]
-    },
-    {
       "name": "unreal-development-staged-game",
       "steps": [
         {
@@ -511,15 +474,11 @@
         },
         {
           "type": "build",
-          "name": "unreal-development-game"
-        },
-        {
-          "type": "build",
           "name": "unreal-development-cook-incremental"
         },
         {
           "type": "build",
-          "name": "unreal-development-stage-existing"
+          "name": "unreal-development-stage"
         }
       ]
     },

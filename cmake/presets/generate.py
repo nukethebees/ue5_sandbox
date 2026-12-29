@@ -271,7 +271,6 @@ def make_unreal_document() -> dict[str, Any]:
         build("unreal-development-cook", "unreal-development-editor", "cook"),
         build("unreal-development-cook-incremental", "unreal-development-editor", "cook-incremental"),
         build("unreal-development-stage", "unreal-development-editor", "stage"),
-        build("unreal-development-stage-existing", "unreal-development-editor", "stage-existing"),
         build("unreal-development-archive", "unreal-development-editor", "archive"),
         build("unreal-shipping-stage", "unreal-shipping", "stage"),
         build("unreal-shipping-archive", "unreal-shipping", "archive"),
@@ -326,18 +325,11 @@ def make_unreal_document() -> dict[str, Any]:
             "unreal-development-editor",
             "unreal-development-cook-incremental",
         ),
-        workflow("unreal-development-cook-only", "unreal-development-editor", "unreal-development-cook-incremental"),
-        workflow(
-            "unreal-development-editor-cook-and-stage", "unreal-development-editor",
-            "unreal-development-cook-incremental",
-            "unreal-development-stage-existing",
-        ),
         workflow(
             "unreal-development-staged-game", "unreal-development-editor",
             "unreal-development-editor",
-            "unreal-development-game",
             "unreal-development-cook-incremental",
-            "unreal-development-stage-existing",
+            "unreal-development-stage",
         ),
         workflow(
             "unreal-development-package", "unreal-development-editor",
