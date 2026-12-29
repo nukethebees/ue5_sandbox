@@ -104,7 +104,7 @@ raise SystemExit(23)
 
 #[cfg(windows)]
 #[test]
-fn unreal_routes_builds_arguments_order_and_failure_without_engine() {
+fn unreal_resave_assets_builds_editor_first_and_propagates_failure() {
     let directory = repository();
     let root = directory.path();
     let build = configured(root);
@@ -126,29 +126,21 @@ fn unreal_routes_builds_arguments_order_and_failure_without_engine() {
         .unwrap(),
     )
     .unwrap();
-    for arguments in [
-        vec!["unreal", "generate-scripted-level-assets"],
-        vec!["unreal", "generate-world-soft-target-assets"],
-    ] {
-        let result = coj(root)
-            .args(arguments)
-            .arg("--build-dir")
-            .arg(&build)
-            .output()
-            .unwrap();
-        assert!(result.status.success(), "{result:?}");
-    }
+
+    let args = ["unreal", "resave-assets", "--build-dir"];
+    let result = coj(root).args(args).arg(&build).output().unwrap();
+    assert!(result.status.success(), "{result:?}");
+    assert!(build.join("editor.stamp").is_file());
+
     let text = fs::read_to_string(root.join("invocations.txt")).unwrap();
-    assert!(text.contains("-run=GenerateWorldSoftTargetAssets"));
-    assert!(text.contains("-nullrhi"));
+    assert!(text.contains("-run=ResavePackages"));
+    assert!(text.contains("-projectonly"));
+    assert!(text.contains("-fixupredirects"));
+    assert!(text.contains("-unattended"));
     assert!(!text.to_ascii_lowercase().contains("-ddc"));
     assert!(!text.contains("LocalDataCachePath"));
-    assert!(build.join("editor.stamp").is_file());
+
     fs::write(&editor, "@exit /b 29\n").unwrap();
-    let result = coj(root)
-        .args(["unreal", "generate-scripted-level-assets", "--build-dir"])
-        .arg(&build)
-        .output()
-        .unwrap();
+    let result = coj(root).args(args).arg(&build).output().unwrap();
     assert_eq!(result.status.code(), Some(29));
 }
