@@ -151,6 +151,24 @@ class SdlPlayerInput : public ::testing::Test {
     SDL_Window* window_{};
 };
 
+TEST_F(SdlPlayerInput, LevelAbortRequiresEndPressWithEitherShift) {
+    PhysicalInputSystem devices{*window_};
+    key_event(SDLK_END, SDL_SCANCODE_END);
+    key_event(SDLK_END, SDL_SCANCODE_END, SDL_KMOD_LSHIFT, false);
+    devices.poll();
+    EXPECT_FALSE(level_abort_requested(devices));
+
+    for (auto const shift : {SDL_KMOD_LSHIFT, SDL_KMOD_RSHIFT}) {
+        key_event(SDLK_END, SDL_SCANCODE_END, shift);
+        key_event(SDLK_END, SDL_SCANCODE_END, shift, false);
+        devices.poll();
+        EXPECT_TRUE(level_abort_requested(devices));
+
+        devices.poll();
+        EXPECT_FALSE(level_abort_requested(devices));
+    }
+}
+
 TEST_F(SdlPlayerInput, AltEnterConsumesEnter) {
     constexpr std::array toggle{InputCommand::make_toggle_fullscreen()};
     ioj::testing::set_bindings(settings_.bindings,
