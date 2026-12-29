@@ -24,7 +24,6 @@
 #include <ioj/sim/levels/level_result.h>
 
 #include <chrono>
-#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -84,7 +83,7 @@ class Application {
     auto run_level_session(LaunchRequest request,
                            simulation_benchmark::BenchmarkOptions const* benchmark,
                            host::UnrealMessages& incoming,
-                           std::size_t& next_work,
+                           std::uint32_t& next_work,
                            std::chrono::steady_clock::time_point& previous_input)
         -> ApplicationResult;
     auto run_level_turns(ActiveLevel& level,
@@ -93,7 +92,7 @@ class Application {
                          bool direct,
                          simulation_benchmark::BenchmarkOptions const* benchmark,
                          host::UnrealMessages& incoming,
-                         std::size_t& next_work,
+                         std::uint32_t& next_work,
                          std::chrono::steady_clock::time_point& previous_input)
         -> ApplicationResult;
     auto run_rendered_benchmark(ActiveLevel& level,

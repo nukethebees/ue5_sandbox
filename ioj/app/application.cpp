@@ -131,7 +131,6 @@ Application::Application(ApplicationErrors& errors,
                          RunMode run_mode)
     : errors_{errors}
     , memory_{memory}
-    , work_{memory_}
     , window_{std::move(window)}
     , sources_{std::move(sources)}
     , settings_{std::move(settings)}
@@ -228,7 +227,7 @@ auto Application::run_application_session(CliArgs const& args,
         }
     }
 
-    std::size_t next_work{};
+    std::uint32_t next_work{};
     while (next_work < work_.order.size() || menu_.screen() == MenuScreen::Main) {
         if (next_work == work_.order.size()) {
             work_.finish_batch();
@@ -437,7 +436,7 @@ auto Application::tick_presentation(host::UnrealMessages& incoming) -> Applicati
 auto Application::run_level_session(LaunchRequest request,
                                     simulation_benchmark::BenchmarkOptions const* benchmark,
                                     host::UnrealMessages& incoming,
-                                    std::size_t& next_work,
+                                    std::uint32_t& next_work,
                                     std::chrono::steady_clock::time_point& previous_input)
     -> ApplicationResult {
     auto const launch_failure =
@@ -500,7 +499,7 @@ auto Application::run_level_turns(ActiveLevel& level,
                                   bool direct,
                                   simulation_benchmark::BenchmarkOptions const* benchmark,
                                   host::UnrealMessages& incoming,
-                                  std::size_t& next_work,
+                                  std::uint32_t& next_work,
                                   std::chrono::steady_clock::time_point& previous_input)
     -> ApplicationResult {
     constexpr std::chrono::minutes readiness_timeout{2};
@@ -607,7 +606,7 @@ auto Application::run_rendered_benchmark(ActiveLevel& level,
             if (auto result{process_input(previous_input, level)}; !result) {
                 return std::unexpected{errors_.message(result.error())};
             }
-            for (std::size_t index{}; index < work_.order.size(); ++index) {
+            for (std::uint32_t index{}; index < work_.order.size(); ++index) {
                 auto const item{work_.order[index]};
                 if (auto status{check_probe_transition(item)}; !status) {
                     return std::unexpected{errors_.message(status.error())};
@@ -957,7 +956,8 @@ auto Application::process_input(std::chrono::steady_clock::time_point& previous_
     auto const window{input_.poll()};
     window_.queue_activations(endpoint_);
     if (window.close_requested()) {
-        work_.order.assign(1, ApplicationWork::make_quit());
+        work_.order.clear();
+        work_.order.push_back(ApplicationWork::make_quit());
         return {};
     }
 
