@@ -1,20 +1,19 @@
 #include "SpaceGame/UnrealEndpoint.h"
 
 #include <ioj/host/game_host_api.h>
+#include <SpaceGame/presentation/LevelPresentationActor.h>
 
 #include <memory_resource>
 
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
 #include "SpaceGameViewportClient.h"
 #include <ioj/profiling/scope.h>
-#include <SpaceGame/presentation/LevelPresentationActor.h>
 #include <SpaceGame/settings/GameVideoSettings.h>
 
 #include <SandboxCoreEngine/strings.h>
 
 #include <CoreGlobals.h>
 #include <Engine/Engine.h>
-#include <Engine/GameInstance.h>
 #include <Engine/GameViewportClient.h>
 #include <Engine/World.h>
 #include <Framework/Application/SlateApplication.h>
@@ -26,7 +25,6 @@
 #include <UObject/WeakObjectPtrTemplates.h>
 #include <Widgets/SWindow.h>
 
-#include <algorithm>
 #define UELIBRARY_DLL_EXPORT
 #include <UELibraryAPI.h>
 #undef UELIBRARY_DLL_EXPORT
@@ -37,6 +35,28 @@ auto unreal_endpoint() -> host::UnrealEndpoint& {
     static host::UnrealEndpoint endpoint{*std::pmr::new_delete_resource()};
     return endpoint;
 }
+
+auto host::UnrealEndpoint::has_level_in(UWorld const& world) const -> bool {
+    return IsValid(level_world_) && level_world_->GetWorld() == &world && level_world_->has_level();
+}
+
+void host::UnrealEndpoint::draw_overlay(UWorld const& world,
+                                        FCanvas& canvas,
+                                        TObjectPtr<UTextureRenderTarget2D>& output) const {
+    if (has_level_in(world)) {
+        level_world_->draw_overlay(canvas, output);
+    }
+}
+
+#if !UE_BUILD_SHIPPING
+void host::UnrealEndpoint::apply_space_dust_debug_preset(UWorld const& world,
+                                                         FStringView preset) const {
+    if (has_level_in(world)) {
+        level_world_->apply_space_dust_debug_preset(preset);
+    }
+}
+#endif
+
 #if defined(UE_LIBRARY_ENABLED) && UE_LIBRARY_ENABLED
 namespace {
 auto apply_preferences(host::ApplySettings const& edit) -> std::string {
@@ -86,8 +106,10 @@ void host::UnrealEndpoint::receive(host::NativeMessages const& messages) {
                 break;
             }
             case Frame: {
-                auto const& frame{messages.frames[index]};
-                level_world_->present_level(frame.seconds, frame.frame);
+                if (level_world_ && level_world_->has_level()) {
+                    auto const& frame{messages.frames[index]};
+                    level_world_->present_level(frame.seconds, frame.frame);
+                }
                 break;
             }
             case Finish: {

@@ -40,6 +40,10 @@ class SPACEGAME_API ALevelPresentationActor final : public AActor {
         presentation_host_.draw_overlay(canvas, output);
     }
 
+#if !UE_BUILD_SHIPPING
+    void apply_space_dust_debug_preset(FStringView preset);
+#endif
+
   private:
     void EndPlay(EEndPlayReason::Type end_play_reason) override;
     auto is_presentation_enabled() const -> bool {

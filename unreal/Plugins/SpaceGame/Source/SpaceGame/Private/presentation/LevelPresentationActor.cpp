@@ -256,4 +256,12 @@ void ALevelPresentationActor::present_level(double const delta_seconds,
     presentation_host_.tick(delta_seconds, frame);
 }
 
+#if !UE_BUILD_SHIPPING
+void ALevelPresentationActor::apply_space_dust_debug_preset(FStringView preset) {
+    if (IsValid(player_ship_)) {
+        player_ship_->apply_space_dust_debug_preset(preset);
+    }
+}
+#endif
+
 } // namespace ioj

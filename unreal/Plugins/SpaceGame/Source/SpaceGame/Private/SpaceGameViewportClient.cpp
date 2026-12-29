@@ -1,13 +1,12 @@
 #include "SpaceGameViewportClient.h"
 
-#include <SpaceGame/presentation/LevelPresentationActor.h>
+#include <SpaceGame/UnrealEndpoint.h>
 #include <SpaceGameRendering/MenuRenderer.h>
 
 #include <CanvasTypes.h>
 #include <CoreGlobals.h>
 #include <Engine/Texture2D.h>
 #include <Engine/TextureRenderTarget2D.h>
-#include <EngineUtils.h>
 
 void USpaceGameViewportClient::submit_menu(ImDrawData const* data) {
     menu_draw_data_ = data;
@@ -25,10 +24,7 @@ void USpaceGameViewportClient::Draw(FViewport* viewport, FCanvas* canvas) {
 
     auto* const world{GetWorld()};
     if (world && canvas) {
-        for (TActorIterator<ioj::ALevelPresentationActor> actor{world}; actor; ++actor) {
-            actor->draw_overlay(*canvas, output_);
-            break;
-        }
+        ioj::unreal_endpoint().draw_overlay(*world, *canvas, output_);
     }
 
     if (canvas && menu_draw_data_ && menu_atlas_) {

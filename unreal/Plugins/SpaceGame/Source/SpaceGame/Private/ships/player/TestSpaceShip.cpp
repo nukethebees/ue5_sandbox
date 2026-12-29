@@ -1,5 +1,6 @@
 #include "SpaceGame/ships/player/TestSpaceShip.h"
 
+#include <SpaceGame/UnrealEndpoint.h>
 #include <SpaceGameSimulation/support/logging/SandboxLogCategories.h>
 
 #include <SandboxCoreEngine/VectorConversion.h>
@@ -9,7 +10,6 @@
 #include <Components/SceneComponent.h>
 #include <Components/StaticMeshComponent.h>
 #include <Engine/World.h>
-#include <EngineUtils.h>
 #include <HAL/IConsoleManager.h>
 #include <NiagaraComponent.h>
 
@@ -22,14 +22,12 @@ void apply_space_dust_preset_command(TArray<FString> const& arguments, UWorld* c
         return;
     }
 
-    for (TActorIterator<ATestSpaceShip> player_ship{world}; player_ship; ++player_ship) {
-        player_ship->apply_space_dust_debug_preset(arguments[0]);
-    }
+    unreal_endpoint().apply_space_dust_debug_preset(*world, arguments[0]);
 }
 
 FAutoConsoleCommandWithWorldAndArgs space_dust_preset_console_command{
     TEXT("space_dust.preset"),
-    TEXT("Applies the off, default, or strong space-dust tuning preset to player ships."),
+    TEXT("Applies the off, default, or strong space-dust tuning preset to the current player."),
     FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&apply_space_dust_preset_command)};
 #endif
 }
