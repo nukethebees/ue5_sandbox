@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace ioj::profiles {
+namespace ioj {
 
 namespace save_profile_manager_test {
 auto make_record(Timestamp date, std::string level, KillCount kills) -> ScoreRecord {

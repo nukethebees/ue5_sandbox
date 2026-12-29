@@ -9,7 +9,7 @@
 #include <array>
 #include <vector>
 
-namespace ioj::profiles {
+namespace ioj {
 
 TEST(SaveGameBrowser, LoadsSelectedMetadataFromTheActiveProfile) {
     ProfileDirectory directory;

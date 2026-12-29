@@ -4,7 +4,7 @@
 
 #include <filesystem>
 
-namespace ioj::profiles {
+namespace ioj {
 struct ProfileDirectory {
     ProfileDirectory()
         : path{std::filesystem::temp_directory_path() / ("ioj-profiles-" + make_profile_id())} {

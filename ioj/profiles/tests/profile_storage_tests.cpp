@@ -15,7 +15,7 @@
 #include <limits>
 #include <string>
 
-namespace ioj::profiles {
+namespace ioj {
 TEST(ProfileStorage, RecoversValidBackupWhenPrimaryIsCorruptOrMissing) {
     ProfileDirectory directory;
     auto root{directory.root / std::filesystem::path{u8"profiles-λ-保存"}};

@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace ioj::profiles {
+namespace ioj {
 
 TEST(LevelProgress, SummarisesOnlyTheRequestedAuthoredLevel) {
 
