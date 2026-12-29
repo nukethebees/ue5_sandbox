@@ -1,10 +1,9 @@
 #include "app/active_level.h"
 #include "app/application_command_manager.h"
 #include "app/application_errors.h"
-#include "app/native_endpoint.h"
+#include "app/ioj_endpoint.h"
 #include "app/run_mode.h"
 #include <ioj/bridge/level_frame.h>
-#include <ioj/host/messages.h>
 #include <ioj/input/input_actions.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/menu/main_menu.h>
@@ -127,7 +126,7 @@ TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
     sim::LevelSim simulation{
         level_data(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
     std::string const source_path{"LevelScripts/Étoile/level.scm"};
-    host::NativeEndpoint endpoint;
+    host::IojEndpoint endpoint;
     auto const publish = [&] {
         presentation::LevelPresentationSetup setup{};
         setup.source_path = source_path;
