@@ -1,12 +1,20 @@
 #include "app/active_level.h"
+#include "app/application_command_manager.h"
+#include "app/application_errors.h"
 #include "app/native_endpoint.h"
+#include "app/run_mode.h"
 #include <ioj/bridge/level_frame.h>
 #include <ioj/host/messages.h>
+#include <ioj/input/input_actions.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/menu/main_menu.h>
+#include <ioj/menu/menu_destination.h>
 #include <ioj/presentation/level_init.h>
+#include <ioj/settings/game_setting.h>
+#include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_outcome.h>
 
 #include <gtest/gtest.h>
@@ -57,6 +65,35 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     EXPECT_EQ(result->tick, sim::SimTick{1});
     EXPECT_EQ(simulation.state(), Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
+}
+
+TEST(PauseMenu, SaveCarriesResumeThroughDisplayConfirmation) {
+    std::optional<sim::LevelResult> initial_result;
+    ActiveLevel level{*std::pmr::new_delete_resource(), {}, level_data(), initial_result};
+    ASSERT_EQ(level.simulation.requested_state(), sim::LevelState::Paused);
+
+    ApplicationCommandManager commands;
+    ApplicationErrors errors;
+    PlayerSettings const settings{};
+    MainMenu menu;
+    menu.open(MenuScreen::Pause);
+    ASSERT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
+    ASSERT_TRUE(
+        menu.confirm_navigation(MenuDestination::make_pause_item(host::PauseMenuItem::Resume)));
+    menu.set_transaction(SettingsTransaction::Saving);
+    menu.set_transaction(SettingsTransaction::ConfirmDisplay);
+    menu.set_transaction(SettingsTransaction::Saving);
+    commands.close_settings_prompt(menu, SettingsPromptResult::Saved);
+    ASSERT_EQ(menu.transaction(), SettingsTransaction::Closing);
+
+    auto const dispatched{
+        commands.dispatch_game(menu, settings, errors, RunMode::Play, level, true, {})};
+    ASSERT_TRUE(dispatched);
+    EXPECT_EQ(*dispatched, DispatchResult::Continue);
+    EXPECT_EQ(menu.transaction(), SettingsTransaction::Editing);
+    EXPECT_EQ(menu.screen(), MenuScreen::Closed);
+    EXPECT_EQ(level.simulation.requested_state(), sim::LevelState::Running);
+    EXPECT_TRUE(commands.empty());
 }
 
 TEST(LevelFrame, EmptyLevelExposesEmptyViewsWithoutAllocatingColumns) {

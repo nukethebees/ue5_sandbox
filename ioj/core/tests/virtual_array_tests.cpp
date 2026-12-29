@@ -376,6 +376,37 @@ TEST(VirtualArrayTest, PreservesValuesAndAddressesAcrossCommitmentBoundaries) {
     EXPECT_EQ(index, result.size());
 }
 
+TEST(VirtualArrayTest, RemovePrefixPreservesOrderAndReusesStorage) {
+    FloatArray values;
+    constexpr std::array source{1.f, 2.f, 3.f, 4.f, 5.f};
+    values.push_back(source);
+    auto* const base{values.data()};
+    auto const capacity{values.capacity()};
+
+    values.remove_prefix(0);
+    ASSERT_EQ(values.size(), source.size());
+    EXPECT_EQ(values.data(), base);
+    EXPECT_EQ(values.capacity(), capacity);
+    for (Size index{}; index < source.size(); ++index) {
+        EXPECT_EQ(values[index], source[index]);
+    }
+
+    values.remove_prefix(2);
+    ASSERT_EQ(values.size(), 3u);
+    EXPECT_EQ(values[0], 3.f);
+    EXPECT_EQ(values[1], 4.f);
+    EXPECT_EQ(values[2], 5.f);
+    EXPECT_EQ(values.data(), base);
+    EXPECT_EQ(values.capacity(), capacity);
+
+    values.remove_prefix(values.size());
+    EXPECT_TRUE(values.empty());
+    EXPECT_EQ(values.data(), base);
+    EXPECT_EQ(values.capacity(), capacity);
+    EXPECT_EQ(&values.emplace_back(6.f), base);
+    EXPECT_EQ(values[0], 6.f);
+}
+
 TEST(VirtualArrayTest, ClearDestroysElementsAndReusesStorage) {
     TrackedElement::destructions = {};
     VirtualArray<TrackedElement> values;

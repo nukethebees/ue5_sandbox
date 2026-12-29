@@ -1,12 +1,14 @@
-#include "app/application_queue.h"
-#include "app/application_work.h"
+#include "app/application_command_manager.h"
+#include "app/application_errors.h"
 #include "app/input/physical/physical_input_batch.h"
+#include "app/launch_request.h"
 #include "app/menu_ui.h"
+#include "app/run_mode.h"
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/physical/button_state.h>
 #include <ioj/input/physical/physical_key.h>
 #include <ioj/menu/main_menu.h>
-#include <ioj/menu/menu_destination.h>
+#include <ioj/settings/player_settings.h>
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/vector.h>
 
@@ -38,10 +40,10 @@ TEST(MenuUi, MainAndPauseHaveTexturedGeometry) {
     MainMenu menu;
     MenuUi ui;
     PhysicalInputBatch const events;
-    ApplicationQueue work;
+    ApplicationCommandManager commands;
     for (auto const screen : {MenuScreen::Main, MenuScreen::Pause}) {
         menu.open(screen);
-        auto const* frame{ui.draw(menu, {1280, 720}, events, 1.f, work).draw_data};
+        auto const* frame{ui.draw(menu, {1280, 720}, events, 1.f, commands).draw_data};
         ASSERT_NE(frame, nullptr);
         ASSERT_GT(frame->TotalIdxCount, 0);
         EXPECT_TRUE(std::ranges::any_of(frame->CmdLists, has_textured_triangle));
@@ -53,9 +55,11 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
     menu.open(MenuScreen::Main);
     MenuUi ui;
     PhysicalInputBatch events;
-    ApplicationQueue work;
+    ApplicationCommandManager commands;
+    ApplicationErrors errors;
+    PlayerSettings const settings{};
     auto const draw = [&] {
-        auto const frame{ui.draw(menu, {1280, 720}, events, 1.f, work)};
+        auto const frame{ui.draw(menu, {1280, 720}, events, 1.f, commands)};
         events.clear();
         return frame.event;
     };
@@ -67,41 +71,55 @@ TEST(MenuUi, ButtonPressSignalsOnceAndReleaseQueuesNavigation) {
         events.pointer_button(position, PhysicalKey::LeftMouseButton, ButtonState::Pressed, 1);
         EXPECT_EQ(draw(), MenuUiEvent::ButtonPressed);
         EXPECT_EQ(draw(), MenuUiEvent::None);
-        EXPECT_TRUE(work.order.empty());
+        EXPECT_TRUE(commands.empty());
 
         events.pointer_button(position, PhysicalKey::LeftMouseButton, ButtonState::Released, 1);
         EXPECT_EQ(draw(), MenuUiEvent::None);
     };
 
+    auto const finish_transition = [&](MainMenuItem destination) {
+        LaunchRequest request;
+        auto const outside{
+            commands.dispatch_after_leaving_child(menu, settings, errors, RunMode::Play, request)};
+        ASSERT_TRUE(outside);
+        EXPECT_EQ(*outside, DispatchResult::Continue);
+        EXPECT_EQ(menu.page(), destination);
+        EXPECT_TRUE(commands.empty());
+    };
+
     Vector2f const level_editor{60.f, 39.f};
     click(level_editor);
-    ASSERT_EQ(work.order.size(), 1u);
-    ASSERT_EQ(work.order[0].kind(), LoopControl::Navigate);
-    ASSERT_EQ(work.order[0].navigate(), MenuDestination::make_page(MainMenuItem::LevelEditor));
-    menu.select_page(work.order[0].navigate().page());
-    work.finish_batch();
+    auto const entry{commands.dispatch_menu(menu, settings, errors, RunMode::Play)};
+    ASSERT_TRUE(entry);
+    ASSERT_EQ(*entry, DispatchResult::Leave);
+    EXPECT_EQ(menu.page(), MainMenuItem::SelectLevel);
+    EXPECT_FALSE(commands.empty());
+    finish_transition(MainMenuItem::LevelEditor);
 
     click(level_editor);
-    EXPECT_TRUE(work.order.empty());
+    EXPECT_TRUE(commands.empty());
 
     Vector2f const select_level{60.f, 16.f};
     click(select_level);
-    ASSERT_EQ(work.order.size(), 1u);
-    ASSERT_EQ(work.order[0].kind(), LoopControl::Navigate);
-    EXPECT_EQ(work.order[0].navigate(), MenuDestination::make_page(MainMenuItem::SelectLevel));
+    auto const departure{commands.dispatch_editor(menu, settings, errors, RunMode::Play)};
+    ASSERT_TRUE(departure);
+    ASSERT_EQ(*departure, DispatchResult::Leave);
+    EXPECT_EQ(menu.page(), MainMenuItem::LevelEditor);
+    EXPECT_FALSE(commands.empty());
+    finish_transition(MainMenuItem::SelectLevel);
 }
 
 TEST(MenuUi, ClosingClearsPreviousFrame) {
     MainMenu menu;
     MenuUi ui;
     PhysicalInputBatch const events;
-    ApplicationQueue work;
+    ApplicationCommandManager commands;
     constexpr ScreenResolution size{1280, 720};
     menu.open(MenuScreen::Pause);
-    ASSERT_NE(ui.draw(menu, size, events, 1.f, work).draw_data, nullptr);
+    ASSERT_NE(ui.draw(menu, size, events, 1.f, commands).draw_data, nullptr);
     menu.open(MenuScreen::Closed);
-    EXPECT_EQ(ui.draw(menu, size, events, 1.f, work).draw_data, nullptr);
+    EXPECT_EQ(ui.draw(menu, size, events, 1.f, commands).draw_data, nullptr);
     menu.open(MenuScreen::Completion);
-    EXPECT_EQ(ui.draw(menu, size, events, 1.f, work).draw_data, nullptr);
+    EXPECT_EQ(ui.draw(menu, size, events, 1.f, commands).draw_data, nullptr);
 }
 }
