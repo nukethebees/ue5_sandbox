@@ -455,7 +455,7 @@ void Application::run_level_session(LaunchRequest request,
                 return !errors_.has_fatal() && dispatch != DispatchResult::Leave;
             };
 
-            auto const tick_level = [&] {
+            auto const tick_unreal = [&] {
                 tick_presentation(draw_menu(), incoming);
                 if (!errors_.has_fatal()) {
                     consume_level_replies(
@@ -486,7 +486,7 @@ void Application::run_level_session(LaunchRequest request,
             };
 
             while (phase_ == PresentationPhase::AwaitingWorld) {
-                if (!continue_startup() || !tick_level()) {
+                if (!continue_startup() || !tick_unreal()) {
                     return;
                 }
                 poll_and_route_input();
@@ -511,7 +511,7 @@ void Application::run_level_session(LaunchRequest request,
                                         frame);
                 ioj_to_unreal_messages_.initialize_level({init, frame});
 
-                if (!tick_level()) {
+                if (!tick_unreal()) {
                     return;
                 }
                 if (phase_ != PresentationPhase::Presenting) {
@@ -533,7 +533,18 @@ void Application::run_level_session(LaunchRequest request,
                 return true;
             };
 
-            for (;;) {
+            auto const present_frame = [&](double seconds) {
+                auto frame{bridge::level_frame(simulation, frame_storage)};
+                auto const visual_seconds{simulation.state() == sim::LevelState::Running ||
+                                                  !frame.events.ticks.empty()
+                                              ? seconds
+                                              : 0.0};
+                presentation.update(simulation.clock(), visual_seconds, frame);
+                ioj_to_unreal_messages_.present_frame({visual_seconds, frame});
+                return tick_unreal();
+            };
+
+            do {
                 IOJ_PROFILE_SCOPE("Application::run_level_session::frame");
                 if (!process_frame_input()) {
                     return;
@@ -544,23 +555,12 @@ void Application::run_level_session(LaunchRequest request,
                     level_result = simulation.advance(seconds);
                 }
 
-                auto frame{bridge::level_frame(simulation, frame_storage)};
-                auto const visual_seconds{simulation.state() == sim::LevelState::Running ||
-                                                  !frame.events.ticks.empty()
-                                              ? seconds
-                                              : 0.0};
-                presentation.update(simulation.clock(), visual_seconds, frame);
-                ioj_to_unreal_messages_.present_frame({visual_seconds, frame});
-
-                if (!tick_level()) {
+                if (!present_frame(seconds)) {
                     return;
                 }
+            } while (!level_result);
 
-                if (level_result) {
-                    poll_and_route_input();
-                    return;
-                }
-            }
+            poll_and_route_input();
         });
 
         if (errors_.has_fatal()) {
