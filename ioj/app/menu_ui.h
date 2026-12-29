@@ -23,7 +23,7 @@ struct MenuFrame {
 
 class MenuUi {
   public:
-    auto draw(MenuScreen screen,
+    auto draw(MainMenu const& menu,
               ScreenResolution size,
               PhysicalInputBatch const& events,
               float pixel_density,

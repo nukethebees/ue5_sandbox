@@ -6,6 +6,7 @@
 flowchart TD
     subgraph Native
         A["Application<br/>Owns the NativeEndpoint outbox"] -->|owns| L[ActiveLevel]
+        A -->|owns and advances during the editor loop| Editor[LevelEditor]
         L -->|owns| S[LevelSim]
         L -->|owns| V[LevelPresentationSystems]
         S -->|state and events| V
@@ -13,7 +14,7 @@ flowchart TD
         S -->|frame data| A
         A -->|owns| P["ProfileManager<br/>Active profile and scores"]
         A -->|owns and supplies mouse input| UI[Dear ImGui menu UI]
-        Menu[Native menu navigation and settings] -->|screen| UI
+        Menu[Native menu navigation and settings] -->|screen and selected page| UI
         UI -->|Navigate or Quit| Work[ApplicationQueue]
         Work -->|queued commands| A
         UI -->|borrowed ImDrawData* and button presses| A

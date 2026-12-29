@@ -89,6 +89,7 @@
 (enum main-menu-item
   :helpers (traits cycle-next cycle-previous)
   (value select-level)
+  (value level-editor)
   (value data-archive)
   (value video)
   (value gameplay)

@@ -6,6 +6,7 @@
 #include "app/cli_args.h"
 #include "app/engine.h"
 #include "app/input/input_system.h"
+#include "app/level_editor.h"
 #include "app/menu_ui.h"
 #include "app/native_endpoint.h"
 #include "app/run_mode.h"
@@ -232,7 +233,11 @@ auto Application::run_application_session(CliArgs const& args,
         if (next_work == work_.order.size()) {
             work_.finish_batch();
             next_work = 0;
-            if (auto result{run_main_menu(incoming, previous_input)}; !result) {
+
+            auto result{menu_.page() == MainMenuItem::LevelEditor
+                            ? run_level_editor(incoming, previous_input)
+                            : run_main_menu(incoming, previous_input)};
+            if (!result) {
                 return result;
             }
         }
@@ -303,15 +308,55 @@ auto Application::run_main_menu(host::UnrealMessages& incoming,
         if (!work_.order.empty()) {
             break;
         }
-        if (auto result{tick_presentation(incoming)}; !result) {
+
+        if (auto result{present_menu_frame(incoming)}; !result) {
             return result;
         }
-        for (auto const handle : incoming.order) {
-            if (auto result{consume_reply(incoming, handle)}; !result) {
-                return result;
-            }
+    }
+
+    return {};
+}
+
+auto Application::run_level_editor(host::UnrealMessages& incoming,
+                                   std::chrono::steady_clock::time_point& previous_input)
+    -> ApplicationResult {
+    LevelEditor editor;
+    while (work_.order.empty()) {
+        auto input_result{process_input(
+            previous_input,
+            menu_route(),
+            [](host::PlayerAction) {},
+            [&](double seconds) {
+                if (work_.order.empty()) {
+                    editor.advance(seconds);
+                }
+            })};
+        if (!input_result) {
+            return input_result;
+        }
+        if (!work_.order.empty()) {
+            break;
+        }
+
+        if (auto result{present_menu_frame(incoming)}; !result) {
+            return result;
         }
     }
+
+    return {};
+}
+
+auto Application::present_menu_frame(host::UnrealMessages& incoming) -> ApplicationResult {
+    if (auto result{tick_presentation(incoming)}; !result) {
+        return result;
+    }
+
+    for (auto const handle : incoming.order) {
+        if (auto result{consume_reply(incoming, handle)}; !result) {
+            return result;
+        }
+    }
+
     return {};
 }
 
@@ -371,7 +416,7 @@ auto Application::tick_presentation(host::UnrealMessages& incoming) -> Applicati
             pixel_density = SDL_GetWindowPixelDensity(window);
         }
 
-        auto const menu_frame{menu_ui_.draw(screen, size, input_.events(), pixel_density, work_)};
+        auto const menu_frame{menu_ui_.draw(menu_, size, input_.events(), pixel_density, work_)};
         if (menu_frame.event == MenuUiEvent::ButtonPressed) {
             audio_.play_button_pressed(settings_.applied().audio);
         }

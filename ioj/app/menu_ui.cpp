@@ -49,7 +49,7 @@ void process_imgui_input(ImGuiIO& io, PhysicalInputBatch const& events, float pi
     }
 }
 
-auto draw_sidebar(ApplicationQueue& work) -> MenuUiEvent {
+auto draw_sidebar(MainMenuItem page, ApplicationQueue& work) -> MenuUiEvent {
     constexpr ImVec2 size{140.f, 0.f};
     auto event{MenuUiEvent::None};
     auto const button = [&](char const* label, MainMenuItem item) {
@@ -58,16 +58,18 @@ auto draw_sidebar(ApplicationQueue& work) -> MenuUiEvent {
             event = MenuUiEvent::ButtonPressed;
         }
 
-        if (clicked) {
-            work.order.push_back(
-                item == MainMenuItem::Quit
-                    ? ApplicationWork::make_quit()
-                    : ApplicationWork::make_navigate(MenuDestination::make_page(item)));
+        if (!clicked || (item == MainMenuItem::LevelEditor && page == item)) {
+            return;
         }
+
+        work.order.push_back(item == MainMenuItem::Quit ? ApplicationWork::make_quit()
+                                                        : ApplicationWork::make_navigate(
+                                                              MenuDestination::make_page(item)));
     };
 
     ImGui::BeginGroup();
     button("Select Level", MainMenuItem::SelectLevel);
+    button("Level Editor", MainMenuItem::LevelEditor);
     button("Data Archive", MainMenuItem::DataArchive);
     button("Video", MainMenuItem::Video);
     button("Gameplay", MainMenuItem::Gameplay);
@@ -81,7 +83,11 @@ auto draw_sidebar(ApplicationQueue& work) -> MenuUiEvent {
     return event;
 }
 
-auto main_menu(ImVec2 display, ApplicationQueue& work) -> MenuUiEvent {
+void draw_level_editor() {
+    ImGui::TextUnformatted("Level Editor");
+}
+
+auto main_menu(ImVec2 display, MainMenuItem page, ApplicationQueue& work) -> MenuUiEvent {
     constexpr auto flags{ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse |
                          ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav};
@@ -90,7 +96,11 @@ auto main_menu(ImVec2 display, ApplicationQueue& work) -> MenuUiEvent {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
     auto event{MenuUiEvent::None};
     if (ImGui::Begin("Main Menu", nullptr, flags)) {
-        event = draw_sidebar(work);
+        event = draw_sidebar(page, work);
+        if (page == MainMenuItem::LevelEditor) {
+            ImGui::SameLine();
+            draw_level_editor();
+        }
     }
     ImGui::End();
     ImGui::PopStyleVar();
@@ -112,11 +122,12 @@ void MenuUi::DestroyContext::operator()(ImGuiContext* context) const {
     ImGui::DestroyContext(context);
 }
 
-auto MenuUi::draw(MenuScreen screen,
+auto MenuUi::draw(MainMenu const& menu,
                   ScreenResolution size,
                   PhysicalInputBatch const& events,
                   float pixel_density,
                   ApplicationQueue& work) -> MenuFrame {
+    auto const screen{menu.screen()};
     if ((screen != MenuScreen::Main && screen != MenuScreen::Pause) || size.width <= 0 ||
         size.height <= 0) {
         previous_frame_ = {};
@@ -155,7 +166,7 @@ auto MenuUi::draw(MenuScreen screen,
 
     auto event{MenuUiEvent::None};
     if (screen == MenuScreen::Main) {
-        event = main_menu(io.DisplaySize, work);
+        event = main_menu(io.DisplaySize, menu.page(), work);
     } else {
         pause_menu(io.DisplaySize);
     }
