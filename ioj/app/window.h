@@ -11,7 +11,6 @@
 #include <expected>
 #include <filesystem>
 #include <string>
-#include <vector>
 
 namespace ioj {
 class PlayerSettings;
@@ -35,8 +34,6 @@ class Window {
     auto synchronize_resize(PlayerSettings& settings, host::IojToUnrealMessages& ioj_to_unreal)
         -> PlatformResult;
     auto toggle_fullscreen() -> PlatformResult;
-    auto activations() -> std::vector<host::WindowActivation>& { return activations_; }
-    void queue_activations(host::IojToUnrealMessages& ioj_to_unreal);
     auto configure(WindowDisplaySettings requested)
         -> std::expected<WindowDisplaySettings, std::string>;
 
@@ -49,7 +46,6 @@ class Window {
 
     auto display() const -> std::expected<WindowDisplaySettings, std::string>;
 
-    std::vector<host::WindowActivation> activations_;
     SDL_Window* window_{};
     std::filesystem::path position_file_;
     WindowPosition floating_position_;

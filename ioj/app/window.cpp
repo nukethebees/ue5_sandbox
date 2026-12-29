@@ -28,8 +28,7 @@ Window::~Window() {
 }
 
 Window::Window(Window&& other) noexcept
-    : activations_{std::move(other.activations_)}
-    , window_{std::exchange(other.window_, nullptr)}
+    : window_{std::exchange(other.window_, nullptr)}
     , position_file_{std::move(other.position_file_)}
     , floating_position_{other.floating_position_} {}
 
@@ -135,13 +134,6 @@ auto Window::toggle_fullscreen() -> PlatformResult {
     return {};
 }
 
-void Window::queue_activations(host::IojToUnrealMessages& ioj_to_unreal) {
-    for (auto const& event : activations_) {
-        ioj_to_unreal.activate_window(event);
-    }
-    activations_.clear();
-}
-
 auto Window::configure(WindowDisplaySettings requested)
     -> std::expected<WindowDisplaySettings, std::string> {
     IOJ_PROFILE_SCOPE("Window::configure");
@@ -172,7 +164,6 @@ auto Window::synchronize(host::IojToUnrealMessages& ioj_to_unreal,
         floating_position_ = {x, y};
     }
 
-    queue_activations(ioj_to_unreal);
     ioj_to_unreal.update_viewport({operation, x, y, resolution});
     return {};
 }

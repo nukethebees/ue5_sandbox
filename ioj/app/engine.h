@@ -32,12 +32,10 @@ auto initial_display(std::optional<LaunchDisplayMode> requested_mode,
 
 auto start_engine(Window& window,
                   std::wstring const& arguments,
-                  LaunchDisplayMode mode,
                   host::IojToUnrealMessages& ioj_to_unreal,
                   host::UnrealToIojMessagesView& incoming) -> PlatformResult;
 
-auto shutdown_engine(Window& window,
-                     host::IojToUnrealMessages& ioj_to_unreal,
+auto shutdown_engine(host::IojToUnrealMessages& ioj_to_unreal,
                      host::UnrealToIojMessagesView& incoming) -> PlatformResult;
 auto tick_engine(host::IojToUnrealMessages& ioj_to_unreal,
                  ImDrawData* menu,

@@ -23,8 +23,6 @@ auto engine_arguments(std::filesystem::path const& project_directory,
 
     if (mode == LaunchDisplayMode::Headless) {
         arguments += L" -RenderOffScreen -nullrhi -nosplash -unattended";
-    } else {
-        arguments += L" -UELibraryWindowActivation";
     }
 
     if (!user_directory.empty()) {

@@ -135,11 +135,7 @@ void Application::run(std::wstring const& engine_command_line, CliArgs const& ar
 
     ioj_to_unreal_messages_.clear();
     host::UnrealToIojMessagesView incoming{};
-    if (auto result{start_engine(window_,
-                                 engine_command_line,
-                                 settings_.launch_display_mode(),
-                                 ioj_to_unreal_messages_,
-                                 incoming)};
+    if (auto result{start_engine(window_, engine_command_line, ioj_to_unreal_messages_, incoming)};
         !result) {
         errors_.fatal(ApplicationErrorKind::StartEngine, result.error());
         record_critical_replies(errors_, incoming);
@@ -162,7 +158,7 @@ void Application::run(std::wstring const& engine_command_line, CliArgs const& ar
 
     incoming = {};
     capture_exceptions(errors_, [&] {
-        if (auto status{shutdown_engine(window_, ioj_to_unreal_messages_, incoming)}; !status) {
+        if (auto status{shutdown_engine(ioj_to_unreal_messages_, incoming)}; !status) {
             errors_.fatal(ApplicationErrorKind::ShutdownEngine, status.error());
         }
     });
@@ -188,7 +184,6 @@ void Application::run_application_session(CliArgs const& args,
         if (errors_.has_fatal()) {
             return;
         }
-        window_.queue_activations(ioj_to_unreal_messages_);
         tick_presentation(draw_menu(), incoming);
         if (errors_.has_fatal()) {
             return;
@@ -272,7 +267,6 @@ void Application::run_main_menu(host::UnrealToIojMessagesView& incoming,
                                 std::chrono::steady_clock::time_point& previous_input) {
     for (;;) {
         process_input(capped_elapsed_seconds(previous_input), nullptr);
-        window_.queue_activations(ioj_to_unreal_messages_);
 
         if (present_menu_frame(incoming, DispatchContext::Menu) == DispatchResult::Leave) {
             return;
@@ -286,7 +280,6 @@ void Application::run_level_editor(host::UnrealToIojMessagesView& incoming,
     for (;;) {
         auto const seconds{capped_elapsed_seconds(previous_input)};
         process_input(seconds, nullptr);
-        window_.queue_activations(ioj_to_unreal_messages_);
         if (commands_.empty()) {
             editor.advance(seconds);
         }
@@ -472,7 +465,6 @@ void Application::run_level_turns(ActiveLevel& level,
         }
 
         IOJ_PROFILE_SCOPE("Application::run_level_turns::frame");
-        window_.queue_activations(ioj_to_unreal_messages_);
         prepare_level_frame(level, level_result, index, source_path);
         auto const final_frame{phase_ == PresentationPhase::Presenting && level_result};
         tick_presentation(draw_menu(), incoming);
@@ -485,7 +477,6 @@ void Application::run_level_turns(ActiveLevel& level,
         }
 
         process_input(capped_elapsed_seconds(previous_input), &level);
-        window_.queue_activations(ioj_to_unreal_messages_);
 
         if (final_frame) {
             return;
