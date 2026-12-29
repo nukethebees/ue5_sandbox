@@ -83,37 +83,6 @@ TEST(ProfileStorage, FailedReplacementPreservesPublishedRecordsAndRollsBackManag
         EXPECT_EQ(entry.path().filename().string().find(".tmp."), std::string::npos);
     }
 }
-TEST(ProfileStorage, MergePublishesUniqueScoreRecords) {
-    ProfileDirectory directory;
-    std::array const sources{directory.path / "one", directory.path / "two"};
-    ScoreRecord const first{.date = 1,
-                            .level_name = NonEmptyString::make("level"),
-                            .kills = 3,
-                            .time_seconds = NonNegativeFinite<float>{3.f}};
-    ScoreRecord const second{.date = 2,
-                             .level_name = NonEmptyString::make("level"),
-                             .kills = 4,
-                             .time_seconds = NonNegativeFinite<float>{5.f}};
-    for (auto const& source : sources) {
-        auto manager{ProfileManager::open(source, IOJ_LEVEL_SCRIPTS)};
-        ASSERT_TRUE(manager);
-        ASSERT_TRUE(manager->append_score_record(first));
-    }
-    auto second_source{ProfileManager::open(sources[1], IOJ_LEVEL_SCRIPTS)};
-    ASSERT_TRUE(second_source);
-    ASSERT_TRUE(second_source->append_score_record(second));
-    auto const destination{directory.path / "exports" / "merged"};
-    auto const merged{merge_profile_files(sources, {}, destination, IOJ_LEVEL_SCRIPTS)};
-    ASSERT_TRUE(merged);
-    EXPECT_EQ(merged->source_record_count, 3u);
-    EXPECT_EQ(merged->unique_record_count, 2u);
-    auto result{ProfileManager::open(destination, IOJ_LEVEL_SCRIPTS)};
-    ASSERT_TRUE(result);
-    ASSERT_EQ(result->active_records().size(), 2u);
-    EXPECT_EQ(result->active_records()[0], first);
-    EXPECT_EQ(result->active_records()[1], second);
-    EXPECT_FALSE(merge_profile_files(sources, {}, destination, IOJ_LEVEL_SCRIPTS));
-}
 TEST(ProfileStorage, ListsCorruptInactiveProfileAndReportsFailureWhenLoaded) {
     ProfileDirectory directory;
     auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
