@@ -49,7 +49,7 @@ void process_imgui_input(ImGuiIO& io, PhysicalInputBatch const& events, float pi
     }
 }
 
-auto main_menu_buttons(ApplicationQueue& work) -> MenuUiEvent {
+auto draw_sidebar(ApplicationQueue& work) -> MenuUiEvent {
     constexpr ImVec2 size{140.f, 0.f};
     auto event{MenuUiEvent::None};
     auto const button = [&](char const* label, MainMenuItem item) {
@@ -66,6 +66,7 @@ auto main_menu_buttons(ApplicationQueue& work) -> MenuUiEvent {
         }
     };
 
+    ImGui::BeginGroup();
     button("Select Level", MainMenuItem::SelectLevel);
     button("Data Archive", MainMenuItem::DataArchive);
     button("Video", MainMenuItem::Video);
@@ -75,6 +76,8 @@ auto main_menu_buttons(ApplicationQueue& work) -> MenuUiEvent {
     button("Accessibility", MainMenuItem::Accessibility);
     button("System", MainMenuItem::System);
     button("Quit", MainMenuItem::Quit);
+    ImGui::EndGroup();
+
     return event;
 }
 
@@ -87,7 +90,7 @@ auto main_menu(ImVec2 display, ApplicationQueue& work) -> MenuUiEvent {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
     auto event{MenuUiEvent::None};
     if (ImGui::Begin("Main Menu", nullptr, flags)) {
-        event = main_menu_buttons(work);
+        event = draw_sidebar(work);
     }
     ImGui::End();
     ImGui::PopStyleVar();
