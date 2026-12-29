@@ -1,5 +1,6 @@
 #include <ioj/display_name.h>
 #include <ioj/kill_count.h>
+#include <ioj/profiles/profile_class.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/save_browser.h>
 
@@ -16,12 +17,12 @@ void SaveGameBrowser::invalidate() {
 auto SaveGameBrowser::load_profile_report(ProfileManager const& manager,
                                           std::string const& profile_id)
     -> std::expected<void, std::string> {
-    if (loaded_report_ && loaded_report_->metadata.profile_id.ref() == profile_id) {
+    if (loaded_report_ && loaded_report_->profile_id.ref() == profile_id) {
         return {};
     }
 
     if (profile_id == manager.active_profile_id()) {
-        loaded_report_ = make_report(manager.active_metadata(), manager.active_records());
+        loaded_report_ = make_report(manager.active_profile());
         return {};
     }
 
@@ -30,15 +31,18 @@ auto SaveGameBrowser::load_profile_report(ProfileManager const& manager,
         loaded_report_.reset();
         return std::unexpected{std::move(profile.error())};
     }
-    loaded_report_ = make_report(std::move(profile->metadata), profile->score_records);
+    loaded_report_ = make_report(*profile);
     return {};
 }
 auto SaveGameBrowser::loaded_profile_report() const -> ProfileReport const* {
     return loaded_report_ ? &*loaded_report_ : nullptr;
 }
-auto make_report(ProfileMetadata metadata, std::span<ScoreRecord const> records) -> ProfileReport {
+auto make_report(ProfileClass const& profile) -> ProfileReport {
+    auto const& records{profile.score_records};
     ProfileReport report{
-        .metadata = std::move(metadata),
+        .profile_id = profile.profile_id,
+        .display_name = profile.display_name,
+        .created_at = profile.created_at,
         .last_played_at = records.empty() ? Timestamp{} : records.front().date,
     };
     auto const count{records.size()};

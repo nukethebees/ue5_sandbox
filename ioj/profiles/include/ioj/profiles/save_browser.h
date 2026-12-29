@@ -1,12 +1,10 @@
 #pragma once
 
-#include <ioj/profiles/profile_metadata.h>
+#include <ioj/profiles/profile_class.h>
 #include <ioj/profiles/profile_report.h>
-#include <ioj/profiles/score_record.h>
 
 #include <expected>
 #include <optional>
-#include <span>
 #include <string>
 
 namespace ioj {
@@ -29,5 +27,5 @@ class SaveGameBrowser {
 #pragma clang diagnostic pop
 #endif
 
-auto make_report(ProfileMetadata metadata, std::span<ScoreRecord const> records) -> ProfileReport;
+auto make_report(ProfileClass const& profile) -> ProfileReport;
 }

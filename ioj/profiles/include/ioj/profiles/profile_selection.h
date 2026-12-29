@@ -2,15 +2,16 @@
 
 #include "ioj/constrained_strings.h"
 #include "ioj/s7/record_schema.h"
-#include <ioj/profiles/save_version.h>
 
 #include <array>
 #include <cstdint>
 #include <string_view>
 namespace ioj {
 struct ProfileSelection {
+    static constexpr std::uint32_t current_version{1};
+
     bool operator==(ProfileSelection const&) const = default;
-    std::uint32_t version{save_version};
+    std::uint32_t version{current_version};
     NonEmptyString active_profile_id;
 };
 } // namespace ioj

@@ -2,6 +2,7 @@
 
 #include <ioj/ascii.h>
 #include <ioj/constrained_strings.h>
+#include <ioj/profiles/profile_class.h>
 #include <ioj/profiles/profile_id.h>
 #include <ioj/profiles/progression.h>
 #include <ioj/profiles/timestamp.h>
@@ -23,16 +24,15 @@ void trim(std::string& value) {
 inline std::string const test_profile_id{"Test Profile"};
 }
 
-void ProfileManager::publish(ProfileSnapshot profile) {
-    auto const& id{profile.metadata.profile_id.ref()};
+void ProfileManager::publish(ProfileClass profile) {
+    auto const& id{profile.profile_id.ref()};
     if (!std::ranges::contains(profile_ids_, id)) {
         profile_ids_.push_back(id);
         std::ranges::sort(profile_ids_);
     }
     active_ = std::move(profile);
 }
-auto ProfileManager::create_and_select(ProfileSnapshot profile)
-    -> std::expected<void, std::string> {
+auto ProfileManager::create_and_select(ProfileClass profile) -> std::expected<void, std::string> {
     if (auto saved{save_and_select(profile)}; !saved) {
         return saved;
     }
@@ -61,10 +61,9 @@ auto ProfileManager::create_profile(std::string display_name) -> CreateProfileRe
     if (std::ranges::contains(profile_ids_, id)) {
         return {.error = "Profile ID already exists"};
     }
-    auto saved{create_and_select(
-        {.metadata = {.profile_id = NonEmptyString::make(id),
-                      .display_name = NonEmptyString::make(std::move(display_name)),
-                      .created_at = current_timestamp()}})};
+    auto saved{create_and_select({.profile_id = NonEmptyString::make(id),
+                                  .display_name = NonEmptyString::make(std::move(display_name)),
+                                  .created_at = current_timestamp()})};
     if (!saved) {
         return {.error = std::move(saved.error())};
     }
@@ -106,11 +105,10 @@ auto ProfileManager::append_score_record(ScoreRecord const& record)
 auto ProfileManager::reset_test_profile(std::span<ScoreRecord const> records)
     -> std::expected<void, std::string> {
     auto const& id{save_profile_manager::test_profile_id};
-    ProfileSnapshot profile{
-        .metadata = {.profile_id = NonEmptyString::make(id),
-                     .display_name = NonEmptyString::make(save_profile_manager::test_profile_id),
-                     .created_at = records.empty() ? current_timestamp() : records.front().date},
-        .score_records = {records.begin(), records.end()}};
+    ProfileClass profile{.profile_id = NonEmptyString::make(id),
+                         .display_name = NonEmptyString::make(id),
+                         .created_at = records.empty() ? current_timestamp() : records.front().date,
+                         .score_records = {records.begin(), records.end()}};
     if (id == active_profile_id()) {
         if (auto saved{save(profile)}; !saved) {
             return saved;

@@ -3,11 +3,10 @@
 #include <ioj/enum_traits.h>
 #include <ioj/files.h>
 #include <ioj/paths.h>
+#include <ioj/profiles/profile_class.h>
 #include <ioj/profiles/profile_id.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/profile_selection.h>
-#include <ioj/profiles/profile_snapshot.h>
-#include <ioj/profiles/save_version.h>
 #include <ioj/profiles/timestamp.h>
 #include <ioj/s7/ast_limits.h>
 #include <ioj/s7/interpreter.h>
@@ -169,7 +168,7 @@ auto data_error(s7::AstDiagnostics const& errors) -> std::string {
     auto const& first{errors.front()};
     return std::format("{}: {}", first.node_path, first.message);
 }
-auto validate_score_enums(ProfileSnapshot const& profile) -> std::expected<void, std::string> {
+auto validate_score_enums(ProfileClass const& profile) -> std::expected<void, std::string> {
     auto const count{profile.score_records.size()};
     for (std::size_t index{}; index < count; ++index) {
         auto const& record{profile.score_records[index]};
@@ -231,7 +230,7 @@ auto read_generation(std::filesystem::path const& script_root,
     s7::Interpreter interpreter{{.script_library_root_utf8 = path_to_utf8(script_root),
                                  .max_loaded_file_bytes = maximum_file_size,
                                  .max_total_loaded_bytes = maximum_file_size}};
-    constexpr char const* export_name{std::same_as<T, ProfileSnapshot> ? "profile" : "selection"};
+    constexpr char const* export_name{std::same_as<T, ProfileClass> ? "profile" : "selection"};
     s7::S7Sources sources;
     auto ast{interpreter.import_source_ast(sources,
                                            text,
@@ -247,11 +246,11 @@ auto read_generation(std::filesystem::path const& script_root,
     if (!value) {
         return failure(path, data_error(value.error()));
     }
-    if (value->version != save_version) {
+    if (value->version != T::current_version) {
         return failure(path, std::format("Unsupported save version {}", value->version));
     }
-    if constexpr (std::same_as<T, ProfileSnapshot>) {
-        if (value->metadata.profile_id.ref() != id) {
+    if constexpr (std::same_as<T, ProfileClass>) {
+        if (value->profile_id.ref() != id) {
             return failure(path, "Profile ID differs from filename");
         }
     } else if (!valid_profile_file_id(value->active_profile_id.ref())) {
@@ -304,10 +303,9 @@ auto save_data(std::filesystem::path const& script_root,
                std::filesystem::path const& path,
                T const& value,
                std::string_view id = {}) -> std::expected<void, std::string> {
-    constexpr char const* export_name{std::same_as<T, ProfileSnapshot> ? "profile" : "selection"};
-    constexpr auto imports{std::same_as<T, ProfileSnapshot>
-                               ? "(profile make-profile) profile-metadata score"
-                               : "(selection make-selection)"};
+    constexpr char const* export_name{std::same_as<T, ProfileClass> ? "profile" : "selection"};
+    constexpr auto imports{std::same_as<T, ProfileClass> ? "(profile make-profile) score"
+                                                         : "(selection make-selection)"};
     s7::SExprIR ir;
     auto const form{s7::write(ir, value, std::format("make-{}", export_name))};
     auto const data{
@@ -380,13 +378,13 @@ auto discover_profiles(std::filesystem::path const& root)
 
 auto read_profile(std::filesystem::path const& root,
                   std::filesystem::path const& script_root,
-                  std::string const& id) -> std::expected<ProfileSnapshot, std::string> {
+                  std::string const& id) -> std::expected<ProfileClass, std::string> {
     if (!valid_profile_file_id(id)) {
         return failure(root, "Invalid profile ID");
     }
 
     auto path{paths::profile(root, id)};
-    auto data{load_data<ProfileSnapshot>(script_root, path, id)};
+    auto data{load_data<ProfileClass>(script_root, path, id)};
     if (!data) {
         return std::unexpected{std::move(data.error())};
     }
@@ -429,9 +427,9 @@ auto ProfileManager::open(std::filesystem::path const& root,
 
     std::string const default_id{"Default Profile"};
     if (ids->empty() && !*selection) {
-        ProfileSnapshot initial{.metadata = {.profile_id = NonEmptyString::make(default_id),
-                                             .display_name = NonEmptyString::make(default_id),
-                                             .created_at = current_timestamp()}};
+        ProfileClass initial{.profile_id = NonEmptyString::make(default_id),
+                             .display_name = NonEmptyString::make(default_id),
+                             .created_at = current_timestamp()};
         ProfileManager manager{
             std::move(path), std::move(scripts), {default_id}, std::move(initial)};
         if (auto saved{manager.save_and_select(manager.active_)}; !saved) {
@@ -471,7 +469,7 @@ auto ProfileManager::refresh() -> std::expected<void, std::string> {
 }
 
 auto ProfileManager::load_profile(std::string const& id) const
-    -> std::expected<ProfileSnapshot, std::string> {
+    -> std::expected<ProfileClass, std::string> {
     if (id == active_profile_id()) {
         return active_;
     }
@@ -479,10 +477,9 @@ auto ProfileManager::load_profile(std::string const& id) const
     return profile_files::read_profile(root_, script_root_, id);
 }
 
-auto ProfileManager::save(ProfileSnapshot const& profile) const
-    -> std::expected<void, std::string> {
-    auto const& id{profile.metadata.profile_id.ref()};
-    if (!valid_profile_file_id(id) || profile.version != save_version) {
+auto ProfileManager::save(ProfileClass const& profile) const -> std::expected<void, std::string> {
+    auto const& id{profile.profile_id.ref()};
+    if (!valid_profile_file_id(id) || profile.version != ProfileClass::current_version) {
         return profile_files::failure(root_, "Invalid profile ID or version");
     }
     if (auto valid{profile_files::validate_score_enums(profile)}; !valid) {
@@ -501,12 +498,12 @@ auto ProfileManager::select(std::string const& id) const -> std::expected<void, 
         ProfileSelection{.active_profile_id = NonEmptyString::make(id)});
 }
 
-auto ProfileManager::save_and_select(ProfileSnapshot const& profile) const
+auto ProfileManager::save_and_select(ProfileClass const& profile) const
     -> std::expected<void, std::string> {
     if (auto saved{save(profile)}; !saved) {
         return saved;
     }
-    auto const& id{profile.metadata.profile_id.ref()};
+    auto const& id{profile.profile_id.ref()};
     auto selected{select(id)};
     if (!selected) {
         auto path{paths::profile(root_, id)};

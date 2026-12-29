@@ -1347,7 +1347,7 @@ void Application::publish_profiles() {
     }
     std::vector<std::string> outcome_ids;
     if (auto const* report{profile_browser_.loaded_profile_report()};
-        report && report->metadata.profile_id.ref() == selected_profile_id) {
+        report && report->profile_id.ref() == selected_profile_id) {
         for (auto const& row : report->outcomes) {
             outcome_ids.push_back(row.outcome_id);
         }

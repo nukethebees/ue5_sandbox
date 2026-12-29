@@ -24,7 +24,7 @@
         galactic-core-settings galactic-haze-settings generation-settings gpu-sparks hud impact-sparks laser
         laser-sim-config laser-projectiles-presentation fighter-launch-point level level-completed
         mesh-bounds mine-placement minefield mines missiles nebular-knot-settings observer player-ship
-        player-presentation presentation profile profile-metadata screen-resolution score
+        player-presentation presentation profile screen-resolution score
         selection settings soft-target space-dust-tuning spark-range-endpoints star-settings starfield-settings stellar-cluster-settings
         team-colours tick turret-definition turrets turret-presentation twinkle-settings game-settings-state
         video-settings)
@@ -57,10 +57,9 @@
 (define score
   (ioj-constructor :score
     #(:date :level-name :team :outcome :kills :time-seconds) #f))
-(define profile-metadata
-  (ioj-constructor :profile-metadata
-    #(:profile-id :display-name :created-at) #f))
-(define profile (ioj-constructor :profile #(:version :metadata :score-records) #f))
+(define profile
+  (ioj-constructor :profile
+    #(:version :profile-id :display-name :created-at :score-records) #f))
 (define selection (ioj-constructor :selection #(:version :active-profile-id) #f))
 
 (define laser
