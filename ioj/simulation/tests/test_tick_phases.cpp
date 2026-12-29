@@ -136,8 +136,7 @@ TEST(TickPhases, CarrierSpawnClearsTheCarrier) {
 TEST(TickPhases, DeathCannotBeHealed) {
     CollisionAgentStorage agents;
     auto const player{agents.spawn(EntityType::PlayerShip)};
-    auto& memory{*std::pmr::new_delete_resource()};
-    Missiles missiles{memory, {}, SimClock{}};
+    Missiles missiles{{}, SimClock{}};
     ExplosionSystem explosions;
     HealthManager manager;
     EntityDeathInfo deaths;

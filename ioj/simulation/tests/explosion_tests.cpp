@@ -22,9 +22,8 @@ TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
     auto const outside{fixture.owners.spawn(EntityType::Turret, {100, 100, 0})};
     fixture.owners.refresh(fixture.queries);
 
-    auto& memory{*std::pmr::new_delete_resource()};
     ExplosionSystem queue;
-    Missiles missiles{memory, {}, SimClock{}};
+    Missiles missiles{{}, SimClock{}};
     HealthManager manager;
     EntityDeathInfo deaths;
     HealthManager::Removals removals;
