@@ -5,17 +5,12 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
-#include <memory_resource>
 #include <span>
 
 namespace ioj::presentation {
-SparkQueue::SparkQueue(std::int32_t const capacity,
-                       float const effect_time,
-                       std::pmr::memory_resource& memory)
-    : bursts_{&memory}
-    , capacity_{capacity}
+SparkQueue::SparkQueue(std::int32_t const capacity, float const effect_time)
+    : capacity_{capacity}
     , effect_time_{effect_time} {
     assert(capacity >= 0);
 }
@@ -23,7 +18,7 @@ void SparkQueue::queue(SparkBurst const& burst) {
     if (spark_particle_count(burst) == 0) {
         return;
     }
-    if (bursts_.size() >= static_cast<std::size_t>(capacity_)) {
+    if (bursts_.size() >= static_cast<std::uint32_t>(capacity_)) {
         ++dropped_bursts_;
         return;
     }

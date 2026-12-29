@@ -22,6 +22,7 @@
 #include <ioj/s7/sources.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_result.h>
+#include <ioj/virtual_array.h>
 
 #include <chrono>
 #include <cstdint>
@@ -33,7 +34,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <vector>
 
 namespace ioj {
 namespace simulation_benchmark {
@@ -155,8 +155,8 @@ class Application {
     Audio audio_;
     PresentationPhase phase_{PresentationPhase::Starting};
     std::filesystem::path scripts_directory_;
-    std::pmr::vector<levels::LevelDefinition> level_definitions_;
-    std::pmr::vector<s7::S7FileIndex> level_sources_;
+    VirtualArray<levels::LevelDefinition> level_definitions_;
+    VirtualArray<s7::S7FileIndex> level_sources_;
     std::uint16_t level_generation_{};
     RunMode run_mode_;
 };

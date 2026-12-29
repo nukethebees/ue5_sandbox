@@ -20,8 +20,7 @@ struct LevelInit;
 class LevelPresentationSystems {
   public:
     explicit LevelPresentationSystems(std::pmr::memory_resource& memory)
-        : explosions_{memory}
-        , sparks_{0, 0.f, memory} {}
+        : explosions_{memory} {}
 
     void initialize(levels::LevelDefinition const& definition,
                     levels::LaunchOptions const& options,
@@ -47,7 +46,7 @@ class LevelPresentationSystems {
     Mode mode_{Mode::SimulationOnly};
     ExplosionEffects explosions_;
     ObserverCamera observer_camera_;
-    SparkQueue sparks_;
+    SparkQueue sparks_{0};
     SparkBurstStyle spark_style_{};
     TeamArray<Vector3f> spark_colours_{};
     HudModel hud_;

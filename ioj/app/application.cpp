@@ -143,8 +143,6 @@ Application::Application(ApplicationErrors& errors,
              settings_.application().observer,
              memory_}
     , scripts_directory_{std::move(scripts_directory)}
-    , level_definitions_{&memory_}
-    , level_sources_{&memory_}
     , run_mode_{run_mode} {
     menu_.settings_draft().begin(settings_.applied(), settings_.defaults());
 }
@@ -1296,8 +1294,9 @@ void Application::publish_catalog() {
     }
     menu_.replace_catalog(std::move(entries), settings_.view());
 
-    level_definitions_.reserve(count);
-    level_sources_.reserve(count);
+    auto const unlocked_count{static_cast<std::uint32_t>(count)};
+    level_definitions_.reserve(unlocked_count);
+    level_sources_.reserve(unlocked_count);
     for (std::size_t i{}; i < level_count; ++i) {
         auto const& row{rows.levels[i]};
         if (row.unlocked) {
