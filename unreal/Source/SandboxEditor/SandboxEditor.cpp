@@ -41,24 +41,28 @@
 #include <Misc/CoreDelegates.h>
 #include <Misc/TransactionObjectEvent.h>
 #include <UObject/ObjectSaveContext.h>
+
+#include <expected>
+
 #define LOCTEXT_NAMESPACE "FSandboxEditorModule"
 
 namespace ioj::editor {
-static auto entity_geometry_path() -> FString {
-    return to_unreal_path(paths::entity_geometry(*level_scripts_directory()));
+static auto export_shared_entity_geometry() -> std::expected<void, FString> {
+    auto const path{to_unreal_path(paths::entity_geometry(*level_scripts_directory()))};
+    auto result{export_entity_geometry(path)};
+    if (!result) {
+        UE_LOG(LogSandboxEditor, Error, TEXT("Exporting %s: %s"), *path, *result.error());
+        return result;
+    }
+
+    UE_LOG(LogSandboxEditor, Display, TEXT("Exported entity geometry to %s"), *path);
+    return {};
 }
 
 static FAutoConsoleCommand export_geometry_command{
     TEXT("Sandbox.ExportEntityGeometry"),
-    TEXT("Export the shared ship geometry for native simulation."),
-    FConsoleCommandDelegate::CreateLambda([] {
-        auto const path{entity_geometry_path()};
-        if (auto result{export_entity_geometry(path)}; !result) {
-            UE_LOG(LogTemp, Error, TEXT("%s"), *result.error());
-        } else {
-            UE_LOG(LogTemp, Display, TEXT("Exported entity geometry to %s"), *path);
-        }
-    })};
+    TEXT("Export shared entity geometry for native simulation."),
+    FConsoleCommandDelegate::CreateLambda([] { export_shared_entity_geometry(); })};
 
 static auto current_level_document() -> AS7LevelAuthoringDocument* {
     auto* const world{GEditor ? GEditor->GetEditorWorldContext().World() : nullptr};
@@ -571,15 +575,7 @@ void FSandboxEditorModule::register_menu_extensions() {
         LOCTEXT("GeometryTip", "Export shared mesh bounds and attachment points."),
         FSlateIcon{},
         FUIAction{FExecuteAction::CreateLambda([] {
-            auto const result{
-                ioj::editor::export_entity_geometry(ioj::editor::entity_geometry_path())};
-            if (!result) {
-                UE_LOG(LogS7LevelAuthoring,
-                       Error,
-                       TEXT("Exporting %s: %s"),
-                       *ioj::editor::entity_geometry_path(),
-                       *result.error());
-            }
+            auto const result{ioj::editor::export_shared_entity_geometry()};
             FMessageDialog::Open(EAppMsgType::Ok,
                                  result ? LOCTEXT("SavedGeometry", "Saved shared entity geometry.")
                                         : FText::FromString(result.error()));
