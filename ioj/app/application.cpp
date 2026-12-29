@@ -3,6 +3,7 @@
 #include "app/active_level.h"
 #include "app/application_command.h"
 #include "app/application_command_manager.h"
+#include "app/application_error.h"
 #include "app/application_errors.h"
 #include "app/cli_args.h"
 #include "app/engine.h"

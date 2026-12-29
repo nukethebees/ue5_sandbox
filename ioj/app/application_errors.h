@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/application_command.h"
+#include "app/application_error.h"
 #include <ioj/enum_strings.h>
 #include <ioj/require.h>
 

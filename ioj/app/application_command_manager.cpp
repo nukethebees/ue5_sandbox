@@ -2,6 +2,7 @@
 
 #include "app/active_level.h"
 #include "app/application_command.h"
+#include "app/application_error.h"
 #include "app/application_errors.h"
 #include "app/launch_request.h"
 #include "app/run_mode.h"

@@ -1,5 +1,6 @@
 #include "app/benchmark.h"
 
+#include "app/application_error.h"
 #include "app/cli_args.h"
 #include "app/startup.h"
 #include "app/windows/system.h"

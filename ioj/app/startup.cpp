@@ -1,6 +1,7 @@
 #include "app/startup.h"
 
 #include "app/application.h"
+#include "app/application_error.h"
 #include "app/application_errors.h"
 #include "app/cli_args.h"
 #include "app/engine.h"

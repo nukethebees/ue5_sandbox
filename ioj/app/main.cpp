@@ -1,3 +1,4 @@
+#include "app/application_error.h"
 #include "app/application_errors.h"
 #include "app/benchmark.h"
 #include "app/cli.h"

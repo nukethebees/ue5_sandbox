@@ -2,6 +2,7 @@
 
 #include "app/application_command.h"
 #include "app/application_command_manager.h"
+#include "app/application_error.h"
 #include "app/application_errors.h"
 #include "app/engine.h"
 #include "app/input/input_system.h"
