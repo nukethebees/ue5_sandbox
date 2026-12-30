@@ -3,7 +3,7 @@
 #include <utility>
 
 namespace ioj::s7 {
-auto S7Sources::insert(std::filesystem::path path, std::string_view bytes)
+auto S7Sources::insert(FileId path, std::string_view bytes) noexcept
     -> std::expected<S7FileIndex, AstDiagnostic> {
     auto const count{size()};
     for (std::size_t i{}; i < count; ++i) {
@@ -19,15 +19,15 @@ auto S7Sources::insert(std::filesystem::path path, std::string_view bytes)
             AstDiagnostic{AstErrorCode::LimitExceeded, "$", "S7 source storage limit exceeded."}};
     }
 
-    paths_.push_back(std::move(path));
+    paths_.push_back(path);
     spans_.push_back(
         {static_cast<std::uint32_t>(data_.size()), static_cast<std::uint32_t>(bytes.size())});
     data_.append(bytes);
     return static_cast<S7FileIndex>(count);
 }
 
-auto S7Sources::path(S7FileIndex index) const -> std::filesystem::path const& {
-    return paths_[std::to_underlying(index)];
+auto S7Sources::path(S7FileIndex index) const noexcept -> std::string_view {
+    return files_.path(paths_[std::to_underlying(index)]);
 }
 
 auto S7Sources::source(S7FileIndex index) const -> std::string_view {

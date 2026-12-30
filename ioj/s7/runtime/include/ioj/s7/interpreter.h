@@ -27,7 +27,6 @@ class Interpreter {
     [[nodiscard]] auto evaluate_ast(std::string_view expression, AstLimits limits = {})
         -> AstResult;
     // Use the same source store for all imports on this interpreter.
-    // Each root and its nested imports share a fresh file and byte budget.
     // A requested source snapshot is available even when evaluation of the captured file fails.
     [[nodiscard]] auto import_ast(S7Sources& sources,
                                   std::string_view directory,

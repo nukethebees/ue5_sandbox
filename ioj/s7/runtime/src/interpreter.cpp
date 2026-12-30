@@ -4,7 +4,6 @@
 #include "gc_protection.h"
 #include "sandbox_policy.h"
 #include "script_bindings.h"
-#include "script_loader.h"
 #include "value_operations.h"
 #include <ioj/expected.h>
 
@@ -44,7 +43,6 @@ struct Interpreter::Impl {
     auto ast(ValueResult value, AstLimits limits) -> AstResult;
 
     std::unique_ptr<s7_scheme, void (*)(s7_scheme*)> scheme_;
-    detail::ScriptLoader loader_;
     detail::ScriptBindings bindings_;
     s7_pointer source_symbol_{};
     detail::GcProtection evaluation_body_;
@@ -55,12 +53,11 @@ struct Interpreter::Impl {
 Interpreter::Interpreter()
     : Interpreter{InterpreterOptions{}} {}
 Interpreter::Interpreter(InterpreterOptions options)
-    : impl_{std::make_unique<Impl>(std::move(options))} {}
+    : impl_{std::make_unique<Impl>(options)} {}
 
 Interpreter::Impl::Impl(InterpreterOptions options)
     : scheme_{detail::make_scheme(), &s7_free}
-    , loader_{options}
-    , bindings_{scheme_.get(), loader_, std::move(options)}
+    , bindings_{scheme_.get(), options}
     , source_symbol_{s7_make_symbol(scheme_.get(), detail::source_variable_name)}
     , evaluation_body_{scheme_.get(), detail::prepare_evaluation_body(scheme_.get())}
     , error_handler_{scheme_.get(),
@@ -99,7 +96,6 @@ auto Interpreter::import_ast(S7Sources& sources,
                              std::string_view path,
                              char const* export_name,
                              S7FileIndex* source) -> AstResult {
-    impl_->loader_.reset_import_budget();
     if (source) {
         *source = S7FileIndex::Invalid;
     }
@@ -115,7 +111,6 @@ auto Interpreter::import_source_ast(S7Sources& sources,
                                     std::string_view label,
                                     char const* export_name,
                                     AstLimits limits) -> AstResult {
-    impl_->loader_.reset_import_budget();
     auto result{impl_->bindings_.import_source_value(sources, source, label, export_name)};
     if (!result) {
         return ioj::err<AstResult>(std::initializer_list{std::move(result.error())});
@@ -151,7 +146,7 @@ auto Interpreter::Impl::evaluate_value(std::string_view expression) -> ValueResu
 }
 
 auto Interpreter::Impl::unpack(s7_pointer result) -> ValueResult {
-    loader_.evaluation_ended();
+    bindings_.evaluation_ended();
     if (!s7_is_pair(result) || !s7_is_boolean(s7_car(result))) {
         return ioj::err<ValueResult>("s7 returned an invalid evaluation result.");
     }

@@ -1,14 +1,14 @@
 #pragma once
 
 #include "load_token.h"
-
-#include <cstddef>
-#include <string>
+#include <ioj/file_manager.h>
 
 namespace ioj::s7::detail {
+enum class ModuleMatch { No, Yes };
+
 struct ActiveLoad {
     LoadToken token;
-    std::string key;
-    std::size_t bytes{};
+    FileId file;
+    ModuleMatch match{ModuleMatch::No};
 };
 }

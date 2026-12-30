@@ -3,20 +3,19 @@
 #include "gc_protection.h"
 #include "sandbox_policy.h"
 #include "script_files.h"
+#include <ioj/ascii.h>
 #include <ioj/expected.h>
+#include <ioj/file_manager.h>
+#include <ioj/files.h>
+#include <ioj/paths.h>
 
+#include <algorithm>
 #include <cassert>
 #include <limits>
+#include <string>
 #include <utility>
 
 namespace ioj::s7::detail {
-namespace {
-auto matches_module(ModuleInput const& input, std::string const& resolved) -> bool {
-    std::error_code error;
-    return std::filesystem::equivalent(
-        input.path, std::filesystem::path{std::u8string{resolved.begin(), resolved.end()}}, error);
-}
-}
 
 auto prepare_loader_factory(s7_scheme* const scheme) -> s7_pointer {
     // Read and evaluate captured forms inside Scheme so errors and continuation
@@ -123,12 +122,36 @@ auto load_failure(s7_scheme* const scheme, std::string const& message) -> s7_poi
     return s7_make_string(scheme, message.c_str());
 }
 
-ScriptBindings::ScriptBindings(s7_scheme* const scheme,
-                               ScriptLoader& loader,
-                               InterpreterOptions options)
+ScriptBindings::ScriptBindings(s7_scheme* const scheme, InterpreterOptions options)
     : scheme_{scheme}
-    , loader_{loader}
-    , options_{std::move(options)} {}
+    , module_input_{options.module_input} {
+    if (module_input_) {
+        auto const file{configuration_.open_read(configuration_.register_path(module_input_->path),
+                                                 ReadSharing::ReadDelete)};
+        if (file) {
+            if (auto const identity{file_identity(*file)}) {
+                module_identity_ = *identity;
+            }
+        }
+    }
+
+    if (options.script_library_root_utf8) {
+        library_root_ = configuration_.register_path(*options.script_library_root_utf8);
+    }
+}
+
+auto ScriptBindings::finish_load(LoadToken token) -> ActiveLoad {
+    auto const active{std::ranges::find(active_loads_, token, &ActiveLoad::token)};
+    assert(active != active_loads_.end());
+    auto load{std::move(*active)};
+    active_loads_.erase(active);
+    return load;
+}
+
+void ScriptBindings::evaluation_ended() noexcept {
+    // Host failures can bypass the Scheme wind handlers.
+    active_loads_.clear();
+}
 
 void ScriptBindings::install(s7_pointer const factory) {
     GcProtection const resolve{
@@ -167,13 +190,10 @@ auto ScriptBindings::import_source_value(S7Sources& sources,
         return ioj::err<Resolution>(
             AstErrorCode::LimitExceeded, "$", "The import source size limit was exceeded.");
     }
-    auto admission{loader_.begin_load(path_key(std::string{label}), source.size())};
-    if (!admission) {
-        return ioj::err<Resolution>(
-            AstErrorCode::EvaluationFailed, "$", std::move(admission.error()));
-    }
     return import_resolved(
-        sources, make_resolution(label, source, *admission, S7FileIndex::Invalid), export_name);
+        sources,
+        make_resolution(label, source, S7FileIndex::Invalid, {}, ModuleMatch::No),
+        export_name);
 }
 
 auto ScriptBindings::import_resolved(S7Sources& sources, Resolution value, char const* export_name)
@@ -202,12 +222,12 @@ auto ScriptBindings::resolve_callback(s7_scheme* scheme, s7_pointer const argume
         return load_failure(scheme, "import requires a relative .scm path string.");
     }
     auto& bindings{context(arguments)};
-    if (!bindings.options_.script_library_root_utf8) {
+    if (bindings.library_root_ == FileId{}) {
         return load_failure(scheme, "No script library root is configured for this runtime.");
     }
     auto result{
         bindings.resolve(sources,
-                         *bindings.options_.script_library_root_utf8,
+                         bindings.configuration_.path(bindings.library_root_),
                          {s7_string(path), static_cast<std::size_t>(s7_string_length(path))},
                          nullptr)};
     return result ? *result : load_failure(scheme, result.error().message);
@@ -215,86 +235,150 @@ auto ScriptBindings::resolve_callback(s7_scheme* scheme, s7_pointer const argume
 auto ScriptBindings::complete_callback(s7_scheme* const scheme, s7_pointer const arguments)
     -> s7_pointer {
     auto& bindings{context(arguments)};
-    auto const path{bindings.loader_.complete_load({s7_integer(s7_cadr(arguments))})};
+    auto const load{bindings.finish_load({s7_integer(s7_cadr(arguments))})};
     auto const index{static_cast<S7FileIndex>(s7_integer(s7_cadddr(arguments)))};
     if (index != S7FileIndex::Invalid) {
-        bindings.modules_.try_emplace(path, scheme, s7_caddr(arguments), index);
+        bindings.modules_.emplace_back(scheme, s7_caddr(arguments), index, load.file);
     }
-    if (auto* input{bindings.options_.module_input}; input && matches_module(*input, path)) {
-        input->imported = true;
+    if (load.match == ModuleMatch::Yes) {
+        bindings.module_input_->imported = true;
     }
     return s7_unspecified(scheme);
 }
 auto ScriptBindings::abort_callback(s7_scheme* const scheme, s7_pointer const arguments)
     -> s7_pointer {
-    context(arguments).loader_.abort_load({s7_integer(s7_cadr(arguments))});
+    context(arguments).finish_load({s7_integer(s7_cadr(arguments))});
     return s7_unspecified(scheme);
 }
 auto ScriptBindings::resolve(S7Sources& sources,
                              std::string_view directory,
                              std::string_view path,
                              S7FileIndex* captured_source) -> Resolution {
-    auto file{open_script_file(directory, path)};
+    if (auto error{script_path_error(path)}; !error.empty()) {
+        return ioj::err<Resolution>(AstErrorCode::FileOpenFailed, "$", std::string{error});
+    }
+
+    auto& files{sources.files()};
+    auto const root_handle{files.open_directory(files.register_path(directory))};
+    if (!root_handle) {
+        return ioj::err<Resolution>(AstErrorCode::FileOpenFailed,
+                                    "$",
+                                    "The configured script library root is unavailable.");
+    }
+
+    FrameArray<char> root_buffer;
+    auto const root{final_path(*root_handle, root_buffer)};
+    if (!root) {
+        return ioj::err<Resolution>(AstErrorCode::FileOpenFailed,
+                                    "$",
+                                    "The configured script library root is unavailable.");
+    }
+
+    FrameArray<char> joined;
+    auto const file{files.open_read(files.register_path(paths::join(*root, path, joined)),
+                                    ReadSharing::ReadDelete)};
     if (!file) {
-        return ioj::err<Resolution>(AstErrorCode::FileOpenFailed, "$", std::move(file.error()));
+        return ioj::err<Resolution>(
+            AstErrorCode::FileOpenFailed, "$", "The requested script library file is unavailable.");
     }
-    auto const key{path_key(file->narrow_path)};
-    if (auto const found{modules_.find(key)}; found != modules_.end()) {
+
+    FrameArray<char> resolved;
+    auto const candidate{final_path(*file, resolved)};
+    if (!candidate || !within_root(*root, *candidate)) {
+        return ioj::err<Resolution>(
+            AstErrorCode::FileOpenFailed, "$", "The requested script library file is unavailable.");
+    }
+
+    auto const id{files.register_path(*candidate)};
+    auto const matches{module_identity_ && file_identity(*file) == *module_identity_};
+    // Compare the registered spellings directly so keys need no separate storage.
+    auto const same_module = [&](FileId other) noexcept {
+        return other != FileId{} &&
+               (id == other || equals_ignore_case(files.path(other), files.path(id)));
+    };
+    for (auto const& module : modules_) {
+        if (!same_module(module.file)) {
+            continue;
+        }
+
         if (captured_source) {
-            *captured_source = found->second.source;
+            *captured_source = module.source;
         }
-        if (auto* input{options_.module_input}; input && matches_module(*input, key)) {
-            input->imported = true;
+        if (matches) {
+            module_input_->imported = true;
         }
-        return found->second.exports.get();
+        return module.exports.get();
     }
-    auto const* input{options_.module_input};
-    auto const replacement{input && input->draft && matches_module(*input, file->narrow_path)
-                               ? input->draft
-                               : std::nullopt};
-    auto const size{replacement ? replacement->size() : file->file_size};
-    if (size > static_cast<std::size_t>(std::numeric_limits<s7_int>::max())) {
+
+    auto const active{std::ranges::find_if(active_loads_, same_module, &ActiveLoad::file)};
+    if (active != active_loads_.end()) {
+        std::string cycle{"Recursive import cycle: "};
+        for (auto iterator{active}; iterator != active_loads_.end(); ++iterator) {
+            cycle += files.path(iterator->file);
+            cycle += " -> ";
+        }
+        cycle += files.path(id);
+        return ioj::err<Resolution>(AstErrorCode::EvaluationFailed, "$", std::move(cycle));
+    }
+
+    FrameArray<char> buffer;
+    std::string_view bytes;
+    if (matches && module_input_->draft) {
+        bytes = *module_input_->draft;
+    } else {
+        auto const read{files.read(*file, buffer)};
+        if (!read) {
+            return ioj::err<Resolution>(AstErrorCode::FileReadFailed,
+                                        "$",
+                                        "The requested script library file could not be read.");
+        }
+        bytes = *read;
+    }
+
+    if (!std::in_range<s7_int>(bytes.size())) {
         return ioj::err<Resolution>(
             AstErrorCode::LimitExceeded, "$", "The import source size limit was exceeded.");
     }
 
-    auto admission{loader_.begin_load(key, size)};
-    if (!admission) {
-        return ioj::err<Resolution>(
-            AstErrorCode::EvaluationFailed, "$", std::move(admission.error()));
-    }
-
-    auto source{replacement ? ioj::ok<ScriptSourceResult>(*replacement)
-                            : read_script_source(*file)};
-    if (!source) {
-        loader_.abort_load(*admission);
-        return ioj::err<Resolution>(AstErrorCode::FileReadFailed, "$", std::move(source.error()));
-    }
-    auto const& resolved{file->narrow_path};
-    auto index{sources.insert(std::u8string{resolved.begin(), resolved.end()}, *source)};
+    auto index{sources.insert(id, bytes)};
     if (!index) {
-        loader_.abort_load(*admission);
         return std::unexpected{std::move(index.error())};
     }
     if (captured_source) {
         *captured_source = *index;
     }
-    return make_resolution(key, sources.source(*index), *admission, *index);
+    return make_resolution(sources.path(*index),
+                           sources.source(*index),
+                           *index,
+                           id,
+                           matches ? ModuleMatch::Yes : ModuleMatch::No);
 }
 
 auto ScriptBindings::make_resolution(std::string_view label,
                                      std::string_view source,
-                                     LoadToken load,
-                                     S7FileIndex index) -> s7_pointer {
-    GcProtection const filename{
-        scheme_,
-        s7_make_string_with_length(scheme_, label.data(), static_cast<s7_int>(label.size()))};
+                                     S7FileIndex index,
+                                     FileId file,
+                                     ModuleMatch match) -> Resolution {
+    if (next_token_.value == std::numeric_limits<std::int64_t>::max()) {
+        return ioj::err<Resolution>(
+            AstErrorCode::LimitExceeded, "$", "The import identity limit was exceeded.");
+    }
+
+    auto const load{next_token_};
+    ++next_token_.value;
+    active_loads_.push_back({load, file, match});
+
+    GcProtection const filename{scheme_,
+                                s7_make_string_with_length(scheme_,
+                                                           label.empty() ? "" : label.data(),
+                                                           static_cast<s7_int>(label.size()))};
     if (source.starts_with("\xef\xbb\xbf")) {
         source.remove_prefix(3);
     }
-    GcProtection const body{
-        scheme_,
-        s7_make_string_with_length(scheme_, source.data(), static_cast<s7_int>(source.size()))};
+    GcProtection const body{scheme_,
+                            s7_make_string_with_length(scheme_,
+                                                       source.empty() ? "" : source.data(),
+                                                       static_cast<s7_int>(source.size()))};
     GcProtection const token{scheme_, s7_make_integer(scheme_, load.value)};
     return s7_list(scheme_,
                    4,

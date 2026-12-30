@@ -2,23 +2,13 @@ target_include_directories(ioj-common
   INTERFACE
     include
 )
-set(runtime_sources
-  src/platform/windows/file_handle_closer.cpp
-)
 set(runtime_exception_sources
   src/interpreter.cpp
   src/ast_materialization.cpp
   src/gc_protection.cpp
   src/sandbox_policy.cpp
   src/script_bindings.cpp
-  src/platform/windows/utf_encoding.cpp
-  src/platform/windows/canonical_path.cpp
   src/platform/windows/script_files.cpp
-  src/script_loader.cpp
-)
-target_sources(ioj
-  PRIVATE
-    ${runtime_sources}
 )
 target_sources(ioj-exceptions
   PRIVATE
@@ -26,7 +16,6 @@ target_sources(ioj-exceptions
 )
 
 ioj_unreal_optimized_sources(
-  ${runtime_sources}
   ${runtime_exception_sources}
 )
 ioj_link_private_libraries(sandbox-s7-third-party)

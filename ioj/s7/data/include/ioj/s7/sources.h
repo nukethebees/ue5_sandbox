@@ -1,12 +1,12 @@
 #pragma once
 
+#include <ioj/file_manager.h>
 #include <ioj/index_span.h>
 #include <ioj/s7/ast_diagnostic.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <filesystem>
 #include <limits>
 #include <string>
 #include <string_view>
@@ -17,16 +17,18 @@ enum class S7FileIndex : std::uint32_t {
     Invalid = std::numeric_limits<std::uint32_t>::max(),
 };
 
-// Indices remain stable. Borrowed paths and source views expire on mutation.
+// Indices and paths remain stable. Source views expire on insertion.
 class S7Sources {
   public:
-    [[nodiscard]] auto insert(std::filesystem::path path, std::string_view bytes)
+    [[nodiscard]] auto files() noexcept -> FileManager& { return files_; }
+    [[nodiscard]] auto insert(FileId path, std::string_view bytes) noexcept
         -> std::expected<S7FileIndex, AstDiagnostic>;
-    [[nodiscard]] auto path(S7FileIndex index) const -> std::filesystem::path const&;
+    [[nodiscard]] auto path(S7FileIndex index) const noexcept -> std::string_view;
     [[nodiscard]] auto source(S7FileIndex index) const -> std::string_view;
     [[nodiscard]] auto size() const -> std::size_t { return paths_.size(); }
   private:
-    std::vector<std::filesystem::path> paths_;
+    FileManager files_;
+    std::vector<FileId> paths_;
     std::vector<IndexSpan> spans_;
     std::string data_;
 };
