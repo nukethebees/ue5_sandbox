@@ -1,4 +1,5 @@
 #include "ioj/ui/graph_plot.h"
+#include <ioj/frame_array.h>
 
 #include <gtest/gtest.h>
 
@@ -18,9 +19,12 @@ TEST(GraphPlot, ResolvesRangesAndTransformsImplicitSeries) {
     EXPECT_EQ(x_range, (ioj::ui::graph::Range{0.0, 2.0}));
     EXPECT_EQ(y_range, (ioj::ui::graph::Range{10.0, 30.0}));
 
-    auto const points{ioj::ui::graph::build_data_points(series[0], x_range, 100.0f)};
-    auto const rendered{ioj::ui::graph::transform_points(
-        points, x_range, y_range, 100.0f, 50.0f, ioj::ui::graph::Interpolation::Linear)};
+    ioj::FrameArray<ioj::Point2f> points;
+    ioj::FrameArray<ioj::Point2f> output;
+    ioj::ui::graph::build_data_points(series[0], x_range, 100.0f, points);
+    ioj::ui::graph::transform_points(
+        points, x_range, y_range, 100.0f, 50.0f, ioj::ui::graph::Interpolation::Linear, output);
+    auto const rendered{output.view()};
     ASSERT_EQ(rendered.size(), 3);
     EXPECT_EQ(rendered.front(), (ioj::Point2f{0.0f, 50.0f}));
     EXPECT_EQ(rendered.back(), (ioj::Point2f{100.0f, 0.0f}));
@@ -28,8 +32,15 @@ TEST(GraphPlot, ResolvesRangesAndTransformsImplicitSeries) {
 
 TEST(GraphPlot, StepAfterAddsTransitionPoints) {
     std::array<ioj::ui::graph::Point2f, 2> const points{{{0.0, 2.0}, {1.0, 4.0}}};
-    auto const rendered{ioj::ui::graph::transform_points(
-        points, {0.0, 1.0}, {2.0, 4.0}, 100.0f, 50.0f, ioj::ui::graph::Interpolation::StepAfter)};
+    ioj::FrameArray<ioj::Point2f> output;
+    ioj::ui::graph::transform_points(points,
+                                     {0.0, 1.0},
+                                     {2.0, 4.0},
+                                     100.0f,
+                                     50.0f,
+                                     ioj::ui::graph::Interpolation::StepAfter,
+                                     output);
+    auto const rendered{output.view()};
     ASSERT_EQ(rendered.size(), 3);
     EXPECT_EQ(rendered[1], (ioj::Point2f{100.0f, 50.0f}));
     EXPECT_EQ(rendered[2].y(), 0.0f);
@@ -43,7 +54,9 @@ TEST(GraphPlot, DecimationPreservesNarrowSpike) {
     }
     y[501] = 100.0f;
 
-    auto const points{ioj::ui::graph::build_data_points({x, y}, {0.0, 999.0}, 32.0f)};
+    ioj::FrameArray<ioj::Point2f> output;
+    ioj::ui::graph::build_data_points({x, y}, {0.0, 999.0}, 32.0f, output);
+    auto const points{output.view()};
     EXPECT_LE(points.size(), 66);
     EXPECT_NE(std::ranges::find(points, ioj::ui::graph::Point2f{501.0, 100.0}), points.end());
 }
@@ -82,9 +95,11 @@ TEST(GraphPlot, RetainsNeighboursAcrossFixedWindowEdges) {
     std::array const x{0.0f, 1.0f, 2.0f, 3.0f};
     std::array const y{0.0f, 1.0f, 2.0f, 3.0f};
 
-    auto const points{ioj::ui::graph::build_data_points({x, y}, {1.25, 1.75}, 100.0f)};
+    ioj::FrameArray<ioj::Point2f> points;
+    ioj::ui::graph::build_data_points({x, y}, {1.25, 1.75}, 100.0f, points);
 
-    EXPECT_EQ(points, (std::vector<ioj::ui::graph::Point2f>{{1.0, 1.0}, {2.0, 2.0}}));
+    EXPECT_TRUE(
+        std::ranges::equal(points.view(), std::array<ioj::Point2f, 2>{{{1.0, 1.0}, {2.0, 2.0}}}));
 }
 
 TEST(GraphPlot, FindsNearestVisibleXAcrossSeries) {
@@ -117,15 +132,16 @@ TEST(GraphPlot, ValidatesPortableLayoutSettings) {
 }
 
 TEST(GraphPlot, BuildsReadableTicksAndSupportsInversion) {
-    auto const ticks{ioj::ui::graph::build_ticks({0.0, 10.0}, 100.0f, 5, false)};
+    std::array<ioj::ui::graph::Tick, ioj::ui::graph::maximum_ticks> storage;
+    auto const ticks{ioj::ui::graph::build_ticks({0.0, 10.0}, 100.0f, 5, false, storage)};
     ASSERT_EQ(ticks.size(), 6);
     EXPECT_EQ(ticks.front().value, 0.0);
     EXPECT_EQ(ticks.front().position, 0.0f);
     EXPECT_EQ(ticks.back().value, 10.0);
     EXPECT_EQ(ticks.back().position, 100.0f);
 
-    auto const inverted{ioj::ui::graph::build_ticks({0.0, 10.0}, 100.0f, 5, true)};
+    auto const inverted{ioj::ui::graph::build_ticks({0.0, 10.0}, 100.0f, 5, true, storage)};
     EXPECT_EQ(inverted.front().position, 100.0f);
     EXPECT_EQ(inverted.back().position, 0.0f);
-    EXPECT_TRUE(ioj::ui::graph::build_ticks({1.0, 1.0}, 100.0f, 5, false).empty());
+    EXPECT_TRUE(ioj::ui::graph::build_ticks({1.0, 1.0}, 100.0f, 5, false, storage).empty());
 }
