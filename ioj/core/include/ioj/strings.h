@@ -4,6 +4,7 @@
 #include <ioj/index_span.h>
 #include <ioj/string_encoding.h>
 #include <ioj/string_lookup.h>
+#include <ioj/string_slices.h>
 #include <ioj/string_view.h>
 #include <ioj/virtual_array.h>
 
@@ -33,7 +34,7 @@ class Strings {
     [[nodiscard]] auto view(StringId id) const noexcept -> StringView;
 
     [[nodiscard]] auto bytes() const noexcept -> std::span<char const> { return bytes_; }
-    [[nodiscard]] auto slices() const noexcept -> std::span<IndexSpan const> { return slices_; }
+    [[nodiscard]] auto slices() const noexcept -> StringSlices const& { return slices_; }
 
   private:
     [[nodiscard]] auto append_text(std::string_view text) noexcept -> IndexSpan;
@@ -43,7 +44,7 @@ class Strings {
         std::numeric_limits<std::uint32_t>::max()};
 
     VirtualArray<char> bytes_{max_capacity};
-    VirtualArray<IndexSpan> slices_{Positive<std::uint32_t>{external_string_capacity}};
+    StringSlices slices_;
     StringLookup lookup_;
 };
 

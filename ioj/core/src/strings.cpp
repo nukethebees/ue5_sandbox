@@ -11,7 +11,10 @@
 namespace ioj {
 
 Strings::Strings() noexcept {
-    slices_.emplace_back();
+    slices_.resize_uninitialised(1);
+    slices_.offsets()[0] = 0;
+    slices_.counts()[0] = 0;
+
     for (std::size_t i{}; i < common_string_ids::texts.size(); ++i) {
         static_cast<void>(intern(common_string_ids::texts[i]));
         assert(view(common_string_ids::ids[i]) == common_string_ids::texts[i]);
@@ -24,9 +27,10 @@ auto Strings::intern(std::string_view const text) noexcept -> StringId {
 
 auto Strings::slice(StringId const source, IndexSpan const range) noexcept -> StringId {
     auto const embedded{detail::decode_embedded(source)};
-    assert(embedded || detail::is_external(source));
-    auto const parent{embedded ? IndexSpan{} : slices_[source.payload()]};
-    assert(std::size_t{range.offset} + range.count <= (embedded ? embedded->size() : parent.count));
+    auto const index{source.payload()};
+    assert(embedded || (detail::is_external(source) && index < slices_.size()));
+    assert(std::size_t{range.offset} + range.count <=
+           (embedded ? embedded->size() : slices_.counts()[index]));
     if (range.is_empty()) {
         return {};
     }
@@ -35,7 +39,7 @@ auto Strings::slice(StringId const source, IndexSpan const range) noexcept -> St
         return intern({embedded->data() + range.offset, range.count});
     }
 
-    IndexSpan const span{parent.offset + range.offset, range.count};
+    IndexSpan const span{slices_.offsets()[index] + range.offset, range.count};
     return intern({bytes_.data() + span.offset, span.count}, span);
 }
 
@@ -45,8 +49,9 @@ auto Strings::view(StringId const id) const noexcept -> StringView {
     }
 
     assert(detail::is_external(id));
-    auto const slice{slices_[id.payload()]};
-    return {bytes_.data() + slice.offset, slice.count};
+    auto const index{id.payload()};
+    assert(index < slices_.size());
+    return {bytes_.data() + slices_.offsets()[index], slices_.counts()[index]};
 }
 
 auto Strings::append_text(std::string_view const text) noexcept -> IndexSpan {
@@ -69,7 +74,10 @@ auto Strings::intern(std::string_view const text, IndexSpan source) noexcept -> 
     }
 
     auto const index{slices_.size()};
-    slices_.push_back(source);
+    slices_.resize_uninitialised(index + 1);
+    slices_.offsets()[index] = source.offset;
+    slices_.counts()[index] = source.count;
+
     auto const id{detail::external_string_id(index)};
     lookup_.insert(text, id);
     return id;
