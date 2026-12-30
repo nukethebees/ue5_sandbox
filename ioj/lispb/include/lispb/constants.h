@@ -60,7 +60,7 @@ class Constants {
                 ioj::FrameArray<ExprId> arguments;
                 arguments.reserve(static_cast<std::uint32_t>(children.size()));
                 for (auto const child : children) {
-                    arguments.add(materialize(child, exprs));
+                    arguments.push_back(materialize(child, exprs));
                 }
 
                 return exprs.add_record(form, types_[row], arguments.view());
@@ -104,7 +104,7 @@ class Constants {
                 ioj::FrameArray<ConstantId> arguments;
                 arguments.reserve(static_cast<std::uint32_t>(children.size()));
                 for (auto const child : children) {
-                    arguments.add(add(exprs, child));
+                    arguments.push_back(add(exprs, child));
                 }
 
                 return record_arguments_.append(arguments.view());

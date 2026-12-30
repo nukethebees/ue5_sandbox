@@ -52,7 +52,7 @@ class SExprIR {
         }
 
         for (auto const& value : values) {
-            expressions.add(projection(value));
+            expressions.push_back(projection(value));
         }
 
         return list(expressions.view());

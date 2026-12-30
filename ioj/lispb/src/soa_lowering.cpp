@@ -91,7 +91,7 @@ class SoaLowering : public CppIRBuilder {
                 continue;
             }
 
-            auto const ordinal{columns.num()};
+            auto const ordinal{columns.size()};
             if (ordinal >= max_columns) {
                 return ctx.diagnostics.add<DiagnosticKind::InvalidTableLayout>(
                     {},
@@ -99,12 +99,12 @@ class SoaLowering : public CppIRBuilder {
                     std::format("more than {} physical columns", max_columns));
             }
 
-            columns.add({path + "_",
-                         ctx.resolve(type),
-                         type,
-                         {},
-                         ordinal * column_stride,
-                         ordinal * staggering_increment});
+            columns.push_back({path + "_",
+                               ctx.resolve(type),
+                               type,
+                               {},
+                               ordinal * column_stride,
+                               ordinal * staggering_increment});
         }
 
         return {};
@@ -150,7 +150,7 @@ class SoaLowering : public CppIRBuilder {
             auto const group{
                 std::ranges::find(groups.view(), size, &CommitmentGroup::element_size)};
             if (group == groups.view().end()) {
-                groups.add({size, column.padding, {ordinal}});
+                groups.push_back({size, column.padding, {ordinal}});
             } else {
                 group->max_padding = std::max(group->max_padding, column.padding);
                 group->ordinals.push_back(ordinal);
@@ -624,7 +624,7 @@ class SoaLowering : public CppIRBuilder {
             body.add(blank_line());
             auto const usable{usable_rows(group, next)};
             if (heterogeneous) {
-                capacities.add(usable);
+                capacities.push_back(usable);
             } else {
                 capacity = usable;
             }

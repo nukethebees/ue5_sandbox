@@ -54,7 +54,7 @@ auto MacroEvaluator::traced_syntax(FormId form, ExpansionId trace) -> FormId {
     children.reserve(static_cast<std::uint32_t>(original.size()));
 
     for (auto const child : original) {
-        children.add(traced_syntax(child, trace));
+        children.push_back(traced_syntax(child, trace));
     }
 
     auto list_span{forms_.span(form)};
@@ -87,14 +87,14 @@ auto MacroEvaluator::evaluate_macro(FormId form,
 
     for (std::uint32_t i{}; i < parameter_count; ++i) {
         auto const parameter{tokens_.text_id(forms_.token(parameters[i]))};
-        bindings.add({parameter, arguments[i]});
+        bindings.push_back({parameter, arguments[i]});
     }
 
     if (variadic) {
         auto const rest{tokens_.text_id(forms_.token(parameters.back()))};
         auto const tail{arguments.subspan(parameter_count)};
         auto list{forms_.add_list(forms_.token(form), tail, forms_.span(form))};
-        bindings.add({rest, list});
+        bindings.push_back({rest, list});
     }
 
     auto invocation{forms_.token_span(form)};
@@ -242,7 +242,7 @@ auto MacroEvaluator::collect(FormId form,
 
         auto const name{forms_.identifier(diagnostics_, field, "for/list binding")};
         RETURN_IF_ERROR(name);
-        names.add(*name);
+        names.push_back(*name);
     }
 
     auto const rows{evaluate(sequence, bindings)};
@@ -253,8 +253,8 @@ auto MacroEvaluator::collect(FormId form,
     }
 
     auto const sequence_rows{forms_.children(*rows)};
-    auto const outer_size{bindings.num()};
-    auto const width{names.num()};
+    auto const outer_size{bindings.size()};
+    auto const width{names.size()};
     ioj::FrameArray<FormId> results;
     results.reserve(static_cast<std::uint32_t>(sequence_rows.size()));
 
@@ -268,16 +268,16 @@ auto MacroEvaluator::collect(FormId form,
             }
 
             for (std::uint32_t j{}; j < width; ++j) {
-                bindings.add({names[j], values[j]});
+                bindings.push_back({names[j], values[j]});
             }
         } else {
-            bindings.add({names[0], row});
+            bindings.push_back({names[0], row});
         }
 
         auto const result{evaluate(body, bindings)};
-        bindings.set_num(outer_size);
+        bindings.resize(outer_size);
         RETURN_IF_ERROR(result);
-        results.add(*result);
+        results.push_back(*result);
     }
 
     return ok<Result>(forms_.add_list(forms_.token(form), results.view(), forms_.span(form)));
@@ -294,7 +294,7 @@ auto MacroEvaluator::quasiquote(FormId form,
         auto const child{original[i]};
         if (child.is_leaf()) {
             if (changed) {
-                children.add(child);
+                children.push_back(child);
             }
             continue;
         }
@@ -330,17 +330,17 @@ auto MacroEvaluator::quasiquote(FormId form,
         if (!changed && (splice || child != expanded)) {
             children.reserve(static_cast<std::uint32_t>(original.size()));
             for (auto const prefix : original.first(i)) {
-                children.add(prefix);
+                children.push_back(prefix);
             }
             changed = true;
         }
 
         if (splice) {
             for (auto const element : forms_.children(expanded)) {
-                children.add(element);
+                children.push_back(element);
             }
         } else if (changed) {
-            children.add(expanded);
+            children.push_back(expanded);
         }
     }
 
@@ -382,7 +382,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         }
 
         if (form.is_leaf()) {
-            output.add(traced_syntax(form, trace));
+            output.push_back(traced_syntax(form, trace));
             return {};
         }
 
@@ -395,7 +395,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         auto const head{tokens_.keyword(head_token)};
         if (head == LanguageKeyword::Quote || head == LanguageKeyword::Quasiquote ||
             head == LanguageKeyword::ForList) {
-            output.add(traced_syntax(form, trace));
+            output.push_back(traced_syntax(form, trace));
             return {};
         }
 
@@ -450,12 +450,12 @@ auto MacroEvaluator::expand_list(ModuleLookups const& module_lookups,
                                  std::size_t& steps) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto const start{output.num()};
+    auto const start{output.size()};
 
     for (std::size_t i{}; i < original.size(); ++i) {
         auto const child{original[i]};
         if (binding && i < 2) {
-            output.add(child);
+            output.push_back(child);
             continue;
         }
 
@@ -486,8 +486,8 @@ auto MacroEvaluator::expand_list(ModuleLookups const& module_lookups,
         result = forms_.add_list(forms_.token(form), children, list_span);
     }
 
-    output.set_num(start);
-    output.add(result);
+    output.resize(start);
+    output.push_back(result);
 
     return {};
 }

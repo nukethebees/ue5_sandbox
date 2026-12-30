@@ -51,12 +51,12 @@ class RecordLowering : public CppIRBuilder {
             ioj::FrameArray<Syntax> names;
 
             for (auto const field : records.members(record_id)) {
-                names.add(string_literal(snake_case(ctx.text(records.member_name[field]))));
+                names.push_back(string_literal(snake_case(ctx.text(records.member_name[field]))));
             }
 
             auto const array_type{template_type(
                 standard.array,
-                {type_reference(standard.string_view), literal(static_cast<int>(names.num()))})};
+                {type_reference(standard.string_view), literal(static_cast<int>(names.size()))})};
             members.add(constexpr_member(array_type, "member_names", init_list(names.view())));
         }
 
@@ -129,9 +129,9 @@ class RecordLowering : public CppIRBuilder {
 
             if (designated) {
                 auto const field{snake_case(ctx.text(records.member_name[subset[i]]))};
-                elements.add(ctx.ir.designated_initializer(store_text(field), element));
+                elements.push_back(ctx.ir.designated_initializer(store_text(field), element));
             } else {
-                elements.add(element);
+                elements.push_back(element);
             }
         }
 

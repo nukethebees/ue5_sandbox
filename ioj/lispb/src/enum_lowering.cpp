@@ -75,14 +75,14 @@ class EnumLowering : public CppIRBuilder {
         ioj::FrameArray<std::size_t> offsets;
         auto const offset_count{names.size() + 1};
         offsets.reserve(static_cast<std::uint32_t>(offset_count));
-        offsets.add(0);
+        offsets.push_back(0);
 
         for (std::string_view text : names) {
             // Preserve the old null-terminated literal conversion, including embedded nulls.
             text = text.substr(0, text.find('\0'));
             blob += text;
             blob += '\0';
-            offsets.add(blob.size());
+            offsets.push_back(blob.size());
         }
 
         auto const maximum{offsets.view().back()};
@@ -98,11 +98,11 @@ class EnumLowering : public CppIRBuilder {
 
         auto const literal_value{string_literal(blob)};
         ioj::FrameArray<Syntax> offset_values;
-        auto const count{offsets.num()};
+        auto const count{offsets.size()};
         offset_values.reserve(count);
 
         for (auto const offset : offsets.view()) {
-            offset_values.add(literal(offset));
+            offset_values.push_back(literal(offset));
         }
 
         auto const offset_type{standard.integer(bits)};
@@ -169,7 +169,7 @@ class EnumLowering : public CppIRBuilder {
                     auto const code{codes[id]};
                     return !code.negative && code.magnitude < count;
                 })) {
-                dense.set_num(static_cast<std::uint32_t>(count));
+                dense.resize(static_cast<std::uint32_t>(count));
                 for (auto const id : values) {
                     dense.view()[codes[id].magnitude] = id;
                 }
@@ -215,7 +215,7 @@ class EnumLowering : public CppIRBuilder {
 
         if (dense.empty()) {
             for (auto value : values) {
-                sparse_keys.add(
+                sparse_keys.push_back(
                     scope_member(enum_type, pascal_case(ctx.text(enums.enumerator_name[value]))));
             }
         }
@@ -229,12 +229,12 @@ class EnumLowering : public CppIRBuilder {
             auto const display{enums.enumerator_display_name[value]};
             if (category == "Serialized") {
                 auto const spelling{ctx.text(enums.spelling(value))};
-                names.add(std::string{spelling.as_view()});
+                names.push_back(std::string{spelling.as_view()});
             } else if (category == "Display" && display != StringId{}) {
                 auto const display_name{ctx.text(display)};
-                names.add(std::string{display_name.as_view()});
+                names.push_back(std::string{display_name.as_view()});
             } else {
-                names.add(pascal_case(ctx.text(enums.enumerator_name[value])));
+                names.push_back(pascal_case(ctx.text(enums.enumerator_name[value])));
             }
         }
 
@@ -310,7 +310,7 @@ class EnumLowering : public CppIRBuilder {
         for (auto value : values) {
             for (auto group : enums.enumerator_groups[value]) {
                 if (!std::ranges::contains(groups.view(), group)) {
-                    groups.add(group);
+                    groups.push_back(group);
                 }
             }
         }
@@ -328,7 +328,7 @@ class EnumLowering : public CppIRBuilder {
             ioj::FrameArray<Syntax> array_values;
             for (auto value : values) {
                 if (std::ranges::contains(enums.enumerator_groups[value], group)) {
-                    array_values.add(member(value));
+                    array_values.push_back(member(value));
                 }
             }
 
@@ -370,10 +370,10 @@ class EnumLowering : public CppIRBuilder {
                     auto const body_block{id == members.back()
                                               ? save_nodes({return_stmt(literal(true))})
                                               : save_nodes({})};
-                    cases.add({member(id), body_block, false});
+                    cases.push_back({member(id), body_block, false});
                 }
 
-                cases.add({Expr{}, save_nodes({return_stmt(literal(false))}), false});
+                cases.push_back({Expr{}, save_nodes({return_stmt(literal(false))}), false});
                 body = {switch_stmt(named("value"), cases.view())};
             } else {
                 auto predicate{predicates.front()};
@@ -447,8 +447,9 @@ class EnumLowering : public CppIRBuilder {
             auto const code{enums.enumerator_code[value]};
             auto const value_name{pascal_case(ctx.text(enums.enumerator_name[value]))};
             auto const key{ctx.text(enums.enumerator_serialized_name[value])};
-            indexed = indexed && code == SignedMagnitude{entries.num()};
-            entries.add({std::string{key.as_view()}, scope_member(named_type(name), value_name)});
+            indexed = indexed && code == SignedMagnitude{entries.size()};
+            entries.push_back(
+                {std::string{key.as_view()}, scope_member(named_type(name), value_name)});
         }
 
         parsers.add(lower_string_enum_parser(
@@ -471,11 +472,12 @@ class EnumLowering : public CppIRBuilder {
         auto const step{helper == lispb::LanguageKeyword::CycleNext ? 1u : count - 1};
 
         for (std::size_t index{}; index < count; ++index) {
-            cases.add(
+            cases.push_back(
                 {enumerator(index), save_nodes({return_stmt(enumerator((index + step) % count))})});
         }
 
-        cases.add({Expr{}, save_nodes({assertion(literal(false)), return_stmt(named("value"))})});
+        cases.push_back(
+            {Expr{}, save_nodes({assertion(literal(false)), return_stmt(named("value"))})});
         FunctionDefinition const function{
             .name =
                 name(helper == lispb::LanguageKeyword::CycleNext ? "cycle_next" : "cycle_previous"),
@@ -500,7 +502,7 @@ class EnumLowering : public CppIRBuilder {
             values.reserve(static_cast<std::uint32_t>(members.size()));
 
             for (auto const value : members) {
-                values.add(
+                values.push_back(
                     scope_member(enum_type, pascal_case(ctx.text(enums.enumerator_name[value]))));
             }
 

@@ -205,7 +205,7 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
             table.keywords()[row] = *word;
         }
 
-        resolved_[module_index].set_num(table.size());
+        resolved_[module_index].resize(table.size());
     }
 
     return {};
@@ -214,7 +214,7 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
 auto ModuleLookups::try_resolved(ModuleSymbolId id) const -> std::optional<ConstantId> {
     assert(id.owner.value < resolved_.size());
     auto const& slots{resolved_[id.owner.value]};
-    assert(id.index < slots.num());
+    assert(id.index < slots.size());
     return slots[id.index];
 }
 

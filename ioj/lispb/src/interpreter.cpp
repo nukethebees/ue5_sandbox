@@ -80,10 +80,10 @@ class ActiveSymbolGuard {
   public:
     ActiveSymbolGuard(ioj::FrameArray<ModuleSymbolId>& active, ModuleSymbolId id)
         : active_{active} {
-        active_.add(id);
+        active_.push_back(id);
     }
 
-    ~ActiveSymbolGuard() { active_.set_num(active_.num() - 1); }
+    ~ActiveSymbolGuard() { active_.pop_back(); }
 
     ActiveSymbolGuard(ActiveSymbolGuard const&) = delete;
     auto operator=(ActiveSymbolGuard const&) -> ActiveSymbolGuard& = delete;
@@ -93,26 +93,26 @@ class ActiveSymbolGuard {
 };
 
 auto current_frame(EvalContext const& context) -> ioj::Index<LexicalFrame> {
-    if (context.frames.is_empty()) {
+    if (context.frames.empty()) {
         return {};
     }
 
-    return ioj::Index<LexicalFrame>{context.frames.num() - 1};
+    return ioj::Index<LexicalFrame>{context.frames.size() - 1};
 }
 
 class LexicalFrameGuard {
   public:
     LexicalFrameGuard(EvalContext& context, ioj::Index<LexicalFrame> parent)
         : context_{context} {
-        auto const offset{context.binding_names.num()};
-        context.frames.add({parent, {offset, 0}});
+        auto const offset{context.binding_names.size()};
+        context.frames.push_back({parent, {offset, 0}});
     }
 
     ~LexicalFrameGuard() {
         auto const offset{context_.frames.view().back().bindings.offset};
-        context_.binding_names.set_num(offset);
-        context_.binding_values.set_num(offset);
-        context_.frames.set_num(context_.frames.num() - 1);
+        context_.binding_names.resize(offset);
+        context_.binding_values.resize(offset);
+        context_.frames.pop_back();
     }
 
     LexicalFrameGuard(LexicalFrameGuard const&) = delete;
@@ -267,7 +267,7 @@ auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
     for (auto const child : children.subspan(1)) {
         auto const argument{eval(context, child)};
         RETURN_IF_ERROR(argument);
-        arguments.add(*argument);
+        arguments.push_back(*argument);
     }
 
     return apply(context, form, *head, arguments.view());
@@ -647,8 +647,8 @@ auto Interpreter::eval_let(EvalContext& context, FormId form) -> ErrorOr<ExprId>
 
         auto const value{eval(context, pair[1])};
         RETURN_IF_ERROR(value);
-        context.binding_names.add(name);
-        context.binding_values.add(*value);
+        context.binding_names.push_back(name);
+        context.binding_values.push_back(*value);
     }
 
     // All initializers see only the enclosing environment.
@@ -992,7 +992,7 @@ auto Interpreter::analyze_soa(EvalContext& context, ModuleSymbolId symbol) -> Er
         RETURN_IF_ERROR(name);
         auto type{evaluate_type(context, (*args)[1])};
         RETURN_IF_ERROR(type);
-        columns.add({*name, *type});
+        columns.push_back({*name, *type});
     }
 
     auto const id{graph.register_type(TypeKind::Table, module_lookups_.name(symbol))};
@@ -1081,7 +1081,7 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
         }
     }
 
-    if (!seen.test(std::to_underlying(P::Value)) && !enumerators.values.is_empty()) {
+    if (!seen.test(std::to_underlying(P::Value)) && !enumerators.values.empty()) {
         auto const previous{enumerators.values.view().back().code};
         if (previous.negative) {
             enumerator.code = SignedMagnitude::from_parts(true, previous.magnitude - 1);
@@ -1096,9 +1096,9 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
         }
     }
 
-    enumerators.values.add(std::move(enumerator));
+    enumerators.values.push_back(std::move(enumerator));
     if (is_case) {
-        enumerators.payloads.add(payload);
+        enumerators.payloads.push_back(payload);
     }
 
     return {};
@@ -1177,7 +1177,7 @@ auto Interpreter::collect_cases(EvalContext& context,
             diagnostics_.add<DiagnosticKind::ExpectedForm>(forms_.token_span(form), P::Tag));
     }
 
-    if (enumerators.values.is_empty()) {
+    if (enumerators.values.empty()) {
         return err<Result>(diagnostics_.add<DiagnosticKind::TaggedUnionRequiresAtLeastOneCase>(
             forms_.token_span(form)));
     }
@@ -1272,7 +1272,7 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> E
     RETURN_IF_ERROR(resolve_enum(id, owner, requested_width));
 
     if (tag) {
-        assert(enumerators.payloads.num() == enumerators.values.num());
+        assert(enumerators.payloads.size() == enumerators.values.size());
         unions.tags.push_back(id);
         auto const case_start{unions.case_types.size()};
         unions.case_types.push_back(enumerators.payloads.view());
@@ -1534,7 +1534,7 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, ModuleSymbolId sy
     KeywordMask seen;
     for (auto child : forms_.children(form).subspan(2)) {
         if (forms_.head_keyword(child) == P::Code) {
-            ASSIGN_OR_RETURN(named_codes.emplace(), analyze_integer_code(context, child));
+            ASSIGN_OR_RETURN(named_codes.emplace_back(), analyze_integer_code(context, child));
             continue;
         }
 
@@ -1583,7 +1583,7 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, ModuleSymbolId sy
     auto required_maximum{maximum_value};
     std::set<PackedIntegerValue> code_values;
 
-    auto const code_count{named_codes.num()};
+    auto const code_count{named_codes.size()};
     for (std::uint32_t index{}; index < code_count; ++index) {
         auto const& [name, value]{named_codes[index]};
         auto const code_context{std::format("{} code '{}'", ctx, strings_.view(name))};
@@ -1912,7 +1912,7 @@ auto Interpreter::analyze_constructor(TypeId record, FormId constructor) -> Diag
                 forms_.token_span(form), graph.name(record), *name);
         }
 
-        selected.add(member);
+        selected.push_back(member);
         ++member;
     }
 

@@ -64,10 +64,10 @@ auto create_temporary(Diagnostics& diagnostics,
                 {}, directory, describe_file_error(created.error())));
         }
 
-        batch.directories.add(id);
+        batch.directories.push_back(id);
         auto const file{
             batch.files.register_path(ioj::paths::join(batch.files.path(id), filename, buffer))};
-        batch.paths.add(file);
+        batch.paths.push_back(file);
         return file;
     }
 }
@@ -232,7 +232,7 @@ auto format_generated(Diagnostics& diagnostics,
         auto const destination{rooted ? path : ioj::paths::join(project_root, path, joined)};
         auto const style{style_path(diagnostics, batch.files, destination)};
         RETURN_IF_ERROR(style);
-        styles.add(*style);
+        styles.push_back(*style);
 
         // Preserve the basename so clang-format recognizes the source's matching header.
         auto const input{
@@ -248,7 +248,7 @@ auto format_generated(Diagnostics& diagnostics,
     ioj::FrameArray<ioj::FileId> group_storage;
     group_storage.reserve(file_count);
     for (auto const style : styles.view()) {
-        group_storage.add(style);
+        group_storage.push_back(style);
     }
     auto groups{group_storage.view()};
     std::ranges::sort(groups, {}, [&](ioj::FileId id) { return batch.files.path(id); });

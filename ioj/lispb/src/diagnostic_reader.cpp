@@ -20,12 +20,12 @@
 namespace lispb {
 
 void DiagnosticReader::finish() const {
-    assert(position_ == diagnostics_.size() && strings_ == diagnostics_.strings_.num() &&
-           keywords_ == diagnostics_.keywords_.num() && int32s_ == diagnostics_.int32s_.num() &&
-           uint32s_ == diagnostics_.uint32s_.num() && uint64s_ == diagnostics_.uint64s_.num() &&
-           floats_ == diagnostics_.floats_.num() && doubles_ == diagnostics_.doubles_.num() &&
-           magnitudes_ == diagnostics_.magnitudes_.num() &&
-           characters_ == diagnostics_.characters_.num());
+    assert(position_ == diagnostics_.size() && strings_ == diagnostics_.strings_.size() &&
+           keywords_ == diagnostics_.keywords_.size() && int32s_ == diagnostics_.int32s_.size() &&
+           uint32s_ == diagnostics_.uint32s_.size() && uint64s_ == diagnostics_.uint64s_.size() &&
+           floats_ == diagnostics_.floats_.size() && doubles_ == diagnostics_.doubles_.size() &&
+           magnitudes_ == diagnostics_.magnitudes_.size() &&
+           characters_ == diagnostics_.characters_.size());
 }
 
 namespace {

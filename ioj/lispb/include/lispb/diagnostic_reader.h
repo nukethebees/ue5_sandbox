@@ -34,7 +34,7 @@ class DiagnosticReader {
     auto take() -> T {
         auto const& values{Diagnostics::stream<T>(diagnostics_)};
         auto& cursor{Diagnostics::stream<T>(*this)};
-        assert(cursor < values.num());
+        assert(cursor < values.size());
 
         return values[cursor++];
     }

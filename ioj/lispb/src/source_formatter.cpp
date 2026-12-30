@@ -261,8 +261,8 @@ class Printer {
         }
 
         auto const index{id.index()};
-        if (index >= list_widths_.num()) {
-            list_widths_.set_num(index + 1);
+        if (index >= list_widths_.size()) {
+            list_widths_.resize(index + 1);
         }
 
         list_widths_[index] = width;
@@ -426,12 +426,12 @@ auto cpp(Diagnostics& diagnostics,
             } else if (tail.starts_with("\\\r\n")) {
                 pos += 3;
             } else {
-                physical_offsets.add(pos);
+                physical_offsets.push_back(pos);
                 joined.push_back(source[pos++]);
             }
         }
 
-        physical_offsets.add(source_size);
+        physical_offsets.push_back(source_size);
         tokens = joined;
     }
 

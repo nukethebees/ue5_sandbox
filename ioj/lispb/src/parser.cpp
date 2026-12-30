@@ -64,7 +64,7 @@ auto Parser::parse() -> ErrorOr<FormSpan> {
            TokenKind::End) {
         auto form_result{form()};
         RETURN_IF_ERROR(form_result);
-        roots.add(*form_result);
+        roots.push_back(*form_result);
     }
 
     return ok<Result>(forms_.append_ids(roots.view()));
@@ -123,7 +123,7 @@ auto Parser::form() -> ErrorOr<FormId> {
         return ok<Result>(forms_.add_leaf(token, leaf_kind(kind)));
     }
 
-    auto const child_begin{children_.num()};
+    auto const child_begin{children_.size()};
 
     while (index_ < token_span_.count) {
         auto const next{TokenId{token_span_.offset + static_cast<std::uint32_t>(index_)}};
@@ -132,7 +132,7 @@ auto Parser::form() -> ErrorOr<FormId> {
             ++index_;
             auto const result{
                 forms_.add_list(token, children_.view().subspan(child_begin), tokens_.span(next))};
-            children_.set_num(child_begin);
+            children_.resize(child_begin);
 
             return ok<Result>(result);
         }
@@ -144,7 +144,7 @@ auto Parser::form() -> ErrorOr<FormId> {
         auto child_result{form()};
         RETURN_IF_ERROR(child_result);
         auto const child{*child_result};
-        children_.add(child);
+        children_.push_back(child);
     }
 
     return err<Result>(

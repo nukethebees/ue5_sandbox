@@ -218,7 +218,7 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
 
             for (auto const dependency : this->dependencies(part.type)) {
                 if (!std::ranges::contains(dependencies.view(), dependency)) {
-                    dependencies.add(dependency);
+                    dependencies.push_back(dependency);
                 }
             }
         } else {
@@ -334,18 +334,18 @@ auto CppTypes::template_type(CppTypeId const primary, std::span<CppTypeId const>
     -> CppTypeId {
     ioj::FrameArray<CppTypePart> parts;
     parts.reserve(static_cast<std::uint32_t>(3 + 2 * arguments.size()));
-    parts.add({.type = primary});
-    parts.add({.text = strings_.intern("<")});
+    parts.push_back({.type = primary});
+    parts.push_back({.text = strings_.intern("<")});
 
     for (auto const argument : arguments) {
-        if (parts.num() != 2) {
-            parts.add({.text = strings_.intern(", ")});
+        if (parts.size() != 2) {
+            parts.push_back({.text = strings_.intern(", ")});
         }
 
-        parts.add({.type = argument});
+        parts.push_back({.type = argument});
     }
 
-    parts.add({.text = strings_.intern(">")});
+    parts.push_back({.text = strings_.intern(">")});
     auto const element_type{primary == std.array && arguments.size() == 2 ? arguments.front()
                                                                           : CppTypeId{}};
 

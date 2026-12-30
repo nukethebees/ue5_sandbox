@@ -119,11 +119,11 @@ class StringEnumParserLowering : public CppIRBuilder {
 
             for (auto const entry : entries) {
                 auto const byte{static_cast<unsigned char>(entry.key[prefix_size])};
-                cases.add(
+                cases.push_back(
                     {character_literal(standard, byte), save_nodes({return_stmt(entry.value)})});
             }
 
-            cases.add({Expr{}, save_nodes({return_stmt(type_reference(standard.nullopt))})});
+            cases.push_back({Expr{}, save_nodes({return_stmt(type_reference(standard.nullopt))})});
             auto const byte{
                 static_cast_expr(standard.unsigned_char, subscript(input, literal(0u)))};
             return {switch_stmt(byte, cases.view())};
@@ -150,18 +150,20 @@ class StringEnumParserLowering : public CppIRBuilder {
         std::map<unsigned char, Entries> characters;
 
         for (auto const entry : entries) {
-            characters[static_cast<unsigned char>(entry.key[prefix_size + position])].add(entry);
+            characters[static_cast<unsigned char>(entry.key[prefix_size + position])].push_back(
+                entry);
         }
 
         ioj::FrameArray<SwitchCase> cases;
 
         for (auto const& [character, group] : characters) {
-            cases.add({character_literal(standard, character),
-                       save_nodes(length_bucket(
-                           standard, input, length, group.view(), prefix_size, position + 1))});
+            cases.push_back(
+                {character_literal(standard, character),
+                 save_nodes(length_bucket(
+                     standard, input, length, group.view(), prefix_size, position + 1))});
         }
 
-        cases.add({Expr{}, save_nodes({return_stmt(type_reference(standard.nullopt))})});
+        cases.push_back({Expr{}, save_nodes({return_stmt(type_reference(standard.nullopt))})});
         auto const selected_character{
             static_cast_expr(standard.unsigned_char, subscript(input, literal(position)))};
         return {switch_stmt(selected_character, cases.view())};
@@ -174,7 +176,7 @@ class StringEnumParserLowering : public CppIRBuilder {
         all.reserve(static_cast<std::uint32_t>(entries.size()));
 
         for (auto const& entry : entries) {
-            all.add({entry.key, entry.value});
+            all.push_back({entry.key, entry.value});
         }
 
         if (entries.size() <= linear_limit) {
@@ -197,18 +199,18 @@ class StringEnumParserLowering : public CppIRBuilder {
         std::map<std::size_t, Entries> lengths;
 
         for (auto const entry : all.view()) {
-            lengths[entry.key.size() - prefix.size()].add(entry);
+            lengths[entry.key.size() - prefix.size()].push_back(entry);
         }
 
         ioj::FrameArray<SwitchCase> cases;
 
         for (auto const& [length, group] : lengths) {
-            cases.add(
+            cases.push_back(
                 {literal(length),
                  save_nodes(length_bucket(standard, suffix, length, group.view(), prefix.size()))});
         }
 
-        cases.add({Expr{}, save_nodes({return_stmt(type_reference(standard.nullopt))})});
+        cases.push_back({Expr{}, save_nodes({return_stmt(type_reference(standard.nullopt))})});
         body.add(switch_stmt(member_call(suffix, "size"), cases.view()));
 
         return body.build();
@@ -226,12 +228,12 @@ class StringEnumParserLowering : public CppIRBuilder {
         names.reserve(static_cast<std::uint32_t>(entries.size()));
 
         for (auto const& entry : entries) {
-            names.add(string_literal(entry.key));
+            names.push_back(string_literal(entry.key));
         }
 
         auto const array_type{template_type(
             standard.array,
-            {type_reference(standard.string_view), literal(static_cast<int>(names.num()))})};
+            {type_reference(standard.string_view), literal(static_cast<int>(names.size()))})};
         return {
             variable(decorate_type(array_type, "", " constexpr"), "names", init_list(names.view())),
             return_stmt(call(lookup, {input, named("names")}))};

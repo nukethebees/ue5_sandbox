@@ -29,9 +29,9 @@ auto Diagnostics::append(DiagnosticKind kind, SourceSpan span, DiagnosticId caus
                  "Diagnostic ID capacity exhausted");
 
     auto const id{DiagnosticId{size()}};
-    kinds_.add(kind);
-    spans_.add(span);
-    causes_.add(cause);
+    kinds_.push_back(kind);
+    spans_.push_back(span);
+    causes_.push_back(cause);
 
     return FailureId::make(id);
 }
@@ -57,7 +57,7 @@ auto Diagnostics::render(Sources const& sources, MacroExpansions const& expansio
     ioj::FrameArray<std::string> messages;
     messages.reserve(size());
     ioj::FrameArray<unsigned char> linked;
-    linked.set_num(size());
+    linked.resize(size());
     auto const count{size()};
 
     for (std::uint32_t i{}; i < count; ++i) {
@@ -66,8 +66,8 @@ auto Diagnostics::render(Sources const& sources, MacroExpansions const& expansio
         auto const prefix{location.file != SourceFileId{}
                               ? format_location(sources, location) + ": "
                               : std::string{}};
-        messages.add(prefix + "error: " + reader.next_message() +
-                     expansions.text(store_, sources, location.expansion));
+        messages.push_back(prefix + "error: " + reader.next_message() +
+                           expansions.text(store_, sources, location.expansion));
 
         if (auto const parent{cause(id)}; parent != DiagnosticId{}) {
             linked[parent.value] = 1;

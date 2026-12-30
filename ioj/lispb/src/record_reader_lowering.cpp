@@ -103,11 +103,11 @@ class RecordReaderLowering : public CppIRBuilder {
                                                      {"ioj/s7/record_projection.h"}),
                                           {index}));
             for (auto field : ctx.graph.enums().values(index_type)) {
-                names.add(string_literal(ctx.graph.enums().spelling(field)));
+                names.push_back(string_literal(ctx.graph.enums().spelling(field)));
             }
         } else {
             for (auto member : records.members(type)) {
-                names.add(string_literal(records.member_name[member]));
+                names.push_back(string_literal(records.member_name[member]));
             }
         }
 
@@ -131,7 +131,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         ioj::FrameArray<Syntax> absent;
         for (auto ordinal : ordinals) {
-            absent.add(literal(ordinal));
+            absent.push_back(literal(ordinal));
         }
 
         auto const reader_name{template_id(name("TypeReader"), {type_reference(value_type)})};

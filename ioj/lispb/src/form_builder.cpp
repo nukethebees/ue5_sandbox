@@ -7,23 +7,23 @@ namespace lispb {
 FormBuilder::FormBuilder(SExprIR& ir, Expr head, std::initializer_list<Expr> positional)
     : ir_{ir} {
     header_.reserve(static_cast<std::uint32_t>(positional.size() + 1));
-    header_.add(head);
+    header_.push_back(head);
     for (auto const value : positional) {
-        header_.add(value);
+        header_.push_back(value);
     }
 }
 
 auto FormBuilder::field(std::string_view key, Expr value) -> FormBuilder& {
-    rows_.add({children_.num(), 2});
-    children_.add(ir_.atom(":" + std::string{key}));
-    children_.add(value);
+    rows_.push_back({children_.size(), 2});
+    children_.push_back(ir_.atom(":" + std::string{key}));
+    children_.push_back(value);
 
     return *this;
 }
 
 auto FormBuilder::add(Expr child) -> FormBuilder& {
-    rows_.add({children_.num(), 1});
-    children_.add(child);
+    rows_.push_back({children_.size(), 1});
+    children_.push_back(child);
 
     return *this;
 }

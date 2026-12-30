@@ -71,7 +71,7 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
     ioj::FrameArray<std::string_view> sources;
     sources.reserve(static_cast<std::uint32_t>(argc - 4));
     for (int index{4}; index < argc; ++index) {
-        sources.add(argv[index]);
+        sources.push_back(argv[index]);
     }
     auto compiled{compiler.compile(sources.view(), *base)};
     RETURN_IF_ERROR(compiled);

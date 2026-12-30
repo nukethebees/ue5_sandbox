@@ -687,7 +687,7 @@ void CppIR::set_scope_bindings(NodeId node, std::span<StringId const> names) {
     bindings.clear();
     bindings.reserve(static_cast<std::uint32_t>(names.size()));
     for (auto const name : names) {
-        bindings.add(name);
+        bindings.push_back(name);
     }
 }
 
@@ -697,7 +697,7 @@ void CppIR::set_scope_bindings(NodeId node, std::span<StringId const> names) {
 void CppIR::collect_dependencies(NodeId node, ioj::FrameArray<StringId>& result) const {
     auto append = [&](std::span<StringId const> values) {
         for (auto const id : values) {
-            result.add(id);
+            result.push_back(id);
         }
     };
 
@@ -808,7 +808,7 @@ void CppIR::collect_dependencies(Expr expr, ioj::FrameArray<StringId>& result) c
     auto const index{expr.index()};
     auto append = [&](std::span<StringId const> values) {
         for (auto const id : values) {
-            result.add(id);
+            result.push_back(id);
         }
     };
 
@@ -884,7 +884,7 @@ auto CppIR::expression_type(Expr expression) const -> CppTypeId {
     assert(expression);
 
     auto const& types_for_kind{expression_types_[expression.kind()]};
-    assert(expression.index() < types_for_kind.num());
+    assert(expression.index() < types_for_kind.size());
 
     auto const type{types_for_kind[expression.index()]};
     assert(type != CppTypeId{});
@@ -896,8 +896,8 @@ auto CppIR::finish_expression(Expr expression, CppTypeId type) -> Expr {
     assert(type != CppTypeId{});
 
     auto& types_for_kind{expression_types_[expression.kind()]};
-    if (types_for_kind.num() <= expression.index()) {
-        types_for_kind.set_num(expression.index() + 1);
+    if (types_for_kind.size() <= expression.index()) {
+        types_for_kind.resize(expression.index() + 1);
     }
 
     types_for_kind[expression.index()] = type;
@@ -944,7 +944,7 @@ void CppIR::collect_dependencies(Syntax syntax, ioj::FrameArray<StringId>& resul
     auto const index{syntax.index()};
     auto append = [&](std::span<StringId const> dependencies) {
         for (auto const id : dependencies) {
-            result.add(id);
+            result.push_back(id);
         }
     };
 

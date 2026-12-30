@@ -10,10 +10,11 @@ template <typename T>
 class ListColumn {
   public:
     auto append(std::span<T const> values) -> std::uint32_t {
-        auto const row{ranges_.num()};
-        ranges_.add(ioj::IndexSpan::from_half_open(values_.num(), values_.num() + values.size()));
+        auto const row{ranges_.size()};
+        ranges_.push_back(
+            ioj::IndexSpan::from_half_open(values_.size(), values_.size() + values.size()));
         for (auto const& value : values) {
-            values_.add(value);
+            values_.push_back(value);
         }
         return row;
     }

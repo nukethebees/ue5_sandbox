@@ -201,7 +201,7 @@ class PackedEmitter : public CppIRBuilder {
         ioj::FrameArray<Syntax> arguments;
 
         for (auto const item : types) {
-            arguments.add(type_reference(item));
+            arguments.push_back(type_reference(item));
         }
 
         return template_call(external(name, header), arguments.view(), args);
@@ -386,15 +386,17 @@ class PackedEmitter : public CppIRBuilder {
             auto const access{setter ? invoke("set_" + field, {named("value")}) : invoke(field)};
             auto const body{setter ? save_nodes({expr_stmt(access), return_stmt()})
                                    : save_nodes({return_stmt(access)})};
-            cases.add({scope_member(enumeration, pascal_case(context_.text(key))), body, false});
+            cases.push_back(
+                {scope_member(enumeration, pascal_case(context_.text(key))), body, false});
         }
 
-        cases.add({Expr{},
-                   save_nodes({assertion(binary(BinaryOperator::LogicalAnd,
-                                                literal(false),
-                                                string_literal("Unmapped enum accessor key"))),
-                               expr_stmt(call(standard.unreachable))}),
-                   false});
+        cases.push_back(
+            {Expr{},
+             save_nodes({assertion(binary(BinaryOperator::LogicalAnd,
+                                          literal(false),
+                                          string_literal("Unmapped enum accessor key"))),
+                         expr_stmt(call(standard.unreachable))}),
+             false});
         std::array<FunctionParameterId, 2> parameters{parameter(enumeration, "key"), {}};
         if (setter) {
             parameters[1] = parameter(standard.bool_, "value");
@@ -482,12 +484,12 @@ class PackedEmitter : public CppIRBuilder {
             }
 
             ioj::FrameArray<Predicate> alternatives;
-            alternatives.add(all(bounds));
+            alternatives.push_back(all(bounds));
 
             for (auto const& code : scalars.named_codes[row]) {
                 if (code.value < minimum || code.value > maximum) {
                     auto const name{qualify(snake_case(context_.text(code.name)))};
-                    alternatives.add(binary(BinaryOperator::Equal, expression, named(name)));
+                    alternatives.push_back(binary(BinaryOperator::Equal, expression, named(name)));
                 }
             }
 
@@ -522,7 +524,7 @@ class PackedEmitter : public CppIRBuilder {
                     auto const enumerator_value{
                         projected ? scope_member(decoded, enumerator)
                                   : cast(decoded, integer(domains.enumerator_code[id]))};
-                    checks.add(binary(BinaryOperator::Equal, expression, enumerator_value));
+                    checks.push_back(binary(BinaryOperator::Equal, expression, enumerator_value));
                 }
 
                 return any(checks.view());
@@ -656,7 +658,7 @@ class PackedEmitter : public CppIRBuilder {
         ioj::FrameArray<std::uint32_t> group_members;
         std::uint32_t group_width{};
         auto flush_group = [&] {
-            if (group_members.is_empty()) {
+            if (group_members.empty()) {
                 return;
             }
 
@@ -668,7 +670,7 @@ class PackedEmitter : public CppIRBuilder {
                 [&](auto id) { return tag_code(enumeration, id); },
                 [&](auto left, auto right) { return consecutive(code(left), code(right)); },
                 [&](auto id) { return code(id).magnitude == 0; })};
-            cases.add(all({any(predicates), unused_zero(group_width)}));
+            cases.push_back(all({any(predicates), unused_zero(group_width)}));
             group_members.clear();
         };
 
@@ -694,10 +696,10 @@ class PackedEmitter : public CppIRBuilder {
             }
 
             if (check) {
-                cases.add(all({active, unused_zero(occupied_width), check}));
+                cases.push_back(all({active, unused_zero(occupied_width), check}));
             } else {
                 group_width = occupied_width;
-                group_members.add(value);
+                group_members.push_back(value);
             }
         }
 
@@ -801,9 +803,9 @@ class PackedEmitter : public CppIRBuilder {
                 if (!composite(target.kind()) || typed(target, false)) {
                     continue;
                 }
-                selection.add(i);
+                selection.push_back(i);
                 emitted |= factories(target, path(prefix, member) + "_", selection);
-                selection.set_num(selection.num() - 1);
+                selection.pop_back();
             }
         } else if (logical.kind() == K::TaggedUnion) {
             auto const cases{graph_.tagged_unions().cases(logical)};
@@ -813,7 +815,7 @@ class PackedEmitter : public CppIRBuilder {
             for (std::size_t i{}; i < count; ++i) {
                 auto const target{cases[i]};
                 auto const name{case_path(prefix, values[i])};
-                selection.add(i);
+                selection.push_back(i);
 
                 auto const expand{target && composite(target->kind()) && !typed(*target, true)};
                 if (expand) {
@@ -823,7 +825,7 @@ class PackedEmitter : public CppIRBuilder {
                     constructor("make_" + name, selection.view());
                 }
 
-                selection.set_num(selection.num() - 1);
+                selection.pop_back();
             }
             emitted = true;
         }
@@ -850,7 +852,7 @@ class PackedEmitter : public CppIRBuilder {
                                      member_access(named(name + "_layout"), "value_mask"))));
             }
             auto const source{raw ? argument : encode_input(body, logical, name, argument, object)};
-            encoded.add(pack(name + "_layout", source));
+            encoded.push_back(pack(name + "_layout", source));
         };
 
         auto collect = [&](auto&& self,
@@ -876,7 +878,7 @@ class PackedEmitter : public CppIRBuilder {
                 auto const tag{graph_.tagged_unions().tags[logical.tagged_union().value()]};
                 auto const index{route.front()};
                 auto const value{graph_.enums().values(tag)[index]};
-                encoded.add(pack(prefix + "kind_layout", tag_code(tag, value)));
+                encoded.push_back(pack(prefix + "kind_layout", tag_code(tag, value)));
                 auto const target{graph_.tagged_unions().cases(logical)[index]};
                 if (!target) {
                     return;
@@ -897,7 +899,7 @@ class PackedEmitter : public CppIRBuilder {
         for (auto part : encoded.view().subspan(1)) {
             bits = binary(BinaryOperator::BitwiseOr, bits, part);
         }
-        if (encoded.num() > 1) {
+        if (encoded.size() > 1) {
             bits = cast("storage_type", bits);
         }
 

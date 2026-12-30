@@ -76,7 +76,7 @@ class Diagnostics {
         return record<kind>(span, cause.get(), diagnostic_detail::signature<kind>(), args...);
     }
 
-    auto size() const -> std::uint32_t { return kinds_.num(); }
+    auto size() const -> std::uint32_t { return kinds_.size(); }
     auto kind(DiagnosticId id) const -> DiagnosticKind { return kinds_[index(id)]; }
     auto span(DiagnosticId id) const -> SourceSpan { return spans_[index(id)]; }
     auto cause(DiagnosticId id) const -> DiagnosticId { return causes_[index(id)]; }
@@ -127,9 +127,9 @@ class Diagnostics {
     void push(Arg const& arg) {
         auto& values{stream<T>(*this)};
         if constexpr (std::same_as<T, StringId> && !std::same_as<Arg, StringId>) {
-            values.add(intern(arg));
+            values.push_back(intern(arg));
         } else {
-            values.add(T{arg});
+            values.push_back(T{arg});
         }
     }
 

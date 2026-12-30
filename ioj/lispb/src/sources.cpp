@@ -49,9 +49,9 @@ auto source_label(std::string_view path,
 
         while (!base.empty()) {
             if (!next_component(base).empty()) {
-                buffer.add('.');
-                buffer.add('.');
-                buffer.add('/');
+                buffer.push_back('.');
+                buffer.push_back('.');
+                buffer.push_back('/');
             }
         }
     } else {
@@ -59,12 +59,12 @@ auto source_label(std::string_view path,
     }
 
     for (auto const byte : path) {
-        buffer.add(byte == '\\' ? '/' : byte);
+        buffer.push_back(byte == '\\' ? '/' : byte);
     }
-    if (buffer.is_empty()) {
+    if (buffer.empty()) {
         return ".";
     }
-    return {buffer.data(), buffer.num()};
+    return {buffer.data(), buffer.size()};
 }
 }
 
