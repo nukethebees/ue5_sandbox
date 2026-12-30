@@ -27,8 +27,7 @@ class ConditionManager {
   public:
     explicit ConditionManager(
         std::pmr::memory_resource& memory = *std::pmr::get_default_resource()) noexcept
-        : leaves_{memory}
-        , latch_inputs_{&memory}
+        : latch_inputs_{&memory}
         , latch_states_{&memory}
         , active_latches_{&memory} {}
 

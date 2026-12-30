@@ -1,37 +1,21 @@
 #pragma once
 
+#include <ioj/constrained_numbers.h>
 #include <ioj/enum_range_array.h>
 #include <ioj/expr_kind.h>
-#include <ioj/index_span.h>
-#include <ioj/kill_count.h>
 #include <ioj/sim/expressions/expression_tables.h>
 #include <ioj/sim/expressions/latch_handle.h>
-#include <ioj/sim/expressions/leaf_data_handle.h>
 #include <ioj/sim/expressions/leaf_index.h>
 #include <ioj/sim/expressions/timer_handle.h>
 #include <ioj/sim/levels/level_entity_ref.h>
-#include <ioj/vector.h>
 #include <ioj/virtual_array.h>
 
 #include <cstdint>
-#include <memory_resource>
-#include <vector>
+#include <limits>
 
 namespace ioj::sim {
 struct ExprLeaves {
     using LeafRun = VirtualArray<LeafIndex>;
-
-    explicit ExprLeaves(std::pmr::memory_resource& memory) noexcept
-        : destroyed_entities{&memory}
-        , reached_entities{&memory}
-        , positions{&memory}
-        , radius_squared{&memory}
-        , timers{&memory}
-        , true_latches{&memory}
-        , false_latches{&memory}
-        , kill_sources{&memory}
-        , kill_targets{&memory}
-        , kill_entities{&memory} {}
 
     [[nodiscard]] auto num_leaves() const noexcept -> std::uint32_t { return rows.size(); }
 
@@ -40,22 +24,20 @@ struct ExprLeaves {
     EnumRangeArray<LeafRun, expr_kind_leaf_range> leaves_by_kind;
 
     // EntityDestroyed
-    std::pmr::vector<LevelEntityRef> destroyed_entities;
+    VirtualArray<LevelEntityRef> destroyed_entities;
 
     // EntityReachedPosition
-    std::pmr::vector<LevelEntityRef> reached_entities;
-    std::pmr::vector<Vector3f> positions;
-    std::pmr::vector<double> radius_squared;
+    ReachedPositionConditions reached;
 
     // TimerElapsed
-    std::pmr::vector<TimerHandle> timers;
+    VirtualArray<TimerHandle> timers;
 
-    std::pmr::vector<LatchHandle> true_latches;
-    std::pmr::vector<LatchHandle> false_latches;
+    VirtualArray<LatchHandle> true_latches;
+    VirtualArray<LatchHandle> false_latches;
 
     // EntityKillsReached
-    std::pmr::vector<IndexSpan> kill_sources;
-    std::pmr::vector<KillCount> kill_targets;
-    std::pmr::vector<LevelEntityRef> kill_entities;
+    KillConditions kills;
+    VirtualArray<LevelEntityRef> kill_entities{
+        Positive<std::uint32_t>::make(std::numeric_limits<std::uint32_t>::max())};
 };
 }

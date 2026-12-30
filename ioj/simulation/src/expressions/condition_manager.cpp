@@ -1,6 +1,7 @@
 #include <ioj/sim/expressions/condition_manager.h>
 
 #include <ioj/frame_array.h>
+#include <ioj/kill_count.h>
 #include <ioj/levels/logic_payload_store.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/sim/entities/entity_access.h>
@@ -23,6 +24,19 @@
 
 namespace ioj::sim {
 namespace expr_compilation_detail {
+auto append_reached_position(ReachedPositionConditions& rows,
+                             LevelEntityRef entity,
+                             levels::EntityReachedPositionExpr const& condition) -> LeafDataIndex {
+    rows.reserve(rows.size() + 1);
+    auto const row{rows.unchecked_add_uninitialised(1)};
+    Vec3fView<false> const positions{
+        rows.size(), rows.positions_xs(), rows.positions_ys(), rows.positions_zs()};
+    rows.reached_entities()[row] = entity;
+    positions.set(row, condition.position.get());
+    rows.radius_squared()[row] = condition.radius.get() * condition.radius.get();
+    return row;
+}
+
 struct ExpressionVisit {
     levels::ExprIndex node;
     std::size_t next_child{};
@@ -126,7 +140,7 @@ void ConditionManager::append(levels::LogicPayloadStore const& payloads,
             case ExprKind::EntityDestroyed: {
                 auto const& condition{payloads.destroyed[expression.index()]};
 
-                data_index = static_cast<LeafDataIndex>(leaves.destroyed_entities.size());
+                data_index = leaves.destroyed_entities.size();
                 leaves.destroyed_entities.push_back(ctx.entities.at(condition.entity));
                 break;
             }
@@ -134,15 +148,13 @@ void ConditionManager::append(levels::LogicPayloadStore const& payloads,
             case ExprKind::EntityReachedPosition: {
                 auto const& condition{payloads.reached_position[expression.index()]};
 
-                data_index = static_cast<LeafDataIndex>(leaves.reached_entities.size());
-                leaves.reached_entities.push_back(ctx.entities.at(condition.entity));
-                leaves.positions.push_back(condition.position.get());
-                leaves.radius_squared.push_back(condition.radius.get() * condition.radius.get());
+                data_index = expr_compilation_detail::append_reached_position(
+                    leaves.reached, ctx.entities.at(condition.entity), condition);
                 break;
             }
 
             case ExprKind::TimerElapsed: {
-                data_index = static_cast<LeafDataIndex>(leaves.timers.size());
+                data_index = leaves.timers.size();
                 auto const timer_index{payloads.elapsed[expression.index()].timer};
                 auto const timer{ctx.timers[timer_index]};
                 assert(timer.is_valid());
@@ -151,21 +163,22 @@ void ConditionManager::append(levels::LogicPayloadStore const& payloads,
             }
 
             case ExprKind::LatchedTrue:
-                data_index = size(leaves.true_latches);
+                data_index = leaves.true_latches.size();
                 leaves.true_latches.emplace_back(payloads.latched_true[expression.index()].latch);
                 break;
             case ExprKind::LatchedFalse:
-                data_index = size(leaves.false_latches);
+                data_index = leaves.false_latches.size();
                 leaves.false_latches.emplace_back(payloads.latched_false[expression.index()].latch);
                 break;
 
             case ExprKind::EntityKillsReached: {
                 auto const& condition{payloads.kills_reached[expression.index()]};
-                data_index = static_cast<LeafDataIndex>(leaves.kill_sources.size());
-
-                leaves.kill_sources.push_back(
-                    {size(leaves.kill_entities), size(condition.entities)});
-                leaves.kill_targets.push_back(condition.kills);
+                auto& rows{leaves.kills};
+                rows.reserve(rows.size() + 1);
+                data_index = rows.unchecked_add_uninitialised(1);
+                rows.kill_sources()[data_index] = {leaves.kill_entities.size(),
+                                                   size(condition.entities)};
+                rows.kill_targets()[data_index] = condition.kills;
 
                 for (auto const& entity : condition.entities) {
                     leaves.kill_entities.push_back(ctx.entities.at(entity));
@@ -187,7 +200,7 @@ auto ConditionManager::add_timer_elapsed(TimerHandle const timer) -> ExprHandle 
     assert(timer.is_valid());
     leaves_.rows.reserve(leaves_.num_leaves() + 1);
     auto const leaf{leaves_.rows.unchecked_add_uninitialised(1)};
-    auto const data{static_cast<LeafDataIndex>(leaves_.timers.size())};
+    auto const data{leaves_.timers.size()};
     leaves_.timers.push_back(timer);
     leaves_.rows.results()[leaf] = 0;
     leaves_.rows.data_handles()[leaf] = LeafDataHandle{data, ExprKind::TimerElapsed};
@@ -323,10 +336,12 @@ void ConditionManager::evaluate_kills(std::span<LeafIndex const> const run,
     auto const handles{leaves_.rows.data_handles()};
     auto const results{leaves_.rows.results()};
 
+    auto const sources_by_condition{leaves.kills.kill_sources()};
+    auto const targets{leaves.kills.kill_targets()};
     for (auto const leaf : run) {
         auto const data{handles[leaf].index()};
         KillCount kills{};
-        auto const sources{leaves.kill_sources[data]};
+        auto const sources{sources_by_condition[data]};
         auto const sources_end{sources.end()};
         for (auto index{sources.start()}; index < sources_end; ++index) {
             auto const id{inputs.entities[leaves.kill_entities[index].index()]};
@@ -335,7 +350,7 @@ void ConditionManager::evaluate_kills(std::span<LeafIndex const> const run,
             }
         }
 
-        results[leaf] = kills >= leaves.kill_targets[data];
+        results[leaf] = kills >= targets[data];
     }
 }
 void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> const run,
@@ -343,6 +358,12 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
     auto const& leaves{leaves_};
     auto const handles{leaves_.rows.data_handles()};
     auto const results{leaves_.rows.results()};
+
+    auto const& reached{leaves.reached};
+    auto const entities{reached.reached_entities()};
+    auto const radius_squared{reached.radius_squared()};
+    Vec3fView<true> const positions{
+        reached.size(), reached.positions_xs(), reached.positions_ys(), reached.positions_zs()};
 
     FrameArray<EntityId> ids{&inputs.scratch};
     FrameArray<LeafIndex> live_leaves{&inputs.scratch};
@@ -353,7 +374,7 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
 
     for (auto const leaf : run) {
         auto const data{handles[leaf].index()};
-        auto const id{inputs.entities[leaves.reached_entities[data].index()]};
+        auto const id{inputs.entities[entities[data].index()]};
         if (!id.is_valid()) {
             continue;
         }
@@ -379,9 +400,9 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
         auto const leaf{live_leaves[row]};
         auto const data{handles[leaf].index()};
         auto const position{output[row]};
-        auto const target{leaves.positions[data]};
+        auto const target{positions[data]};
 
-        if (size_squared(position - target) <= leaves.radius_squared[data]) {
+        if (size_squared(position - target) <= radius_squared[data]) {
             results[leaf] = true;
         }
     }
