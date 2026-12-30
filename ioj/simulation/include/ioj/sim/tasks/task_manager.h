@@ -36,35 +36,35 @@ class TaskManager {
     /* **************************************** */
     // Lifecycle
     /* **************************************** */
-    TaskManager();
+    TaskManager() noexcept;
 
     /* **************************************** */
     // Task registration
     /* **************************************** */
     // Task instructions must end with jump_to_idle. Registration is independent of team activation.
-    [[nodiscard]] auto add_task(std::span<Instruction const> instructions) -> TaskId;
-    [[nodiscard]] auto add_task(std::initializer_list<Instruction> instructions) -> TaskId;
+    [[nodiscard]] auto add_task(std::span<Instruction const> instructions) noexcept -> TaskId;
+    [[nodiscard]] auto add_task(std::initializer_list<Instruction> instructions) noexcept -> TaskId;
 
     /* **************************************** */
     // Entity registration
     /* **************************************** */
-    void register_entities(Team team, std::span<EntityId const> ids);
-    void finish_task(Team team, EntityId entity);
+    void register_entities(Team team, std::span<EntityId const> ids) noexcept;
+    void finish_task(Team team, EntityId entity) noexcept;
     // Publish the whole death batch to the ledger before pruning the free lists.
-    void unregister_dead_fighters(EntityLedger const& ledger);
+    void unregister_dead_fighters(EntityLedger const& ledger) noexcept;
 
     /* **************************************** */
     // Accessors
     /* **************************************** */
-    [[nodiscard]] auto instruction(InstructionHandle const handle) const -> Instruction {
+    [[nodiscard]] auto instruction(InstructionHandle const handle) const noexcept -> Instruction {
         assert(handle.index() < instructions_.size());
         return instructions_[handle.index()];
     }
-    [[nodiscard]] auto first_instruction(TaskId const task) const -> InstructionHandle {
+    [[nodiscard]] auto first_instruction(TaskId const task) const noexcept -> InstructionHandle {
         assert(task.index() < task_entries_.size());
         return task_entries_[task.index()];
     }
-    [[nodiscard]] auto task_value(TaskId const task) const -> TaskValue {
+    [[nodiscard]] auto task_value(TaskId const task) const noexcept -> TaskValue {
         assert(task.index() < task_values_.size());
         return task_values_[task.index()];
     }

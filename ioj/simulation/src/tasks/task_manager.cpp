@@ -32,14 +32,14 @@ namespace ioj::sim::tasks {
 /* **************************************** */
 // Lifecycle
 /* **************************************** */
-TaskManager::TaskManager() {
+TaskManager::TaskManager() noexcept {
     static_cast<void>(add_task({Instruction::make_idle(), jump_to_idle}));
 }
 
 /* **************************************** */
 // Task registration
 /* **************************************** */
-auto TaskManager::add_task(std::span<Instruction const> const instructions) -> TaskId {
+auto TaskManager::add_task(std::span<Instruction const> const instructions) noexcept -> TaskId {
     assert(!instructions.empty() && instructions.back() == jump_to_idle);
 
     auto const first{instructions_.size()};
@@ -54,28 +54,29 @@ auto TaskManager::add_task(std::span<Instruction const> const instructions) -> T
 
     return TaskId{index};
 }
-auto TaskManager::add_task(std::initializer_list<Instruction> const instructions) -> TaskId {
+auto TaskManager::add_task(std::initializer_list<Instruction> const instructions) noexcept
+    -> TaskId {
     return add_task(std::span<Instruction const>{instructions.begin(), instructions.size()});
 }
 
 /* **************************************** */
 // Entity registration
 /* **************************************** */
-void TaskManager::register_entities(Team const team, std::span<EntityId const> const ids) {
+void TaskManager::register_entities(Team const team, std::span<EntityId const> const ids) noexcept {
     for (auto const id : ids) {
         free_entities_[team, id.entity_type()].push_back(id);
     }
 }
-void TaskManager::finish_task(Team const team, EntityId const entity) {
+void TaskManager::finish_task(Team const team, EntityId const entity) noexcept {
     free_entities_[team, entity.entity_type()].push_back(entity);
 }
-void TaskManager::unregister_dead_fighters(EntityLedger const& ledger) {
+void TaskManager::unregister_dead_fighters(EntityLedger const& ledger) noexcept {
     constexpr auto type{EntityType::Fighter};
     auto const life_states{ledger.history(type).life_state()};
 
     for (auto const team : EnumTraits<Team>::values) {
         auto& free{free_entities_[team, type]};
-        auto const removed{std::ranges::remove_if(free, [life_states](EntityId const id) {
+        auto const removed{std::ranges::remove_if(free, [life_states](EntityId const id) noexcept {
             return life_states[id.index()] != LifeState::Alive;
         })};
         free.remove_suffix(static_cast<std::uint32_t>(removed.size()));
@@ -170,8 +171,9 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     };
 
     FrameArray<RootTaskValues> roots{scratch};
-    auto const add_value{[&roots](
-                             ExprHandle const condition, Team const team, TaskValue const value) {
+    auto const add_value{[&roots](ExprHandle const condition,
+                                  Team const team,
+                                  TaskValue const value) noexcept {
         if (value == 0) {
             return;
         }
