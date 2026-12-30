@@ -12,7 +12,6 @@
 #include <optional>
 #include <span>
 #include <string_view>
-#include <vector>
 
 namespace lispb {
 class Forms {
@@ -46,13 +45,13 @@ class Forms {
   private:
     Tokens const& tokens_;
 
-    std::vector<TokenId> leaf_tokens_;
-    std::vector<ExpansionId> leaf_expansions_;
+    ioj::VirtualArray<TokenId> leaf_tokens_;
+    ioj::VirtualArray<ExpansionId> leaf_expansions_;
 
-    std::vector<TokenId> list_tokens_;
-    std::vector<ExpansionId> list_expansions_;
-    std::vector<FormSpan> list_child_spans_;
-    std::vector<SourceByteOffset> list_end_offsets_;
+    ioj::VirtualArray<TokenId> list_tokens_;
+    ioj::VirtualArray<ExpansionId> list_expansions_;
+    ioj::VirtualArray<FormSpan> list_child_spans_;
+    ioj::VirtualArray<SourceByteOffset> list_end_offsets_;
 
     ioj::VirtualArray<FormId> form_ids_;
 };

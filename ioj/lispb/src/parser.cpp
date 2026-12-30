@@ -1,5 +1,6 @@
 #include <lispb/parser.h>
 
+#include <ioj/frame_array.h>
 #include <ioj/strings.h>
 
 #include <lispb/diagnostics.h>
@@ -57,16 +58,16 @@ Parser::Parser(Diagnostics& diagnostics,
 auto Parser::parse() -> ErrorOr<FormSpan> {
     using Result = ErrorOr<FormSpan>;
 
-    std::vector<FormId> roots;
+    ioj::FrameArray<FormId> roots;
 
     while (tokens_.kind(TokenId{token_span_.offset + static_cast<std::uint32_t>(index_)}) !=
            TokenKind::End) {
         auto form_result{form()};
         RETURN_IF_ERROR(form_result);
-        roots.push_back(*form_result);
+        roots.add(*form_result);
     }
 
-    return ok<Result>(forms_.append_ids(roots));
+    return ok<Result>(forms_.append_ids(roots.view()));
 }
 
 auto Parser::form() -> ErrorOr<FormId> {
@@ -122,16 +123,16 @@ auto Parser::form() -> ErrorOr<FormId> {
         return ok<Result>(forms_.add_leaf(token, leaf_kind(kind)));
     }
 
-    auto const child_begin{children_.size()};
+    auto const child_begin{children_.num()};
 
     while (index_ < token_span_.count) {
         auto const next{TokenId{token_span_.offset + static_cast<std::uint32_t>(index_)}};
         auto const next_kind{tokens_.kind(next)};
         if (next_kind == TokenKind::RightParenthesis) {
             ++index_;
-            auto const result{forms_.add_list(
-                token, std::span{children_}.subspan(child_begin), tokens_.span(next))};
-            children_.resize(child_begin);
+            auto const result{
+                forms_.add_list(token, children_.view().subspan(child_begin), tokens_.span(next))};
+            children_.set_num(child_begin);
 
             return ok<Result>(result);
         }
@@ -143,7 +144,7 @@ auto Parser::form() -> ErrorOr<FormId> {
         auto child_result{form()};
         RETURN_IF_ERROR(child_result);
         auto const child{*child_result};
-        children_.push_back(child);
+        children_.add(child);
     }
 
     return err<Result>(

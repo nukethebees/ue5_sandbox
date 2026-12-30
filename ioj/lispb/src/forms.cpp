@@ -22,7 +22,7 @@ auto Forms::add_leaf(TokenId const token, FormKind const kind, ExpansionId const
     -> FormId {
     assert(is_leaf(kind));
 
-    FormId const id{static_cast<std::uint32_t>(leaf_tokens_.size()), kind};
+    FormId const id{leaf_tokens_.size(), kind};
     leaf_tokens_.push_back(token);
     leaf_expansions_.push_back(expansion);
 
@@ -34,7 +34,7 @@ auto Forms::add_list(TokenId const token,
                      SourceSpan const end_span) -> FormId {
     assert(tokens_.kind(token) == TokenKind::LeftParenthesis);
 
-    FormId const id{static_cast<std::uint32_t>(list_tokens_.size()), FormKind::List};
+    FormId const id{list_tokens_.size(), FormKind::List};
     list_tokens_.push_back(token);
     list_expansions_.push_back(end_span.expansion);
     list_child_spans_.push_back(append_ids(children));

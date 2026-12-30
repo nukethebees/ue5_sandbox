@@ -75,7 +75,7 @@ auto Sources::add(std::string_view const path, std::string_view const text) -> S
     assert(text.size() <= std::numeric_limits<std::uint32_t>::max());
 
     assert(paths_.size() < std::numeric_limits<std::uint32_t>::max());
-    auto const id{SourceFileId{static_cast<std::uint32_t>(paths_.size())}};
+    auto const id{SourceFileId{paths_.size()}};
     auto const lines_begin{line_offsets_.size()};
     line_offsets_.push_back(0);
     auto const count{text.size()};

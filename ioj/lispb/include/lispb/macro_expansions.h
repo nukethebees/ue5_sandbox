@@ -1,13 +1,13 @@
 #pragma once
 
 #include <ioj/strings.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/indices.h>
 #include <lispb/source_span.h>
 #include <lispb/syntax_indices.h>
 
 #include <string>
-#include <vector>
 
 namespace lispb {
 
@@ -21,9 +21,9 @@ class MacroExpansions {
     void clear();
 
   private:
-    std::vector<StringId> names_;
-    std::vector<SourceSpan> invocations_;
-    std::vector<SourceSpan> definitions_;
+    ioj::VirtualArray<StringId> names_;
+    ioj::VirtualArray<SourceSpan> invocations_;
+    ioj::VirtualArray<SourceSpan> definitions_;
 };
 
 }

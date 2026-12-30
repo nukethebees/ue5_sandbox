@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/strings.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
@@ -14,7 +15,6 @@
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <vector>
 
 namespace lispb {
 
@@ -61,18 +61,18 @@ class Tokens {
     auto store_literal(SignedMagnitude value, TypeId type) -> std::uint32_t;
 
   private:
-    std::vector<SignedMagnitude> integer_literals_;
-    std::vector<TypeId> integer_types_;
-    std::vector<float> float32_literals_;
-    std::vector<double> float64_literals_;
-    std::vector<std::uint32_t> payloads_;
+    ioj::VirtualArray<SignedMagnitude> integer_literals_;
+    ioj::VirtualArray<TypeId> integer_types_;
+    ioj::VirtualArray<float> float32_literals_;
+    ioj::VirtualArray<double> float64_literals_;
+    ioj::VirtualArray<std::uint32_t> payloads_;
 
-    std::vector<WordSpelling> spellings_;
+    ioj::VirtualArray<WordSpelling> spellings_;
 
-    std::vector<TokenKind> kinds_;
-    std::vector<StringId> texts_;
-    std::vector<SourceSpan> spans_;
-    std::vector<StringId> tags_;
+    ioj::VirtualArray<TokenKind> kinds_;
+    ioj::VirtualArray<StringId> texts_;
+    ioj::VirtualArray<SourceSpan> spans_;
+    ioj::VirtualArray<StringId> tags_;
 };
 
 }

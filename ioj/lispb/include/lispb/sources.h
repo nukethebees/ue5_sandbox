@@ -4,6 +4,7 @@
 #include <ioj/index_span.h>
 #include <ioj/string_view.h>
 #include <ioj/strings.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -13,7 +14,6 @@
 
 #include <cstdint>
 #include <string_view>
-#include <vector>
 
 namespace lispb {
 
@@ -37,10 +37,10 @@ class Sources {
   private:
     ioj::Strings& strings_;
 
-    std::vector<StringId> paths_;
-    std::vector<StringId> texts_;
-    std::vector<ioj::IndexSpan> lines_;
-    std::vector<std::uint32_t> line_offsets_;
+    ioj::VirtualArray<StringId> paths_;
+    ioj::VirtualArray<StringId> texts_;
+    ioj::VirtualArray<ioj::IndexSpan> lines_;
+    ioj::VirtualArray<std::uint32_t> line_offsets_;
 };
 
 }

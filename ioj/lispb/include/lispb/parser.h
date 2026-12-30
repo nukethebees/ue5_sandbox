@@ -1,12 +1,12 @@
 #pragma once
 
+#include <ioj/frame_array.h>
 #include <ioj/strings.h>
 
 #include <lispb/error_or.h>
 #include <lispb/syntax_indices.h>
 
 #include <cstddef>
-#include <vector>
 
 namespace lispb {
 
@@ -30,7 +30,7 @@ class Parser {
 
     TokenSpan token_span_;
     std::size_t index_{};
-    std::vector<FormId> children_;
+    ioj::FrameArray<FormId> children_;
 };
 
 }

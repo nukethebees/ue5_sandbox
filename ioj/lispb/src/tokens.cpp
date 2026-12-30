@@ -13,7 +13,7 @@
 namespace lispb {
 
 auto Tokens::count() const -> std::uint32_t {
-    return static_cast<std::uint32_t>(kinds_.size());
+    return kinds_.size();
 }
 
 auto Tokens::add(ioj::Strings const& strings,
@@ -82,14 +82,14 @@ auto format_float_literal(double value) -> std::string {
 }
 
 auto Tokens::store_literal(double value) -> std::uint32_t {
-    auto const index{static_cast<std::uint32_t>(float64_literals_.size())};
+    auto const index{float64_literals_.size()};
     float64_literals_.push_back(value);
 
     return index;
 }
 
 auto Tokens::store_literal(float value) -> std::uint32_t {
-    auto const index{static_cast<std::uint32_t>(float32_literals_.size())};
+    auto const index{float32_literals_.size()};
     float32_literals_.push_back(value);
 
     return index;
@@ -97,9 +97,8 @@ auto Tokens::store_literal(float value) -> std::uint32_t {
 
 auto Tokens::store_literal(SignedMagnitude value, TypeId type) -> std::uint32_t {
     assert(is_fundamental_integer(type.kind()));
-    auto const count{integer_literals_.size()};
-    assert(count == integer_types_.size());
-    auto const index{static_cast<std::uint32_t>(count)};
+    auto const index{integer_literals_.size()};
+    assert(index == integer_types_.size());
     integer_literals_.push_back(value);
     integer_types_.push_back(type);
 

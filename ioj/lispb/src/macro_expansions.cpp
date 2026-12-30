@@ -17,7 +17,7 @@ auto MacroExpansions::add(StringId const name,
                           SourceSpan const invocation,
                           SourceSpan const definition) -> ExpansionId {
     assert(names_.size() < std::numeric_limits<std::uint32_t>::max());
-    auto const id{ExpansionId{static_cast<std::uint32_t>(names_.size())}};
+    auto const id{ExpansionId{names_.size()}};
     names_.push_back(name);
     invocations_.push_back(invocation);
     definitions_.push_back(definition);
