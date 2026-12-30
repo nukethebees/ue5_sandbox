@@ -29,6 +29,11 @@
 		{
 			"Name": "SandboxShaders",
 			"Enabled": true
+		},
+		{
+			"Name": "CQTest",
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		}
 	],
 	"Modules": [
@@ -41,6 +46,11 @@
 		{
 			"Name": "SpaceGame",
 			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "SpaceGameBenchmarks",
+			"Type": "Editor",
 			"LoadingPhase": "Default"
 		}
 	]

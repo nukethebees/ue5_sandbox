@@ -1,11 +1,11 @@
 using UnrealBuildTool;
 
-public class SandboxEditorTests : ModuleRules
+public class SpaceGameBenchmarks : ModuleRules
 {
-    public SandboxEditorTests(ReadOnlyTargetRules Target) : base(Target)
+    public SpaceGameBenchmarks(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-        PrivatePCHHeaderFile = "Private/SandboxEditorTestsPCH.h";
+        PrivatePCHHeaderFile = "Private/SpaceGameBenchmarksPCH.h";
         CppStandard = CppStandardVersion.Latest;
         MinCpuArchX64 = MinimumCpuArchitectureX64.AVX2;
 
