@@ -22,6 +22,14 @@ class StringStorage {
         return IndexSpan::from_half_open(first, bytes_.size());
     }
 
+    [[nodiscard]] auto append_terminated(std::string_view const text) noexcept -> IndexSpan {
+        auto const first{bytes_.size()};
+        bytes_.push_back(std::span{text});
+        auto const range{IndexSpan::from_half_open(first, bytes_.size())};
+        bytes_.push_back('\0');
+        return range;
+    }
+
     [[nodiscard]] auto view(IndexSpan const range) const noexcept -> std::string_view {
         if (range.is_empty()) {
             return {};
@@ -30,6 +38,14 @@ class StringStorage {
         assert(range.offset <= bytes_.size());
         assert(range.count <= bytes_.size() - range.offset);
         return {bytes_.data() + range.offset, range.count};
+    }
+
+    // The range must refer to terminated text in this storage.
+    [[nodiscard]] auto c_str(IndexSpan const range) const noexcept -> char const* {
+        assert(range.offset < bytes_.size());
+        assert(range.count < bytes_.size() - range.offset);
+        assert(bytes_[range.end()] == '\0');
+        return bytes_.data() + range.offset;
     }
 
   private:
