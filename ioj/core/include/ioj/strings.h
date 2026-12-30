@@ -4,6 +4,7 @@
 #include <ioj/index_span.h>
 #include <ioj/string_encoding.h>
 #include <ioj/string_lookup.h>
+#include <ioj/string_view.h>
 #include <ioj/virtual_array.h>
 
 #include <cstdint>
@@ -26,10 +27,9 @@ class Strings {
     [[nodiscard]] auto intern(std::string_view text) noexcept -> StringId;
     [[nodiscard]] auto slice(StringId source, IndexSpan range) noexcept -> StringId;
 
-    // Embedded views expire when the buffer is reused or destroyed.
-    // External views remain stable across repository growth.
-    [[nodiscard]] auto view(StringId id, StringDecodeBuffer& buffer) const noexcept
-        -> std::string_view;
+    // Views own up to eight bytes. Longer views borrow repository storage
+    // that remains stable across growth until the repository is destroyed.
+    [[nodiscard]] auto view(StringId id) const noexcept -> StringView;
 
   private:
     friend class StringLookup;

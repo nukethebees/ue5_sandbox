@@ -23,8 +23,7 @@ auto Strings::intern(std::string_view const text) noexcept -> StringId {
 }
 
 auto Strings::slice(StringId const source, IndexSpan const range) noexcept -> StringId {
-    StringDecodeBuffer buffer;
-    auto const embedded{detail::decode_embedded(source, buffer)};
+    auto const embedded{detail::decode_embedded(source)};
     auto const parent{embedded ? IndexSpan{} : external_span(source)};
     assert(std::size_t{range.offset} + range.count <= (embedded ? embedded->size() : parent.count));
     if (range.is_empty()) {
@@ -39,13 +38,12 @@ auto Strings::slice(StringId const source, IndexSpan const range) noexcept -> St
     return intern({bytes_.data() + span.offset, span.count}, span);
 }
 
-auto Strings::view(StringId const id, StringDecodeBuffer& buffer) const noexcept
-    -> std::string_view {
-    if (auto const embedded{detail::decode_embedded(id, buffer)}) {
+auto Strings::view(StringId const id) const noexcept -> StringView {
+    if (auto const embedded{detail::decode_embedded(id)}) {
         return *embedded;
     }
 
-    return view_external(id);
+    return StringView{view_external(id)};
 }
 
 auto Strings::view_external(StringId const id) const noexcept -> std::string_view {

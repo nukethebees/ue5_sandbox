@@ -2,6 +2,7 @@
 
 #include <ioj/require.h>
 #include <ioj/string_id.h>
+#include <ioj/string_view.h>
 
 #include <array>
 #include <cassert>
@@ -14,7 +15,6 @@
 namespace ioj {
 
 static_assert(sizeof(StringId) == 4);
-using StringDecodeBuffer = std::array<char, 5>;
 
 namespace detail {
 inline constexpr std::string_view identifier_alphabet{
@@ -50,12 +50,11 @@ static_assert(identifier_alphabet.size() == 64);
     return id.kind() == StringIdKind::External && id.payload() != 0;
 }
 
-[[nodiscard]] constexpr auto decode_lanes(std::uint32_t bits,
-                                          unsigned width,
-                                          std::size_t length,
-                                          StringDecodeBuffer& buffer) noexcept -> std::string_view {
+[[nodiscard]] constexpr auto
+    decode_lanes(std::uint32_t bits, unsigned width, std::uint32_t length) noexcept -> StringView {
+    std::array<char, 5> buffer{};
     auto const mask{(1u << width) - 1};
-    for (std::size_t i{}; i < length; ++i) {
+    for (std::uint32_t i{}; i < length; ++i) {
         auto const lane{bits & mask};
         buffer[i] = width == 6 ? identifier_alphabet[lane] : static_cast<char>(lane);
         bits >>= width;
@@ -65,31 +64,30 @@ static_assert(identifier_alphabet.size() == 64);
 }
 
 // Only a nonzero external index requires repository storage.
-[[nodiscard]] constexpr auto decode_embedded(StringId id, StringDecodeBuffer& buffer) noexcept
-    -> std::optional<std::string_view> {
+[[nodiscard]] constexpr auto decode_embedded(StringId id) noexcept -> std::optional<StringView> {
     switch (id.raw_value() >> ShortStringPayload::kind_layout.offset) {
         case 0:
         case 1:
         case 2:
         case 3:
             if (id == StringId{}) {
-                return std::string_view{};
+                return StringView{};
             }
             return std::nullopt;
         case 4:
         case 5:
         case 6:
         case 7:
-            return decode_lanes(id.payload(), 6, 5, buffer);
+            return decode_lanes(id.payload(), 6, 5);
         case 8: {
             auto const bits{ShortStringPayload::from_raw(id.payload()).bytes()};
             auto const length{bits >> 24};
             assert(length >= 1 && length <= 3);
 
-            return decode_lanes(bits, 8, length, buffer);
+            return decode_lanes(bits, 8, length);
         }
         case 9:
-            return decode_lanes(ShortStringPayload::from_raw(id.payload()).ascii(), 7, 4, buffer);
+            return decode_lanes(ShortStringPayload::from_raw(id.payload()).ascii(), 7, 4);
         default:
             require_failed("Reserved string ID", std::source_location::current());
     }
