@@ -54,7 +54,7 @@ auto LevelDefinition::make(LevelDefinitionComponents definition)
     validate_minefield_radii(definition.minefields, "level.minefields", result);
 
     auto const unlock_count{definition.unlock_level_ids.size()};
-    for (std::size_t index{}; index < unlock_count; ++index) {
+    for (std::uint32_t index{}; index < unlock_count; ++index) {
         auto const& id{definition.unlock_level_ids[index]};
         if (id.empty()) {
             result.add(DiagnosticCode::MissingUnlockLevelId,

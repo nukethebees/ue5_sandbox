@@ -1,9 +1,9 @@
 #pragma once
 
 #include <ioj/profiles/unlock_criterion_status.h>
+#include <ioj/virtual_array.h>
 
 #include <algorithm>
-#include <vector>
 
 namespace ioj {
 struct UnlockStatus {
@@ -12,6 +12,6 @@ struct UnlockStatus {
                std::ranges::all_of(criteria, &UnlockCriterionStatus::satisfied);
     }
 
-    std::vector<UnlockCriterionStatus> criteria{};
+    VirtualArray<UnlockCriterionStatus> criteria{};
 };
 }

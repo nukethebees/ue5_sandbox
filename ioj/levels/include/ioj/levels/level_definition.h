@@ -10,7 +10,6 @@
 #include <optional>
 #include <span>
 #include <utility>
-#include <vector>
 
 namespace ioj::levels {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -54,7 +53,7 @@ class LevelDefinition {
     [[nodiscard]] auto entity(EntityId const& id) const -> EntitySpawnDefinition const&;
   private:
     LevelMetadata metadata_;
-    std::vector<LevelId> unlock_level_ids_;
+    VirtualArray<LevelId> unlock_level_ids_;
     EntityId player_entity_id_;
     std::optional<LevelCameraDefinition> camera_;
     LogicDefinition logic_;

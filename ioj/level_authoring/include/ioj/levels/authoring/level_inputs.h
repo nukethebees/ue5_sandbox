@@ -15,7 +15,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <vector>
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -27,7 +26,7 @@ struct LevelInput {
     std::string title{};
     std::string description{""};
     std::optional<float> par_time{};
-    std::vector<ioj::levels::authoring::UnlockInput> unlock{};
+    VirtualArray<UnlockInput> unlock{};
     EntityId player{};
     std::optional<ioj::levels::LevelCameraDefinition> camera{};
     ioj::settings::Settings settings{};
@@ -37,8 +36,8 @@ struct LevelInput {
     VirtualArray<EntitySpawnDefinition> entities{};
 };
 struct CatalogInput {
-    std::vector<ioj::s7::ReadResult<std::string>> levels{};
-    std::vector<ioj::s7::ReadResult<std::string>> campaigns{};
+    VirtualArray<s7::ReadResult<std::string>> levels{};
+    VirtualArray<s7::ReadResult<std::string>> campaigns{};
 };
 } // namespace ioj::levels::authoring
 namespace ioj::s7 {

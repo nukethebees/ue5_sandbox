@@ -9,7 +9,6 @@
 #include <ioj/virtual_array.h>
 
 #include <optional>
-#include <vector>
 
 namespace ioj::levels {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -19,7 +18,7 @@ namespace ioj::levels {
 // Assemble mutable authoring inputs before LevelDefinition::make validates them.
 struct LevelDefinitionComponents {
     LevelMetadata metadata{};
-    std::vector<LevelId> unlock_level_ids{};
+    VirtualArray<LevelId> unlock_level_ids{};
     EntityId player_entity_id{};
     std::optional<LevelCameraDefinition> camera{};
     LogicDefinition logic{};
