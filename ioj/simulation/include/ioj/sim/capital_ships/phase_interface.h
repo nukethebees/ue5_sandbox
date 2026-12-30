@@ -7,7 +7,7 @@
 namespace ioj::sim::capital_ships {
 class InitialisationInterface {
   private:
-    InitialisationInterface(Sim& new_target)
+    InitialisationInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     void initialise(settings::PositiveHealth max_health) { simulation_.initialise(max_health); }
@@ -18,7 +18,7 @@ class InitialisationInterface {
 
 class ResolutionCommitInterface {
   private:
-    ResolutionCommitInterface(Sim& new_target)
+    ResolutionCommitInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     void remove_entities(ResolutionCommitInputs const inputs) {

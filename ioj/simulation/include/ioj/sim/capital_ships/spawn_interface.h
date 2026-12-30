@@ -11,7 +11,7 @@
 namespace ioj::sim::capital_ships {
 class SpawnInterface {
   private:
-    SpawnInterface(Sim& new_target)
+    SpawnInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     std::span<ioj::sim::EntityId const> register_ships(LevelCapitalSpawnEvents const& spawns,

@@ -36,7 +36,7 @@ struct Sim {
     /* **************************************** */
     // Configuration
     /* **************************************** */
-    auto get_entities() const -> EntityStorage const& { return entities_; }
+    auto get_entities() const noexcept -> EntityStorage const& { return entities_; }
 
     /* **************************************** */
     // Accessors
