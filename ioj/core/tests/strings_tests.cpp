@@ -1,4 +1,5 @@
 #include <ioj/index_span.h>
+#include <ioj/string_storage.h>
 #include <ioj/strings.h>
 
 #include <gtest/gtest.h>
@@ -7,6 +8,31 @@
 #include <string_view>
 
 namespace ioj {
+
+TEST(StringStorage, TerminatedTextAndViewsSurviveGrowth) {
+    StringStorage storage;
+    auto const plain{storage.append("plain")};
+    auto const text{storage.append_terminated("value")};
+    auto const empty{storage.append_terminated({})};
+    EXPECT_EQ(text.offset, plain.end());
+    EXPECT_EQ(text.count, 5U);
+    EXPECT_EQ(empty.offset, text.end() + 1U);
+    EXPECT_TRUE(empty.is_empty());
+
+    auto const view{storage.view(plain)};
+    auto const value{storage.c_str(text)};
+    auto const zero{storage.c_str(empty)};
+    auto const large{storage.append(std::string(128 * 1024, 'x'))};
+
+    EXPECT_EQ(large.offset, empty.offset + 1U);
+    EXPECT_EQ(storage.view(plain).data(), view.data());
+    EXPECT_EQ(view, "plain");
+    EXPECT_EQ(storage.view(text), "value");
+    EXPECT_EQ(storage.c_str(text), value);
+    EXPECT_EQ(storage.c_str(empty), zero);
+    EXPECT_EQ(value[text.count], '\0');
+    EXPECT_EQ(*zero, '\0');
+}
 
 TEST(Strings, EmbeddedNullsArePartOfTheInternedValue) {
     Strings strings;
