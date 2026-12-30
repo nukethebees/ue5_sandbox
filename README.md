@@ -30,8 +30,7 @@ Run from the repository root using PowerShell 7. After initializing submodules, 
 |---|---|
 | Initialize submodules | `./PowerShell/InitializeSubmodules.ps1` |
 | Install tools | `.\CompileTools.ps1 [--help]` |
-| Generate CMake presets | `python cmake/presets/generate.py` |
-| Check CMake presets | `python cmake/presets/generate.py --check` |
+| CMake preset generator | `python cmake/presets/generate.py [--help]` |
 | Configure the editor build | `cmake --preset unreal-debug-game-editor` |
 | Build the editor | `cmake --build --preset unreal-debug-game-editor` |
 | Build and launch the editor | `cmake --build --preset unreal-debug-game-editor --target launch-editor` |
