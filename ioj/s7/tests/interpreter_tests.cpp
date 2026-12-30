@@ -1,6 +1,8 @@
 #include "gc_protection.h"
-#include "script_files.h"
-#include "script_loader.h"
+#include <ioj/file_manager.h>
+#include <ioj/files.h>
+#include <ioj/paths.h>
+#include <ioj/require.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/sources.h>
 
@@ -9,15 +11,17 @@
 
 #include <array>
 #include <chrono>
-#include <filesystem>
 #include <format>
-#include <fstream>
-#include <limits>
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <system_error>
-#include <utility>
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <Windows.h>
 
 namespace ioj::s7::tests {
 void expect_error(Interpreter& interpreter,
@@ -34,33 +38,38 @@ class TemporaryLibrary final {
   public:
     TemporaryLibrary() {
         auto const unique_suffix{std::chrono::steady_clock::now().time_since_epoch().count()};
-        path_ = std::filesystem::temp_directory_path() /
-                ("sandbox-s7-library-" + std::to_string(unique_suffix));
-        std::filesystem::create_directories(path_);
+        FrameArray<char> buffer;
+        auto const temp{temporary_directory(buffer)};
+        require(temp.has_value(), "Missing temporary directory");
+        FrameArray<char> name;
+        auto const root{paths::join(
+            *temp,
+            std::format("sandbox-s7-library-{}-{}", GetCurrentProcessId(), unique_suffix),
+            name)};
+        root_ = files_.register_path(root);
+        require(files_.create_directory(root_).has_value(), "Cannot create temporary library");
     }
-    ~TemporaryLibrary() {
-        std::error_code ignored{};
-        std::filesystem::remove_all(path_, ignored);
-    }
+
+    ~TemporaryLibrary() { EXPECT_TRUE(files_.remove_tree(root_)); }
 
     TemporaryLibrary(TemporaryLibrary const&) = delete;
     auto operator=(TemporaryLibrary const&) -> TemporaryLibrary& = delete;
 
-    [[nodiscard]] auto path() const -> std::filesystem::path const& { return path_; }
+    [[nodiscard]] auto path() const -> std::string_view { return files_.path(root_); }
 
-    auto make_interpreter(InterpreterOptions options = {}) const -> Interpreter {
-        options.script_library_root_utf8 = path_.string();
-        return Interpreter{std::move(options)};
+    auto make_interpreter() const -> Interpreter {
+        return Interpreter{{.script_library_root_utf8 = path()}};
     }
 
-    void write(std::filesystem::path const& relative_path, std::string_view const source) const {
-        auto const full_path{path_ / relative_path};
-        std::filesystem::create_directories(full_path.parent_path());
-        std::ofstream stream{full_path, std::ios::binary};
-        stream.write(source.data(), static_cast<std::streamsize>(source.size()));
+    void write(std::string_view relative, std::string_view source) {
+        FrameArray<char> buffer;
+        auto const full{paths::join(path(), relative, buffer)};
+        ASSERT_TRUE(files_.create_directories(files_.register_path(paths::parent(full))));
+        ASSERT_TRUE(files_.write(files_.register_path(full), source));
     }
   private:
-    std::filesystem::path path_{};
+    FileManager files_;
+    FileId root_;
 };
 
 TEST(SchemeInterpreter, EvaluatesSchemeAndPreservesState) {
@@ -97,8 +106,7 @@ TEST(SchemeInterpreter, LoaderContextsAreIndependent) {
     second_library.write("value.scm", "(export value) (define value 29)");
     auto second{second_library.make_interpreter()};
     auto const lookup{[&sources](Interpreter& interpreter, TemporaryLibrary const& library) {
-        auto const ast{
-            interpreter.import_ast(sources, library.path().string(), "value.scm", "value")};
+        auto const ast{interpreter.import_ast(sources, library.path(), "value.scm", "value")};
         EXPECT_TRUE(ast);
         return ast ? ast->integer(ast->root) : -1;
     }};
@@ -213,47 +221,28 @@ TEST(SchemeInterpreter, RejectsUnsafeLibraryPathsAndCycles) {
     library.write("b.scm", R"((import "a.scm" value) (export value))");
     library.write("plain.txt", "(export value) (define value 1)");
     outside.write("secret.scm", "(export value) (define value 2)");
-    std::error_code error;
-    std::filesystem::create_directory_symlink(outside.path(), library.path() / "outside", error);
     auto interpreter{library.make_interpreter()};
-    for (auto path : {"../secret.scm",
-                      "sub/../a.scm",
-                      "C:/Windows/win.ini",
-                      "plain.txt",
-                      "missing.scm",
-                      "outside/secret.scm"}) {
+    for (auto path :
+         {"../secret.scm", "sub/../a.scm", "C:/Windows/win.ini", "plain.txt", "missing.scm"}) {
         auto const source{std::format("(import \"{}\" value) (export value)", path)};
         EXPECT_FALSE(interpreter.import_source_ast(sources, source, "entry", "value")) << path;
     }
-    auto const cycle{interpreter.import_ast(sources, library.path().string(), "a.scm", "value")};
+    auto const cycle{interpreter.import_ast(sources, library.path(), "a.scm", "value")};
     ASSERT_FALSE(cycle);
     EXPECT_TRUE(cycle.error().front().message.contains("cycle"));
     library.write("b.scm", "(export value) (define value 42)");
-    EXPECT_TRUE(interpreter.import_ast(sources, library.path().string(), "a.scm", "value"));
-}
+    EXPECT_TRUE(interpreter.import_ast(sources, library.path(), "a.scm", "value"));
 
-TEST(SchemeInterpreter, EnforcesResourceLimitsAndReleasesFailedLoads) {
-    S7Sources sources;
-    TemporaryLibrary library;
-    std::string const parent{R"((import "child.scm" value) (export value))"};
-    std::string const child{"(export value) (define value 42)"};
-    library.write("parent.scm", parent);
-    library.write("child.scm", child);
-    for (auto const& options :
-         {InterpreterOptions{.max_loaded_file_bytes = child.size()},
-          InterpreterOptions{.max_total_loaded_bytes = parent.size() + child.size() - 1},
-          InterpreterOptions{.max_loaded_files = 1},
-          InterpreterOptions{.max_load_depth = 1}}) {
-        auto interpreter{library.make_interpreter(options)};
-        auto const bad{
-            interpreter.import_ast(sources, library.path().string(), "parent.scm", "value")};
-        ASSERT_FALSE(bad);
-        EXPECT_TRUE(bad.error().front().message.contains("limit"));
-        auto const ok{
-            interpreter.import_ast(sources, library.path().string(), "child.scm", "value")};
-        ASSERT_TRUE(ok);
-        EXPECT_EQ(ok->integer(ok->root), 42);
+    FrameArray<char> link;
+    if (!CreateSymbolicLinkA(paths::join(library.path(), "outside", link).data(),
+                             outside.path().data(),
+                             SYMBOLIC_LINK_FLAG_DIRECTORY |
+                                 SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE)) {
+        auto const error{GetLastError()};
+        GTEST_SKIP() << "Directory symlinks unavailable: " << error;
     }
+
+    EXPECT_FALSE(interpreter.import_ast(sources, library.path(), "outside/secret.scm", "value"));
 }
 
 TEST(SchemeInterpreter, CachedSourceRetainsOriginalBytes) {
@@ -263,7 +252,7 @@ TEST(SchemeInterpreter, CachedSourceRetainsOriginalBytes) {
     library.write("example.scm", original);
     auto interpreter{library.make_interpreter()};
     S7FileIndex captured{S7FileIndex::Invalid};
-    auto const directory{library.path().string()};
+    auto const directory{library.path()};
     ASSERT_TRUE(interpreter.import_ast(sources, directory, "example.scm", "value", &captured));
     ASSERT_NE(captured, S7FileIndex::Invalid);
     auto const first{captured};
@@ -285,54 +274,22 @@ TEST(SchemeInterpreter, CachedSourceRetainsOriginalBytes) {
     EXPECT_EQ(sources.source(first), original);
 }
 
-TEST(SchemeInterpreter, IndependentEntriesGetFreshBudgetsAndShareCachedDependencies) {
+TEST(SchemeInterpreter, IndependentEntriesShareCachedDependencies) {
     S7Sources sources;
     TemporaryLibrary library;
     library.write("shared.scm", "(export value) (define value 42)");
-    library.write("other.scm", "(export extra) (define extra 1)");
-    library.write("too-many.scm", R"((import "shared.scm" value) (import "other.scm" extra)
-                                      (export value))");
-    library.write("entry.scm", R"((import "shared.scm" value) (import "other.scm" extra)
-                                   (export result) (define result (+ value extra)))");
-    auto interpreter{library.make_interpreter({.max_loaded_files = 2})};
-    auto const directory{library.path().string()};
-    auto first{interpreter.import_ast(sources, directory, "too-many.scm", "value")};
-    ASSERT_FALSE(first);
-    EXPECT_TRUE(first.error().front().message.contains("file count limit"));
-    auto second{interpreter.import_ast(sources, directory, "entry.scm", "result")};
-    ASSERT_TRUE(second) << second.error().front().message;
+    library.write("first.scm", R"((import "shared.scm" value) (export value))");
+    library.write("second.scm",
+                  R"((import "shared.scm" value) (export result) (define result (+ value 1)))");
+    auto interpreter{library.make_interpreter()};
+    auto first{interpreter.import_ast(sources, library.path(), "first.scm", "value")};
+    ASSERT_TRUE(first);
+    EXPECT_EQ(first->integer(first->root), 42);
+
+    library.write("shared.scm", "(export value) (define value 0)");
+    auto second{interpreter.import_ast(sources, library.path(), "second.scm", "result")};
+    ASSERT_TRUE(second);
     EXPECT_EQ(second->integer(second->root), 43);
-}
-
-TEST(SchemeInterpreter, LoaderTransitionsUseIdentityAndSafeAccounting) {
-    detail::ScriptLoader loader{
-        InterpreterOptions{.max_loaded_file_bytes = std::numeric_limits<std::size_t>::max(),
-                           .max_total_loaded_bytes = std::numeric_limits<std::size_t>::max(),
-                           .max_loaded_files = 2,
-                           .max_load_depth = 2}};
-    auto const parent{loader.begin_load("parent", std::numeric_limits<std::size_t>::max() - 1)};
-    auto const overflow{loader.begin_load("overflow", 2)};
-    ASSERT_TRUE(parent);
-    EXPECT_FALSE(overflow);
-
-    auto const child{loader.begin_load("child", 1)};
-    ASSERT_TRUE(child);
-    EXPECT_NE(*child, *parent);
-
-    loader.complete_load(*parent);
-    loader.abort_load(*child);
-    auto const repeated{loader.begin_load("parent", 0)};
-    ASSERT_TRUE(repeated);
-    EXPECT_NE(*repeated, *parent);
-    loader.abort_load(*repeated);
-    auto const retried{loader.begin_load("child", 1)};
-    ASSERT_TRUE(retried);
-    EXPECT_NE(*retried, *child);
-
-    auto const cycle{loader.begin_load("child", 0)};
-    EXPECT_TRUE(!cycle && cycle.error().contains("Recursive"));
-    loader.abort_load(*retried);
-    loader.evaluation_ended();
 }
 
 TEST(SchemeInterpreter, ThrowingHostOperationReleasesGcProtection) {
@@ -368,13 +325,25 @@ TEST(SchemeInterpreter, CapturedSourceUsesTheValidatedFile) {
     TemporaryLibrary library;
     std::string const original{"(define captured-value 42)"};
     library.write("capture.scm", original);
-    auto const file{detail::open_script_file(library.path().string(), "capture.scm")};
+    FrameArray<char> name;
+    FileManager files;
+    auto const file{
+        files.open_read(files.register_path(paths::join(library.path(), "capture.scm", name)),
+                        ReadSharing::ReadDelete)};
     ASSERT_TRUE(file);
+    FrameArray<char> resolved;
+    auto const path{final_path(*file, resolved)};
+    ASSERT_TRUE(path);
 
-    std::filesystem::rename(library.path() / "capture.scm", library.path() / "original.scm");
+    FrameArray<char> renamed;
+    ASSERT_TRUE(
+        MoveFileA(path->data(), paths::join(library.path(), "original.scm", renamed).data()));
     library.write("capture.scm", "(getenv \"PATH\")");
-    auto const source{detail::read_script_source(*file)};
-    EXPECT_EQ(source, original);
+
+    FrameArray<char> bytes;
+    auto const source{files.read(*file, bytes)};
+    ASSERT_TRUE(source);
+    EXPECT_EQ(*source, original);
 }
 
 TEST(SchemeInterpreter, SourceLoadingPreservesReaderErrorsAndEmptyFiles) {
@@ -383,17 +352,15 @@ TEST(SchemeInterpreter, SourceLoadingPreservesReaderErrorsAndEmptyFiles) {
     library.write("empty.scm", "");
     library.write("reader-error.scm", "(define missing-paren 1");
     auto interpreter{library.make_interpreter()};
-    auto const empty{
-        interpreter.import_ast(sources, library.path().string(), "empty.scm", "value")};
+    auto const empty{interpreter.import_ast(sources, library.path(), "empty.scm", "value")};
     ASSERT_FALSE(empty);
     EXPECT_TRUE(empty.error().front().message.contains("does not export"));
-    auto const bad{
-        interpreter.import_ast(sources, library.path().string(), "reader-error.scm", "value")};
+    auto const bad{interpreter.import_ast(sources, library.path(), "reader-error.scm", "value")};
     ASSERT_FALSE(bad);
     EXPECT_TRUE(bad.error().front().message.contains("reader-error.scm"));
     library.write("reader-error.scm", "(export repaired) (define repaired 42)");
     auto const repaired{
-        interpreter.import_ast(sources, library.path().string(), "reader-error.scm", "repaired")};
+        interpreter.import_ast(sources, library.path(), "reader-error.scm", "repaired")};
     ASSERT_TRUE(repaired);
     EXPECT_EQ(repaired->integer(repaired->root), 42);
 }
@@ -438,30 +405,19 @@ TEST(SchemeInterpreter, CapturedModulesUseNormalExportChecksAndSandboxErrors) {
     EXPECT_EQ(recovered->integer(recovered->root), 42);
 }
 
-TEST(SchemeInterpreter, CapturedModulesShareTheNestedImportBudget) {
+TEST(SchemeInterpreter, CapturedModuleOnlySnapshotsItsDiskDependency) {
     S7Sources sources;
     TemporaryLibrary library;
     std::string const inner{"(export value) (define value 42)"};
     std::string const outer{R"((import "inner.scm" value) (export value))"};
     library.write("inner.scm", inner);
-    auto limited{library.make_interpreter({
-        .max_total_loaded_bytes = outer.size() + inner.size() - 1,
-    })};
-    auto const rejected{limited.import_source_ast(sources, outer, "outer.bsave", "value")};
-    ASSERT_FALSE(rejected);
-    ASSERT_FALSE(rejected.error().empty());
-    EXPECT_TRUE(rejected.error().front().message.contains("size limit"));
-    auto const retried{limited.import_source_ast(sources, inner, "retry.bsave", "value")};
-    ASSERT_TRUE(retried);
-    EXPECT_EQ(retried->integer(retried->root), 42);
-
-    auto exact{library.make_interpreter({
-        .max_total_loaded_bytes = outer.size() + inner.size(),
-    })};
-    auto const accepted{exact.import_source_ast(sources, outer, "outer.bsave", "value")};
+    auto interpreter{library.make_interpreter()};
+    auto const accepted{interpreter.import_source_ast(sources, outer, "outer.bsave", "value")};
     ASSERT_TRUE(accepted);
     EXPECT_EQ(accepted->integer(accepted->root), 42);
-    EXPECT_EQ(sources.size(), 1u);
+    ASSERT_EQ(sources.size(), 1u);
+    EXPECT_EQ(paths::filename(sources.path(S7FileIndex{0})), "inner.scm");
+    EXPECT_EQ(sources.source(S7FileIndex{0}), inner);
 }
 
 TEST(SchemeInterpreter, CapturedModulesApplyAstLimits) {

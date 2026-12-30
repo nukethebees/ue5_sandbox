@@ -12,14 +12,15 @@ namespace ioj::s7::tests {
 TEST(S7SourcesTest, RetainsDistinctSnapshotsAcrossGrowth) {
     S7Sources sources;
     std::string const original{"a\0b", 3};
-    auto const first{sources.insert("a.scm", original)};
-    auto const empty{sources.insert("empty.scm", "")};
-    auto const other{sources.insert("b.scm", original)};
+    auto const a{sources.files().register_path("a.scm")};
+    auto const first{sources.insert(a, original)};
+    auto const empty{sources.insert(sources.files().register_path("empty.scm"), "")};
+    auto const other{sources.insert(sources.files().register_path("b.scm"), original)};
     std::string const replacement(4096, 'x');
-    auto const changed{sources.insert("a.scm", replacement)};
+    auto const changed{sources.insert(a, replacement)};
     ASSERT_TRUE(first && empty && other && changed);
 
-    EXPECT_EQ(sources.insert("a.scm", original), *first);
+    EXPECT_EQ(sources.insert(a, original), *first);
     EXPECT_EQ(sources.size(), 4u);
     EXPECT_NE(*first, *other);
     EXPECT_EQ(sources.path(*first), "a.scm");
