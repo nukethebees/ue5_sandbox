@@ -600,7 +600,9 @@ TEST(IojLevelAuthoringReader, GeneratedRecordsComposeWithLogicAndSettings) {
             (initially (start-timer delay 1))
             (on :when (timer-elapsed delay) :do (list (change-points 'red -3) (win 'blue)))))))")};
     ASSERT_TRUE(level) << format_diagnostics(level.error());
-    std::optional<LevelCameraDefinition> const camera{{{EntityId{"capital"}}, {-1, 0, 1}, 1000}};
+    std::optional<LevelCameraDefinition> camera{
+        LevelCameraDefinition{.offset_direction = {-1, 0, 1}, .distance = 1000}};
+    camera->target_entity_ids.push_back(EntityId{"capital"});
     auto loaded_settings{load_settings()};
     ASSERT_TRUE(loaded_settings) << ioj::levels::format_diagnostics(loaded_settings.error());
     auto& expected{*loaded_settings};
@@ -1210,7 +1212,8 @@ TEST(IojLevelAuthoringCatalog, ResolvesInvalidEntriesAndOrdersValidCampaigns) {
     auto camera{make_level("camera")};
     camera.player_entity_id = {};
     camera.entities[0].archetype = EntityArchetype::CapitalShip;
-    camera.camera = LevelCameraDefinition{{EntityId{"player"}}, {-1., 0., 0.}, 1000.};
+    camera.camera = LevelCameraDefinition{.offset_direction = {-1., 0., 0.}, .distance = 1000.};
+    camera.camera->target_entity_ids.push_back(EntityId{"player"});
     auto const definition{LevelDefinition::make(std::move(camera))};
     ASSERT_TRUE(definition);
     EXPECT_EQ(catalog_category(*definition), LevelCatalogCategory::BattleViewer);

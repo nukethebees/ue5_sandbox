@@ -11,9 +11,9 @@ namespace {
 auto camera_level() -> LevelDefinitionComponents {
     LevelDefinitionComponents definition{
         .metadata = {.id = LevelId{"camera"}, .title = "Camera"},
-        .camera = LevelCameraDefinition{.target_entity_ids = {EntityId{"blue"}, EntityId{"red"}},
-                                        .offset_direction = {-1., -1., .5},
-                                        .distance = 10000.}};
+        .camera = LevelCameraDefinition{.offset_direction = {-1., -1., .5}, .distance = 10000.}};
+    definition.camera->target_entity_ids.push_back(EntityId{"blue"});
+    definition.camera->target_entity_ids.push_back(EntityId{"red"});
     definition.entities.push_back(
         {.id = EntityId{"blue"}, .archetype = EntityArchetype::CapitalShip, .team = Team::Blue});
     definition.entities.push_back(
@@ -118,10 +118,10 @@ TEST(LevelDefinition, CameraAndPlayerAreMutuallyExclusive) {
 
 TEST(LevelDefinition, CameraTargetsMustBeUniqueDeclaredEntities) {
     auto definition{camera_level()};
-    definition.camera->target_entity_ids = {EntityId{"blue"}, EntityId{"blue"}};
+    definition.camera->target_entity_ids[1] = EntityId{"blue"};
     expect_error(std::move(definition), DiagnosticCode::DuplicateCameraTarget);
     definition = camera_level();
-    definition.camera->target_entity_ids = {EntityId{"missing"}};
+    definition.camera->target_entity_ids[0] = EntityId{"missing"};
     expect_error(std::move(definition), DiagnosticCode::CameraTargetNotFound);
     definition = camera_level();
     definition.camera->target_entity_ids.clear();

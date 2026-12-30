@@ -75,8 +75,10 @@ TEST(S7LevelDefinition, DecodesPlayerlessCameraDefinition) {
     ASSERT_TRUE(result) << format_diagnostics(result.error());
     EXPECT_TRUE(result->player_entity_id().empty());
     EXPECT_FALSE(result->metadata().par_time_seconds);
-    std::optional<LevelCameraDefinition> const expected{
-        {{EntityId{"blue-capital"}, EntityId{"red-capital"}}, {-1., -1., .5}, 10000.}};
+    std::optional<LevelCameraDefinition> expected{
+        LevelCameraDefinition{.offset_direction = {-1., -1., .5}, .distance = 10000.}};
+    expected->target_entity_ids.push_back(EntityId{"blue-capital"});
+    expected->target_entity_ids.push_back(EntityId{"red-capital"});
     EXPECT_PRED_FORMAT2(ioj::testing::structurally_equal, expected, result->camera());
     auto const defaults{tests::load_settings()};
     ASSERT_TRUE(defaults) << format_diagnostics(defaults.error());

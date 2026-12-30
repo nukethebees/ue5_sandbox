@@ -25,10 +25,10 @@ auto SimulationScenario::compile() && -> LevelSimInitData {
         authored.player_entity_id = player->id;
     } else {
         authored.camera = levels::LevelCameraDefinition{
-            .target_entity_ids = {authored.entities[0].id},
             .offset_direction = {-1., 0., 0.},
             .distance = 1000.,
         };
+        authored.camera->target_entity_ids.push_back(authored.entities[0].id);
     }
 
     auto definition{levels::LevelDefinition::make(std::move(authored))};
