@@ -74,7 +74,7 @@ auto Strings::intern(std::string_view const text, IndexSpan source) noexcept -> 
         return *found;
     }
 
-    require(slices_.size() < detail::external_string_capacity, "String ID capacity exhausted");
+    require(slices_.size() < external_string_capacity, "String ID capacity exhausted");
     auto const id{detail::external_string_id(slices_.size())};
     if (source.is_empty()) {
         source = append_text(text);

@@ -1,9 +1,9 @@
 #pragma once
 
 #include <ioj/constrained_numbers.h>
-#include <ioj/detail/string_lookup.h>
 #include <ioj/index_span.h>
 #include <ioj/string_encoding.h>
+#include <ioj/string_lookup.h>
 #include <ioj/virtual_array.h>
 
 #include <cstdint>
@@ -32,7 +32,7 @@ class Strings {
         -> std::string_view;
 
   private:
-    friend class detail::StringLookup;
+    friend class StringLookup;
 
     [[nodiscard]] auto view_external(StringId id) const noexcept -> std::string_view;
     [[nodiscard]] auto external_span(StringId id) const noexcept -> IndexSpan;
@@ -43,8 +43,8 @@ class Strings {
         std::numeric_limits<std::uint32_t>::max()};
 
     VirtualArray<char> bytes_{max_capacity};
-    VirtualArray<IndexSpan> slices_{Positive<std::uint32_t>{detail::external_string_capacity}};
-    detail::StringLookup lookup_;
+    VirtualArray<IndexSpan> slices_{Positive<std::uint32_t>{external_string_capacity}};
+    StringLookup lookup_;
 };
 
 }

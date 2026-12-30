@@ -1,4 +1,4 @@
-#include <ioj/detail/string_lookup.h>
+#include <ioj/string_lookup.h>
 
 #include <ioj/constrained_numbers.h>
 #include <ioj/linear_search.h>
@@ -16,7 +16,7 @@
 #include <utility>
 
 HWY_BEFORE_NAMESPACE();
-namespace ioj::detail::string_lookup {
+namespace ioj::string_lookup {
 namespace hn = hwy::HWY_NAMESPACE;
 
 inline constexpr std::uint32_t max_bucket_length{32};
@@ -37,20 +37,20 @@ static_assert(memory::os_page_size % alignof(StringId) == 0);
 
 constexpr auto capacity(std::size_t width) noexcept -> std::size_t {
     auto const limit{std::min(key_bytes / width, id_bytes / sizeof(StringId))};
-    return limit - limit % linear_block_size;
+    return limit - limit % detail::linear_block_size;
 }
 static_assert(capacity(2) == 4096 && capacity(4) == 4096 && capacity(8) == 4096);
 static_assert(capacity(16) == 3072 && capacity(32) == 1536);
 
 auto endpoint(char byte) noexcept -> std::uint32_t {
-    return std::min(identifier_code(static_cast<unsigned char>(byte)), other_endpoint);
+    return std::min(detail::identifier_code(static_cast<unsigned char>(byte)), other_endpoint);
 }
 
 template <typename Lane, std::size_t N = 1>
 auto pack(std::string_view text) noexcept -> std::array<Lane, N> {
     static_assert(sizeof(std::array<Lane, N>) == N * sizeof(Lane));
     static_assert(memory::os_page_size % alignof(Lane) == 0);
-    static_assert(memory::os_page_size % (linear_block_size * N * sizeof(Lane)) == 0);
+    static_assert(memory::os_page_size % (detail::linear_block_size * N * sizeof(Lane)) == 0);
     assert(text.size() <= N * sizeof(Lane));
 
     std::array<Lane, N> key{};
@@ -91,7 +91,7 @@ auto with_bucket(std::string_view text, auto visit) noexcept {
 template <typename Lane>
 auto search(Lane const* keys, std::size_t count, std::array<Lane, 1> const& key) noexcept
     -> std::size_t {
-    return linear_search_vectorised(keys, count, key[0]);
+    return detail::linear_search_vectorised(keys, count, key[0]);
 }
 
 static auto search(std::uint64_t const* keys,
@@ -135,12 +135,12 @@ void append(std::byte* bucket,
             StringId id) noexcept {
     auto* const position{bucket + count * N * sizeof(Lane)};
     auto* const lanes{reinterpret_cast<Lane*>(position)};
-    if (count % linear_block_size == 0) {
+    if (count % detail::linear_block_size == 0) {
         if (count * N * sizeof(Lane) % memory::os_page_size == 0) {
             memory::commit_bytes_4k(position, memory::os_page_size);
         }
 
-        std::uninitialized_value_construct_n(lanes, linear_block_size * N);
+        std::uninitialized_value_construct_n(lanes, detail::linear_block_size * N);
     }
 
     auto* const destination{bucket + key_bytes + count * sizeof(StringId)};
@@ -154,7 +154,7 @@ void append(std::byte* bucket,
 }
 HWY_AFTER_NAMESPACE();
 
-namespace ioj::detail {
+namespace ioj {
 StringLookup::StringLookup() noexcept
     : buckets_{memory::reserve_bytes_4k(string_lookup::reservation_bytes)}
     , counts_{Positive<std::uint32_t>{string_lookup::bucket_count}}

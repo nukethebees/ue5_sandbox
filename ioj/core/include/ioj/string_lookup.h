@@ -11,7 +11,6 @@
 namespace ioj {
 class Strings;
 
-namespace detail {
 inline constexpr std::uint32_t external_string_capacity{1u << StringId::payload_layout.bits};
 
 class StringLookup {
@@ -33,5 +32,4 @@ class StringLookup {
     VirtualArray<std::uint32_t> counts_;
     VirtualArray<StringId> generic_;
 };
-}
 }
