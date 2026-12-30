@@ -1,67 +1,87 @@
 #include <ioj/strings.h>
 
 #include <ioj/index_span.h>
-#include <ioj/string_id.h>
+#include <ioj/require.h>
+#include <ioj/string_encoding.h>
 
-#include <cassert>
-#include <functional>
+#include <cstddef>
 #include <span>
 #include <string_view>
 
 namespace ioj {
 
-auto Strings::intern(std::string_view const text) -> StringId {
+Strings::Strings() noexcept {
+    slices_.emplace_back();
+    for (std::size_t i{}; i < common_string_ids::texts.size(); ++i) {
+        auto const id{intern(common_string_ids::texts[i])};
+        require(id == common_string_ids::ids[i], "Unexpected common string ID");
+    }
+}
+
+auto Strings::intern(std::string_view const text) noexcept -> StringId {
     return intern(text, {});
 }
 
-auto Strings::slice(StringId const source, IndexSpan const range) -> StringId {
-    auto const parent{slice_record(source)};
-    assert(range.offset <= parent.count && range.count <= parent.count - range.offset);
-
-    return intern(view(source).substr(range.offset, range.count),
-                  {parent.offset + range.offset, range.count});
-}
-
-auto Strings::view(StringId const id) const -> std::string_view {
-    auto const slice{slice_record(id)};
-    if (slice.is_empty()) {
+auto Strings::slice(StringId const source, IndexSpan const range) noexcept -> StringId {
+    StringDecodeBuffer buffer;
+    auto const embedded{detail::decode_embedded(source, buffer)};
+    auto const parent{embedded ? IndexSpan{} : external_span(source)};
+    auto const size{embedded ? embedded->size() : parent.count};
+    require(range.offset <= size && range.count <= size - range.offset, "Invalid string slice");
+    if (range.is_empty()) {
         return {};
     }
 
+    if (embedded) {
+        return intern({embedded->data() + range.offset, range.count});
+    }
+
+    IndexSpan const span{parent.offset + range.offset, range.count};
+    return intern({bytes_.data() + span.offset, span.count}, span);
+}
+
+auto Strings::view(StringId const id, StringDecodeBuffer& buffer) const noexcept
+    -> std::string_view {
+    if (auto const embedded{detail::decode_embedded(id, buffer)}) {
+        return *embedded;
+    }
+
+    return view_external(id);
+}
+
+auto Strings::view_external(StringId const id) const noexcept -> std::string_view {
+    auto const slice{external_span(id)};
     return {bytes_.data() + slice.offset, slice.count};
 }
 
-auto Strings::slice_record(StringId const id) const -> IndexSpan {
-    assert(id.value() < slices_.size());
-    return slices_[id.value()];
+auto Strings::external_span(StringId const id) const noexcept -> IndexSpan {
+    require(detail::is_external(id) && id.payload() < slices_.size(), "Invalid external string ID");
+    return slices_[id.payload()];
 }
 
-auto Strings::append_text(std::string_view const text) -> IndexSpan {
+auto Strings::append_text(std::string_view const text) noexcept -> IndexSpan {
     auto const first{bytes_.size()};
     bytes_.push_back(std::span{text});
     return IndexSpan::from_half_open(first, bytes_.size());
 }
 
-auto Strings::intern(std::string_view const text, IndexSpan source) -> StringId {
-    if (text.empty()) {
-        return {};
+auto Strings::intern(std::string_view const text, IndexSpan source) noexcept -> StringId {
+    if (auto const embedded{try_encode_embedded(text)}) {
+        return *embedded;
     }
 
-    auto const hash{std::hash<std::string_view>{}(text)};
-    auto const [begin, end]{interned_.equal_range(hash)};
-    for (auto current{begin}; current != end; ++current) {
-        if (view(current->second) == text) {
-            return current->second;
-        }
+    if (auto const found{lookup_.find(text, *this)}) {
+        return *found;
     }
 
+    require(slices_.size() < detail::external_string_capacity, "String ID capacity exhausted");
+    auto const id{detail::external_string_id(slices_.size())};
     if (source.is_empty()) {
         source = append_text(text);
     }
 
-    auto const id{StringId{slices_.size()}};
     slices_.push_back(source);
-    interned_.emplace(hash, id);
+    lookup_.insert(text, id);
     return id;
 }
 
