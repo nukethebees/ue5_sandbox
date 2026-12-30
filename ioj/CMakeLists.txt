@@ -16,6 +16,15 @@ target_link_libraries(ioj_defaults
     "$<BUILD_LOCAL_INTERFACE:ioj::policy>"
 )
 
+if(WIN32)
+  set(genex_executable "$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>")
+  target_sources(ioj_defaults
+    INTERFACE
+      "$<${genex_executable}:${CMAKE_CURRENT_SOURCE_DIR}/utf8.manifest>"
+      "$<${genex_executable}:${CMAKE_CURRENT_SOURCE_DIR}/core/src/utf8_startup.cpp>"
+  )
+endif()
+
 if(IOJ_IS_CLANG_CL)
   set(default_options -fstrict-aliasing /GR-)
 else()
