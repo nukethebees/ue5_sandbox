@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -58,13 +59,17 @@ auto pack(std::string_view text) noexcept -> std::array<Lane, N> {
     static_assert(block_bytes % (N * sizeof(Lane)) == 0);
     static_assert(capacity(N * sizeof(Lane)) * N * sizeof(Lane) % block_bytes == 0);
 
+    constexpr auto width{N * sizeof(Lane)};
+    constexpr auto half{width / 2};
     auto const length{text.size()};
-    assert(length <= N * sizeof(Lane));
+    assert(length > half && length <= width);
 
-    std::array<Lane, N> key{};
-    std::memcpy(key.data(), text.data(), length);
+    // The bucket fixes the length, so overlapping halves preserve exact equality.
+    std::array<char, width> key{};
+    std::memcpy(key.data(), text.data(), half);
+    std::memcpy(key.data() + half, text.data() + length - half, half);
 
-    return key;
+    return std::bit_cast<std::array<Lane, N>>(key);
 }
 
 auto with_bucket(std::string_view text, auto visit) noexcept {
