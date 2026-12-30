@@ -1,23 +1,16 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/constrained_strings.h>
-#include <ioj/profiles/profile_id.h>
 #include <ioj/profiles/sample_profile_records.h>
 #include <ioj/profiles/score_record.h>
 #include <ioj/profiles/timestamp.h>
 
 #include <chrono>
-#include <format>
-#include <random>
 
 namespace ioj {
 auto current_timestamp() -> Timestamp {
     return std::chrono::duration_cast<std::chrono::seconds>(
                std::chrono::system_clock::now().time_since_epoch())
         .count();
-}
-auto make_profile_id() -> std::string {
-    std::random_device random;
-    return std::format("{:08x}{:08x}{:08x}{:08x}", random(), random(), random(), random());
 }
 auto sample_profile_records() -> std::vector<ScoreRecord> {
     using namespace std::chrono;

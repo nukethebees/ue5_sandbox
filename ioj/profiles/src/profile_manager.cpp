@@ -8,7 +8,6 @@
 #include <ioj/profiles/timestamp.h>
 
 #include <algorithm>
-#include <format>
 #include <utility>
 
 namespace ioj {
@@ -48,26 +47,23 @@ auto ProfileManager::create_profile(std::string display_name) -> CreateProfileRe
     if (display_name.size() > max_profile_name_length) {
         return {.result = CreateProfileResult::name_too_long};
     }
+    if (!valid_profile_file_id(display_name) ||
+        ioj::equals_ignore_case(display_name, save_profile_manager::test_profile_id)) {
+        return {.result = CreateProfileResult::invalid_name};
+    }
     if (std::ranges::any_of(profile_ids_, [&](auto const& id) {
-            return ioj::equals_ignore_case(profile_display_name(id), display_name);
+            return ioj::equals_ignore_case(id, display_name);
         })) {
         return {.result = CreateProfileResult::duplicate_name};
     }
 
-    auto id{std::format("{}--{}", display_name, make_profile_id())};
-    if (!valid_profile_file_id(id)) {
-        return {.result = CreateProfileResult::invalid_name};
-    }
-    if (std::ranges::contains(profile_ids_, id)) {
-        return {.error = "Profile ID already exists"};
-    }
-    auto saved{create_and_select({.profile_id = NonEmptyString::make(id),
-                                  .display_name = NonEmptyString::make(std::move(display_name)),
+    auto saved{create_and_select({.profile_id = NonEmptyString::make(display_name),
+                                  .display_name = NonEmptyString::make(display_name),
                                   .created_at = current_timestamp()})};
     if (!saved) {
         return {.error = std::move(saved.error())};
     }
-    return {.result = CreateProfileResult::succeeded, .profile_id = std::move(id)};
+    return {.result = CreateProfileResult::succeeded, .profile_id = std::move(display_name)};
 }
 auto ProfileManager::activate_profile(std::string const& id) -> std::expected<void, std::string> {
     if (id == active_profile_id()) {
