@@ -10,7 +10,6 @@
 #include <ioj/sim/time/sim_clock.h>
 
 #include <array>
-#include <memory_resource>
 #include <optional>
 
 namespace ioj::sim::tests::tick_phases {
@@ -50,9 +49,7 @@ TEST(TickPhases, CompletedBurstsStopUntilTheNextFirePress) {
             ::ioj::NonNegativeFinite<float>::make(0.05f);
 
         std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-        LevelSim simulation{std::move(data).compile(),
-                            *std::pmr::new_delete_resource(),
-                            simulation_tick_zero_result};
+        LevelSim simulation{std::move(data).compile(), simulation_tick_zero_result};
 
         simulation.start();
         constexpr std::array fire_input{player::PlayerInputKind::FirePressed};
@@ -77,8 +74,7 @@ TEST(TickPhases, AutomaticFireContinuesUntilReleased) {
     data.runtime.player->config.laser.fire_cooldown = ::ioj::NonNegativeFinite<float>::make(0.05f);
 
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{std::move(data).compile(), simulation_tick_zero_result};
 
     simulation.start();
     constexpr std::array fire_input{player::PlayerInputKind::FirePressed};
@@ -114,8 +110,7 @@ TEST(TickPhases, CarrierSpawnClearsTheCarrier) {
     data.runtime.fighters.speed = 0.f;
 
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{std::move(data).compile(), simulation_tick_zero_result};
 
     auto const clk_period{simulation.clock().tick_period()};
 

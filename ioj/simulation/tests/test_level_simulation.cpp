@@ -17,7 +17,6 @@
 
 #include <algorithm>
 #include <array>
-#include <memory_resource>
 #include <optional>
 #include <utility>
 
@@ -114,8 +113,7 @@ TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeome
     EXPECT_EQ(built->level_metadata.id.value, "headless-player");
 
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(*built), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{std::move(*built), simulation_tick_zero_result};
 
     auto const* player{simulation.player_ship_simulation()};
     ASSERT_NE(player, nullptr);
@@ -235,8 +233,7 @@ TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
     data.logic.rules = {{0, {data.logic.payloads.add(levels::WinEffect{Team::Blue})}}};
     auto compiled{std::move(data).compile()};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(compiled), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{std::move(compiled), simulation_tick_zero_result};
 
     auto const ticks{
         levels::compile_timer_duration(Duration::make(1.0), simulation.clock().tick_rate())};
@@ -254,8 +251,7 @@ TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
 TEST(IojSimulation, ZeroDurationStopsOnFirstTick) {
     auto data{make_battle_config().compile()};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{std::move(data), simulation_tick_zero_result};
 
     simulation.queue_level_end(0);
     simulation.start();
@@ -283,8 +279,7 @@ TEST(IojSimulation, InitialAndTriggeredTimersStopAtTheCombinedDeadline) {
     definitions.add_trigger(second_elapsed, std::array{stop});
 
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{std::move(data).compile(), simulation_tick_zero_result};
 
     EXPECT_EQ(simulation.state(), LevelState::Paused);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
@@ -317,7 +312,7 @@ TEST(IojSimulation, InitialEventsSpawnAndStopAtTickZero) {
     }
 
     std::optional<LevelResult> tick_zero_end_result;
-    LevelSim simulation{std::move(data), *std::pmr::new_delete_resource(), tick_zero_end_result};
+    LevelSim simulation{std::move(data), tick_zero_end_result};
 
     EXPECT_EQ(simulation.state(), LevelState::Stopped);
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
@@ -334,8 +329,7 @@ TEST(IojSimulation, RunsWithoutACompletionOrDurationEvent) {
     auto data{make_battle_config()};
     data.runtime.clock_settings.tick_rate = Frequency::make(10);
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{std::move(data).compile(), simulation_tick_zero_result};
 
     EXPECT_EQ(simulation.player_ship_simulation(), nullptr);
     simulation.start();
@@ -354,8 +348,7 @@ TEST(IojSimulation, QueuedPausePreservesPendingSpawnsUntilResume) {
     std::array const pause{EventHandle::make_pause()};
     add_timed_events(data, Duration::make(0.21), pause);
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{std::move(data), simulation_tick_zero_result};
 
     simulation.start();
     EXPECT_FALSE(simulation.advance(0.425));
@@ -402,8 +395,7 @@ TEST(IojSimulation, LevelSimCompiledInitialisationTest) {
                      ioj::settings::PositiveHealth::make(ioj::sim::Health{30}),
                      ioj::NonNegative<std::int32_t>::make(7));
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{std::move(data).compile(), simulation_tick_zero_result};
 
     EXPECT_EQ(simulation.clock().get_completed_ticks(), SimTick{});
     auto const* player{simulation.player_ship_simulation()};

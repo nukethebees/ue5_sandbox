@@ -2,7 +2,6 @@
 #include <ioj/sim/lasers/sim.h>
 #include <ioj/sim/turrets/sim.h>
 
-#include <memory_resource>
 #include <optional>
 #include <span>
 
@@ -33,8 +32,7 @@ void run_worldless_turret_acquisition_regression(
     }
 
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{std::move(data).compile(), simulation_tick_zero_result};
     simulation.start();
     simulation.advance(0.5);
 

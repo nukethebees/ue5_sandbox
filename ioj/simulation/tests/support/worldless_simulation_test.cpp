@@ -1,6 +1,5 @@
 #include "worldless_simulation_test.h"
 
-#include <memory_resource>
 #include <optional>
 #include <string>
 #include <utility>
@@ -9,7 +8,7 @@ namespace ioj::sim::tests {
 WorldlessSimulationTest::WorldlessSimulationTest(LevelSimInitData data)
     : simulation_{[&data] {
         std::optional<LevelResult> tick_zero_result;
-        return LevelSim{std::move(data), *std::pmr::new_delete_resource(), tick_zero_result};
+        return LevelSim{std::move(data), tick_zero_result};
     }()} {}
 
 auto WorldlessSimulationTest::advance(time_type const dt) -> bool {

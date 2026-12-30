@@ -22,7 +22,6 @@
 
 #include <algorithm>
 #include <chrono>
-#include <memory_resource>
 #include <optional>
 #include <string>
 #include <type_traits>
@@ -42,7 +41,7 @@ auto level_data() -> sim::LevelSimInitData {
 }
 TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     std::optional<sim::LevelResult> initial_result;
-    sim::LevelSim simulation{level_data(), *std::pmr::new_delete_resource(), initial_result};
+    sim::LevelSim simulation{level_data(), initial_result};
     using enum sim::LevelState;
 
     simulation.resume();
@@ -72,7 +71,7 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
 TEST(ApplicationCommandManager, PauseMenuExitsLeaveTheCommandForTheOuterSession) {
     PlayerSettings const settings{};
     std::optional<sim::LevelResult> initial_result;
-    sim::LevelSim simulation{level_data(), *std::pmr::new_delete_resource(), initial_result};
+    sim::LevelSim simulation{level_data(), initial_result};
     std::chrono::steady_clock::time_point previous_frame{};
     ASSERT_FALSE(initial_result);
 
@@ -107,7 +106,7 @@ TEST(LevelFrame, EmptyLevelExposesEmptyViewsWithoutAllocatingColumns) {
     auto data{level_data()};
     data.lasers.n_preallocated_instances = {};
     std::optional<sim::LevelResult> initial_result;
-    sim::LevelSim simulation{std::move(data), *std::pmr::new_delete_resource(), initial_result};
+    sim::LevelSim simulation{std::move(data), initial_result};
     bridge::LevelFrameStorage storage;
     auto const frame{bridge::level_frame(simulation, storage)};
 
@@ -134,8 +133,7 @@ TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
     static_assert(!std::is_reference_v<decltype(presentation::LevelInit::setup)>);
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     bridge::LevelFrameStorage frame_storage;
-    sim::LevelSim simulation{
-        level_data(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    sim::LevelSim simulation{level_data(), simulation_tick_zero_result};
     std::string const source_path{"LevelScripts/Étoile/level.scm"};
     host::IojToUnrealMessages ioj_to_unreal;
     auto const publish = [&] {

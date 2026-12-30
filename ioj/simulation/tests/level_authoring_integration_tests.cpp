@@ -6,7 +6,6 @@
 #include <ioj/sim/levels/run_outcome.h>
 
 #include <format>
-#include <memory_resource>
 #include <optional>
 
 namespace ioj::sim::tests {
@@ -51,8 +50,7 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
     auto built{make_level_simulation_init_data(*definition, {}, {})};
     ASSERT_TRUE(built) << built.error().front();
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(*built), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{std::move(*built), simulation_tick_zero_result};
 
     auto const& capitals{simulation.capital_ships().get_entities()};
     ASSERT_EQ(capitals.size(), 2);
@@ -100,8 +98,7 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnce) {
     auto built{make_level_simulation_init_data(*definition, {}, {})};
     ASSERT_TRUE(built);
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(*built), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{std::move(*built), simulation_tick_zero_result};
 
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
     EXPECT_EQ(simulation.turrets().num_instances(), 0);
@@ -148,8 +145,7 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverrides) {
     EXPECT_EQ(turret.laser_damages()[0], 17);
 
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(*built), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{std::move(*built), simulation_tick_zero_result};
 
     EXPECT_EQ(simulation.capital_ships().num_instances(), 0);
     auto const& fighters{simulation.fighters().entities()};

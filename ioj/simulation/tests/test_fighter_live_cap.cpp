@@ -6,7 +6,6 @@
 #include <ioj/sim/levels/level_sim.h>
 
 #include <array>
-#include <memory_resource>
 #include <optional>
 #include <span>
 #include <vector>
@@ -82,8 +81,7 @@ TEST(FighterLiveCap, LaunchesFromRotatedSocketsUpToTheTeamAllowance) {
         {{200.f, 0.f, 100.f}, {0.f, 1.f, 0.f}},
     };
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        std::move(data).compile(), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{std::move(data).compile(), simulation_tick_zero_result};
     start_and_tick(simulation);
 
     auto const& fighters{simulation.fighters().entities()};
@@ -116,9 +114,7 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
         auto const remainder{team_count - 1};
         auto data{make_cap_battle(participants, team_count * 3 + remainder, 4)};
         std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-        LevelSim simulation{std::move(data).compile(),
-                            *std::pmr::new_delete_resource(),
-                            simulation_tick_zero_result};
+        LevelSim simulation{std::move(data).compile(), simulation_tick_zero_result};
         start_and_tick(simulation);
         EXPECT_EQ(simulation.fighters().num_instances(), team_count * 3)
             << "Floor partition leaves the global remainder unused";
@@ -132,7 +128,6 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     auto inferred_data{make_cap_battle(repeated_capital_teams, 14, 8)};
     std::optional<ioj::sim::LevelResult> inferred_simulation_tick_zero_result;
     LevelSim inferred_simulation{std::move(inferred_data).compile(),
-                                 *std::pmr::new_delete_resource(),
                                  inferred_simulation_tick_zero_result};
     start_and_tick(inferred_simulation);
     EXPECT_EQ(inferred_simulation.fighters().num_instances(), 14)
@@ -151,8 +146,7 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     }
 
     std::optional<ioj::sim::LevelResult> mixed_sim_tick_zero_result;
-    LevelSim mixed_sim{
-        std::move(mixed).compile(), *std::pmr::new_delete_resource(), mixed_sim_tick_zero_result};
+    LevelSim mixed_sim{std::move(mixed).compile(), mixed_sim_tick_zero_result};
     ASSERT_EQ(mixed_sim.fighters().num_instances(), 3);
     start_and_tick(mixed_sim);
     ASSERT_EQ(mixed_sim.fighters().num_instances(), 5);
@@ -172,7 +166,6 @@ TEST(FighterLiveCap, DerivedParticipantsIncludeFutureSpawns) {
 
     std::optional<ioj::sim::LevelResult> scheduled_simulation_tick_zero_result;
     LevelSim scheduled_simulation{std::move(with_reinforcements).compile(),
-                                  *std::pmr::new_delete_resource(),
                                   scheduled_simulation_tick_zero_result};
     start_and_tick(scheduled_simulation);
     EXPECT_EQ(count_team(scheduled_simulation, Team::Blue), 3)

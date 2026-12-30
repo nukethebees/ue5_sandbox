@@ -5,7 +5,6 @@
 #include <ioj/sim/testing/entity_observations.h>
 #include <ioj/sim/turrets/sim.h>
 
-#include <memory_resource>
 #include <optional>
 #include <span>
 
@@ -76,8 +75,7 @@ TEST(WorldlessSpaceGameSimulation, TurretsSearchRequiresLineOfSight) {
 
 TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        make_turret_duel(100), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{make_turret_duel(100), simulation_tick_zero_result};
     auto const red{simulation.entity_tables().ids(EntityType::Turret)[1]};
     simulation.start();
     simulation.advance(3.0);
@@ -96,8 +94,7 @@ TEST(WorldlessSpaceGameSimulation, TurretsKillEnemy) {
 
 TEST(WorldlessSpaceGameSimulation, TurretsZeroDamage) {
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{
-        make_turret_duel(0), *std::pmr::new_delete_resource(), simulation_tick_zero_result};
+    LevelSim simulation{make_turret_duel(0), simulation_tick_zero_result};
     auto const& turrets{simulation.turrets()};
     auto const ids{turrets.get_entities().entity_ids()};
     auto const blue{ids[0]};
