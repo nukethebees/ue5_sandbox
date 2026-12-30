@@ -135,7 +135,8 @@ class VirtualArray {
         unchecked_emplace_back(std::move(value));
     }
 
-    auto add_defaulted(size_type const count) -> std::span<T> {
+    auto add_defaulted(size_type const count) noexcept(std::is_nothrow_default_constructible_v<T>)
+        -> std::span<T> {
         if (count == 0) {
             return {end(), 0};
         }
@@ -148,7 +149,8 @@ class VirtualArray {
     }
 
     // Assign every appended element before reading it.
-    auto add_uninitialised(size_type const count) -> std::span<T>
+    auto add_uninitialised(size_type const count) noexcept(
+        std::is_nothrow_default_constructible_v<T>) -> std::span<T>
         requires std::is_trivially_default_constructible_v<T>
     {
         if (count == 0) {
@@ -162,7 +164,8 @@ class VirtualArray {
         return {first, count};
     }
 
-    void push_back(std::span<T const> const values) {
+    void push_back(std::span<T const> const values) noexcept(
+        std::is_nothrow_copy_constructible_v<T>) {
         if (values.empty()) {
             return;
         }
@@ -173,7 +176,8 @@ class VirtualArray {
     }
 
     // The entire span must fit in the remaining committed capacity.
-    void unchecked_push_back(std::span<T const> const values) {
+    void unchecked_push_back(std::span<T const> const values) noexcept(
+        std::is_nothrow_copy_constructible_v<T>) {
         assert(values.size() <= capacity_ - size_);
 
         if (values.empty()) {
