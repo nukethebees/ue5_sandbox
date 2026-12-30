@@ -846,7 +846,7 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
         structurally_equal, expected_settings, levels.definitions[entries[2].index].settings());
 
     ASSERT_EQ(catalog->campaigns.entries.size(), 1u);
-    auto const& campaign{catalog->campaigns.entries.front()};
+    auto const& campaign{catalog->campaigns.entries[0]};
     ASSERT_TRUE(campaign.succeeded());
     EXPECT_EQ(sources.path(campaign.source), campaign_path);
     CampaignDefinition const expected{CampaignId{"shared"}, "Shared", {LevelId{"test"}}};
@@ -860,8 +860,8 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
     auto const variation{read_root_file(sources, variation_path)};
     ASSERT_TRUE(variation);
     ASSERT_EQ(variation->levels.definitions.size(), 1u);
-    EXPECT_EQ(variation->levels.definitions.front().metadata().title, "Shared");
-    EXPECT_EQ(variation->levels.entries.front().source, entries[2].source);
+    EXPECT_EQ(variation->levels.definitions[0].metadata().title, "Shared");
+    EXPECT_EQ(variation->levels.entries[0].source, entries[2].source);
 }
 TEST(IojLevelAuthoringReader, RootReportsEvaluationAndGrammarErrors) {
     s7::S7Sources sources;
@@ -1190,7 +1190,7 @@ TEST(IojLevelAuthoringCatalog, ResolvesInvalidEntriesAndOrdersValidCampaigns) {
     ASSERT_TRUE(catalog.levels.entries[2].succeeded());
     ASSERT_EQ(catalog.levels.definitions.size(), 1u);
     EXPECT_EQ(catalog.levels.entries[2].index, 0u);
-    EXPECT_EQ(catalog_category(catalog.levels.definitions.front()), LevelCatalogCategory::Playable);
+    EXPECT_EQ(catalog_category(catalog.levels.definitions[0]), LevelCatalogCategory::Playable);
     auto const& entries{catalog.campaigns.entries};
     ASSERT_EQ(catalog.campaigns.definitions.size(), 3u);
     EXPECT_EQ(sources.path(entries[0].source), "first-alpha.scm");
