@@ -13,27 +13,27 @@ set(simulation_sources
   src/explosions/explosion_system.cpp
   src/types_check.cpp
   src/tasks/executor_table.cpp
-)
-set(simulation_exception_sources
   src/entities/entity_ledger.cpp
-  src/entities/entity_tables.cpp
   src/health_manager.cpp
-  src/levels/level_sim.cpp
-  src/expressions/condition_manager.cpp
-  src/expressions/timers.cpp
   src/missiles/missiles.cpp
   src/mines/mines.cpp
-  src/collision/spatial_query_manager.cpp
   src/tasks/task_manager.cpp
   src/capital_ships/sim.cpp
   src/fighters/sim.cpp
-  src/lasers/sim.cpp
-  src/levels/level_compilation.cpp
   src/levels/level_event_manager.cpp
   src/levels/level_spawn_manager.cpp
+  src/player/sim.cpp
+)
+set(simulation_exception_sources
+  src/entities/entity_tables.cpp
+  src/levels/level_sim.cpp
+  src/expressions/condition_manager.cpp
+  src/expressions/timers.cpp
+  src/collision/spatial_query_manager.cpp
+  src/lasers/sim.cpp
+  src/levels/level_compilation.cpp
   src/levels/simulation_settings.cpp
   src/levels/level_simulation_builder.cpp
-  src/player/sim.cpp
   src/turrets/sim.cpp
 )
 target_sources(ioj
