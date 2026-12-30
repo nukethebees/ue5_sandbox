@@ -43,7 +43,7 @@ option(IOJ_BUILD_DEVELOPER_TOOLS "Configure developer applications and their tes
 enable_testing()
 include(cmake/game_version.cmake)
 include(cmake/runtime_dependencies.cmake)
-foreach(tool IN ITEMS lispb coj benchmark-tools)
+foreach(tool IN ITEMS lispb coj)
   add_executable(host-${tool} IMPORTED)
   set_target_properties(host-${tool} PROPERTIES
     IMPORTED_LOCATION "${PROJECT_SOURCE_DIR}/out/host-tools/bin/${tool}${CMAKE_EXECUTABLE_SUFFIX}"
@@ -56,13 +56,6 @@ add_subdirectory(cmake)
 if(IOJ_ENABLE_ASAN)
   set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 endif()
-
-add_custom_target(format
-  COMMAND host-coj format-files "$<TARGET_FILE:host-lispb>"
-  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-  USES_TERMINAL
-  VERBATIM
-)
 
 set(IOJ_UNREAL_PROJECT_DIR "${PROJECT_SOURCE_DIR}/unreal")
 add_subdirectory(ioj)

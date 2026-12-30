@@ -158,7 +158,6 @@ def make_ioj_document() -> dict[str, Any]:
         ),
     ]
     document["buildPresets"] = [
-        build("format", "ioj", "format"),
         build("ioj-lean", "ioj-lean", "ioj"),
         build("task-start", "ioj", "task-start-build"),
         build("tool-tests", "win-x64-clangcl-debug", "developer-tools-build"),
@@ -188,7 +187,6 @@ def make_ioj_document() -> dict[str, Any]:
         test("codegen-tests", "ioj", {"label": "codegen"}),
     ]
     document["workflowPresets"] = [
-        workflow("format", "ioj", "format"),
         workflow("ioj-lean", "ioj-lean", "ioj-lean"),
         workflow("task-start", "ioj", "task-start"),
         workflow(

@@ -167,13 +167,6 @@
   ],
   "buildPresets": [
     {
-      "name": "format",
-      "configurePreset": "ioj",
-      "targets": [
-        "format"
-      ]
-    },
-    {
       "name": "ioj-lean",
       "configurePreset": "ioj-lean",
       "targets": [
@@ -434,19 +427,6 @@
     }
   ],
   "workflowPresets": [
-    {
-      "name": "format",
-      "steps": [
-        {
-          "type": "configure",
-          "name": "ioj"
-        },
-        {
-          "type": "build",
-          "name": "format"
-        }
-      ]
-    },
     {
       "name": "ioj-lean",
       "steps": [
