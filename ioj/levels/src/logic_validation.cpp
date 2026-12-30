@@ -1,13 +1,17 @@
 #include <ioj/levels/logic_validation.h>
 
+#include <ioj/frame_array.h>
+
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <format>
 #include <span>
 #include <string>
 #include <string_view>
 #include <unordered_set>
-#include <vector>
+#include <utility>
+
 namespace ioj::levels {
 void validate_logic(LogicDefinition const& logic,
                     std::span<EntitySpawnDefinition const> entities,
@@ -25,6 +29,10 @@ void validate_logic(LogicDefinition const& logic,
         }
     }};
     auto const count{logic.expressions.size()};
+    if (!std::in_range<ExprIndex>(count)) {
+        error("level.logic.expressions", "Too many expressions for the expression index");
+        return;
+    }
     auto require_expression{[&](ExprIndex index, std::string const& path) {
         if (index >= count) {
             error(path, std::format("Invalid expression reference: {}", index));
@@ -173,16 +181,17 @@ void validate_logic(LogicDefinition const& logic,
         ExprIndex node;
         std::size_t next{};
     };
-    std::vector<std::uint8_t> states(count);
-    std::vector<Visit> stack;
+    FrameArray<std::uint8_t> states;
+    states.set_num(static_cast<ExprIndex>(count));
+    FrameArray<Visit> stack;
     for (ExprIndex index{}; index < count; ++index) {
         if (states[index]) {
             continue;
         }
         states[index] = 1;
-        stack.push_back({index});
-        while (!stack.empty()) {
-            auto& visit{stack.back()};
+        stack.add({index});
+        while (!stack.is_empty()) {
+            auto& visit{stack.view().back()};
             auto const expression{logic.expressions[visit.node]};
             auto children{payloads.children(expression)};
             std::array<ExprIndex, 2> latch_inputs{};
@@ -194,7 +203,7 @@ void validate_logic(LogicDefinition const& logic,
             }
             if (visit.next == children.size()) {
                 states[visit.node] = 2;
-                stack.pop_back();
+                stack.set_num(stack.num() - 1);
                 continue;
             }
             auto const child{children[visit.next++]};
@@ -208,7 +217,7 @@ void validate_logic(LogicDefinition const& logic,
             }
             if (!states[child]) {
                 states[child] = 1;
-                stack.push_back({child});
+                stack.add({child});
             }
         }
     }

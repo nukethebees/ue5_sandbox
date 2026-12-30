@@ -1,24 +1,25 @@
 #include "level_processing.h"
 
 #include <ioj/enum_array.h>
+#include <ioj/frame_array.h>
 #include <ioj/team_array.h>
 
 #include <algorithm>
 #include <format>
+#include <span>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace ioj::levels::authoring {
 namespace {
-void assign_generated_entity_ids(std::vector<EntitySpawnDefinition>& entities) {
-    std::vector<std::string_view> explicit_ids;
+void assign_generated_entity_ids(std::span<EntitySpawnDefinition> entities) {
+    FrameArray<std::string_view> explicit_ids;
     for (auto const& entity : entities) {
         if (!entity.id.empty()) {
-            explicit_ids.push_back(entity.id.value);
+            explicit_ids.add(entity.id.value);
         }
     }
-    if (explicit_ids.size() == entities.size()) {
+    if (explicit_ids.num() == entities.size()) {
         return;
     }
     std::ranges::sort(explicit_ids);
