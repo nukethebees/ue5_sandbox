@@ -91,8 +91,8 @@ auto checked_level(std::string id, std::vector<LevelId> unlocks = {}) -> LevelDe
     return LevelDefinition::make(make_level(std::move(id), std::move(unlocks))).value();
 }
 
-auto has_code(Diagnostics const& errors, DiagnosticCode const code) -> bool {
-    return std::ranges::any_of(errors,
+auto has_code(Diagnostics const& diagnostics, DiagnosticCode const code) -> bool {
+    return std::ranges::any_of(diagnostics.errors,
                                [code](Diagnostic const& error) { return error.code == code; });
 }
 auto minimal_source() -> std::string {
@@ -423,7 +423,9 @@ TEST(IojSettings, RequiresExplicitImportsAndCompleteSettings) {
     auto const result{
         DefinitionReader{IOJ_LEVEL_SCRIPTS}.read_script_file(sources, missing.path(), "value")};
     ASSERT_FALSE(result);
-    EXPECT_EQ(result.error().front().code, DiagnosticCode::ScriptEvaluationFailed);
+    auto const& diagnostics{result.error()};
+    ASSERT_FALSE(diagnostics.errors.empty());
+    EXPECT_EQ(diagnostics.errors[0].code, DiagnosticCode::ScriptEvaluationFailed);
     EXPECT_FALSE(read_test_level(R"((level :id 'missing :title "Missing"))"));
     ModuleFixture incomplete{
         "value", "(settings)", R"((import "Libraries/constructors.scm" settings))"};
@@ -436,7 +438,7 @@ TEST(IojSettings, AccumulatesStructuralAndNestedErrorsWithoutChangingTheBase) {
         (copy-with base (:fighters (:health #t))
                               (:presentation (:entity-overlay (:maximum-range #t)))))")};
     ASSERT_FALSE(result);
-    EXPECT_EQ(result.error().size(), 2u) << format_diagnostics(result.error());
+    EXPECT_EQ(result.error().errors.size(), 2u) << format_diagnostics(result.error());
 }
 
 TEST(IojSettings, ReportsPresentationDecodingAndValidationErrors) {
@@ -474,9 +476,10 @@ TEST(IojSettings, ReportsPresentationDecodingAndValidationErrors) {
         auto const result{
             read_test_settings(std::format("(copy-with base (:presentation {}))", test.fields))};
         ASSERT_FALSE(result);
-        ASSERT_FALSE(result.error().empty());
-        EXPECT_EQ(result.error().front().code, test.code);
-        EXPECT_EQ(result.error().front().node_path, test.path);
+        auto const& diagnostics{result.error()};
+        ASSERT_FALSE(diagnostics.errors.empty());
+        EXPECT_EQ(diagnostics.errors[0].code, test.code);
+        EXPECT_EQ(diagnostics.strings.view(diagnostics.errors[0].node_path), test.path);
     }
 }
 
@@ -499,11 +502,13 @@ TEST(IojSettings, RetainsStarfieldConversionAndDomainDiagnostics) {
                                                     test.section))}}));
         auto const result{load_settings(path)};
         ASSERT_FALSE(result);
-        ASSERT_EQ(result.error().size(), 1u);
-        EXPECT_EQ(result.error().front().code, test.code);
-        EXPECT_EQ(result.error().front().node_path,
+        auto const& diagnostics{result.error()};
+        ASSERT_EQ(diagnostics.errors.size(), 1u);
+        EXPECT_EQ(diagnostics.errors[0].code, test.code);
+        EXPECT_EQ(diagnostics.strings.view(diagnostics.errors[0].node_path),
                   test.field == "$" ? "$" : std::format("starfield.{}", test.field));
-        EXPECT_EQ(result.error().front().source_path, path);
+        EXPECT_EQ(diagnostics.strings.view(diagnostics.errors[0].source_path),
+                  ioj::path_to_utf8(path));
     }
 }
 
@@ -524,8 +529,10 @@ TEST(IojSettings, RejectsMalformedStarfieldRecordsAndInvalidEffectiveValues) {
         ASSERT_TRUE(write_files({{path, module_source("game-settings", source)}}));
         auto result{load_settings(path)};
         ASSERT_FALSE(result);
-        EXPECT_FALSE(result.error().empty());
-        EXPECT_EQ(result.error().front().source_path, path);
+        auto const& diagnostics{result.error()};
+        ASSERT_FALSE(diagnostics.errors.empty());
+        EXPECT_EQ(diagnostics.strings.view(diagnostics.errors[0].source_path),
+                  ioj::path_to_utf8(path));
     }
 }
 
@@ -671,9 +678,10 @@ TEST(IojLevelAuthoringReader, RejectsInvalidLogicNumbersAndReferences) {
         source.insert(source.size() - 1, std::format(" :logic {}", test.logic));
         auto const result{read_test_level(source)};
         ASSERT_FALSE(result);
-        EXPECT_TRUE(std::ranges::any_of(result.error(), [&](auto const& error) {
-            return error.node_path.starts_with(test.path);
-        })) << format_diagnostics(result.error());
+        auto const& diagnostics{result.error()};
+        EXPECT_TRUE(std::ranges::any_of(diagnostics.errors, [&](auto const& error) {
+            return diagnostics.strings.view(error.node_path).starts_with(test.path);
+        })) << format_diagnostics(diagnostics);
     }
 }
 
@@ -692,8 +700,10 @@ TEST(IojLevelAuthoringReader, RejectsCombinationalCyclesAndAuthoredLatchFeedback
         source.insert(source.size() - 1, std::format(" :logic {}", test.graph));
         auto const result{read_test_level(source)};
         ASSERT_FALSE(result);
-        EXPECT_TRUE(has_code(result.error(), DiagnosticCode::InvalidLogicStructure));
-        EXPECT_EQ(result.error().front().node_path, test.path);
+        auto const& diagnostics{result.error()};
+        ASSERT_FALSE(diagnostics.errors.empty());
+        EXPECT_TRUE(has_code(diagnostics, DiagnosticCode::InvalidLogicStructure));
+        EXPECT_EQ(diagnostics.strings.view(diagnostics.errors[0].node_path), test.path);
     }
 }
 
@@ -780,15 +790,25 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
     EXPECT_EQ(levels.definitions[entries[0].index].metadata().title, "Shared");
     ASSERT_FALSE(entries[1].succeeded());
     EXPECT_EQ(sources.source(entries[1].source), "(undefined-function)");
-    EXPECT_EQ(levels.diagnostics[entries[1].index].front().source_path, root / "broken.scm");
+    auto const& broken_errors{levels.diagnostics[entries[1].index]};
+    ASSERT_FALSE(broken_errors.errors.empty());
+    EXPECT_EQ(broken_errors.strings.view(broken_errors.errors[0].source_path),
+              ioj::path_to_utf8(root / "broken.scm"));
     ASSERT_FALSE(entries[3].succeeded());
     EXPECT_EQ(entries[3].source, s7::S7FileIndex::Invalid);
-    EXPECT_EQ(levels.diagnostics[entries[3].index].front().code, DiagnosticCode::InvalidType);
+    auto const& path_errors{levels.diagnostics[entries[3].index]};
+    ASSERT_FALSE(path_errors.errors.empty());
+    EXPECT_EQ(path_errors.errors[0].code, DiagnosticCode::InvalidType);
     ASSERT_FALSE(entries[4].succeeded());
-    EXPECT_EQ(levels.diagnostics[entries[4].index].front().node_path, "catalog.levels[4]");
+    auto const& entry_errors{levels.diagnostics[entries[4].index]};
+    ASSERT_FALSE(entry_errors.errors.empty());
+    EXPECT_EQ(entry_errors.strings.view(entry_errors.errors[0].node_path), "catalog.levels[4]");
     ASSERT_FALSE(entries[5].succeeded());
     EXPECT_EQ(entries[5].source, s7::S7FileIndex::Invalid);
-    EXPECT_EQ(levels.diagnostics[entries[5].index].front().source_path, root / "missing.scm");
+    auto const& missing_errors{levels.diagnostics[entries[5].index]};
+    ASSERT_FALSE(missing_errors.errors.empty());
+    EXPECT_EQ(missing_errors.strings.view(missing_errors.errors[0].source_path),
+              ioj::path_to_utf8(root / "missing.scm"));
     ASSERT_TRUE(entries[2].succeeded());
     EXPECT_EQ(levels.definitions[entries[2].index].metadata().title, "Shared");
     auto expected_settings{base};
@@ -822,13 +842,19 @@ TEST(IojLevelAuthoringReader, RootReportsEvaluationAndGrammarErrors) {
     ASSERT_TRUE(write_files({{root, "(undefined-root-function)"}}));
     auto const evaluation{DefinitionReader{}.read_root_file(sources, root)};
     ASSERT_FALSE(evaluation);
-    EXPECT_EQ(evaluation.error().front().code, DiagnosticCode::ScriptEvaluationFailed);
-    EXPECT_EQ(evaluation.error().front().source_path, root);
+    auto const& evaluation_errors{evaluation.error()};
+    ASSERT_FALSE(evaluation_errors.errors.empty());
+    EXPECT_EQ(evaluation_errors.errors[0].code, DiagnosticCode::ScriptEvaluationFailed);
+    EXPECT_EQ(evaluation_errors.strings.view(evaluation_errors.errors[0].source_path),
+              ioj::path_to_utf8(root));
     ASSERT_TRUE(write_files(
         {{root, module_source("catalog", "(make-catalog :levels 42 :unexpected #t)")}}));
     auto const grammar{DefinitionReader{}.read_root_file(sources, root)};
     ASSERT_FALSE(grammar);
-    EXPECT_TRUE(grammar.error().front().message.contains("unexpected"));
+    auto const& grammar_errors{grammar.error()};
+    ASSERT_FALSE(grammar_errors.errors.empty());
+    EXPECT_TRUE(
+        grammar_errors.strings.view(grammar_errors.errors[0].message).contains("unexpected"));
 }
 TEST(IojLevelAuthoringFiles, ReadsEmptyBinaryAndLargeFilesWithExplicitErrors) {
     TemporaryLevelDirectory directory;
@@ -992,9 +1018,10 @@ TEST(IojLevelAuthoringReader, ReportsIndependentMalformedProperties) {
       :entities (list (entity :id 4 :team 6 :archetype 7
         :position #(a b c) :rotation #(x y z) :spawn-time-seconds 'bad))))")};
     ASSERT_FALSE(result);
-    EXPECT_GE(result.error().size(), 5u);
-    EXPECT_TRUE(std::ranges::any_of(result.error(), [](Diagnostic const& error) {
-        return error.node_path == "level.entities[0].spawn-time-seconds";
+    auto const& diagnostics{result.error()};
+    EXPECT_GE(diagnostics.errors.size(), 5u);
+    EXPECT_TRUE(std::ranges::any_of(diagnostics.errors, [&diagnostics](Diagnostic const& error) {
+        return diagnostics.strings.view(error.node_path) == "level.entities[0].spawn-time-seconds";
     }));
 }
 TEST(IojLevelAuthoringReader, RejectsMissingPropertiesOddListsAndWrongTags) {
@@ -1005,7 +1032,9 @@ TEST(IojLevelAuthoringReader, RejectsMissingPropertiesOddListsAndWrongTags) {
 
     auto const missing{read_test_campaign("(campaign :id 'x)")};
     ASSERT_FALSE(missing);
-    EXPECT_TRUE(missing.error().front().message.contains("requires"));
+    auto const& missing_errors{missing.error()};
+    ASSERT_FALSE(missing_errors.errors.empty());
+    EXPECT_TRUE(missing_errors.strings.view(missing_errors.errors[0].message).contains("requires"));
 }
 TEST(IojLevelAuthoringCollisionGrid, PreservesIndependentOverrides) {
     auto base{load_settings().value()};
@@ -1070,8 +1099,10 @@ TEST(IojLevelAuthoringCatalog, RejectsDuplicatesCyclesAndUnavailableDependencies
     auto const& entries{catalog.levels.entries};
     for (auto const& entry : entries) {
         ASSERT_FALSE(entry.succeeded());
-        EXPECT_EQ(catalog.levels.diagnostics[entry.index].front().source_path,
-                  sources.path(entry.source));
+        auto const& issues{catalog.levels.diagnostics[entry.index]};
+        ASSERT_FALSE(issues.errors.empty());
+        EXPECT_EQ(issues.strings.view(issues.errors[0].source_path),
+                  ioj::path_to_utf8(sources.path(entry.source)));
     }
     auto const& diagnostics{catalog.levels.diagnostics};
     EXPECT_TRUE(has_code(diagnostics[entries[0].index], DiagnosticCode::UnlockCycle));
