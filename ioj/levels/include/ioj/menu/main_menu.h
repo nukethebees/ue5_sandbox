@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/duration.h>
+#include <ioj/frame_array.h>
 #include <ioj/input/input_actions.h>
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/logical/flight_controls.h>
@@ -17,7 +18,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace ioj {
 enum class MenuScreen : std::uint8_t { Main, Pause, Completion, Closed };
@@ -110,11 +110,6 @@ struct CatalogControl {
 #pragma clang diagnostic pop
 #endif
 
-struct ControlBindingRow {
-    FlightControlDescriptor const& control;
-    PhysicalKey current_key;
-};
-
 class MainMenu {
   public:
     auto screen() const -> MenuScreen { return screen_; }
@@ -145,7 +140,8 @@ class MainMenu {
     auto edit_text(MenuControl control, std::string text) -> std::optional<MenuUpdate>;
     auto activate(MenuTarget target, PlayerSettingsView const& settings)
         -> std::optional<MenuUpdate>;
-    auto content_targets(PlayerSettingsView const& settings) const -> std::vector<MenuTarget>;
+    auto content_targets(PlayerSettingsView const& settings, FrameArray<MenuTarget>& storage) const
+        -> std::span<MenuTarget>;
     auto primary_target(PlayerSettingsView const& settings) const -> MenuTarget;
     auto select(MenuTarget target) -> MenuUpdate;
 
@@ -161,7 +157,6 @@ class MainMenu {
     }
 
   private:
-    auto binding_rows() const -> std::vector<ControlBindingRow>;
     auto speed_value() const -> std::optional<double>;
     auto duration_value() const -> std::optional<double>;
     auto accepts_input() const -> bool { return screen_ != MenuScreen::Closed; }

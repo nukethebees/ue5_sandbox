@@ -78,16 +78,6 @@ auto MainMenu::launch_options(Duration& duration) const -> std::optional<levels:
     return options;
 }
 
-auto MainMenu::binding_rows() const -> std::vector<ControlBindingRow> {
-    std::vector<ControlBindingRow> rows;
-    for (auto const& control : flight_controls()) {
-        if (is_gamepad_mapping(control.mapping) == (device_ == GameSettingDevice::Controller)) {
-            rows.push_back({control, draft_.pending().controls.bindings[control.mapping]});
-        }
-    }
-    return rows;
-}
-
 auto MainMenu::navigation_blocked() const -> bool {
     return draft_.binding_edit().prompt != BindingPrompt::Closed ||
            profile_page_ == ProfilePage::Create;
@@ -188,74 +178,82 @@ auto MainMenu::select(MenuTarget target) -> MenuUpdate {
     return {focus_, MenuOperation::Focus};
 }
 
-auto MainMenu::content_targets(PlayerSettingsView const& settings) const
-    -> std::vector<MenuTarget> {
+auto MainMenu::content_targets(PlayerSettingsView const& settings,
+                               FrameArray<MenuTarget>& targets) const -> std::span<MenuTarget> {
     using enum MenuControl;
+    targets.clear();
     if (screen_ == MenuScreen::Completion) {
-        return {ReturnToLevels};
+        targets.add(ReturnToLevels);
+        return targets.view();
     }
     if (profile_page_ == ProfilePage::Create) {
-        return {ProfileName, CancelCreate, ConfirmCreate};
+        targets.add(ProfileName);
+        targets.add(CancelCreate);
+        targets.add(ConfirmCreate);
+        return targets.view();
     }
-    std::vector<MenuTarget> targets;
     if (page_ == MainMenuItem::SelectLevel) {
         using Category = levels::authoring::LevelCatalogCategory;
-        targets = {Category::Playable, Category::BattleViewer};
+        targets.add(Category::Playable);
+        targets.add(Category::BattleViewer);
         bool can_launch{};
         for (auto const& level : levels_) {
             if (level.visible_in(category_)) {
-                targets.emplace_back(MenuTarget{MenuTarget::Kind::Level, level.id});
+                targets.add(MenuTarget{MenuTarget::Kind::Level, level.id});
                 if (level.id == selected_level_) {
                     can_launch = level.unlocked;
                 }
             }
         }
         if (category_ != Category::Playable) {
-            targets.insert(targets.end(), {BattleSpeed, BattleDuration, SimulationOnly});
+            targets.add(BattleSpeed);
+            targets.add(BattleDuration);
+            targets.add(SimulationOnly);
         }
         Duration duration;
         if (can_launch && launch_options(duration)) {
-            targets.emplace_back(Launch);
+            targets.add(Launch);
         }
     } else if (page_ == MainMenuItem::DataArchive) {
         for (auto const& id : profile_ids_) {
-            targets.emplace_back(MenuTarget{MenuTarget::Kind::Profile, id});
+            targets.add(MenuTarget{MenuTarget::Kind::Profile, id});
         }
         for (auto const& id : outcome_ids_) {
-            targets.emplace_back(MenuTarget{MenuTarget::Kind::Outcome, id});
+            targets.add(MenuTarget{MenuTarget::Kind::Outcome, id});
         }
         if (!selected_profile_id_.empty() && selected_profile_id_ != active_profile_id_) {
-            targets.emplace_back(ActivateProfile);
+            targets.add(ActivateProfile);
         }
-        targets.emplace_back(CreateProfile);
+        targets.add(CreateProfile);
         if (!shipping) {
-            targets.emplace_back(ResetProfile);
+            targets.add(ResetProfile);
         }
-        targets.emplace_back(RefreshProfiles);
+        targets.add(RefreshProfiles);
     } else if (auto group{settings_category(page_)}) {
         if (page_ == MainMenuItem::Controls) {
-            targets = {GameSettingDevice::KeyboardMouse, GameSettingDevice::Controller};
+            targets.add(GameSettingDevice::KeyboardMouse);
+            targets.add(GameSettingDevice::Controller);
         }
         for (auto const& row : game_setting_descriptors()) {
             if (row.category == *group &&
                 (row.device == GameSettingDevice::Shared || row.device == device_) &&
                 settings.is_available(draft_.pending(), row.id)) {
-                targets.emplace_back(row.id);
+                targets.add(row.id);
             }
         }
         if (page_ == MainMenuItem::Controls) {
             for (auto const& row : flight_controls()) {
                 if (is_gamepad_mapping(row.mapping) == (device_ == GameSettingDevice::Controller)) {
-                    targets.emplace_back(row.mapping);
+                    targets.add(row.mapping);
                 }
             }
         }
         if (!draft_.is_at_defaults(*group)) {
-            targets.emplace_back(ResetCategory);
+            targets.add(ResetCategory);
         }
-        targets.emplace_back(Apply);
+        targets.add(Apply);
     }
-    return targets;
+    return targets.view();
 }
 
 auto MainMenu::primary_target(PlayerSettingsView const& settings) const -> MenuTarget {
@@ -267,7 +265,8 @@ auto MainMenu::primary_target(PlayerSettingsView const& settings) const -> MenuT
         !selected_profile_id_.empty()) {
         return MenuTarget{MenuTarget::Kind::Profile, selected_profile_id_};
     }
-    auto targets{content_targets(settings)};
+    FrameArray<MenuTarget> storage;
+    auto targets{content_targets(settings, storage)};
     return targets.empty() ? MenuTarget{page_} : std::move(targets.front());
 }
 
@@ -317,8 +316,9 @@ auto MainMenu::activate(MenuTarget target, PlayerSettingsView const& settings)
         }
         return MenuUpdate{std::move(target), MenuOperation::Activate};
     }
+    FrameArray<MenuTarget> storage;
     if (draft_.binding_edit().prompt != BindingPrompt::Closed ||
-        !std::ranges::contains(content_targets(settings), target)) {
+        !std::ranges::contains(content_targets(settings, storage), target)) {
         return {};
     }
     focus_ = target;
@@ -419,7 +419,8 @@ auto MainMenu::navigate(MenuCommand command, PlayerSettingsView const& settings)
         }
         return select(backward ? cycle_previous(item) : cycle_next(item));
     }
-    auto targets{content_targets(settings)};
+    FrameArray<MenuTarget> storage;
+    auto targets{content_targets(settings, storage)};
     if (targets.empty()) {
         return {};
     }
@@ -495,7 +496,9 @@ auto MainMenu::navigate(MenuCommand command, PlayerSettingsView const& settings)
     if (command == Up || command == Down) {
         if (focus_.is_row()) {
             auto const* row{&focus_};
-            std::erase_if(targets, [row](auto const& target) { return target.kind != row->kind; });
+            auto const removed{std::ranges::remove_if(
+                targets, [row](auto const& target) { return target.kind != row->kind; })};
+            targets = targets.first(targets.size() - removed.size());
             if (row->kind == MenuTarget::Kind::Level && !targets.empty() && command == Up &&
                 focus_ == targets.front()) {
                 return select(category_);
