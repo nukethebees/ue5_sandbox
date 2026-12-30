@@ -1,12 +1,23 @@
 #include "ioj/ui/histogram.h"
+#include <ioj/require.h>
 
 #include <cstdint>
+#include <cstring>
+#include <span>
 #include <utility>
-#include <vector>
 
 namespace ioj::ui::histogram {
-void Data::set_samples(std::vector<float> samples) {
-    samples_ = std::move(samples);
+void Data::set_samples(std::span<float const> samples) {
+    require(std::in_range<std::uint32_t>(samples.size()), "Too many histogram samples");
+    auto const count{static_cast<std::uint32_t>(samples.size())};
+    if (count > samples_.num()) {
+        samples_.set_num_uninitialised(count);
+    }
+    // The source may be a slice of the previous samples.
+    if (count != 0) {
+        std::memmove(samples_.data(), samples.data(), samples.size_bytes());
+    }
+    samples_.set_num_uninitialised(count);
     rebuild_bins();
 }
 
@@ -29,6 +40,6 @@ auto Data::set_configuration(float const domain_minimum,
 }
 
 void Data::rebuild_bins() {
-    bins_ = build_bins(samples_, domain_minimum_, domain_maximum_, bin_count_);
+    build_bins(samples_, domain_minimum_, domain_maximum_, bin_count_, bins_);
 }
 }

@@ -1,12 +1,12 @@
 #pragma once
 
 #include "ioj/ui/types.h"
+#include <ioj/frame_array.h>
 
 #include <cstdint>
 #include <limits>
 #include <optional>
 #include <span>
-#include <vector>
 
 namespace ioj::ui::histogram {
 inline constexpr std::uint32_t invalid_index{std::numeric_limits<std::uint32_t>::max()};
@@ -18,7 +18,7 @@ struct BarGeometry {
 };
 
 struct Geometry {
-    std::vector<BarGeometry> bars;
+    FrameArray<BarGeometry> bars;
     std::int32_t maximum_count{};
     float slot_width{};
     float bar_width{};
@@ -32,14 +32,16 @@ struct BinRange {
 [[nodiscard]] auto is_valid_configuration(float domain_minimum,
                                           float domain_maximum,
                                           std::int32_t bin_count) noexcept -> bool;
-[[nodiscard]] auto build_bins(std::span<float const> samples,
-                              float domain_minimum,
-                              float domain_maximum,
-                              std::int32_t bin_count) -> std::vector<std::int32_t>;
+void build_bins(std::span<float const> samples,
+                float domain_minimum,
+                float domain_maximum,
+                std::int32_t bin_count,
+                FrameArray<std::int32_t>& bins);
 [[nodiscard]] auto maximum_bin_count(std::span<std::int32_t const> bins) noexcept -> std::int32_t;
-[[nodiscard]] auto build_geometry(std::span<std::int32_t const> bins,
-                                  Vector2f plot_size,
-                                  float bar_gap) -> Geometry;
+void build_geometry(std::span<std::int32_t const> bins,
+                    Vector2f plot_size,
+                    float bar_gap,
+                    Geometry& geometry);
 [[nodiscard]] auto hit_test_bin(Vector2f point,
                                 Vector2f plot_origin,
                                 Vector2f plot_size,
@@ -51,7 +53,7 @@ struct BinRange {
 
 class Data {
   public:
-    void set_samples(std::vector<float> samples);
+    void set_samples(std::span<float const> samples);
     void clear_samples();
     [[nodiscard]] auto set_configuration(float domain_minimum,
                                          float domain_maximum,
@@ -65,8 +67,8 @@ class Data {
   private:
     void rebuild_bins();
 
-    std::vector<float> samples_;
-    std::vector<std::int32_t> bins_;
+    FrameArray<float> samples_;
+    FrameArray<std::int32_t> bins_;
     float domain_minimum_{};
     float domain_maximum_{1.0f};
     std::int32_t bin_count_{10};

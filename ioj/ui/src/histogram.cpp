@@ -1,7 +1,11 @@
 #include "ioj/ui/histogram.h"
 
+#include <ioj/frame_array.h>
+#include <ioj/require.h>
+
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace ioj::ui::histogram {
 auto is_valid_configuration(float const domain_minimum,
@@ -11,15 +15,17 @@ auto is_valid_configuration(float const domain_minimum,
            domain_maximum > domain_minimum && bin_count > 0;
 }
 
-auto build_bins(std::span<float const> const samples,
+void build_bins(std::span<float const> const samples,
                 float const domain_minimum,
                 float const domain_maximum,
-                std::int32_t const bin_count) -> std::vector<std::int32_t> {
+                std::int32_t const bin_count,
+                FrameArray<std::int32_t>& bins) {
+    bins.clear();
     if (!is_valid_configuration(domain_minimum, domain_maximum, bin_count)) {
-        return {};
+        return;
     }
 
-    std::vector<std::int32_t> bins(static_cast<std::size_t>(bin_count));
+    bins.set_num(static_cast<std::uint32_t>(bin_count));
     auto const domain_size{domain_maximum - domain_minimum};
     for (auto const sample : samples) {
         if (!std::isfinite(sample) || sample < domain_minimum || sample > domain_maximum) {
@@ -33,9 +39,8 @@ auto build_bins(std::span<float const> const samples,
                                                   static_cast<float>(bin_count))),
                                               std::int32_t{},
                                               bin_count - 1)};
-        ++bins[static_cast<std::size_t>(bin_index)];
+        ++bins[static_cast<std::uint32_t>(bin_index)];
     }
-    return bins;
 }
 
 auto maximum_bin_count(std::span<std::int32_t const> const bins) noexcept -> std::int32_t {
@@ -46,27 +51,31 @@ auto maximum_bin_count(std::span<std::int32_t const> const bins) noexcept -> std
     return maximum;
 }
 
-auto build_geometry(std::span<std::int32_t const> const bins,
+void build_geometry(std::span<std::int32_t const> const bins,
                     Vector2f const plot_size,
-                    float const bar_gap) -> Geometry {
-    Geometry geometry;
+                    float const bar_gap,
+                    Geometry& geometry) {
+    geometry.bars.clear();
+    geometry.slot_width = 0.f;
+    geometry.bar_width = 0.f;
     geometry.maximum_count = maximum_bin_count(bins);
 
     auto const bin_count{bins.size()};
     auto const width{std::max(plot_size.x(), 0.0f)};
     auto const height{std::max(plot_size.y(), 0.0f)};
     if (bin_count == 0 || width <= 0.0f || height <= 0.0f) {
-        return geometry;
+        return;
     }
 
     geometry.slot_width = width / static_cast<float>(bin_count);
     geometry.bar_width = std::max(geometry.slot_width - std::max(bar_gap, 0.0f), 0.0f);
     if (geometry.maximum_count <= 0 || geometry.bar_width <= 0.0f) {
-        return geometry;
+        return;
     }
 
     auto const pixels_per_sample{height / static_cast<float>(geometry.maximum_count)};
-    geometry.bars.reserve(bin_count);
+    require(std::in_range<std::uint32_t>(bin_count), "Too many histogram bins");
+    geometry.bars.reserve(static_cast<std::uint32_t>(bin_count));
     for (std::size_t index{}; index < bin_count; ++index) {
         auto const count{bins[index]};
         if (count <= 0) {
@@ -76,12 +85,11 @@ auto build_geometry(std::span<std::int32_t const> const bins,
         auto const bar_height{static_cast<float>(count) * pixels_per_sample};
         auto const x{static_cast<float>(index) * geometry.slot_width +
                      (geometry.slot_width - geometry.bar_width) * 0.5f};
-        geometry.bars.push_back({.bin_index = static_cast<std::uint32_t>(index),
-                                 .count = count,
-                                 .position = {x, height - bar_height},
-                                 .size = {geometry.bar_width, bar_height}});
+        geometry.bars.add({.bin_index = static_cast<std::uint32_t>(index),
+                           .count = count,
+                           .position = {x, height - bar_height},
+                           .size = {geometry.bar_width, bar_height}});
     }
-    return geometry;
 }
 
 auto hit_test_bin(Vector2f const point,
