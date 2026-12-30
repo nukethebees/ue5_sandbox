@@ -16,21 +16,38 @@ auto round_up_pages(VirtualRegion::PageCount const pages) noexcept -> VirtualReg
     constexpr auto unit{VirtualRegion::pages_per_commitment};
     return (1 + (pages - 1) / unit) * unit;
 }
-}
 
-auto reserve_bytes(std::size_t const bytes) noexcept -> std::byte* {
-    auto* const reservation{VirtualAlloc2(
-        nullptr, nullptr, bytes, MEM_RESERVE | MEM_64K_PAGES, PAGE_NOACCESS, nullptr, 0)};
+auto reserve_with_flags(std::size_t const bytes, ULONG const flags) noexcept -> std::byte* {
+    auto* const reservation{
+        VirtualAlloc2(nullptr, nullptr, bytes, MEM_RESERVE | flags, PAGE_NOACCESS, nullptr, 0)};
     require(reservation != nullptr, "Virtual memory reservation failed");
 
     // Start the array lifetime without touching uncommitted pages.
     return ::new (reservation) std::byte[bytes];
 }
 
-void commit_bytes(std::byte* const start, std::size_t const bytes) noexcept {
-    auto* const committed{VirtualAlloc2(
-        nullptr, start, bytes, MEM_COMMIT | MEM_64K_PAGES, PAGE_READWRITE, nullptr, 0)};
+void
+    commit_with_flags(std::byte* const start, std::size_t const bytes, ULONG const flags) noexcept {
+    auto* const committed{
+        VirtualAlloc2(nullptr, start, bytes, MEM_COMMIT | flags, PAGE_READWRITE, nullptr, 0)};
     require(committed != nullptr, "Virtual memory commitment failed");
+}
+}
+
+auto reserve_bytes(std::size_t const bytes) noexcept -> std::byte* {
+    return reserve_with_flags(bytes, MEM_64K_PAGES);
+}
+
+void commit_bytes(std::byte* const start, std::size_t const bytes) noexcept {
+    commit_with_flags(start, bytes, MEM_64K_PAGES);
+}
+
+auto reserve_page_bytes(std::size_t const bytes) noexcept -> std::byte* {
+    return reserve_with_flags(bytes, 0);
+}
+
+void commit_page_bytes(std::byte* const start, std::size_t const bytes) noexcept {
+    commit_with_flags(start, bytes, 0);
 }
 
 void release_bytes(std::byte* const base) noexcept {
