@@ -29,9 +29,7 @@ Run from the repository root using PowerShell 7. After initializing submodules, 
 | Action | Command |
 |---|---|
 | Initialize submodules | `./PowerShell/InitializeSubmodules.ps1` |
-| Install all host tools | `.\CompileTools.ps1` |
-| Refresh LispB | `.\CompileTools.ps1 lispb` |
-| Refresh both Rust tools | `.\CompileTools.ps1 coj benchmark-tools` |
+| Install tools | `.\CompileTools.ps1 [--help]` |
 | Generate CMake presets | `python cmake/presets/generate.py` |
 | Check CMake presets | `python cmake/presets/generate.py --check` |
 | Configure the editor build | `cmake --preset unreal-debug-game-editor` |
