@@ -1,9 +1,11 @@
 #pragma once
 
-#include <filesystem>
-#include <fstream>
-#include <iterator>
-#include <stdexcept>
+#include <ioj/file_manager.h>
+#include <ioj/files.h>
+#include <ioj/frame_array.h>
+#include <ioj/paths.h>
+
+#include <format>
 #include <string>
 #include <string_view>
 
@@ -11,45 +13,45 @@ namespace lispb::test_support {
 
 class TemporaryProject {
   public:
-    TemporaryProject(std::string_view const suite, std::string_view const name)
-        : root_{std::filesystem::temp_directory_path() /
-                ("sandbox-" + std::string{suite} + "-codegen-" + std::string{name})} {
-        std::error_code ignored;
-        std::filesystem::remove_all(root_, ignored);
-        std::filesystem::create_directories(root_);
+    TemporaryProject(std::string_view const suite, std::string_view const name) {
+        ioj::FrameArray<char> temporary;
+        ioj::FrameArray<char> directory;
+        auto const base{ioj::temporary_directory(temporary).value()};
+        root_ = files_.register_path(
+            ioj::paths::join(base, std::format("sandbox-{}-codegen-{}", suite, name), directory));
+        files_.remove_tree(root_).value();
+        files_.create_directories(root_).value();
         write(".clang-format", "BasedOnStyle: LLVM\nLineEnding: LF\n");
     }
 
-    ~TemporaryProject() {
-        std::error_code ignored;
-        std::filesystem::remove_all(root_, ignored);
+    ~TemporaryProject() { static_cast<void>(files_.remove_tree(root_)); }
+
+    auto root() const noexcept -> std::string_view { return files_.path(root_); }
+
+    void write(std::string_view relative, std::string_view content) {
+        ioj::FrameArray<char> buffer;
+        auto const path{ioj::paths::join(root(), relative, buffer)};
+        files_.create_directories(files_.register_path(ioj::paths::parent(path))).value();
+        files_.write(files_.register_path(path), content).value();
     }
 
-    void write(std::filesystem::path const& relative_path, std::string_view const content) const {
-        auto const path{root_ / relative_path};
-        std::filesystem::create_directories(path.parent_path());
-        std::ofstream output{path, std::ios::binary};
-        if (!output) {
-            throw std::runtime_error{"Cannot write test file: " + path.string()};
-        }
-        output << content;
+    auto read(std::string_view relative) -> std::string {
+        ioj::FrameArray<char> buffer;
+        ioj::FrameArray<char> bytes;
+        auto const id{files_.register_path(ioj::paths::join(root(), relative, buffer))};
+        return std::string{files_.read(id, bytes).value()};
     }
 
-    auto read(std::filesystem::path const& relative_path) const -> std::string {
-        auto const path{root_ / relative_path};
-        std::ifstream input{path, std::ios::binary};
-        if (!input) {
-            throw std::runtime_error{"Cannot read test file: " + path.string()};
-        }
-        return std::string{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
-    }
-
-    auto path(std::filesystem::path const& relative_path) const -> std::filesystem::path {
-        return root_ / relative_path;
+    auto missing(std::string_view relative) noexcept -> bool {
+        ioj::FrameArray<char> buffer;
+        auto const id{files_.register_path(ioj::paths::join(root(), relative, buffer))};
+        auto const attributes{files_.attributes(id)};
+        return !attributes && ioj::is_missing(attributes.error());
     }
 
   private:
-    std::filesystem::path root_;
+    ioj::FileManager files_;
+    ioj::FileId root_;
 };
 
 }

@@ -5,7 +5,6 @@
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
 #include <format>
 #include <string>
 #include <string_view>
@@ -22,11 +21,11 @@ void expect_rejected(std::string_view source,
     test_support::TemporaryProject project{
         "validation", testing::UnitTest::GetInstance()->current_test_info()->name()};
     project.write("input.lispb", source);
-    std::filesystem::path const sources[]{
+    constexpr std::string_view sources[]{
         "input.lispb", IOJ_PROJECT_SOURCE_DIR "/lispb/schema/common-scalars.lispb"};
 
     Compiler compiler;
-    auto const result{compiler.compile(sources, project.path({}))};
+    auto const result{compiler.compile(sources, project.root())};
     ASSERT_FALSE(result);
     auto const& diagnostics{compiler.diagnostics()};
     auto const messages{diagnostics.render(compiler.sources(), compiler.expansions())};
@@ -179,9 +178,9 @@ TEST(Validation, ChecksInheritedDefaultsEvenInUnusedRecords) {
         (record valid (member x positive :default (positive 1u4))
                       (member y positive :default 'uninitialised)
                       (member state mode :default (mode 'ready))))");
-    std::filesystem::path const sources[]{"input.lispb"};
+    constexpr std::string_view sources[]{"input.lispb"};
     Compiler compiler;
-    auto const result{compiler.compile(sources, project.path({}))};
+    auto const result{compiler.compile(sources, project.root())};
     ASSERT_TRUE(result);
 }
 
@@ -435,9 +434,9 @@ TEST(Validation, AcceptsFormerTableNamespaceAndStorageNames) {
                      (column unchecked-append bool) (column unchecked-add-defaulted bool)
                      (column num bool) (column add bool) (column base child))
         (export-cpp (header "Rows.h" child class)))");
-    std::filesystem::path const sources[]{"input.lispb"};
+    constexpr std::string_view sources[]{"input.lispb"};
     Compiler compiler;
-    auto const result{compiler.compile(sources, project.path({}))};
+    auto const result{compiler.compile(sources, project.root())};
     ASSERT_TRUE(result);
 }
 

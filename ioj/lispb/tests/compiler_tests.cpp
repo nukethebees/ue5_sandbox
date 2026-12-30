@@ -1,6 +1,9 @@
 #include "temporary_project.h"
 #include "text_expectations.h"
 #include <ioj/enum_traits.h>
+#include <ioj/file_manager.h>
+#include <ioj/frame_array.h>
+#include <ioj/paths.h>
 #include <ioj/strings.h>
 
 #include <lispb/compiler.h>
@@ -25,7 +28,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <format>
 #include <string>
 #include <string_view>
@@ -210,24 +212,24 @@ TEST(InterpreterDeathTest, RequiresRepresentableIntermediateResults) {
     };
 
     test_support::TemporaryProject files{"compiler", "overflow"};
-    std::filesystem::path const sources[]{"expression.lispb"};
+    constexpr std::string_view sources[]{"expression.lispb"};
     Compiler compiler;
     for (auto const& test : cases) {
         SCOPED_TRACE(test.source);
         files.write("expression.lispb", test.source);
-        EXPECT_DEATH(static_cast<void>(compiler.compile(sources, files.path({}))),
+        EXPECT_DEATH(static_cast<void>(compiler.compile(sources, files.root())),
                      std::string{test.message});
     }
 }
 
 TEST(Compiler, EmitsEvaluatedDefaultsAndSplicedMembers) {
     Compiler compiler;
-    std::filesystem::path const sources[]{"ioj/lispb/tests/cases/values.lispb",
-                                          "lispb/schema/common-scalars.lispb"};
+    constexpr std::string_view sources[]{"ioj/lispb/tests/cases/values.lispb",
+                                         "lispb/schema/common-scalars.lispb"};
     auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
     ASSERT_TRUE(result);
     ASSERT_EQ(result->paths.size(), 1u);
-    EXPECT_EQ(result->paths.front(), "Values.h");
+    EXPECT_EQ(result->files.path(result->paths.front()), "Values.h");
 
     test_support::expect_contains_all(result->contents.front(),
                                       {
@@ -307,12 +309,12 @@ TEST(Compiler, RejectsInvalidLiteralsArithmeticAndMacroBodies) {
     };
 
     test_support::TemporaryProject files{"compiler", "expressions"};
-    std::filesystem::path const sources[]{"expression.lispb"};
+    constexpr std::string_view sources[]{"expression.lispb"};
     Compiler compiler;
     for (auto const& test : cases) {
         SCOPED_TRACE(test.source);
         files.write("expression.lispb", test.source);
-        auto const result{compiler.compile(sources, files.path({}))};
+        auto const result{compiler.compile(sources, files.root())};
         ASSERT_FALSE(result);
         EXPECT_EQ(compiler.diagnostics().kind(result.error()), test.kind);
     }
@@ -417,13 +419,13 @@ TEST(Compiler, IdentifiesOffendingSyntaxPropertiesAndComputedOperands) {
     };
 
     test_support::TemporaryProject files{"compiler", "diagnostics"};
-    std::filesystem::path const sources[]{"input.lispb"};
+    constexpr std::string_view sources[]{"input.lispb"};
     Compiler compiler;
     auto const& diagnostics{compiler.diagnostics()};
     for (auto const& test : cases) {
         SCOPED_TRACE(test.source);
         files.write("input.lispb", test.source);
-        auto const result{compiler.compile(sources, files.path({}))};
+        auto const result{compiler.compile(sources, files.root())};
         ASSERT_FALSE(result);
         EXPECT_EQ(diagnostics.kind(result.error()), test.kind);
 
@@ -437,15 +439,16 @@ TEST(Compiler, IdentifiesOffendingSyntaxPropertiesAndComputedOperands) {
 
 TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
     Compiler compiler;
-    std::filesystem::path const sources[]{"ioj/lispb/tests/cases/exports.lispb",
-                                          "lispb/schema/common-scalars.lispb"};
+    constexpr std::string_view sources[]{"ioj/lispb/tests/cases/exports.lispb",
+                                         "lispb/schema/common-scalars.lispb"};
     auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
     ASSERT_TRUE(result);
     ASSERT_EQ(result->paths.size(), 6u);
-    EXPECT_FALSE(std::ranges::contains(result->paths, std::filesystem::path{"Unused.h"}));
+    auto const name = [&](ioj::FileId id) { return result->files.path(id); };
+    EXPECT_FALSE(std::ranges::contains(result->paths, "Unused.h", name));
 
-    auto const output = [&](std::filesystem::path const& path) -> std::string_view {
-        auto const file{std::ranges::find(result->paths, path)};
+    auto const output = [&](std::string_view path) -> std::string_view {
+        auto const file{std::ranges::find(result->paths, path, name)};
         if (file == result->paths.end()) {
             ADD_FAILURE() << "Missing output " << path;
             return {};
@@ -521,8 +524,8 @@ TEST(Compiler, RejectsReservedSchemeConstructorNames) {
         (export-s7 (constructors "reserved.scm" copy-with)))");
 
     Compiler compiler;
-    std::filesystem::path const sources[]{"reserved.lispb"};
-    auto const result{compiler.compile(sources, files.path({}))};
+    constexpr std::string_view sources[]{"reserved.lispb"};
+    auto const result{compiler.compile(sources, files.root())};
     ASSERT_FALSE(result);
     auto const& diagnostics{compiler.diagnostics()};
     EXPECT_EQ(diagnostics.kind(result.error()), DiagnosticKind::DuplicateS7RecordFunction);
@@ -543,15 +546,15 @@ TEST(Compiler, RejectsDuplicateSchemeTagsAcrossModules) {
         (export-s7 (constructors "second.scm" config)))");
 
     Compiler compiler;
-    std::filesystem::path const sources[]{"first.lispb", "second.lispb"};
-    auto const result{compiler.compile(sources, files.path({}))};
+    constexpr std::string_view sources[]{"first.lispb", "second.lispb"};
+    auto const result{compiler.compile(sources, files.root())};
     ASSERT_FALSE(result);
     EXPECT_EQ(compiler.diagnostics().kind(result.error()), DiagnosticKind::DuplicateS7RecordTag);
 }
 
 TEST(Compiler, RejectsRecordTableCyclesWithAndWithoutExports) {
     test_support::TemporaryProject files{"compiler", "cycle"};
-    std::filesystem::path const sources[]{"cycle.lispb"};
+    constexpr std::string_view sources[]{"cycle.lispb"};
     Compiler compiler;
     for (auto exports : {"",
                          R"((export-cpp (header "All.h" (namespace "data" item rows))))",
@@ -566,7 +569,7 @@ TEST(Compiler, RejectsRecordTableCyclesWithAndWithoutExports) {
             {})",
                                 exports));
 
-        auto const result{compiler.compile(sources, files.path({}))};
+        auto const result{compiler.compile(sources, files.root())};
         ASSERT_FALSE(result);
         auto const& diagnostics{compiler.diagnostics()};
         EXPECT_EQ(diagnostics.kind(result.error()), DiagnosticKind::CyclicDeclaration);
@@ -585,8 +588,8 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsEarlierOutput) {
 )");
 
     Compiler compiler;
-    std::filesystem::path const sources[]{"values.lispb"};
-    auto const base{files.path({})};
+    constexpr std::string_view sources[]{"values.lispb"};
+    auto const base{files.root()};
     auto const before{compiler.compile(sources, base)};
     ASSERT_TRUE(before);
     auto const& original{*before};
@@ -605,7 +608,7 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsEarlierOutput) {
     EXPECT_TRUE(changed.contains("struct After"));
     EXPECT_EQ(compile_text(), changed);
 
-    EXPECT_FALSE(std::filesystem::exists(files.path("Values.h")));
+    EXPECT_TRUE(files.missing("Values.h"));
 }
 
 TEST(Compiler, ClearsDiagnosticsOnRetry) {
@@ -614,8 +617,8 @@ TEST(Compiler, ClearsDiagnosticsOnRetry) {
     files.write("last.lispb", "1e9999f64");
     Compiler compiler;
     auto& diagnostics{compiler.diagnostics()};
-    std::filesystem::path const sources[]{"first.lispb", "last.lispb"};
-    auto const base{files.path({})};
+    constexpr std::string_view sources[]{"first.lispb", "last.lispb"};
+    auto const base{files.root()};
     auto lexical{compiler.compile(sources, base)};
     ASSERT_FALSE(lexical);
     files.write("last.lispb", "");
@@ -637,8 +640,8 @@ TEST(Compiler, RendersNestedMacroExpansionsAfterCompilationFails) {
 
     Compiler compiler;
     auto& diagnostics{compiler.diagnostics()};
-    std::filesystem::path const sources[]{"entry.lispb", "macros.lispb"};
-    auto const result{compiler.compile(sources, files.path({}))};
+    constexpr std::string_view sources[]{"entry.lispb", "macros.lispb"};
+    auto const result{compiler.compile(sources, files.root())};
     ASSERT_FALSE(result);
 
     auto const messages{diagnostics.render(compiler.sources(), compiler.expansions())};
@@ -661,9 +664,11 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneModuleToBothOutputs) {
     )");
 
     Compiler compiler;
-    std::filesystem::path const sources[]{"mixed.lispb", "macros.lispb"};
-    PublicationOptions publication{.path_base = files.path({}),
-                                   .output_root = files.path("generated")};
+    constexpr std::string_view sources[]{"mixed.lispb", "macros.lispb"};
+    ioj::FrameArray<char> directory;
+    PublicationOptions publication{.path_base = files.root(),
+                                   .output_root =
+                                       ioj::paths::join(files.root(), "generated", directory)};
     auto const compiled{compiler.compile(sources, publication.path_base).value()};
     ASSERT_EQ(compiled.paths.size(), 2u);
     ASSERT_EQ(publish(compiler.diagnostics(), compiled, publication), DiagnosticId{});
@@ -672,16 +677,17 @@ TEST(Compiler, RoutesExpandedDeclarationsFromOneModuleToBothOutputs) {
 
     auto output{compiler.compile(sources, publication.path_base).value()};
     ASSERT_EQ(output.paths.size(), 2u);
-    EXPECT_TRUE(compare_files(compiler.diagnostics(), output, publication).value().empty());
+    EXPECT_TRUE(
+        compare_files(compiler.diagnostics(), output, publication).value().outdated.empty());
 
-    publication.output_root = files.path("collision");
-    output.paths.emplace_back("Values.h");
+    publication.output_root = ioj::paths::join(files.root(), "collision", directory);
+    output.paths.push_back(output.files.register_path("Values.h"));
     output.contents.emplace_back();
     auto failure{publish(compiler.diagnostics(), output, publication)};
     ASSERT_NE(failure, DiagnosticId{});
     EXPECT_EQ(compiler.diagnostics().kind(failure), DiagnosticKind::DuplicateGeneratedOutputPath);
-    EXPECT_FALSE(std::filesystem::exists(files.path("collision/Values.h")));
-    EXPECT_FALSE(std::filesystem::exists(files.path("collision/Other.h")));
+    EXPECT_TRUE(files.missing("collision/Values.h"));
+    EXPECT_TRUE(files.missing("collision/Other.h"));
 }
 
 }

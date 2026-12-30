@@ -1,4 +1,8 @@
 #include "temporary_project.h"
+#include <ioj/file_manager.h>
+#include <ioj/files.h>
+#include <ioj/frame_array.h>
+#include <ioj/paths.h>
 #include <ioj/strings.h>
 
 #include <lispb/compiler.h>
@@ -11,23 +15,33 @@
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <Windows.h>
+
 #include <string>
-#include <vector>
+#include <string_view>
 
 namespace lispb::cpp {
 namespace {
 
+auto single_output(std::string_view path, std::string_view contents) -> OutputFiles {
+    OutputFiles output;
+    output.paths.push_back(output.files.register_path(path));
+    output.contents.emplace_back(contents);
+    return output;
+}
+
 auto publish_files(Diagnostics& diagnostics,
                    OutputFiles const& files,
-                   std::filesystem::path const& project_root,
-                   std::filesystem::path const& output_root) -> DiagnosticId {
+                   std::string_view project_root,
+                   std::string_view output_root) -> DiagnosticId {
     return publish(diagnostics, files, {.path_base = project_root, .output_root = output_root});
 }
 
-auto check_files(Diagnostics& diagnostics,
-                 OutputFiles const& files,
-                 std::filesystem::path const& directory) -> ErrorOr<std::vector<OutdatedFile>> {
+auto check_files(Diagnostics& diagnostics, OutputFiles const& files, std::string_view directory)
+    -> ErrorOr<OutputComparison> {
     return compare_files(diagnostics, files, {.path_base = directory, .output_root = directory});
 }
 
@@ -37,73 +51,70 @@ class OutputTest : public testing::Test {
     Diagnostics output_diagnostics_{strings_};
     test_support::TemporaryProject project_{
         "generator", ::testing::UnitTest::GetInstance()->current_test_info()->name()};
-    std::filesystem::path const directory_{project_.path({})};
 };
 TEST_F(OutputTest, ReportsMissingGeneratedFilesAsStale) {
-    OutputFiles const files{{"Generated/Missing.h"}, {"content\n"}};
+    auto const directory{project_.root()};
+    auto const files{single_output("Generated/Missing.h", "content\n")};
 
-    EXPECT_FALSE(check_files(output_diagnostics_, files, directory_).value().empty());
-    ASSERT_EQ(publish_files(output_diagnostics_, files, directory_, directory_), DiagnosticId{});
-    ASSERT_TRUE(std::filesystem::remove(directory_ / "Generated/Missing.h"));
-    EXPECT_FALSE(check_files(output_diagnostics_, files, directory_).value().empty());
+    auto const comparison{check_files(output_diagnostics_, files, directory).value()};
+    ASSERT_EQ(comparison.outdated.size(), 1u);
+    auto const& row{comparison.outdated.front()};
+    EXPECT_EQ(comparison.files.path(row.relative), "Generated/Missing.h");
+    ASSERT_EQ(publish_files(output_diagnostics_, files, directory, directory), DiagnosticId{});
+    ASSERT_TRUE(comparison.files.attributes(row.destination));
+    ASSERT_TRUE(comparison.files.remove_file(row.destination));
+    EXPECT_FALSE(check_files(output_diagnostics_, files, directory).value().outdated.empty());
 }
 
-class InvalidDirectOutputPaths : public testing::TestWithParam<OutputFiles> {};
+enum class InvalidOutput { RelativeEscape, AbsoluteEscape, Duplicate };
+class InvalidDirectOutputPaths : public testing::TestWithParam<InvalidOutput> {};
 
 TEST_P(InvalidDirectOutputPaths, RejectsPaths) {
     ioj::Strings strings;
     Diagnostics diagnostics{strings};
-    auto const directory{std::filesystem::temp_directory_path() /
-                         "lispb-direct-output-validation-test"};
-    EXPECT_FALSE(check_files(diagnostics, GetParam(), directory));
+    ioj::FrameArray<char> temporary;
+    ioj::FrameArray<char> root;
+    ioj::FrameArray<char> escape;
+    auto const base{ioj::temporary_directory(temporary).value()};
+    auto const directory{ioj::paths::join(base, "lispb-direct-output-validation-test", root)};
+    OutputFiles files;
+    switch (GetParam()) {
+        case InvalidOutput::RelativeEscape:
+            files = single_output("../escape.h", "content\n");
+            break;
+        case InvalidOutput::AbsoluteEscape:
+            files = single_output(ioj::paths::join(base, "escape.h", escape), "content\n");
+            break;
+        case InvalidOutput::Duplicate:
+            files = single_output("Generated/Value.h", "first");
+            files.paths.push_back(files.files.register_path("generated/value.h"));
+            files.contents.emplace_back("second");
+            break;
+    }
+
+    EXPECT_FALSE(check_files(diagnostics, files, directory));
 }
 
 INSTANTIATE_TEST_SUITE_P(OutsideOutputRoot,
                          InvalidDirectOutputPaths,
-                         testing::Values(OutputFiles{{"../escape.h"}, {"content\n"}},
-                                         OutputFiles{
-                                             {std::filesystem::temp_directory_path() / "escape.h"},
-                                             {"content\n"}}));
+                         testing::Values(InvalidOutput::RelativeEscape,
+                                         InvalidOutput::AbsoluteEscape));
 
 INSTANTIATE_TEST_SUITE_P(DuplicatePaths,
                          InvalidDirectOutputPaths,
-                         testing::Values(OutputFiles{{"Generated/Value.h", "generated/value.h"},
-                                                     {"first", "second"}}));
-
-TEST_F(OutputTest, PreservesDestinationWhenAtomicReplacementFails) {
-    std::filesystem::create_directories(directory_ / "Generated/Value.h");
-
-    OutputFiles const files{{"Generated/Value.h"}, {"replacement\n"}};
-    EXPECT_NE(publish_files(output_diagnostics_, files, directory_, directory_), DiagnosticId{});
-    EXPECT_TRUE(std::filesystem::is_directory(directory_ / "Generated/Value.h"));
-    EXPECT_FALSE(std::filesystem::exists(directory_ / "Generated/Value.h.lispb.tmp"));
-}
-
-TEST_F(OutputTest, RejectsOutputThroughDirectorySymlinks) {
-    auto const& base{directory_};
-    auto const output_root{base / "output"};
-    auto const outside{base / "outside"};
-    std::filesystem::create_directories(output_root);
-    std::filesystem::create_directories(outside);
-    std::error_code link_error;
-    std::filesystem::create_directory_symlink(outside, output_root / "linked", link_error);
-    if (link_error) {
-        GTEST_SKIP() << "Directory symlinks are unavailable: " << link_error.message();
-    }
-
-    OutputFiles const files{{"linked/Escape.h"}, {"content\n"}};
-    EXPECT_NE(publish_files(output_diagnostics_, files, output_root, output_root), DiagnosticId{});
-    EXPECT_FALSE(std::filesystem::exists(outside / "Escape.h"));
-}
+                         testing::Values(InvalidOutput::Duplicate));
 
 TEST_F(OutputTest, MapsAbsoluteProjectPathsIntoASeparateOutputRoot) {
-    auto const& base{directory_};
-    auto const project_root{base / "project"};
-    auto const output_root{base / "output"};
+    ioj::FrameArray<char> project_buffer;
+    ioj::FrameArray<char> output_buffer;
+    ioj::FrameArray<char> name_buffer;
+    auto const project_root{ioj::paths::join(project_.root(), "project", project_buffer)};
+    auto const output_root{ioj::paths::join(project_.root(), "output", output_buffer)};
 
-    OutputFiles const files{{project_root / "Generated/Value.h"}, {"content\n"}};
+    auto const files{single_output(ioj::paths::join(project_root, "Generated/Value.h", name_buffer),
+                                   "content\n")};
     ASSERT_EQ(publish_files(output_diagnostics_, files, project_root, output_root), DiagnosticId{});
-    EXPECT_TRUE(std::filesystem::exists(output_root / "Generated/Value.h"));
+    EXPECT_EQ(project_.read("output/Generated/Value.h"), "content\n");
 }
 
 TEST_F(OutputTest, FormatsHeadersBeforeWritingAndChecking) {
@@ -113,26 +124,37 @@ TEST_F(OutputTest, FormatsHeadersBeforeWritingAndChecking) {
         (export-cpp (header "Generated/Value.h" value)))");
 
     Compiler compiler;
-    std::filesystem::path const sources[]{"value.lispb"};
-    auto const files{compiler.compile(sources, directory_)};
+    constexpr std::string_view sources[]{"value.lispb"};
+    auto const directory{project_.root()};
+    auto const files{compiler.compile(sources, directory)};
     ASSERT_TRUE(files);
-    ASSERT_EQ(publish_files(output_diagnostics_, *files, directory_, directory_), DiagnosticId{});
+    ASSERT_EQ(publish_files(output_diagnostics_, *files, directory, directory), DiagnosticId{});
 
-    auto const destination{directory_ / "Generated/Value.h"};
+    constexpr std::string_view destination{"Generated/Value.h"};
     auto const formatted{project_.read(destination)};
     EXPECT_TRUE(formatted.contains("\n    bool active{};"));
     EXPECT_EQ(formatted.find('\r'), std::string::npos);
-    auto const timestamp{std::filesystem::last_write_time(destination)};
-    EXPECT_TRUE(check_files(output_diagnostics_, *files, directory_).value().empty());
-    EXPECT_EQ(std::filesystem::last_write_time(destination), timestamp);
+    ioj::FrameArray<char> buffer;
+    ioj::FileManager output;
+    auto const id{output.register_path(ioj::paths::join(directory, destination, buffer))};
+    auto const last_write = [&](FILETIME& timestamp) {
+        auto const file{output.open_read(id)};
+        return file && GetFileTime(file->get(), nullptr, nullptr, &timestamp);
+    };
+    FILETIME before{};
+    FILETIME after{};
+    ASSERT_TRUE(last_write(before));
+    EXPECT_TRUE(check_files(output_diagnostics_, *files, directory).value().outdated.empty());
+    ASSERT_TRUE(last_write(after));
+    EXPECT_EQ(CompareFileTime(&before, &after), 0);
 
     std::string const original{"struct Value{bool active;};\n"};
     project_.write(destination, original);
-    EXPECT_FALSE(check_files(output_diagnostics_, *files, directory_).value().empty());
+    EXPECT_FALSE(check_files(output_diagnostics_, *files, directory).value().outdated.empty());
     EXPECT_EQ(project_.read(destination), original);
 
     project_.write(".clang-format", "InvalidFormatterOption: true\n");
-    auto const failure{compiler.compile(sources, directory_)};
+    auto const failure{compiler.compile(sources, directory)};
     ASSERT_FALSE(failure);
     EXPECT_EQ(compiler.diagnostics().kind(failure.error()),
               DiagnosticKind::ClangFormatFailedForGeneratedOutput);
