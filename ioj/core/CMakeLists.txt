@@ -1,5 +1,7 @@
 add_dependencies(ioj game-version)
 set(core_sources
+  src/files.cpp
+  src/paths.cpp
   src/fixed_tick.cpp
   src/linear_search_vectorised.cpp
   "${IOJ_GAME_VERSION_DIR}/game_version.cpp"
@@ -17,8 +19,6 @@ set(core_sources
   src/projectile_intercept.cpp
 )
 set(core_exception_sources
-  src/files.cpp
-  src/paths.cpp
   src/display_name.cpp
   src/diff_report.cpp
 )

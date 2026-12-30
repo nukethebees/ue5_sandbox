@@ -1,8 +1,20 @@
 ioj_find_llvm_tool(IOJ_CLANG_FORMAT_EXECUTABLE clang-format)
 
+set(filesystem_sources
+  ../core/src/files.cpp
+  ../core/src/paths.cpp
+  ../core/src/memory_resource.cpp
+)
+set_source_files_properties(${filesystem_sources}
+  PROPERTIES
+    COMPILE_OPTIONS "${exceptions_disabled}"
+    SKIP_PRECOMPILE_HEADERS ON
+)
+
 add_library(lispb STATIC)
 target_sources(lispb
   PRIVATE
+    ${filesystem_sources}
     ../core/src/require.cpp
     ../core/src/strings.cpp
     ../core/src/virtual_region.cpp
