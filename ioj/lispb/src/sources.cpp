@@ -4,6 +4,7 @@
 #include <ioj/file_manager.h>
 #include <ioj/frame_array.h>
 #include <ioj/index_span.h>
+#include <ioj/string_view.h>
 #include <ioj/strings.h>
 
 #include <lispb/diagnostics.h>
@@ -92,9 +93,8 @@ auto Sources::add(std::string_view const path, std::string_view const text) -> S
     return id;
 }
 
-auto Sources::path(SourceFileId const file, ioj::StringDecodeBuffer& buffer) const
-    -> std::string_view {
-    return strings_.view(paths_.at(file.value), buffer);
+auto Sources::path(SourceFileId const file) const -> ioj::StringView {
+    return strings_.view(paths_.at(file.value));
 }
 
 auto Sources::load(Diagnostics& diagnostics,
@@ -125,17 +125,15 @@ auto Sources::load(Diagnostics& diagnostics,
     return ok<Result>(add(displayed, *contents));
 }
 
-auto Sources::text(SourceFileId const file, ioj::StringDecodeBuffer& buffer) const
-    -> std::string_view {
-    return strings_.view(text_id(file), buffer);
+auto Sources::text(SourceFileId const file) const -> ioj::StringView {
+    return strings_.view(text_id(file));
 }
 
 auto Sources::text_id(SourceFileId const file) const -> lispb::StringId {
     return texts_.at(file.value);
 }
 
-auto Sources::location(SourceSpan const span, ioj::StringDecodeBuffer& buffer) const
-    -> SourceLocation {
+auto Sources::location(SourceSpan const span) const -> SourceLocation {
     if (span.file == SourceFileId{}) {
         return {};
     }
@@ -145,7 +143,7 @@ auto Sources::location(SourceSpan const span, ioj::StringDecodeBuffer& buffer) c
     auto const found{std::ranges::upper_bound(offsets, span.offset)};
     auto const line{static_cast<std::uint32_t>(found - offsets.begin())};
 
-    return {line, span.offset - offsets[line - 1] + 1, path(span.file, buffer)};
+    return {line, span.offset - offsets[line - 1] + 1, path(span.file)};
 }
 
 void Sources::clear() {

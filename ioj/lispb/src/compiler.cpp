@@ -7,7 +7,6 @@
 #include <ioj/file_manager.h>
 #include <ioj/linear_set.h>
 #include <ioj/paths.h>
-#include <ioj/string_encoding.h>
 #include <ioj/strings.h>
 
 #include <lispb/compilation_modules.h>
@@ -204,9 +203,8 @@ auto Compiler::compile(std::span<std::string_view const> sources, std::string_vi
                                               tags)};
         RETURN_IF_ERROR(constructors);
 
-        ioj::StringDecodeBuffer buffer;
-        auto const path{strings_.view(interpreter.exports.constructor_paths[row], buffer)};
-        rendered->paths.push_back(rendered->files.register_path(path));
+        auto const path{strings_.view(interpreter.exports.constructor_paths[row])};
+        rendered->paths.push_back(rendered->files.register_path(path.as_view()));
         rendered->contents.push_back(std::move(*constructors));
     }
 

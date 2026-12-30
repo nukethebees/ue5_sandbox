@@ -1,14 +1,16 @@
 #pragma once
 
+#include <ioj/string_view.h>
+
 #include <cstdint>
 #include <string>
-#include <string_view>
+
 namespace lispb {
 
 struct SourceLocation {
     std::uint32_t line{1};
     std::uint32_t column{1};
-    std::string_view path;
+    ioj::StringView path;
 };
 
 class Sources;

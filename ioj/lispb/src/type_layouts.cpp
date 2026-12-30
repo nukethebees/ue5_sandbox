@@ -1,6 +1,5 @@
 #include "type_layouts.h"
 
-#include <ioj/string_encoding.h>
 #include <ioj/strings.h>
 
 #include <lispb/diagnostics.h>
@@ -90,9 +89,8 @@ auto TypeLayouts::resolve(Diagnostics& diagnostics,
     }
 
     auto const unsupported = [&](std::string_view reason) {
-        ioj::StringDecodeBuffer buffer;
         return err<Result>(diagnostics.add<DiagnosticKind::UnsupportedPhysicalLayout>(
-            {}, context, std::format("'{}' {}", strings.view(graph.name(id), buffer), reason)));
+            {}, context, std::format("'{}' {}", strings.view(graph.name(id)), reason)));
     };
     auto const dependency = [&](TypeId child) {
         return resolve(diagnostics, strings, graph, child, context);

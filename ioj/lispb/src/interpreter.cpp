@@ -8,7 +8,6 @@
 #include <ioj/linear_set.h>
 #include <ioj/min_max.h>
 #include <ioj/require.h>
-#include <ioj/string_encoding.h>
 #include <ioj/strings.h>
 
 #include <lispb/builtin_function.h>
@@ -667,13 +666,15 @@ auto Interpreter::resolve_symbol(EvalContext& context, ModuleSymbolId id) -> Err
     };
     if (auto const first{std::ranges::find_if(context.active, matches)};
         first != context.active.end()) {
-        ioj::StringDecodeBuffer buffer;
         std::string path;
         for (auto dependency : std::ranges::subrange{first, context.active.end()}) {
-            path += strings_.view(module_lookups_.name(dependency), buffer);
+            auto const dependency_name{strings_.view(module_lookups_.name(dependency))};
+            path += dependency_name.as_view();
             path += " -> ";
         }
-        path += strings_.view(module_lookups_.name(id), buffer);
+
+        auto const name{strings_.view(module_lookups_.name(id))};
+        path += name.as_view();
 
         return err<Result>(diagnostics_.add<DiagnosticKind::CyclicDeclaration>(
             forms_.span(module_lookups_.form(id)), path));
@@ -739,10 +740,10 @@ auto Interpreter::integer_value(EvalContext const& context,
 }
 
 auto Interpreter::spelling(EvalContext const& context, ExprId id) const -> std::string {
-    ioj::StringDecodeBuffer type_buffer;
     auto const type{context.exprs.type(id)};
     if (type.kind() == TypeKind::IntegerScalar || type.kind() == TypeKind::FloatingPointScalar) {
-        return std::string{strings_.view(graph.name(type), type_buffer)};
+        auto const name{strings_.view(graph.name(type))};
+        return std::string{name.as_view()};
     }
 
     switch (id.kind()) {
@@ -756,14 +757,14 @@ auto Interpreter::spelling(EvalContext const& context, ExprId id) const -> std::
             return context.exprs.boolean(id) ? "true" : "false";
         case ExprKind::Enumeration: {
             auto const row{context.exprs.enumerator(id)};
-            ioj::StringDecodeBuffer enumerator_buffer;
-            return std::format(
-                "({} '{})",
-                strings_.view(graph.name(type), type_buffer),
-                strings_.view(graph.enums().enumerator_name[row], enumerator_buffer));
+            return std::format("({} '{})",
+                               strings_.view(graph.name(type)),
+                               strings_.view(graph.enums().enumerator_name[row]));
         }
-        case ExprKind::Record:
-            return std::string{strings_.view(graph.name(type), type_buffer)};
+        case ExprKind::Record: {
+            auto const name{strings_.view(graph.name(type))};
+            return std::string{name.as_view()};
+        }
         case ExprKind::StringLiteral:
             return "string";
         case ExprKind::Syntax:
@@ -1058,13 +1059,11 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
                 RETURN_IF_ERROR(name);
                 auto const display{*key == P::DisplayName};
                 if (*name == StringId{}) {
-                    ioj::StringDecodeBuffer enum_buffer;
-                    ioj::StringDecodeBuffer enumerator_buffer;
                     return diagnostics_.add<DiagnosticKind::MustNotBeEmpty>(
                         forms_.token_span(value),
                         std::format("Enum '{}' value '{}' {} name",
-                                    strings_.view(module_lookups_.name(symbol), enum_buffer),
-                                    strings_.view(enumerator.name, enumerator_buffer),
+                                    strings_.view(module_lookups_.name(symbol)),
+                                    strings_.view(enumerator.name),
                                     display ? "display" : "serialized"));
                 }
 
@@ -1086,10 +1085,9 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
             enumerator.code = SignedMagnitude::from_parts(true, previous.magnitude - 1);
         } else if (previous.magnitude == (std::numeric_limits<std::uint64_t>::max)()) {
             auto const kind{is_case ? "Tagged union" : "Enum"};
-            ioj::StringDecodeBuffer buffer;
             return diagnostics_.add<DiagnosticKind::ImplicitEnumeratorOverflow>(
                 forms_.token_span(args->front()),
-                std::format("{} '{}'", kind, strings_.view(module_lookups_.name(symbol), buffer)),
+                std::format("{} '{}'", kind, strings_.view(module_lookups_.name(symbol))),
                 enumerator.name);
         } else {
             enumerator.code = SignedMagnitude{previous.magnitude + 1};
@@ -1131,8 +1129,7 @@ auto Interpreter::analyze_enum_array(EvalContext& context, ModuleSymbolId symbol
     }
 
     auto const name{module_lookups_.name(symbol)};
-    ioj::StringDecodeBuffer buffer;
-    auto const label{std::format("Enum-array '{}'", strings_.view(name, buffer))};
+    auto const label{std::format("Enum-array '{}'", strings_.view(name))};
     if (index_type->kind() != TypeKind::Enumeration ||
         !graph.enums_.enum_array[index_type->enumeration().value()]) {
         return err<Result>(
@@ -1219,8 +1216,8 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> E
         switch (*key) {
             case P::Description: {
                 ASSIGN_OR_RETURN(description, forms_.text_id(diagnostics_, value, "description"));
-                ioj::StringDecodeBuffer buffer;
-                auto const text{strings_.view(*description, buffer)};
+                auto const decoded{strings_.view(*description)};
+                auto const text{decoded.as_view()};
                 if (text.find_first_of("\r\n") != std::string_view::npos || text.ends_with('\\')) {
                     return err<Result>(
                         diagnostics_.add<DiagnosticKind::EnumDescriptionMustFitOnOneCommentLine>(
@@ -1587,8 +1584,7 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, ModuleSymbolId sy
     auto const code_count{named_codes.size()};
     for (std::size_t index{}; index < code_count; ++index) {
         auto const& [name, value]{named_codes[index]};
-        ioj::StringDecodeBuffer buffer;
-        auto const code_context{std::format("{} code '{}'", ctx, strings_.view(name, buffer))};
+        auto const code_context{std::format("{} code '{}'", ctx, strings_.view(name))};
 
         if (std::ranges::contains(std::span{named_codes}.first(index), name, &NamedCode::name)) {
             return err<Result>(diagnostics_.add<DiagnosticKind::HasDuplicateCode>(span, ctx, name));
@@ -1696,8 +1692,7 @@ auto Interpreter::resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8
     auto const enum_array{enums.enum_array[row]};
 
     auto const name{graph.name(id)};
-    ioj::StringDecodeBuffer buffer;
-    auto const ctx{std::format("Enum '{}'", strings_.view(name, buffer))};
+    auto const ctx{std::format("Enum '{}'", strings_.view(name))};
 
     std::size_t ordinal{};
     auto const helpers{enums.helpers[row]};
@@ -1784,8 +1779,7 @@ auto Interpreter::resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8
     auto const requests_{enums.contiguous_groups[row]};
     std::size_t index{};
     for (auto key : requests_) {
-        auto const context{
-            std::format("{} contiguous group '{}'", ctx, strings_.view(key, buffer))};
+        auto const context{std::format("{} contiguous group '{}'", ctx, strings_.view(key))};
         auto const members{enums.distinct_members(id, key)};
         if (members.empty()) {
             return diagnostics_.add<DiagnosticKind::IsUnknown>({}, context);
@@ -1861,11 +1855,9 @@ auto Interpreter::resolve_record(TypeId record) -> DiagnosticId {
         }
 
         if (auto const key{records.member_accessor_key[member]}; key != StringId{}) {
-            ioj::StringDecodeBuffer record_buffer;
-            ioj::StringDecodeBuffer member_buffer;
             auto const ctx{std::format("Record '{}' member '{}'",
-                                       strings_.view(record_name, record_buffer),
-                                       strings_.view(records.member_name[member], member_buffer))};
+                                       strings_.view(record_name),
+                                       strings_.view(records.member_name[member]))};
             auto const type{*records.accessor_enum[row]};
             if (type.kind() != TypeKind::Enumeration) {
                 return diagnostics_.add<DiagnosticKind::EnumAccessorRequiresADeclaredEnum>({}, ctx);
@@ -2421,10 +2413,9 @@ auto Interpreter::validate_enum_array_keys(TypeId enumeration) -> DiagnosticId {
     auto const values{enums.values(enumeration)};
     for (auto value : values) {
         auto const name{enums.spelling(value)};
-        ioj::StringDecodeBuffer buffer;
-        auto const key{strings_.view(name, buffer)};
+        auto const key{strings_.view(name)};
         if (key.empty() ||
-            key.find_first_not_of(
+            key.as_view().find_first_not_of(
                 "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.?!") !=
                 std::string_view::npos) {
             return diagnostics_.add<DiagnosticKind::InvalidS7FieldName>({}, name);

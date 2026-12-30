@@ -2,7 +2,6 @@
 
 #include <ioj/ascii.h>
 #include <ioj/index_span.h>
-#include <ioj/string_encoding.h>
 #include <ioj/strings.h>
 
 #include <lispb/diagnostics.h>
@@ -172,8 +171,7 @@ class Lexer {
 
         auto const begin{index_};
         auto const tag{slice(begin + 1, tag_end)};
-        ioj::StringDecodeBuffer tag_buffer;
-        auto const tag_text{strings_.view(tag, tag_buffer)};
+        auto const tag_text{strings_.view(tag)};
         auto const closing{std::format("}}{}#", tag_text)};
 
         index_ = tag_end + 1;
@@ -186,7 +184,7 @@ class Lexer {
 
         auto const text{slice(payload_start, static_cast<std::uint32_t>(closing_start))};
         index_ = static_cast<std::uint32_t>(closing_start + closing.size());
-        auto const word{classify_word(tag_text)};
+        auto const word{classify_word(tag_text.as_view())};
         static_cast<void>(tokens_.add(
             strings_, TokenKind::RawLiteral, text, span(begin), tag, word.keyword_payload));
 
@@ -209,9 +207,8 @@ class Lexer {
     }
 
     auto emit_word(StringId text, std::uint32_t begin) -> DiagnosticId {
-        ioj::StringDecodeBuffer buffer;
-        auto const spelling{strings_.view(text, buffer)};
-        auto digits{spelling};
+        auto const spelling{strings_.view(text)};
+        auto digits{spelling.as_view()};
         auto const negative{digits.starts_with('-')};
         if (negative || digits.starts_with('+')) {
             digits.remove_prefix(1);
@@ -221,7 +218,7 @@ class Lexer {
             return emit_number(text, begin, digits, negative);
         }
 
-        auto const word{classify_word(spelling)};
+        auto const word{classify_word(spelling.as_view())};
         if (word.keyword_payload != 0) {
             auto const keyword{static_cast<LanguageKeyword>(word.keyword_payload - 1u)};
             if (keyword == LanguageKeyword::True || keyword == LanguageKeyword::False) {
@@ -453,9 +450,8 @@ auto lex(Diagnostics& diagnostics,
          Sources const& sources,
          Tokens& tokens,
          SourceFileId const file) -> ErrorOr<TokenSpan> {
-    ioj::StringDecodeBuffer buffer;
-    auto const source{sources.text(file, buffer)};
-    return Lexer{diagnostics, strings, sources.text_id(file), tokens, file}.lex(source);
+    auto const source{sources.text(file)};
+    return Lexer{diagnostics, strings, sources.text_id(file), tokens, file}.lex(source.as_view());
 }
 
 } // namespace lispb

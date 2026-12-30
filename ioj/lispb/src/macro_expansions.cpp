@@ -1,6 +1,5 @@
 #include <lispb/macro_expansions.h>
 
-#include <ioj/string_encoding.h>
 #include <ioj/strings.h>
 
 #include <lispb/source_location.h>
@@ -32,10 +31,9 @@ auto MacroExpansions::text(ioj::Strings const& strings,
     std::string result;
 
     for (auto id{expansion}; id != ExpansionId{}; id = invocations_[id.value].expansion) {
-        ioj::StringDecodeBuffer buffer;
         std::format_to(std::back_inserter(result),
                        "\n  macro '{}' defined at {}\n  expanded at {}",
-                       strings.view(names_[id.value], buffer),
+                       strings.view(names_[id.value]),
                        format_location(sources, definitions_[id.value]),
                        format_location(sources, invocations_[id.value]));
     }

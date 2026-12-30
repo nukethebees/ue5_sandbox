@@ -2,7 +2,7 @@
 
 #include "app/application_error.h"
 #include <ioj/enum_strings.h>
-#include <ioj/string_encoding.h>
+#include <ioj/string_view.h>
 #include <ioj/strings.h>
 #include <ioj/virtual_array.h>
 
@@ -32,14 +32,12 @@ class ApplicationErrors {
         return add(kind, ApplicationErrorSeverity::Fatal, message);
     }
 
-    auto message(ErrorHandle handle, StringDecodeBuffer& buffer) const noexcept
-        -> std::string_view {
-        return message(errors_[handle.value()], buffer);
+    auto message(ErrorHandle handle) const noexcept -> StringView {
+        return message(errors_[handle.value()]);
     }
 
-    auto message(ApplicationError const& error, StringDecodeBuffer& buffer) const noexcept
-        -> std::string_view {
-        return strings_.view(error.message(), buffer);
+    auto message(ApplicationError const& error) const noexcept -> StringView {
+        return strings_.view(error.message());
     }
 
     auto has_fatal() -> bool {
@@ -54,13 +52,12 @@ class ApplicationErrors {
 
     void report() const {
         for (auto const& error : errors_) {
-            StringDecodeBuffer buffer;
             if (error.severity() == ApplicationErrorSeverity::Warning) {
-                std::println(stderr, "{}", message(error, buffer));
+                std::println(stderr, "{}", message(error));
                 continue;
             }
 
-            std::println(stderr, "[{}] {}", to_string(error.kind()), message(error, buffer));
+            std::println(stderr, "[{}] {}", to_string(error.kind()), message(error));
         }
     }
 
