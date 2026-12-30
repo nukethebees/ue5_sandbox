@@ -5,13 +5,13 @@
 namespace ioj::sim {
 void ExplosionSystem::resolve(SpatialQueryManager const& spatial,
                               HealthManager& health_manager,
-                              VirtualArray<ExplosionEvent>& events) {
+                              VirtualArray<ExplosionEvent>& events) noexcept {
 
     for (auto const& request : requests_) {
         auto const& blast{configurations_[request.configuration]};
         events.push_back({request.location, request.configuration});
         spatial.for_each_entity_intersecting_sphere(
-            request.location, blast.radius, [&](EntityId id) {
+            request.location, blast.radius, [&](EntityId id) noexcept {
                 health_manager.add_change(id, -blast.damage, request.instigator);
             });
     }

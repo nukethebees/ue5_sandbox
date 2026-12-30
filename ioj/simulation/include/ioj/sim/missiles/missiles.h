@@ -18,19 +18,19 @@ struct SimClock;
 // Advances unguided projectiles independently of their launchers.
 class Missiles {
   public:
-    Missiles(settings::Missiles config, SimClock const& clock);
+    Missiles(settings::Missiles config, SimClock const& clock) noexcept;
     void commit_launches(EntityLedger& ledger, EntityTables& tables);
-    void request_launch(Vector3f origin, Vector3f direction, EntityId instigator) {
+    void request_launch(Vector3f origin, Vector3f direction, EntityId instigator) noexcept {
         launches_.reserve(launches_.size() + 1);
         auto const row{launches_.unchecked_add_uninitialised(1)};
         origins(launches_).set(row, origin);
         directions(launches_).set(row, direction);
         launches_.instigator_ids()[row] = instigator;
     }
-    void expire(HealthManager& health_manager);
-    auto launcher_id(EntityId missile) const -> EntityId;
-    void commit_removals(EntityTables& tables, std::span<EntityId const> removals);
-    auto entities() const -> MissileEntities const& { return entities_; }
+    void expire(HealthManager& health_manager) noexcept;
+    auto launcher_id(EntityId missile) const noexcept -> EntityId;
+    void commit_removals(EntityTables& tables, std::span<EntityId const> removals) noexcept;
+    auto entities() const noexcept -> MissileEntities const& { return entities_; }
 
   private:
     PositiveFinite<float> speed_;

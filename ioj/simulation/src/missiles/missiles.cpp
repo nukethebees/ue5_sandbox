@@ -14,7 +14,7 @@
 #include <span>
 
 namespace ioj::sim {
-Missiles::Missiles(settings::Missiles config, SimClock const& clock)
+Missiles::Missiles(settings::Missiles config, SimClock const& clock) noexcept
     : speed_{config.projectile_speed}
     , lifetime_{clock.duration_to_tick_period(Duration::make(config.lifetime.get())).get()} {}
 
@@ -52,7 +52,7 @@ void Missiles::commit_launches(EntityLedger& ledger, EntityTables& tables) {
     launches_.reset();
 }
 
-void Missiles::expire(HealthManager& health_manager) {
+void Missiles::expire(HealthManager& health_manager) noexcept {
     auto const count{entities_.size()};
     if (count == 0) {
         return;
@@ -78,11 +78,11 @@ void Missiles::expire(HealthManager& health_manager) {
     changes.unchecked_resize(first + written);
 }
 
-auto Missiles::launcher_id(EntityId const missile) const -> EntityId {
+auto Missiles::launcher_id(EntityId const missile) const noexcept -> EntityId {
     return entities_.instigator_ids()[local_rows_[missile]];
 }
 
-void Missiles::commit_removals(EntityTables& tables, std::span<EntityId const> removals) {
+void Missiles::commit_removals(EntityTables& tables, std::span<EntityId const> removals) noexcept {
     if (removals.empty()) {
         return;
     }

@@ -30,7 +30,7 @@ void Mines::initialise(std::span<Vector3f const> positions,
     }
 }
 
-void Mines::commit_removals(EntityTables& tables, std::span<EntityId const> removals) {
+void Mines::commit_removals(EntityTables& tables, std::span<EntityId const> removals) noexcept {
     if (removals.empty()) {
         return;
     }

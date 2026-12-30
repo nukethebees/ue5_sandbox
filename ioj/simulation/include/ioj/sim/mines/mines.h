@@ -14,13 +14,13 @@ struct EntityTables;
 // Stationary damageable entities that trigger exactly once.
 class Mines {
   public:
-    explicit Mines(std::pmr::memory_resource& memory)
+    explicit Mines(std::pmr::memory_resource& memory) noexcept
         : entity_ids_{&memory} {}
     void
         initialise(std::span<Vector3f const> positions, EntityLedger& ledger, EntityTables& tables);
 
-    void commit_removals(EntityTables& tables, std::span<EntityId const> removals);
-    auto entity_ids() const -> std::span<EntityId const> { return entity_ids_; }
+    void commit_removals(EntityTables& tables, std::span<EntityId const> removals) noexcept;
+    auto entity_ids() const noexcept -> std::span<EntityId const> { return entity_ids_; }
 
   private:
     std::pmr::vector<EntityId> entity_ids_;
