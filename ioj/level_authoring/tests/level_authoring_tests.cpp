@@ -77,6 +77,13 @@ auto module_source(std::string_view name, std::string_view value) -> std::string
     }
     return std::format("{0}(export {1})\n(define {1} {2})\n", imports, name, value);
 }
+auto make_campaign(CampaignId id, std::string title, std::initializer_list<LevelId> levels)
+    -> CampaignDefinition {
+    CampaignDefinition campaign{std::move(id), std::move(title)};
+    campaign.level_ids.push_back(levels);
+    return campaign;
+}
+
 auto make_level(std::string id, std::initializer_list<LevelId> unlocks = {})
     -> LevelDefinitionComponents {
     LevelDefinitionComponents result{
@@ -854,7 +861,7 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
     auto const& campaign{catalog->campaigns.entries[0]};
     ASSERT_TRUE(campaign.succeeded());
     EXPECT_EQ(sources.path(campaign.source), campaign_path);
-    CampaignDefinition const expected{CampaignId{"shared"}, "Shared", {LevelId{"test"}}};
+    auto const expected{make_campaign(CampaignId{"shared"}, "Shared", {LevelId{"test"}})};
     EXPECT_PRED_FORMAT2(
         structurally_equal, expected, catalog->campaigns.definitions[campaign.index]);
 
@@ -929,8 +936,8 @@ TEST(IojLevelAuthoringCampaignReader, DecodesAndValidatesCampaignData) {
     auto const result{read_test_campaign(
         R"((campaign :id 'first-campaign :title "First Campaign" :level-ids '(alpha beta)))")};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
-    CampaignDefinition const expected{
-        CampaignId{"first-campaign"}, "First Campaign", {LevelId{"alpha"}, LevelId{"beta"}}};
+    auto const expected{make_campaign(
+        CampaignId{"first-campaign"}, "First Campaign", {LevelId{"alpha"}, LevelId{"beta"}})};
     EXPECT_PRED_FORMAT2(structurally_equal, expected, *result);
     auto const duplicate{read_test_campaign(
         R"((campaign :id 'campaign :title "Duplicate" :level-ids '(alpha alpha)))")};
@@ -1151,9 +1158,9 @@ TEST(IojLevelAuthoringCatalog, RejectsDuplicatesCyclesAndUnavailableDependencies
     levels.append(add_source(sources, "d.scm"), checked_level("d", {LevelId{"missing"}}));
     DefinitionStorage<CampaignDefinition> campaigns;
     campaigns.append(add_source(sources, "first.scm"),
-                     CampaignDefinition{CampaignId{"same"}, "First", {LevelId{"a"}}});
+                     make_campaign(CampaignId{"same"}, "First", {LevelId{"a"}}));
     campaigns.append(add_source(sources, "second.scm"),
-                     CampaignDefinition{CampaignId{"same"}, "Second", {LevelId{"missing"}}});
+                     make_campaign(CampaignId{"same"}, "Second", {LevelId{"missing"}}));
     DefinitionCatalog catalog{sources, std::move(levels), std::move(campaigns)};
     EXPECT_TRUE(catalog.levels.definitions.empty());
     EXPECT_TRUE(catalog.campaigns.definitions.empty());
@@ -1185,13 +1192,13 @@ TEST(IojLevelAuthoringCatalog, ResolvesInvalidEntriesAndOrdersValidCampaigns) {
     levels.append(add_source(sources, "valid.scm"), checked_level("valid"));
     DefinitionStorage<CampaignDefinition> campaigns;
     campaigns.append(add_source(sources, "zulu.scm"),
-                     CampaignDefinition{CampaignId{"zulu"}, "Zulu", {LevelId{"valid"}}});
+                     make_campaign(CampaignId{"zulu"}, "Zulu", {LevelId{"valid"}}));
     campaigns.append(add_source(sources, "invalid.scm"),
-                     CampaignDefinition{CampaignId{"invalid"}, "Invalid", {LevelId{"same"}}});
+                     make_campaign(CampaignId{"invalid"}, "Invalid", {LevelId{"same"}}));
     campaigns.append(add_source(sources, "second-alpha.scm"),
-                     CampaignDefinition{CampaignId{"b"}, "alpha", {LevelId{"valid"}}});
+                     make_campaign(CampaignId{"b"}, "alpha", {LevelId{"valid"}}));
     campaigns.append(add_source(sources, "first-alpha.scm"),
-                     CampaignDefinition{CampaignId{"a"}, "Alpha", {LevelId{"valid"}}});
+                     make_campaign(CampaignId{"a"}, "Alpha", {LevelId{"valid"}}));
     DefinitionCatalog catalog{sources, std::move(levels), std::move(campaigns)};
     EXPECT_FALSE(catalog.levels.entries[0].succeeded());
     EXPECT_FALSE(catalog.levels.entries[1].succeeded());
