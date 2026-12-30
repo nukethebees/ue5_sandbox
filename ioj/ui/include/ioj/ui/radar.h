@@ -1,9 +1,9 @@
 #pragma once
 
 #include <ioj/ui/types.h>
+#include <ioj/virtual_array.h>
 
 #include <cstdint>
-#include <vector>
 
 namespace ioj::ui::radar {
 enum class Glyph : std::uint8_t {
@@ -29,7 +29,7 @@ struct Instance {
 };
 
 struct Frame {
-    std::vector<Instance> instances;
+    VirtualArray<Instance> instances;
     float combat_display_radius{0.45f};
     float tactical_display_radius{0.8f};
 };
