@@ -8,7 +8,7 @@
 namespace ioj::sim {
 class FlightResponse {
   public:
-    auto update(SimTime const dt) -> float {
+    auto update(SimTime const dt) noexcept -> float {
         time_ += dt;
         auto const delta{(target_value_ - initial_value_) *
                          response_curve_.value_at(static_cast<float>(time_))};
@@ -18,7 +18,7 @@ class FlightResponse {
     void reset(SimTime const settling_time,
                float damping_ratio,
                float const initial_value,
-               float const target_value) {
+               float const target_value) noexcept {
         initial_value_ = initial_value;
         target_value_ = target_value;
         time_ = 0.f;

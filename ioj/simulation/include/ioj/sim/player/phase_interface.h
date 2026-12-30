@@ -13,7 +13,7 @@ struct LevelSim;
 namespace ioj::sim::player {
 class InitialisationInterface {
   private:
-    InitialisationInterface(Sim& new_target)
+    InitialisationInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     void initialise(PlayerSpawnData const& spawn, EntityLedger& ledger, EntityTables& tables) {
@@ -26,7 +26,7 @@ class InitialisationInterface {
 
 class PreparationInterface {
   private:
-    PreparationInterface(Sim& new_target)
+    PreparationInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     void prepare_tick(float const dt) { simulation_.prepare_tick(dt); }
@@ -37,7 +37,7 @@ class PreparationInterface {
 
 class ThinkingInterface {
   private:
-    ThinkingInterface(Sim& new_target)
+    ThinkingInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     auto think(float const dt,
@@ -53,7 +53,7 @@ class ThinkingInterface {
 
 class ActionInterface {
   private:
-    ActionInterface(Sim& new_target)
+    ActionInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     void apply_movement(ActionInputs const inputs) { simulation_.apply_movement(inputs); }

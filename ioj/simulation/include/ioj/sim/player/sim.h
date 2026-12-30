@@ -69,10 +69,10 @@ class Sim {
     /* **************************************** */
     // Health and status
     /* **************************************** */
-    [[nodiscard]] auto health(EntityTables const& tables) const -> ShipHealth;
-    [[nodiscard]] auto is_alive(EntityTables const& tables) const -> bool;
+    [[nodiscard]] auto health(EntityTables const& tables) const noexcept -> ShipHealth;
+    [[nodiscard]] auto is_alive(EntityTables const& tables) const noexcept -> bool;
 
-    auto energy() const -> float;
+    auto energy() const noexcept -> float;
     auto laser_effective_range() const noexcept -> float;
 
   private:
@@ -90,17 +90,18 @@ class Sim {
     /* **************************************** */
     // Movement
     /* **************************************** */
-    void reset_speed_responses(float speed);
-    void update_body_orientation(float dt, float pitch, float yaw);
-    void update_boost_brake(float dt, float speed, float accelerator, PlayerEvents& events);
-    void update_propulsion_action(float speed, float accelerator, PlayerEvents& events);
+    void reset_speed_responses(float speed) noexcept;
+    void update_body_orientation(float dt, float pitch, float yaw) noexcept;
+    void
+        update_boost_brake(float dt, float speed, float accelerator, PlayerEvents& events) noexcept;
+    void update_propulsion_action(float speed, float accelerator, PlayerEvents& events) noexcept;
 
     /* **************************************** */
     // Weapons
     /* **************************************** */
     void fire_lasers_from(ActionInputs inputs,
                           Vector3f velocity,
-                          std::span<RigidTransform3f const> fire_points);
+                          std::span<RigidTransform3f const> fire_points) noexcept;
 
     /* **************************************** */
     // Dependencies and internal state

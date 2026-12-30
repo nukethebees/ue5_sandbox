@@ -25,8 +25,10 @@
 #include <span>
 
 namespace ioj::sim::player::player_movement {
-auto interpolate_to(double const current, double const target, float const dt, double const speed)
-    -> double {
+auto interpolate_to(double const current,
+                    double const target,
+                    float const dt,
+                    double const speed) noexcept -> double {
     if (speed <= 0.f) {
         return target;
     }
@@ -179,7 +181,7 @@ auto Sim::think(float const dt,
 // Movement
 /* **************************************** */
 
-void Sim::reset_speed_responses(float speed) {
+void Sim::reset_speed_responses(float speed) noexcept {
     auto const target{controller_.effective_action == BoostBrakeState::Boost
                           ? config_.boost_speed
                           : config_.cruise_speed};
@@ -269,7 +271,7 @@ void Sim::apply_movement(ActionInputs const inputs) {
     }
 }
 
-void Sim::update_body_orientation(float const dt, float const pitch, float const yaw) {
+void Sim::update_body_orientation(float const dt, float const pitch, float const yaw) noexcept {
     auto const current_rotation{body_transform_.rotator()};
     auto const target_pitch{pitch * config_.pitch_angle_max};
     auto const new_pitch{player_movement::interpolate_to(
@@ -290,7 +292,7 @@ void Sim::update_body_orientation(float const dt, float const pitch, float const
 void Sim::update_boost_brake(float const dt,
                              float speed,
                              float const accelerator,
-                             PlayerEvents& events) {
+                             PlayerEvents& events) noexcept {
     update_propulsion_action(speed, accelerator, events);
 
     auto energy_change{config_.energy_recharge.get()};
@@ -317,8 +319,10 @@ void Sim::update_boost_brake(float const dt,
     }
 }
 
-void Sim::update_propulsion_action(float speed, float const accelerator, PlayerEvents& events) {
-    auto const has_energy = [this](float const drain) {
+void Sim::update_propulsion_action(float speed,
+                                   float const accelerator,
+                                   PlayerEvents& events) noexcept {
+    auto const has_energy = [this](float const drain) noexcept {
         return drain == 0.f || resources_.thrust_energy > 0.f;
     };
     auto action{BoostBrakeState::None};
@@ -351,7 +355,7 @@ void Sim::update_propulsion_action(float speed, float const accelerator, PlayerE
 
 void Sim::fire_lasers_from(ActionInputs const inputs,
                            Vector3f velocity,
-                           std::span<RigidTransform3f const> const fire_points) {
+                           std::span<RigidTransform3f const> const fire_points) noexcept {
     auto const laser_count{static_cast<std::uint32_t>(fire_points.size())};
     auto const [requests, first] = inputs.laser_simulation.append_spawn_requests(laser_count);
     auto const locations{sim::locations(requests).slice(first, laser_count)};
@@ -379,15 +383,15 @@ void Sim::fire_lasers_from(ActionInputs const inputs,
 /* **************************************** */
 // Health and status
 /* **************************************** */
-auto Sim::health(EntityTables const& tables) const -> ShipHealth {
+auto Sim::health(EntityTables const& tables) const noexcept -> ShipHealth {
     return {tables.healths()[entity_id_], max_health_};
 }
 
-auto Sim::is_alive(EntityTables const& tables) const -> bool {
+auto Sim::is_alive(EntityTables const& tables) const noexcept -> bool {
     return entity_id_.is_valid() && tables.healths()[entity_id_].is_alive();
 }
 
-auto Sim::energy() const -> float {
+auto Sim::energy() const noexcept -> float {
     return resources_.thrust_energy / config_.thrust_energy_max;
 }
 
