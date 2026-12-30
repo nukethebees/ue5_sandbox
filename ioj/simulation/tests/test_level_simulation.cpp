@@ -102,7 +102,7 @@ TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeome
     LevelSimInitData geometry{make_simulation_data(fixture)};
     geometry.player = fixture.player;
     auto built{sim::make_level_simulation_init_data(*definition, std::move(geometry), {})};
-    ASSERT_TRUE(built) << built.error().front();
+    ASSERT_TRUE(built) << built.error()[0];
     ASSERT_TRUE(built->player);
     EXPECT_EQ(built->player->transform.location, (Vector3f{1200.0, 200.0, 0.0}));
     EXPECT_EQ(built->player->team, Team::Blue);

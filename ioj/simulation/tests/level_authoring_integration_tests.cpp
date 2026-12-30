@@ -24,7 +24,7 @@ TEST(MineAuthoring, ExpandsMinefieldsUpToTheirGeometricFit) {
     ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
     EXPECT_EQ(definition->minefields().size(), 2U);
     auto built{make_level_simulation_init_data(*definition, {}, {})};
-    ASSERT_TRUE(built) << built.error().front();
+    ASSERT_TRUE(built) << built.error()[0];
     EXPECT_EQ(built->mine_positions.size(), 14U);
 }
 
@@ -48,7 +48,7 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
     ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
 
     auto built{make_level_simulation_init_data(*definition, {}, {})};
-    ASSERT_TRUE(built) << built.error().front();
+    ASSERT_TRUE(built) << built.error()[0];
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{std::move(*built), simulation_tick_zero_result};
 
@@ -132,7 +132,7 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverrides) {
     ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
 
     auto built{make_level_simulation_init_data(*definition, {}, {})};
-    ASSERT_TRUE(built) << built.error().front();
+    ASSERT_TRUE(built) << built.error()[0];
     auto const& events{built->level_events};
     auto const& capital{events.capital_spawns()};
     auto const& turret{events.turret_spawns()};
