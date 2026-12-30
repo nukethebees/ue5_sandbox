@@ -148,13 +148,9 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
             return ioj::err<LevelSimulationBuildResult>(1, "Invalid minefield dimensions");
         }
 
-        auto const positions{levels::minefield_positions(field, mine)};
-        if (positions.size() < field.count) {
+        if (levels::append_minefield_positions(field, mine, inputs.mine_positions) < field.count) {
             log_error("Too many mines, value capped");
         }
-
-        inputs.mine_positions.insert(
-            inputs.mine_positions.end(), positions.begin(), positions.end());
     }
 
     if (timing.time_scale) {

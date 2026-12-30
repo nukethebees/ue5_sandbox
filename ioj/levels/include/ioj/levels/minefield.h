@@ -2,10 +2,12 @@
 
 #include <ioj/levels/mine_placements.h>
 #include <ioj/settings/geometry_shapes.h>
+#include <ioj/virtual_array.h>
 
-#include <vector>
+#include <cstdint>
 
 namespace ioj::levels {
-auto minefield_positions(Minefield const& field, settings::MeshBounds const& mine)
-    -> std::vector<Vector3f>;
+auto append_minefield_positions(Minefield const& field,
+                                settings::MeshBounds const& mine,
+                                VirtualArray<Vector3f>& positions) noexcept -> std::uint32_t;
 }

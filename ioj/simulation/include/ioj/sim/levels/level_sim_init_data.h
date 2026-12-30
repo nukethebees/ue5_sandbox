@@ -18,7 +18,6 @@
 
 #include <cstdint>
 #include <optional>
-#include <vector>
 
 namespace ioj::sim {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -33,7 +32,7 @@ struct LevelSimInitData {
     LaserSimConfig lasers;
     settings::Missiles missiles;
     settings::Mines mines;
-    std::vector<Vector3f> mine_positions;
+    VirtualArray<Vector3f> mine_positions;
     CapitalShipSimConfig capital_ships;
     VirtualArray<settings::FighterLaunchPoint> fighter_launch_points;
     std::uint16_t column_launch_count{};

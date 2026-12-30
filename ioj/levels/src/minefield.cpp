@@ -7,7 +7,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <vector>
 
 namespace ioj::levels {
 namespace {
@@ -34,7 +33,7 @@ auto make_grid(Vector3f placement_half_extents, Vector3f minimum_spacing, float 
 auto collect_candidate_positions(Minefield const& field,
                                  Vector3f mine_half_extents,
                                  MinePlacementGrid const& grid,
-                                 std::vector<Vector3f>* output) -> std::uint64_t {
+                                 VirtualArray<Vector3f>* output) -> std::uint64_t {
     auto const [columns, rows, layers]{grid.positions_per_axis};
     auto const offset = [](AxisPositionCount index, AxisPositionCount axis_count, float step) {
         return (static_cast<float>(index) - 0.5f * static_cast<float>(axis_count - 1)) * step;
@@ -97,8 +96,9 @@ auto find_fitting_grid(Minefield const& field,
 }
 }
 
-auto minefield_positions(Minefield const& field, settings::MeshBounds const& mine)
-    -> std::vector<Vector3f> {
+auto append_minefield_positions(Minefield const& field,
+                                settings::MeshBounds const& mine,
+                                VirtualArray<Vector3f>& positions) noexcept -> std::uint32_t {
     auto const radius{field.radius};
     auto const field_half_extents{field.shape == MinefieldShape::Sphere
                                       ? Vector3f{radius, radius, radius}
@@ -108,7 +108,7 @@ auto minefield_positions(Minefield const& field, settings::MeshBounds const& min
     if (field.count == 0 || placement_half_extents.x() < 0 || placement_half_extents.y() < 0 ||
         placement_half_extents.z() < 0 || mine_half_extents.x() <= 0 ||
         mine_half_extents.y() <= 0 || mine_half_extents.z() <= 0) {
-        return {};
+        return 0;
     }
 
     // Touching boxes count as overlaps. Leave one centimetre between neighbours.
@@ -136,15 +136,18 @@ auto minefield_positions(Minefield const& field, settings::MeshBounds const& min
                           make_grid(placement_half_extents, minimum_spacing, 0.f),
                           selected_grid);
     }
-    std::vector<Vector3f> positions;
+    auto const first{positions.size()};
     auto const total{
         collect_candidate_positions(field, mine_half_extents, selected_grid, &positions)};
-    auto const placement_count{std::min<std::uint64_t>(field.count, total)};
-    for (std::uint64_t i{}; i < placement_count; ++i) {
+    auto const candidates{positions.size() - first};
+    auto const placement_count{std::min(field.count, candidates)};
+    for (std::uint32_t i{}; i < placement_count; ++i) {
         auto const source_index{(i * total + total / 2) / placement_count};
-        positions[i] = field.position + positions[source_index] - mine.centre;
+        positions[first + i] = field.position +
+                               positions[first + static_cast<std::uint32_t>(source_index)] -
+                               mine.centre;
     }
-    positions.resize(placement_count);
-    return positions;
+    positions.remove_suffix(candidates - placement_count);
+    return placement_count;
 }
 }
