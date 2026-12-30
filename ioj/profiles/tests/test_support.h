@@ -1,10 +1,13 @@
 #pragma once
 
 #include <ioj/file_manager.h>
+#include <ioj/files.h>
+#include <ioj/frame_array.h>
 #include <ioj/paths.h>
-#include <ioj/profiles/profile_id.h>
 #include <ioj/require.h>
 
+#include <chrono>
+#include <format>
 #include <string_view>
 
 namespace ioj {
@@ -16,7 +19,8 @@ class ProfileDirectory {
         require(base.has_value(), "Cannot resolve temporary directory");
 
         FrameArray<char> buffer;
-        auto const path{paths::join(*base, "ioj-profiles-" + make_profile_id(), buffer)};
+        auto const stamp{std::chrono::steady_clock::now().time_since_epoch().count()};
+        auto const path{paths::join(*base, std::format("ioj-profiles-{}", stamp), buffer)};
         directory_ = files_.register_path(path);
         require(files_.create_directory(directory_).has_value(),
                 "Cannot create temporary profile directory");

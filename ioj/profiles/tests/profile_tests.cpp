@@ -3,7 +3,6 @@
 #include <ioj/constrained_strings.h>
 #include <ioj/file_manager.h>
 #include <ioj/frame_array.h>
-#include <ioj/profiles/profile_id.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiles/score_record.h>
 #include <ioj/profiles/timestamp.h>
@@ -49,7 +48,8 @@ TEST(ProfileManager, CreatesAndActivatesUniquelyNamedProfiles) {
     auto const created{manager->create_profile("  Commander  ")};
     EXPECT_EQ(created.result, CreateProfileResult::succeeded) << "Profile is created";
     EXPECT_EQ(manager->active_profile_id(), created.profile_id) << "New profile is activated";
-    EXPECT_EQ(profile_display_name(created.profile_id), "Commander");
+    EXPECT_EQ(created.profile_id, "Commander");
+    EXPECT_TRUE(directory.files().attributes(directory.file("Commander.bsave")).has_value());
     EXPECT_EQ(manager->active_profile().display_name.ref(), "Commander");
 
     auto const duplicate{manager->create_profile("commander")};
@@ -58,6 +58,8 @@ TEST(ProfileManager, CreatesAndActivatesUniquelyNamedProfiles) {
 
     auto const invalid{manager->create_profile("Invalid/Name")};
     EXPECT_EQ(invalid.result, CreateProfileResult::invalid_name);
+    EXPECT_EQ(manager->create_profile("selection").result, CreateProfileResult::invalid_name);
+    EXPECT_EQ(manager->create_profile("test PROFILE").result, CreateProfileResult::invalid_name);
 }
 
 TEST(ProfileManager, RoutesResultsAndResetsOnlyTheTestProfile) {
@@ -170,20 +172,12 @@ TEST(ProfileManager, PersistsLargeFinitePerRecordDurations) {
     EXPECT_EQ(reloaded->active_records()[1], second);
 }
 
-TEST(ProfileManager, DisplayNamesRecognizeOnlyGeneratedIdentitySuffixes) {
-    EXPECT_EQ(profile_display_name("Default Profile"), "Default Profile");
-    EXPECT_EQ(profile_display_name("Co-op--Replay"), "Co-op--Replay");
-    EXPECT_EQ(profile_display_name("Pilot--0123456789abcdef0123456789abcdef"), "Pilot");
-    EXPECT_EQ(profile_display_name("Pilot--0123456789abcdef0123456789abcdeg"),
-              "Pilot--0123456789abcdef0123456789abcdeg");
-}
-
 TEST(ProfileManager, ListsFileNamesWithoutOpeningInactiveProfiles) {
     ProfileDirectory directory;
     auto manager{ProfileManager::open(directory.root(), IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager);
-    std::string const first{"Pilot--00000000000000000000000000000001"};
-    std::string const second{"Pilot--00000000000000000000000000000002"};
+    std::string const first{"Pilot One"};
+    std::string const second{"Pilot Two"};
     for (auto const& id : {second, std::string{"Co-op--Replay"}, first}) {
         ASSERT_TRUE(
             directory.files().write(directory.file(id + ".bsave"), "corrupt inactive profile"));
