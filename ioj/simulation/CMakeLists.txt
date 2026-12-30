@@ -23,12 +23,12 @@ set(simulation_sources
   src/levels/level_event_manager.cpp
   src/levels/level_spawn_manager.cpp
   src/player/sim.cpp
+  src/expressions/timers.cpp
 )
 set(simulation_exception_sources
   src/entities/entity_tables.cpp
   src/levels/level_sim.cpp
   src/expressions/condition_manager.cpp
-  src/expressions/timers.cpp
   src/collision/spatial_query_manager.cpp
   src/lasers/sim.cpp
   src/levels/level_compilation.cpp
