@@ -9,6 +9,7 @@
 #include "ioj/s7/ast_result.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/settings.h"
+#include "ioj/virtual_array.h"
 
 #include <array>
 #include <optional>
@@ -31,9 +32,9 @@ struct LevelInput {
     std::optional<ioj::levels::LevelCameraDefinition> camera{};
     ioj::settings::Settings settings{};
     LogicDefinition logic{};
-    std::vector<ioj::levels::MinePlacement> mines{};
-    std::vector<ioj::levels::Minefield> minefields{};
-    std::vector<ioj::levels::EntitySpawnDefinition> entities{};
+    VirtualArray<MinePlacement> mines{};
+    VirtualArray<Minefield> minefields{};
+    VirtualArray<EntitySpawnDefinition> entities{};
 };
 struct CatalogInput {
     std::vector<ioj::s7::ReadResult<std::string>> levels{};

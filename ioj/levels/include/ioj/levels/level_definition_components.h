@@ -6,6 +6,7 @@
 #include <ioj/levels/logic_definition.h>
 #include <ioj/levels/mine_placements.h>
 #include <ioj/settings/settings.h>
+#include <ioj/virtual_array.h>
 
 #include <optional>
 #include <vector>
@@ -22,9 +23,9 @@ struct LevelDefinitionComponents {
     EntityId player_entity_id{};
     std::optional<LevelCameraDefinition> camera{};
     LogicDefinition logic{};
-    std::vector<EntitySpawnDefinition> entities{};
-    std::vector<MinePlacement> mines{};
-    std::vector<Minefield> minefields{};
+    VirtualArray<EntitySpawnDefinition> entities{};
+    VirtualArray<MinePlacement> mines{};
+    VirtualArray<Minefield> minefields{};
     settings::Settings settings{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE

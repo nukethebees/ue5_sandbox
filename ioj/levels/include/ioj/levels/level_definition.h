@@ -3,6 +3,7 @@
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/diagnostics.h>
 #include <ioj/levels/level_definition_components.h>
+#include <ioj/virtual_array.h>
 
 #include <cstddef>
 #include <expected>
@@ -57,9 +58,9 @@ class LevelDefinition {
     EntityId player_entity_id_;
     std::optional<LevelCameraDefinition> camera_;
     LogicDefinition logic_;
-    std::vector<EntitySpawnDefinition> entities_;
-    std::vector<MinePlacement> mines_;
-    std::vector<Minefield> minefields_;
+    VirtualArray<EntitySpawnDefinition> entities_;
+    VirtualArray<MinePlacement> mines_;
+    VirtualArray<Minefield> minefields_;
     settings::Settings settings_;
     sim::ValidCollisionGridSpec grid_spec_;
 };

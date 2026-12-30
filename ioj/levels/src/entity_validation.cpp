@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <format>
 #include <string_view>
 
@@ -17,7 +18,7 @@ auto validate_entities(LevelDefinitionComponents const& definition, Diagnostics&
     IdSet entity_ids;
     entity_ids.reserve(definition.entities.size());
     auto const entity_count{definition.entities.size()};
-    for (std::size_t index{}; index < entity_count; ++index) {
+    for (std::uint32_t index{}; index < entity_count; ++index) {
         auto const& entity{definition.entities[index]};
         auto const entity_owner{owner(entity, index)};
         auto const entity_path{[index](std::string_view suffix) {
