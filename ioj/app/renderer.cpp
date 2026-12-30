@@ -2,6 +2,7 @@
 
 #include "app/application_work.h"
 #include "app/frame_timings.h"
+#include "app/mesh.h"
 #include "app/window.h"
 #include "app/windows/system.h"
 #include <ioj/files.h>
@@ -223,6 +224,32 @@ auto team_colour(Team team) -> Vector<float, 4> {
             return {1.f, 0.85f, 0.08f, 0};
     }
     std::unreachable();
+}
+
+struct GpuMesh {
+    ComPtr<ID3D12Resource> blas;
+    UINT normal_base{};
+};
+
+static_assert(sizeof(Vector3f) == 12);
+
+auto mesh_geometry(D3D12_GPU_VIRTUAL_ADDRESS vertices,
+                   std::size_t vertex_count,
+                   D3D12_GPU_VIRTUAL_ADDRESS indices,
+                   std::size_t index_count) -> D3D12_RAYTRACING_GEOMETRY_DESC {
+    return {
+        .Type = D3D12_RAYTRACING_GEOMETRY_TYPE_TRIANGLES,
+        .Flags = D3D12_RAYTRACING_GEOMETRY_FLAG_OPAQUE,
+        .Triangles = {
+            .Transform3x4 = 0,
+            .IndexFormat = DXGI_FORMAT_R32_UINT,
+            .VertexFormat = DXGI_FORMAT_R32G32B32_FLOAT,
+            .IndexCount = static_cast<UINT>(index_count),
+            .VertexCount = static_cast<UINT>(vertex_count),
+            .IndexBuffer = indices,
+            .VertexBuffer = {vertices, sizeof(Vector3f)},
+        },
+    };
 }
 
 struct Frame {
@@ -808,7 +835,6 @@ struct Renderer::State {
             .SourceAccelerationStructureData = 0,
             .ScratchAccelerationStructureData = slot.scratch->GetGPUVirtualAddress(),
         };
-        timestamp(slot);
         {
             SANDBOX_PROFILE_SCOPE("BuildRaytracingAccelerationStructure");
             slot.commands->BuildRaytracingAccelerationStructure(&desc, 0, nullptr);
@@ -822,72 +848,112 @@ struct Renderer::State {
             };
             slot.commands->ResourceBarrier(1, &barrier);
         }
-        timestamp(slot);
     }
 
-    auto build_cube(ApplicationErrors& errors) -> ApplicationResult {
-        SANDBOX_PROFILE_SCOPE("Startup cube");
-        static constexpr Vector3f vertices[]{
-            {-0.5f, -0.5f, -0.5f},
-            {0.5f, -0.5f, -0.5f},
-            {0.5f, 0.5f, -0.5f},
-            {-0.5f, 0.5f, -0.5f},
-            {-0.5f, -0.5f, 0.5f},
-            {0.5f, -0.5f, 0.5f},
-            {0.5f, 0.5f, 0.5f},
-            {-0.5f, 0.5f, 0.5f},
-        };
-        static constexpr std::uint32_t indices[]{
-            0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
-            3, 7, 6, 3, 6, 2, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5,
-        };
+    auto build_geometry(ApplicationErrors& errors) -> ApplicationResult {
+        SANDBOX_PROFILE_SCOPE("Startup geometry");
+        static constexpr auto fighter_path{
+            R"(C:\dev\ioj\xmas_unpack\ioj\meshes\fighter\capital_ship_fighter.glb)"};
+        auto const model{load_mesh(fighter_path, errors)};
+        if (!model) {
+            return std::unexpected{model.error()};
+        }
 
+        MeshGeometry packed{
+            .positions = {
+                {-0.5f, -0.5f, -0.5f},
+                {0.5f, -0.5f, -0.5f},
+                {0.5f, 0.5f, -0.5f},
+                {-0.5f, 0.5f, -0.5f},
+                {-0.5f, -0.5f, 0.5f},
+                {0.5f, -0.5f, 0.5f},
+                {0.5f, 0.5f, 0.5f},
+                {-0.5f, 0.5f, 0.5f},
+            },
+            .indices = {
+                0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
+                3, 7, 6, 3, 6, 2, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5,
+            },
+            .triangle_normals = {},
+        };
+        if (!compute_triangle_normals(packed) || packed.triangle_normals.size() > 0xffffffu) {
+            return std::unexpected{
+                errors.add(ApplicationError::Render, "Invalid cube geometry or normal base")};
+        }
+
+        fighter.normal_base = static_cast<UINT>(packed.triangle_normals.size());
+        auto const cube_vertices{packed.positions.size()};
+        auto const cube_indices{packed.indices.size()};
+        packed.positions.append_range(model->positions);
+        packed.indices.append_range(model->indices);
+        packed.triangle_normals.append_range(model->triangle_normals);
+
+        // The startup fence releases the first context's uploads for frame use.
         auto& slot{contexts.front()};
+        if (auto result{upload(*device.Get(),
+                               slot.instance_buffer,
+                               std::as_bytes(std::span{packed.positions}),
+                               errors)};
+            !result) {
+            return result;
+        }
+        if (auto result{upload(*device.Get(),
+                               slot.colour_buffer,
+                               std::as_bytes(std::span{packed.indices}),
+                               errors)};
+            !result) {
+            return result;
+        }
+        if (auto result{upload(
+                *device.Get(), normals, std::as_bytes(std::span{packed.triangle_normals}), errors)};
+            !result) {
+            return result;
+        }
+
+        auto const vertices{slot.instance_buffer->GetGPUVirtualAddress()};
+        auto const indices{slot.colour_buffer->GetGPUVirtualAddress()};
+        auto const cube_geometry{mesh_geometry(vertices, cube_vertices, indices, cube_indices)};
+        auto const fighter_geometry{mesh_geometry(vertices + cube_vertices * sizeof(Vector3f),
+                                                  model->positions.size(),
+                                                  indices + cube_indices * sizeof(std::uint32_t),
+                                                  model->indices.size())};
+        auto const inputs = [](D3D12_RAYTRACING_GEOMETRY_DESC const& geometry) {
+            return D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS{
+                .Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL,
+                .Flags = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_NONE,
+                .NumDescs = 1,
+                .DescsLayout = D3D12_ELEMENTS_LAYOUT_ARRAY,
+                .pGeometryDescs = &geometry,
+            };
+        };
+        auto const cube_inputs{inputs(cube_geometry)};
+        auto const fighter_inputs{inputs(fighter_geometry)};
+
+        // Both builds must reference the final scratch allocation.
+        if (auto result{prepare_build(slot, cube_inputs, cube.blas, errors)}; !result) {
+            return result;
+        }
+        if (auto result{prepare_build(slot, fighter_inputs, fighter.blas, errors)}; !result) {
+            return result;
+        }
         if (auto result{begin_frame(slot, errors)}; !result) {
             return result;
         }
-
-        // The first frame can reuse both uploads once the cube build completes.
-        if (auto result{upload(
-                *device.Get(), slot.instance_buffer, std::as_bytes(std::span{vertices}), errors)};
-            !result) {
-            return result;
-        }
-        if (auto result{upload(
-                *device.Get(), slot.colour_buffer, std::as_bytes(std::span{indices}), errors)};
-            !result) {
-            return result;
-        }
-
-        D3D12_RAYTRACING_GEOMETRY_DESC const geometry{
-            .Type = D3D12_RAYTRACING_GEOMETRY_TYPE_TRIANGLES,
-            .Flags = D3D12_RAYTRACING_GEOMETRY_FLAG_OPAQUE,
-            .Triangles = {
-                .Transform3x4 = 0,
-                .IndexFormat = DXGI_FORMAT_R32_UINT,
-                .VertexFormat = DXGI_FORMAT_R32G32B32_FLOAT,
-                .IndexCount = std::size(indices),
-                .VertexCount = std::size(vertices),
-                .IndexBuffer = slot.colour_buffer->GetGPUVirtualAddress(),
-                .VertexBuffer = {slot.instance_buffer->GetGPUVirtualAddress(), sizeof(Vector3f)},
-            },
-        };
-        D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS const inputs{
-            .Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL,
-            .Flags = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_NONE,
-            .NumDescs = 1,
-            .DescsLayout = D3D12_ELEMENTS_LAYOUT_ARRAY,
-            .pGeometryDescs = &geometry,
-        };
-        if (auto result{prepare_build(slot, inputs, cube, errors)}; !result) {
-            return result;
-        }
         {
-            SANDBOX_PROFILE_SCOPE("Record BLAS");
+            SANDBOX_PROFILE_SCOPE("Record startup BLAS builds");
 #ifdef IOJ_WITH_TRACY
-            TracyD3D12Zone(gpu_context, slot.commands.Get(), "BLAS");
+            TracyD3D12Zone(gpu_context, slot.commands.Get(), "Startup BLAS builds");
 #endif
-            record_build(slot, inputs, *cube.Get());
+            timestamp(slot);
+            record_build(slot, cube_inputs, *cube.blas.Get());
+            D3D12_RESOURCE_BARRIER const scratch_barrier{
+                .Type = D3D12_RESOURCE_BARRIER_TYPE_UAV,
+                .Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE,
+                .UAV = {slot.scratch.Get()},
+            };
+            slot.commands->ResourceBarrier(1, &scratch_barrier);
+            record_build(slot, fighter_inputs, *fighter.blas.Get());
+            timestamp(slot);
         }
 
         FrameTimings startup{};
@@ -907,7 +973,7 @@ struct Renderer::State {
             return;
         }
 
-        auto const address{cube->GetGPUVirtualAddress()};
+        auto const address{cube.blas->GetGPUVirtualAddress()};
         auto add_cuboid =
             [&](Vector3f centre, Quaternion4f orientation, Vector3f size, Vector<float, 4> colour) {
                 auto const x{rotate_vector(orientation, {size.x(), 0.f, 0.f})};
@@ -1057,7 +1123,9 @@ struct Renderer::State {
 #ifdef IOJ_WITH_TRACY
             TracyD3D12Zone(gpu_context, slot.commands.Get(), "TLAS");
 #endif
+            timestamp(slot);
             record_build(slot, inputs, *slot.tlas.Get());
+            timestamp(slot);
         }
         return {};
     }
@@ -1107,8 +1175,9 @@ struct Renderer::State {
             commands->SetComputeRootShaderResourceView(1, slot.tlas->GetGPUVirtualAddress());
             commands->SetComputeRootShaderResourceView(2,
                                                        slot.colour_buffer->GetGPUVirtualAddress());
+            commands->SetComputeRootShaderResourceView(3, normals->GetGPUVirtualAddress());
             commands->SetComputeRootDescriptorTable(
-                3, view_heap->GetGPUDescriptorHandleForHeapStart());
+                4, view_heap->GetGPUDescriptorHandleForHeapStart());
         }
 
         {
@@ -1186,7 +1255,9 @@ struct Renderer::State {
     std::bitset<ui_slots> ui_descriptors;
     ComPtr<ID3D12Resource> output;
 
-    ComPtr<ID3D12Resource> cube;
+    GpuMesh cube;
+    GpuMesh fighter;
+    ComPtr<ID3D12Resource> normals;
     std::vector<D3D12_RAYTRACING_INSTANCE_DESC> instances;
     std::vector<Vector<float, 4>> colours;
 };
@@ -1232,7 +1303,7 @@ auto Renderer::initialize(SDL_Window& window,
     if (auto result{state->create_targets(errors)}; !result) {
         return result;
     }
-    if (auto result{state->build_cube(errors)}; !result) {
+    if (auto result{state->build_geometry(errors)}; !result) {
         return result;
     }
     if (auto result{state->initialize_ui(errors)}; !result) {
@@ -1256,7 +1327,7 @@ auto Renderer::render(SDL_Window& window,
     }
 
     auto& state{*state_};
-    // Submission one built the cube synchronously in the first context.
+    // Submission one built both meshes synchronously in the first context.
     auto const slot_index{(state.submitted - 1) % State::frame_count};
     auto& slot{state.contexts[slot_index]};
 #ifdef IOJ_WITH_TRACY

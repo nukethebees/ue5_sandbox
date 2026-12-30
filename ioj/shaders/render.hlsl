@@ -7,14 +7,8 @@ cbuffer Frame : register(b0) {
 
 RaytracingAccelerationStructure scene : register(t0);
 StructuredBuffer<float4> colours : register(t1);
+StructuredBuffer<float3> normals : register(t2);
 RWTexture2D<float4> image : register(u0);
-
-static float3 const face_normals[6] = {float3(0, 0, -1),
-                                       float3(0, 0, 1),
-                                       float3(0, -1, 0),
-                                       float3(0, 1, 0),
-                                       float3(-1, 0, 0),
-                                       float3(1, 0, 0)};
 
 float3 trace_scene(RayDesc ray) {
     RayQuery<RAY_FLAG_FORCE_OPAQUE | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> query;
@@ -30,7 +24,7 @@ float3 trace_scene(RayDesc ray) {
         return colour.rgb;
     }
 
-    float3 local_normal = face_normals[query.CommittedPrimitiveIndex() / 2];
+    float3 local_normal = normals[query.CommittedInstanceID() + query.CommittedPrimitiveIndex()];
     float3x3 inverse = (float3x3)query.CommittedWorldToObject3x4();
     float3 normal = normalize(mul(transpose(inverse), local_normal));
     float3 light = normalize(float3(-0.6f, -0.4f, 0.8f));
@@ -39,7 +33,7 @@ float3 trace_scene(RayDesc ray) {
 }
 
 [RootSignature(
-    "RootConstants(num32BitConstants=16, b0), SRV(t0), SRV(t1), DescriptorTable(UAV(u0))")]
+    "RootConstants(num32BitConstants=16, b0), SRV(t0), SRV(t1), SRV(t2), DescriptorTable(UAV(u0))")]
     [numthreads(8, 8, 1)] void
     main(uint3 thread : SV_DispatchThreadID) {
         uint width, height;
