@@ -4,6 +4,7 @@
 #include "gc_protection.h"
 #include "load_token.h"
 #include <ioj/file_manager.h>
+#include <ioj/frame_array.h>
 #include <ioj/s7/ast_diagnostic.h>
 #include <ioj/s7/interpreter_options.h>
 #include <ioj/s7/sources.h>
@@ -14,7 +15,6 @@
 #include <expected>
 #include <optional>
 #include <string_view>
-#include <vector>
 
 namespace ioj::s7::detail {
 [[nodiscard]] auto prepare_loader_factory(s7_scheme* scheme) -> s7_pointer;
@@ -74,7 +74,7 @@ class ScriptBindings {
 
     VirtualArray<CachedModule> modules_;
     s7_scheme* scheme_;
-    std::vector<ActiveLoad> active_loads_;
+    FrameArray<ActiveLoad> active_loads_;
     LoadToken next_token_{1};
     FileManager configuration_;
     FileId library_root_;

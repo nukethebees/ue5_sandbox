@@ -5,15 +5,15 @@
 namespace ioj::s7 {
 auto S7Sources::insert(FileId path, std::string_view bytes) noexcept
     -> std::expected<S7FileIndex, AstDiagnostic> {
-    auto const count{size()};
-    for (std::size_t i{}; i < count; ++i) {
+    auto const count{paths_.size()};
+    for (std::uint32_t i{}; i < count; ++i) {
         auto const index{static_cast<S7FileIndex>(i)};
         if (paths_[i] == path && source(index) == bytes) {
             return index;
         }
     }
 
-    if (count == std::to_underlying(S7FileIndex::Invalid) ||
+    if (count == paths_.max_size() || count == spans_.max_size() ||
         bytes.size() > std::numeric_limits<std::uint32_t>::max() - data_.size()) {
         return std::unexpected{
             AstDiagnostic{AstErrorCode::LimitExceeded, "$", "S7 source storage limit exceeded."}};

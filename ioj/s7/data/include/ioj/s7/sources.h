@@ -3,6 +3,7 @@
 #include <ioj/file_manager.h>
 #include <ioj/index_span.h>
 #include <ioj/s7/ast_diagnostic.h>
+#include <ioj/virtual_array.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +11,6 @@
 #include <limits>
 #include <string>
 #include <string_view>
-#include <vector>
 
 namespace ioj::s7 {
 enum class S7FileIndex : std::uint32_t {
@@ -28,8 +28,8 @@ class S7Sources {
     [[nodiscard]] auto size() const -> std::size_t { return paths_.size(); }
   private:
     FileManager files_;
-    std::vector<FileId> paths_;
-    std::vector<IndexSpan> spans_;
+    VirtualArray<FileId> paths_;
+    VirtualArray<IndexSpan> spans_;
     std::string data_;
 };
 }
