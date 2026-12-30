@@ -61,7 +61,6 @@ LevelSim::LevelSim(LevelSimInitData&& data,
           data.fighters.max_live_auto_spawned_fighters.get(),
           data.participating_team_count,
           data.fighters.avoidance_clearance_buffer,
-          memory,
       } {
     conditions_ = std::move(data.conditions);
 

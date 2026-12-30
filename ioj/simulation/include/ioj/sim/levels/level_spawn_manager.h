@@ -1,4 +1,5 @@
 #pragma once
+#include <ioj/constrained_numbers.h>
 #include <ioj/sim/collision/entity_aabbs.h>
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/team_entity_array.h>
@@ -12,9 +13,8 @@
 #include <ioj/virtual_array.h>
 
 #include <cstdint>
-#include <memory_resource>
+#include <limits>
 #include <span>
-#include <vector>
 
 namespace ioj::sim::capital_ships {
 struct Sim;
@@ -63,8 +63,7 @@ class LevelSpawnManager {
                       std::uint16_t column_launch_count,
                       EntityCount max_live_carrier_fighters,
                       TeamCount team_count,
-                      float clearance_buffer,
-                      std::pmr::memory_resource& memory);
+                      float clearance_buffer);
     LevelSpawnManager(LevelSpawnManager const&) = delete;
     LevelSpawnManager(LevelSpawnManager&&) = delete;
     auto operator=(LevelSpawnManager const&) -> LevelSpawnManager& = delete;
@@ -100,13 +99,14 @@ class LevelSpawnManager {
                        SpawnContext context,
                        EntityFrameChanges& changes);
 
-    std::pmr::vector<EntityId> entity_ids_;
-    std::pmr::vector<settings::FighterLaunchPoint> launch_points_;
+    VirtualArray<EntityId> entity_ids_{
+        Positive<std::uint32_t>::make(std::numeric_limits<std::uint32_t>::max())};
+    VirtualArray<settings::FighterLaunchPoint> launch_points_;
     SpawnRequestCount fighters_per_carrier_launch_;
     EntityCount max_live_carrier_fighters_per_team_;
     VirtualArray<CarrierLaunch> carrier_launches_;
     FighterSpawnQueue launch_placements_;
     float clearance_buffer_;
-    std::pmr::vector<FighterSpawnSource> fighter_spawn_sources_;
+    VirtualArray<FighterSpawnSource> fighter_spawn_sources_;
 };
 }

@@ -17,31 +17,32 @@
 #include <cstdint>
 #include <span>
 #include <utility>
-#include <vector>
 
 namespace ioj::sim {
 LevelSpawnManager::LevelSpawnManager(std::span<settings::FighterLaunchPoint const> launch_points,
                                      std::uint16_t column_launch_count,
                                      EntityCount max_live_carrier_fighters,
                                      TeamCount team_count,
-                                     float clearance_buffer,
-                                     std::pmr::memory_resource& memory)
-    : entity_ids_{&memory}
-    , launch_points_{launch_points.begin(), launch_points.end(), &memory}
-    , fighters_per_carrier_launch_{launch_points_.empty()
+                                     float clearance_buffer)
+    : fighters_per_carrier_launch_{launch_points.empty()
                                        ? column_launch_count
-                                       : static_cast<SpawnRequestCount>(launch_points_.size())}
+                                       : static_cast<SpawnRequestCount>(launch_points.size())}
     , max_live_carrier_fighters_per_team_{team_count == 0 ? 0
                                                           : max_live_carrier_fighters / team_count}
-    , clearance_buffer_{clearance_buffer}
-    , fighter_spawn_sources_{&memory} {
-    if (!std::in_range<SpawnRequestCount>(launch_points_.size())) {
+    , clearance_buffer_{clearance_buffer} {
+    if (!std::in_range<SpawnRequestCount>(launch_points.size())) {
         fatal_error("Fighters per carrier launch exceeds 65535");
     }
+
+    launch_points_.push_back(launch_points);
 }
 
 void LevelSpawnManager::initialise(std::uint32_t const entity_count) {
-    entity_ids_.resize(static_cast<std::size_t>(entity_count));
+    if (entity_count < entity_ids_.size()) {
+        entity_ids_.remove_suffix(entity_ids_.size() - entity_count);
+    } else if (entity_count > entity_ids_.size()) {
+        entity_ids_.add_defaulted(entity_count - entity_ids_.size());
+    }
 }
 
 void LevelSpawnManager::set_entity_id(LevelEntityRef const entity_index,
@@ -122,7 +123,8 @@ void LevelSpawnManager::spawn_capitals(LevelCapitalSpawnEvents const& events,
 
     for (std::uint32_t i{}; i < spawned; ++i) {
         set_entity_id(entity_indices[i], ids[i]);
-        fighter_spawn_sources_.push_back({ids[i], initial_delays[i], cooldowns[i]});
+        fighter_spawn_sources_.push_back(
+            FighterSpawnSource{ids[i], initial_delays[i], cooldowns[i]});
     }
 }
 
@@ -134,9 +136,11 @@ void LevelSpawnManager::queue_fighter_spawns(float const dt,
     auto const rows{tables.rows(EntityType::CapitalShip)};
     auto const locations{tables.locations(EntityType::CapitalShip)};
     auto const orientations{tables.orientations(EntityType::CapitalShip)};
-    std::erase_if(fighter_spawn_sources_, [rows](FighterSpawnSource const& source) noexcept {
-        return rows[source.capital_id.index()] == EntityTables::missing_row;
-    });
+    auto const removed = std::ranges::remove_if(
+        fighter_spawn_sources_, [rows](FighterSpawnSource const& source) noexcept {
+            return rows[source.capital_id.index()] == EntityTables::missing_row;
+        });
+    fighter_spawn_sources_.remove_suffix(static_cast<std::uint32_t>(removed.size()));
 
     for (auto& source : fighter_spawn_sources_) {
         source.remaining_delay -= dt;
