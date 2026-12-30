@@ -4,6 +4,7 @@
 #include <ioj/string_id.h>
 
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -83,9 +84,7 @@ static_assert(identifier_alphabet.size() == 64);
         case 8: {
             auto const bits{ShortStringPayload::from_raw(id.payload()).bytes()};
             auto const length{bits >> 24};
-            if (length == 0 || length > 3) {
-                require(false, "Invalid packed byte length");
-            }
+            assert(length >= 1 && length <= 3);
 
             return decode_lanes(bits, 8, length, buffer);
         }

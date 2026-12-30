@@ -1,9 +1,9 @@
 #include <ioj/strings.h>
 
 #include <ioj/index_span.h>
-#include <ioj/require.h>
 #include <ioj/string_encoding.h>
 
+#include <cassert>
 #include <cstddef>
 #include <span>
 #include <string_view>
@@ -13,8 +13,8 @@ namespace ioj {
 Strings::Strings() noexcept {
     slices_.emplace_back();
     for (std::size_t i{}; i < common_string_ids::texts.size(); ++i) {
-        auto const id{intern(common_string_ids::texts[i])};
-        require(id == common_string_ids::ids[i], "Unexpected common string ID");
+        static_cast<void>(intern(common_string_ids::texts[i]));
+        assert(view_external(common_string_ids::ids[i]) == common_string_ids::texts[i]);
     }
 }
 
@@ -26,8 +26,7 @@ auto Strings::slice(StringId const source, IndexSpan const range) noexcept -> St
     StringDecodeBuffer buffer;
     auto const embedded{detail::decode_embedded(source, buffer)};
     auto const parent{embedded ? IndexSpan{} : external_span(source)};
-    auto const size{embedded ? embedded->size() : parent.count};
-    require(range.offset <= size && range.count <= size - range.offset, "Invalid string slice");
+    assert(std::size_t{range.offset} + range.count <= (embedded ? embedded->size() : parent.count));
     if (range.is_empty()) {
         return {};
     }
@@ -55,7 +54,7 @@ auto Strings::view_external(StringId const id) const noexcept -> std::string_vie
 }
 
 auto Strings::external_span(StringId const id) const noexcept -> IndexSpan {
-    require(detail::is_external(id) && id.payload() < slices_.size(), "Invalid external string ID");
+    assert(detail::is_external(id));
     return slices_[id.payload()];
 }
 
@@ -74,13 +73,13 @@ auto Strings::intern(std::string_view const text, IndexSpan source) noexcept -> 
         return *found;
     }
 
-    require(slices_.size() < external_string_capacity, "String ID capacity exhausted");
-    auto const id{detail::external_string_id(slices_.size())};
     if (source.is_empty()) {
         source = append_text(text);
     }
 
+    auto const index{slices_.size()};
     slices_.push_back(source);
+    auto const id{detail::external_string_id(index)};
     lookup_.insert(text, id);
     return id;
 }
