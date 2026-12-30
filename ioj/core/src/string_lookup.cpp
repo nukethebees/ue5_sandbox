@@ -230,8 +230,9 @@ auto StringLookup::operator=(StringLookup&& other) noexcept -> StringLookup& {
     return *this;
 }
 
-auto StringLookup::find_generic(std::string_view text, Strings const& strings) const noexcept
-    -> std::optional<StringId> {
+auto StringLookup::find_or_insert_generic(std::string_view text,
+                                          Strings const& strings,
+                                          StringId next) noexcept -> StringId {
     auto const length{text.size()};
     auto const* const bytes{strings.bytes().data()};
     auto const& slices{strings.slices()};
@@ -252,26 +253,24 @@ auto StringLookup::find_generic(std::string_view text, Strings const& strings) c
         }
     }
 
-    return std::nullopt;
+    generic_.push_back(next);
+    return next;
 }
 
-auto StringLookup::find(std::string_view text, Strings const& strings) const noexcept
-    -> std::optional<StringId> {
+auto StringLookup::find_or_insert(std::string_view text,
+                                  Strings const& strings,
+                                  StringId next) noexcept -> StringId {
     if (text.size() > string_lookup::max_bucket_length) {
-        return find_generic(text, strings);
+        return find_or_insert_generic(text, strings, next);
     }
 
     return string_lookup::with_bucket(
         text,
-        [&]<typename Lane, std::size_t N>(
-            std::uint32_t index,
-            std::array<Lane, N> const& key) noexcept -> std::optional<StringId> {
-            auto const count{counts_[index]};
-            if (count == 0) {
-                return std::nullopt;
-            }
+        [&]<typename Lane, std::size_t N>(std::uint32_t index,
+                                          std::array<Lane, N> const& key) noexcept -> StringId {
+            auto& count{counts_[index]};
+            auto* const bucket{buckets_ + index * string_lookup::bucket_bytes};
 
-            auto const* bucket{buckets_ + index * string_lookup::bucket_bytes};
             auto const match{
                 string_lookup::search(reinterpret_cast<Lane const*>(bucket), count, key)};
             if (match < count) {
@@ -279,31 +278,12 @@ auto StringLookup::find(std::string_view text, Strings const& strings) const noe
             }
 
             if (count == string_lookup::capacity(N * sizeof(Lane))) {
-                return find_generic(text, strings);
+                return find_or_insert_generic(text, strings, next);
             }
 
-            return std::nullopt;
+            string_lookup::append(bucket, count, key, next);
+            ++count;
+            return next;
         });
-}
-
-void StringLookup::insert(std::string_view text, StringId id) noexcept {
-    if (text.size() > string_lookup::max_bucket_length) {
-        generic_.push_back(id);
-        return;
-    }
-
-    string_lookup::with_bucket(text,
-                               [&]<typename Lane, std::size_t N>(
-                                   std::uint32_t index, std::array<Lane, N> const& key) noexcept {
-                                   auto& count{counts_[index]};
-                                   if (count == string_lookup::capacity(N * sizeof(Lane))) {
-                                       generic_.push_back(id);
-                                       return;
-                                   }
-
-                                   auto* bucket{buckets_ + index * string_lookup::bucket_bytes};
-                                   string_lookup::append(bucket, count, key, id);
-                                   ++count;
-                               });
 }
 }

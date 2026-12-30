@@ -5,7 +5,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 #include <string_view>
 
 namespace ioj {
@@ -23,13 +22,14 @@ class StringLookup {
     auto operator=(StringLookup const&) -> StringLookup& = delete;
     auto operator=(StringLookup&& other) noexcept -> StringLookup&;
 
-    [[nodiscard]] auto find(std::string_view text, Strings const& strings) const noexcept
-        -> std::optional<StringId>;
-    void insert(std::string_view text, StringId id) noexcept;
+    [[nodiscard]] auto find_or_insert(std::string_view text,
+                                      Strings const& strings,
+                                      StringId next) noexcept -> StringId;
 
   private:
-    [[nodiscard]] auto find_generic(std::string_view text, Strings const& strings) const noexcept
-        -> std::optional<StringId>;
+    [[nodiscard]] auto find_or_insert_generic(std::string_view text,
+                                              Strings const& strings,
+                                              StringId next) noexcept -> StringId;
 
     std::byte* buckets_;
     VirtualArray<std::uint32_t> counts_;

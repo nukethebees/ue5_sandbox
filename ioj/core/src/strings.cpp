@@ -65,21 +65,21 @@ auto Strings::intern(std::string_view const text, IndexSpan source) noexcept -> 
         return *embedded;
     }
 
-    if (auto const found{lookup_.find(text, *this)}) {
-        return *found;
+    auto const index{slices_.size()};
+    auto const next{detail::external_string_id(index)};
+    auto const id{lookup_.find_or_insert(text, *this, next)};
+    if (id != next) {
+        return id;
     }
 
     if (source.is_empty()) {
         source = append_text(text);
     }
 
-    auto const index{slices_.size()};
     slices_.resize_uninitialised(index + 1);
     slices_.offsets()[index] = source.offset;
     slices_.counts()[index] = source.count;
 
-    auto const id{detail::external_string_id(index)};
-    lookup_.insert(text, id);
     return id;
 }
 
