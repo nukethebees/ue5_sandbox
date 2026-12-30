@@ -58,6 +58,8 @@ target_sources(ioj-game
     cli_args.cpp
     application.cpp
     renderer.cpp
+    mesh.h
+    mesh.cpp
     menu_ui.cpp
     windows/system_capabilities.cpp
 )
