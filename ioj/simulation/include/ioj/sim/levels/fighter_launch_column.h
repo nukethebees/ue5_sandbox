@@ -12,7 +12,7 @@
 
 namespace ioj::sim {
 struct FighterLaunchColumn {
-    auto position(std::uint32_t index) const -> Vector3f {
+    auto position(std::uint32_t index) const noexcept -> Vector3f {
         return {first.x(), first.y(), first.z() + static_cast<float>(index) * spacing};
     }
 
@@ -24,7 +24,7 @@ struct FighterLaunchColumn {
 inline auto fighter_launch_column(EntityAABBs const& bounds,
                                   Vector3f pivot,
                                   Quaternion4f rotation,
-                                  float clearance_buffer) -> FighterLaunchColumn {
+                                  float clearance_buffer) noexcept -> FighterLaunchColumn {
     auto const top{
         make_entity_world_bounds(bounds, EntityType::CapitalShip, pivot, rotation).max.z()};
     auto const fighter_height{std::abs(bounds.centre(EntityType::Fighter).z()) +
@@ -43,8 +43,8 @@ inline auto fighter_launch_column(EntityAABBs const& bounds,
 inline constexpr std::uint16_t default_column_launch_count{6};
 
 struct FighterLaunchFrame {
-    auto point(std::span<settings::FighterLaunchPoint const> sockets, std::uint32_t index) const
-        -> settings::FighterLaunchPoint {
+    auto point(std::span<settings::FighterLaunchPoint const> sockets,
+               std::uint32_t index) const noexcept -> settings::FighterLaunchPoint {
         if (sockets.empty()) {
             return {column.position(index), column.heading};
         }
@@ -63,7 +63,7 @@ inline auto fighter_launch_frame(EntityAABBs const& bounds,
                                  Vector3f pivot,
                                  Quaternion4f rotation,
                                  float clearance,
-                                 bool use_column) -> FighterLaunchFrame {
+                                 bool use_column) noexcept -> FighterLaunchFrame {
     return {pivot,
             rotation,
             use_column ? fighter_launch_column(bounds, pivot, rotation, clearance)

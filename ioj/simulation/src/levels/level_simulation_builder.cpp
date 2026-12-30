@@ -17,7 +17,7 @@
 
 namespace ioj::sim {
 namespace {
-auto is_finite(RigidTransform3f const& transform) -> bool {
+auto is_finite(RigidTransform3f const& transform) noexcept -> bool {
     return is_finite(transform.location) && is_finite(transform.rotation.components);
 }
 
@@ -25,7 +25,7 @@ auto is_finite(RigidTransform3f const& transform) -> bool {
 
 auto validate_playable_level(levels::LevelDefinition const& definition)
     -> LevelSimulationValidationResult {
-    return make_level_simulation_init_data(definition, {}, {}).transform([](auto&&) {});
+    return make_level_simulation_init_data(definition, {}, {}).transform([](auto&&) noexcept {});
 }
 
 auto validate_entity_geometry(settings::Settings const& settings)

@@ -17,9 +17,9 @@
 #include <utility>
 
 namespace ioj::sim {
-auto make_entity_bounds(settings::EntityGeometry const& geometry) -> EntityAABBs {
+auto make_entity_bounds(settings::EntityGeometry const& geometry) noexcept -> EntityAABBs {
     EntityAABBs result;
-    auto set_bounds = [&](EntityType type, settings::MeshBounds const& bounds) {
+    auto set_bounds = [&](EntityType type, settings::MeshBounds const& bounds) noexcept {
         result.set_centre(type, bounds.centre);
         result.set_half_extents(type, bounds.half_extents);
     };
@@ -124,7 +124,7 @@ auto validate_settings(settings::Settings const& settings)
 }
 
 namespace {
-auto transform(settings::AttachmentTransform const& value) -> RigidTransform3f {
+auto transform(settings::AttachmentTransform const& value) noexcept -> RigidTransform3f {
     return {Quaternion4f{value.rotation}, value.location};
 }
 }
@@ -164,7 +164,7 @@ void apply_settings(settings::Settings const& settings,
     }
 }
 
-void apply_settings(settings::Settings const& settings, player::PlayerSpawnData& target) {
+void apply_settings(settings::Settings const& settings, player::PlayerSpawnData& target) noexcept {
     auto const& geometry{settings.entity_geometry};
     target.body_transform = transform(geometry.player_body);
     target.left_socket = transform(geometry.player_left_socket);

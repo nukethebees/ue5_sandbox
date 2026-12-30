@@ -71,7 +71,7 @@ class LevelSpawnManager {
     auto operator=(LevelSpawnManager&&) -> LevelSpawnManager& = delete;
 
     void initialise(std::uint32_t entity_count);
-    void set_entity_id(LevelEntityRef entity_index, EntityId id);
+    void set_entity_id(LevelEntityRef entity_index, EntityId id) noexcept;
     void process_event(EventHandle event,
                        LevelEventManager const& events,
                        LevelSpawnContext const& level);

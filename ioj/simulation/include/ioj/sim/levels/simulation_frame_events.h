@@ -13,7 +13,7 @@ namespace ioj::sim {
 struct SimulationFrameEvents {
     using TickCounts = FrameEventCounts;
 
-    void clear(SimTick tick) {
+    void clear(SimTick tick) noexcept {
         base_tick = tick;
         ticks.clear();
         explosions.clear();

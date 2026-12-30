@@ -54,9 +54,9 @@ struct LevelSim {
     auto operator=(LevelSim const&) -> LevelSim& = delete;
     auto operator=(LevelSim&&) -> LevelSim& = delete;
 
-    void start();
-    void pause();
-    void resume();
+    void start() noexcept;
+    void pause() noexcept;
+    void resume() noexcept;
     void queue_level_end(TimerTicks delay);
 
     /* **************************************** */
@@ -68,7 +68,7 @@ struct LevelSim {
     /* **************************************** */
     // Configuration and commands
     /* **************************************** */
-    void append_player_input(player::PlayerInputFrame input) {
+    void append_player_input(player::PlayerInputFrame input) noexcept {
         if (player_ship_simulation_.is_alive(entity_tables_)) {
             input_queue_.append_frame(input);
         }
@@ -83,31 +83,35 @@ struct LevelSim {
     // Accessors
     /* **************************************** */
     auto state() const noexcept -> LevelState { return state_; }
-    auto requested_state() const -> LevelState;
+    auto requested_state() const noexcept -> LevelState;
     auto points(Team team) const noexcept -> TeamPoints { return points_[team]; }
     auto clock() const noexcept -> SimClock const& { return clock_; }
 
     // Borrowed column pointers and projections expire on advance or state mutation.
-    auto frame_events() const -> SimulationFrameEvents const& { return frame_events_; }
-    auto player_ship_simulation() const -> player::Sim const* {
+    auto frame_events() const noexcept -> SimulationFrameEvents const& { return frame_events_; }
+    auto player_ship_simulation() const noexcept -> player::Sim const* {
         return player_ship_simulation_.entity_id().is_valid() ? &player_ship_simulation_ : nullptr;
     }
 
-    auto lasers() const -> lasers::Sim const& { return lasers_simulation_; }
-    auto missiles() const -> MissileEntities const& { return missiles_.entities(); }
-    auto mine_ids() const { return mines_.entity_ids(); }
-    auto capital_ships() const -> capital_ships::Sim const& { return capital_ships_simulation_; }
-    auto fighters() const -> fighters::Sim const& { return fighters_simulation_; }
-    auto turrets() const -> turrets::Sim const& { return turrets_simulation_; }
-    auto entity_ledger() const -> EntityLedger const& { return entity_ledger_; }
-    auto entity_tables() const -> EntityTables const& { return entity_tables_; }
-    auto conditions() const -> ConditionManager const& { return conditions_; }
-    auto conditions() -> ConditionManager& { return conditions_; }
-    auto events() -> LevelEventManager& { return event_manager_; }
-    auto events() const -> LevelEventManager const& { return event_manager_; }
-    auto task_manager() const -> tasks::TaskManager const& { return task_manager_; }
-    auto level_metadata() const -> levels::LevelMetadata const& { return level_metadata_; }
-    auto spatial_query_manager() const -> SpatialQueryManager const& { return spatial_queries_; }
+    auto lasers() const noexcept -> lasers::Sim const& { return lasers_simulation_; }
+    auto missiles() const noexcept -> MissileEntities const& { return missiles_.entities(); }
+    auto mine_ids() const noexcept { return mines_.entity_ids(); }
+    auto capital_ships() const noexcept -> capital_ships::Sim const& {
+        return capital_ships_simulation_;
+    }
+    auto fighters() const noexcept -> fighters::Sim const& { return fighters_simulation_; }
+    auto turrets() const noexcept -> turrets::Sim const& { return turrets_simulation_; }
+    auto entity_ledger() const noexcept -> EntityLedger const& { return entity_ledger_; }
+    auto entity_tables() const noexcept -> EntityTables const& { return entity_tables_; }
+    auto conditions() const noexcept -> ConditionManager const& { return conditions_; }
+    auto conditions() noexcept -> ConditionManager& { return conditions_; }
+    auto events() noexcept -> LevelEventManager& { return event_manager_; }
+    auto events() const noexcept -> LevelEventManager const& { return event_manager_; }
+    auto task_manager() const noexcept -> tasks::TaskManager const& { return task_manager_; }
+    auto level_metadata() const noexcept -> levels::LevelMetadata const& { return level_metadata_; }
+    auto spatial_query_manager() const noexcept -> SpatialQueryManager const& {
+        return spatial_queries_;
+    }
   private:
     /* **************************************** */
     // Subsystem setup
@@ -117,7 +121,7 @@ struct LevelSim {
              std::optional<LevelResult>& tick_zero_end_result,
              std::uint32_t worker_count);
 
-    auto level_spawn_context() -> LevelSpawnContext;
+    auto level_spawn_context() noexcept -> LevelSpawnContext;
     void initialise_subsystems(LevelSimInitData const& data);
 
     /* **************************************** */

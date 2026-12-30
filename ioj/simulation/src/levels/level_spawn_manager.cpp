@@ -44,7 +44,8 @@ void LevelSpawnManager::initialise(std::uint32_t const entity_count) {
     entity_ids_.resize(static_cast<std::size_t>(entity_count));
 }
 
-void LevelSpawnManager::set_entity_id(LevelEntityRef const entity_index, EntityId const id) {
+void LevelSpawnManager::set_entity_id(LevelEntityRef const entity_index,
+                                      EntityId const id) noexcept {
     assert(entity_index.index() < entity_ids_.size());
     assert(id.is_valid());
     assert(!entity_ids_[entity_index.index()].is_valid());
@@ -133,7 +134,7 @@ void LevelSpawnManager::queue_fighter_spawns(float const dt,
     auto const rows{tables.rows(EntityType::CapitalShip)};
     auto const locations{tables.locations(EntityType::CapitalShip)};
     auto const orientations{tables.orientations(EntityType::CapitalShip)};
-    std::erase_if(fighter_spawn_sources_, [rows](FighterSpawnSource const& source) {
+    std::erase_if(fighter_spawn_sources_, [rows](FighterSpawnSource const& source) noexcept {
         return rows[source.capital_id.index()] == EntityTables::missing_row;
     });
 

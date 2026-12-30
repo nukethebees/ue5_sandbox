@@ -79,7 +79,7 @@ auto compile_level(LevelDefinition const& level,
             sources.push_back({*tick, index});
         }
     }
-    std::ranges::sort(sources, [](EventSource const& left, EventSource const& right) {
+    std::ranges::sort(sources, [](EventSource const& left, EventSource const& right) noexcept {
         return left.execution_tick < right.execution_tick ||
                (left.execution_tick == right.execution_tick &&
                 left.source_index < right.source_index);
@@ -119,7 +119,7 @@ auto compile_level(LevelDefinition const& level,
     std::int32_t capital_end{};
     std::int32_t turret_end{};
 
-    auto const append_entity = [&](sim::LevelEntityRef const entity_index_value) {
+    auto const append_entity = [&](sim::LevelEntityRef const entity_index_value) noexcept {
         auto const& entity{level_entities[entity_index_value.index()]};
         if (entity.archetype == EntityArchetype::Fighter) {
             auto const row{fighter_spawns.unchecked_add_uninitialised(1)};

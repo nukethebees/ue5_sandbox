@@ -14,11 +14,11 @@ struct PlayerSpawnData;
 [[nodiscard]] auto validate_settings(settings::Settings const& settings)
     -> std::expected<void, levels::Diagnostics>;
 
-auto make_entity_bounds(settings::EntityGeometry const& geometry) -> EntityAABBs;
+auto make_entity_bounds(settings::EntityGeometry const& geometry) noexcept -> EntityAABBs;
 
 // Apply the effective authored tuning and entity geometry.
 void apply_settings(settings::Settings const& settings,
                     ValidCollisionGridSpec grid,
                     LevelSimInitData& target);
-void apply_settings(settings::Settings const& settings, player::PlayerSpawnData& target);
+void apply_settings(settings::Settings const& settings, player::PlayerSpawnData& target) noexcept;
 }

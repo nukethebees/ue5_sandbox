@@ -86,15 +86,15 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     state_ = LevelState::Paused;
     tick_zero_end_result = event_manager_.dispatch_tick_end(timers_, clock_, state_, points_);
 }
-void LevelSim::start() {
+void LevelSim::start() noexcept {
     assert(state_ == LevelState::Paused);
     state_ = LevelState::Running;
 }
-void LevelSim::pause() {
+void LevelSim::pause() noexcept {
     assert(state_ == LevelState::Paused || state_ == LevelState::Running);
     event_manager_.enqueue(EventHandle::make_pause());
 }
-void LevelSim::resume() {
+void LevelSim::resume() noexcept {
     assert(state_ == LevelState::Paused || state_ == LevelState::Running);
     event_manager_.enqueue(EventHandle::make_resume());
 }
@@ -105,7 +105,7 @@ void LevelSim::queue_level_end(TimerTicks const delay) {
     event_manager_.add_trigger(elapsed, effects);
 }
 
-auto LevelSim::requested_state() const -> LevelState {
+auto LevelSim::requested_state() const noexcept -> LevelState {
     auto state{state_};
     if (state == LevelState::Stopped) {
         return state;
@@ -131,7 +131,7 @@ auto LevelSim::requested_state() const -> LevelState {
 /* **************************************** */
 // Subsystem setup
 /* **************************************** */
-auto LevelSim::level_spawn_context() -> LevelSpawnContext {
+auto LevelSim::level_spawn_context() noexcept -> LevelSpawnContext {
     return {frame_events_.capital_changes,
             frame_events_.turret_changes,
             capital_ships_simulation_,
@@ -365,7 +365,7 @@ void LevelSim::advance_tick(float const tick_period) {
 
         {
             auto removals{make_enum_array<EntityType>(
-                [&tick_coordinator] { return FrameArray<EntityId>{&tick_coordinator}; })};
+                [&tick_coordinator] noexcept { return FrameArray<EntityId>{&tick_coordinator}; })};
 
             IOJ_PROFILE_SCOPE("Resolution");
             clock_.transition_to(SimulationPhase::Resolution);
