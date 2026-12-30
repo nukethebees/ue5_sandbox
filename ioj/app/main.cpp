@@ -4,13 +4,15 @@
 #include "app/cli_args.h"
 #include "app/startup.h"
 #include <ioj/profiling/executable_lifetime.h>
+#include <ioj/strings.h>
 
 #include <exception>
 #include <utility>
 
 auto main(int argc, char** argv) -> int {
     using namespace ioj;
-    ApplicationErrors errors;
+    Strings strings;
+    ApplicationErrors errors{strings};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-exceptions"

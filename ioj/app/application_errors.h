@@ -13,6 +13,9 @@
 namespace ioj {
 class ApplicationErrors {
   public:
+    explicit ApplicationErrors(Strings& strings) noexcept
+        : strings_{strings} {}
+
     auto add(ApplicationErrorKind kind,
              ApplicationErrorSeverity severity,
              std::string_view message) noexcept -> ErrorHandle {
@@ -62,7 +65,7 @@ class ApplicationErrors {
     }
 
   private:
-    Strings strings_;
+    Strings& strings_;
     VirtualArray<ApplicationError> errors_;
     VirtualArray<ApplicationError>::size_type checked_{};
 };
