@@ -13,7 +13,8 @@
 namespace lispb::cpp::detail {
 
 auto LoweringContext::spelling(TypeId type) const -> std::string {
-    return std::string{ir.types.spelling(output.representation(type).type)};
+    ioj::StringDecodeBuffer buffer;
+    return std::string{ir.types.spelling(output.representation(type).type, buffer)};
 }
 
 auto LoweringContext::resolve(TypeId type) -> CppTypeId {
@@ -21,7 +22,8 @@ auto LoweringContext::resolve(TypeId type) -> CppTypeId {
 }
 
 auto LoweringContext::text(StringId value) const -> std::string {
-    return std::string{ir.strings.view(value)};
+    ioj::StringDecodeBuffer buffer;
+    return std::string{ir.strings.view(value, buffer)};
 }
 
 }

@@ -93,7 +93,7 @@ auto CppTypes::append(StringId const spelling,
     spellings_.push_back(spelling);
     shapes_.push_back(shape);
     dependencies_.push_back(range);
-    types_by_spelling_.emplace(spelling.value(), result);
+    types_by_spelling_.emplace(spelling.raw_value(), result);
 
     return result;
 }
@@ -101,7 +101,7 @@ auto CppTypes::append(StringId const spelling,
 auto CppTypes::find(StringId const spelling,
                     std::span<StringId const> const dependencies,
                     CppTypeShape const shape) const -> std::optional<CppTypeId> {
-    auto const [begin, end]{types_by_spelling_.equal_range(spelling.value())};
+    auto const [begin, end]{types_by_spelling_.equal_range(spelling.raw_value())};
 
     for (auto current{begin}; current != end; ++current) {
         auto const candidate{current->second};
@@ -227,8 +227,9 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
     for (auto const part : parts) {
         assert(part.text == StringId{} || part.type == CppTypeId{});
 
+        ioj::StringDecodeBuffer buffer;
         if (part.type != CppTypeId{}) {
-            auto const part_spelling{this->spelling(part.type)};
+            auto const part_spelling{this->spelling(part.type, buffer)};
             has_spelling = has_spelling && !part_spelling.empty();
             spelling += part_spelling;
 
@@ -238,7 +239,7 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
                 }
             }
         } else {
-            spelling += strings_.view(part.text);
+            spelling += strings_.view(part.text, buffer);
         }
     }
 
@@ -278,7 +279,8 @@ auto CppTypes::reference(CppTypeId const type) -> CppTypeId {
         return type;
     }
 
-    auto const name{spelling(type)};
+    ioj::StringDecodeBuffer buffer;
+    auto const name{spelling(type, buffer)};
     if (!name.contains("::") || name.starts_with("::") || name.ends_with("::")) {
         return type;
     }
@@ -336,10 +338,13 @@ auto CppTypes::nested_type(CppTypeId const owner, std::string_view const member)
 }
 
 auto CppTypes::nested_type(CppTypeId const owner, StringId const member) -> CppTypeId {
-    auto const owner_spelling{spelling(owner)};
-    auto const name{owner_spelling.empty()
-                        ? std::string{}
-                        : std::format("{}::{}", owner_spelling, strings_.view(member))};
+    ioj::StringDecodeBuffer owner_buffer;
+    ioj::StringDecodeBuffer member_buffer;
+    auto const owner_spelling{spelling(owner, owner_buffer)};
+    auto const name{
+        owner_spelling.empty()
+            ? std::string{}
+            : std::format("{}::{}", owner_spelling, strings_.view(member, member_buffer))};
 
     return intern_shape(
         name, dependencies(owner), {.form = CppTypeForm::nested, .owner = owner, .member = member});
@@ -366,11 +371,13 @@ auto CppTypes::template_type(CppTypeId const primary, std::span<CppTypeId const>
 
 auto CppTypes::with_dependencies(CppTypeId const base, std::span<StringId const> const dependencies)
     -> CppTypeId {
-    return intern_shape(spelling(base), dependencies, shapes_[base.value]);
+    ioj::StringDecodeBuffer buffer;
+    return intern_shape(spelling(base, buffer), dependencies, shapes_[base.value]);
 }
 
-auto CppTypes::spelling(CppTypeId const type) const -> std::string_view {
-    return strings_.view(spelling_id(type));
+auto CppTypes::spelling(CppTypeId const type, ioj::StringDecodeBuffer& buffer) const
+    -> std::string_view {
+    return strings_.view(spelling_id(type), buffer);
 }
 
 auto CppTypes::unqualified_type(CppTypeId const type) const -> CppTypeId {
@@ -388,7 +395,8 @@ auto CppTypes::integer_type(CppTypeId const type) const -> IntegerType {
         return {};
     }
 
-    auto const name{spelling(base)};
+    ioj::StringDecodeBuffer buffer;
+    auto const name{spelling(base, buffer)};
     if (auto integer{fixed_width_integer(name)}; integer && integer->native_name == name) {
         return integer->type;
     }

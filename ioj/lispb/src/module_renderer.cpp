@@ -30,12 +30,13 @@ auto ModuleRenderer::render_files(std::span<CppFileDefinition const> files)
     CppRenderer renderer{ir, diagnostics};
 
     for (auto const& file : files) {
-        auto const path{ir.strings.view(file.path)};
+        ioj::StringDecodeBuffer buffer;
+        auto const path{ir.strings.view(file.path, buffer)};
         auto key{output_path_key(diagnostics, path)};
         RETURN_IF_ERROR(key);
         if (!paths.insert(std::move(*key))) {
             return err<Result>(
-                diagnostics.add<DiagnosticKind::DuplicateGeneratedOutputPath>({}, path));
+                diagnostics.add<DiagnosticKind::DuplicateGeneratedOutputPath>({}, file.path));
         }
 
         auto render_result{renderer.render(file)};

@@ -32,7 +32,8 @@ struct Soas {
         using Result = DiagnosticId;
         for (auto member : members(table)) {
             auto name{prefix};
-            name += strings.view(column_name[member]);
+            ioj::StringDecodeBuffer buffer;
+            name += strings.view(column_name[member], buffer);
             auto const type{column_type[member]};
             if (type.kind() == TypeKind::Table) {
                 auto const child_prefix{name + "-"};

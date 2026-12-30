@@ -44,7 +44,8 @@ auto module_include_path(std::string_view const header) noexcept -> std::string 
 
 namespace {
 auto native_integer(CppTypes const& types, CppTypeId type) -> IntegerType {
-    auto const fixed{fixed_width_integer(types.spelling(type))};
+    ioj::StringDecodeBuffer buffer;
+    auto const fixed{fixed_width_integer(types.spelling(type, buffer))};
     return fixed ? fixed->type : types.integer_type(type);
 }
 
@@ -98,7 +99,10 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                         Requests requests,
                         CppTypes& types,
                         TypeLayouts& layouts) -> DiagnosticId {
-    auto text = [&](StringId name) { return std::string{strings.view(name)}; };
+    auto text = [&](StringId name) {
+        ioj::StringDecodeBuffer buffer;
+        return std::string{strings.view(name, buffer)};
+    };
 
     post_targets = std::move(requests.post_targets);
     post_fragments = std::move(requests.post_fragments);
@@ -122,7 +126,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         auto const integer{native_integer(types, type)};
         if (!compatible_scalar(graph, id, name, integer)) {
             return diagnostics.add<DiagnosticKind::ConflictingScalarDescriptionsForCppType>(
-                mapping.span, name);
+                mapping.span, mapping.spelling);
         }
 
         if (integer.is_valid()) {
@@ -158,8 +162,7 @@ auto CppExport::resolve(Diagnostics& diagnostics,
 
     for (auto target : post_targets) {
         if (owner(target) == HeaderId{}) {
-            return diagnostics.add<DiagnosticKind::MissingCppOwner>(
-                {}, text(graph.name(target)), "post");
+            return diagnostics.add<DiagnosticKind::MissingCppOwner>({}, graph.name(target), "post");
         }
     }
 

@@ -4,7 +4,6 @@
 #include "lowering_context.h"
 #include "s7_exports.h"
 #include "type_layouts.h"
-#include <ioj/strings.h>
 
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -79,7 +78,7 @@ auto ModuleLowerer::lower_modules(CppExport output,
     for (auto const type : exports.types) {
         if (output.owner(type) == HeaderId{}) {
             return err<Result>(diagnostics.add<DiagnosticKind::MissingCppOwner>(
-                {}, ir.strings.view(graph.name(type)), "S7 export"));
+                {}, graph.name(type), "S7 export"));
         }
     }
 

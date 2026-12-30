@@ -35,7 +35,10 @@ auto scheme_constructors(Diagnostics& diagnostics,
                          ioj::LinearSet<StringId>& tags) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
-    auto const text{[&](StringId id) { return std::string{strings.view(id)}; }};
+    auto const text{[&](StringId id) {
+        ioj::StringDecodeBuffer buffer;
+        return std::string{strings.view(id, buffer)};
+    }};
     std::string names;
     std::string source;
     auto const& records{graph.records()};
@@ -57,11 +60,12 @@ auto scheme_constructors(Diagnostics& diagnostics,
         auto const name{graph.name(type)};
         auto const tag{text(name)};
         if (!tags.insert(name)) {
-            return err<Result>(diagnostics.add<DiagnosticKind::DuplicateS7RecordTag>({}, tag));
+            return err<Result>(diagnostics.add<DiagnosticKind::DuplicateS7RecordTag>({}, name));
         }
 
         if (std::ranges::contains(reserved, tag)) {
-            return err<Result>(diagnostics.add<DiagnosticKind::DuplicateS7RecordFunction>({}, tag));
+            return err<Result>(
+                diagnostics.add<DiagnosticKind::DuplicateS7RecordFunction>({}, name));
         }
 
         std::string fields;
