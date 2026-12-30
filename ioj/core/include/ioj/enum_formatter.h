@@ -28,25 +28,19 @@ class EnumFormatter {
 
     template <typename FormatContext>
     auto format(E value, FormatContext& context) const {
-        switch (presentation_) {
-            case 's': {
-                if constexpr (has_serialized_) {
-                    return formatter_.format(to_serialized_string(value), context);
-                }
-                break;
+        if constexpr (has_serialized_) {
+            if (presentation_ == 's') {
+                return formatter_.format(to_serialized_string(value), context);
             }
-            case 'l': {
-                if constexpr (has_display_) {
-                    return formatter_.format(to_display_string(value), context);
-                }
-                break;
-            }
-            default: {
-                break;
-            }
-
-                return formatter_.format(to_string(value), context);
         }
+
+        if constexpr (has_display_) {
+            if (presentation_ == 'l') {
+                return formatter_.format(to_display_string(value), context);
+            }
+        }
+
+        return formatter_.format(to_string(value), context);
     }
   private:
     static constexpr bool has_serialized_{requires(E value) {
