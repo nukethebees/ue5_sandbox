@@ -25,7 +25,7 @@ TEST(IojCountdown, PeriodicCountdownSaturatesAtZero) {
 }
 
 TEST(IojPeriodicTickCountdown, UsesIndividualPeriods) {
-    ioj::PeriodicTickCountdown8 countdown;
+    ioj::PeriodicTickCountdown8<2> countdown;
     countdown.add_started(ioj::Positive<std::int8_t>::make(2));
     countdown.add_started(ioj::Positive<std::int8_t>::make(4));
 
