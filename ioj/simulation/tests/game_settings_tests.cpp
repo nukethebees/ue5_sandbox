@@ -14,7 +14,6 @@
 #include <gtest/gtest.h>
 
 #include <limits>
-#include <vector>
 
 namespace ioj::tests {
 TEST(GameSettings, ResetOnlyChangesTheSelectedCategory) {
@@ -123,8 +122,9 @@ TEST(GameSettings, BindingConflictsReplaceOnlyTheOtherMapping) {
     draft.initialize(applied, applied);
     auto const key{draft.pending().controls.bindings[FlightFirePrimaryKeyboardMouse]};
     EXPECT_FALSE(draft.set_binding(FlightBoostKeyboardMouse, key, false));
-    EXPECT_EQ(draft.binding_conflicts(FlightBoostKeyboardMouse, key),
-              (std::vector{FlightFirePrimaryKeyboardMouse}));
+    auto const conflicts{draft.binding_conflicts(FlightBoostKeyboardMouse, key)};
+    ASSERT_EQ(conflicts.count, 1U);
+    EXPECT_EQ(conflicts.mappings[0], FlightFirePrimaryKeyboardMouse);
     draft.manage_binding(FlightBoostKeyboardMouse);
     draft.navigate_binding(MenuCommand::Accept);
     ASSERT_EQ(draft.binding_edit().prompt, BindingPrompt::Capture);
