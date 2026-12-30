@@ -1,18 +1,19 @@
 #pragma once
+#include <ioj/frame_array.h>
 #include <ioj/index_span.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/expr.h>
 #include <lispb/serialized.h>
 
 #include <concepts>
-#include <cstddef>
+#include <cstdint>
 #include <format>
 #include <initializer_list>
 #include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
-#include <vector>
 
 namespace lispb {
 class FormBuilder;
@@ -45,16 +46,16 @@ class SExprIR {
     auto list(std::initializer_list<Expr> values) -> Expr;
     template <std::ranges::input_range Range, typename Projection>
     auto list(Range const& values, Projection projection) -> Expr {
-        std::vector<Expr> expressions;
+        ioj::FrameArray<Expr> expressions;
         if constexpr (std::ranges::sized_range<Range const>) {
-            expressions.reserve(std::ranges::size(values));
+            expressions.reserve(static_cast<std::uint32_t>(std::ranges::size(values)));
         }
 
         for (auto const& value : values) {
-            expressions.push_back(projection(value));
+            expressions.add(projection(value));
         }
 
-        return list(expressions);
+        return list(expressions.view());
     }
 
     auto form(std::string_view head, std::initializer_list<Expr> positional = {}) -> FormBuilder;
@@ -64,9 +65,9 @@ class SExprIR {
   private:
     friend FormBuilder, SExprRenderer;
 
-    static auto handle(SExprKind kind, std::size_t index) -> Expr;
+    static auto handle(SExprKind kind, std::uint32_t index) -> Expr;
     auto text_expr(SExprKind kind, std::string_view value) -> Expr;
-    auto text(std::size_t index) const -> std::string_view;
+    auto text(std::uint32_t index) const -> std::string_view;
     auto save_children(std::span<Expr const> values) -> ioj::IndexSpan;
     auto children(ioj::IndexSpan range) const -> std::span<Expr const>;
     auto save_list(std::span<Expr const> header,
@@ -74,11 +75,11 @@ class SExprIR {
                    std::span<ioj::IndexSpan const> rows) -> Expr;
 
     std::string text_bytes_;
-    std::vector<ioj::IndexSpan> text_ranges_;
-    std::vector<ioj::IndexSpan> list_headers_;
-    std::vector<ioj::IndexSpan> list_rows_;
-    std::vector<Expr> children_;
-    std::vector<ioj::IndexSpan> rows_;
-    std::vector<Expr> quotes_;
+    ioj::VirtualArray<ioj::IndexSpan> text_ranges_;
+    ioj::VirtualArray<ioj::IndexSpan> list_headers_;
+    ioj::VirtualArray<ioj::IndexSpan> list_rows_;
+    ioj::VirtualArray<Expr> children_;
+    ioj::VirtualArray<ioj::IndexSpan> rows_;
+    ioj::VirtualArray<Expr> quotes_;
 };
 }

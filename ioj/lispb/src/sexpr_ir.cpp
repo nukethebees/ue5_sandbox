@@ -38,10 +38,9 @@ auto SExprIR::form(std::string_view head, std::initializer_list<Expr> positional
     return FormBuilder{*this, atom(head), positional};
 }
 
-auto SExprIR::handle(SExprKind kind, std::size_t index) -> Expr {
+auto SExprIR::handle(SExprKind kind, std::uint32_t index) -> Expr {
     assert(index <= Expr::index_mask);
-    return Expr{(static_cast<std::uint32_t>(kind) << Expr::kind_shift) |
-                static_cast<std::uint32_t>(index)};
+    return Expr{(static_cast<std::uint32_t>(kind) << Expr::kind_shift) | index};
 }
 
 auto SExprIR::text_expr(SExprKind kind, std::string_view value) -> Expr {
@@ -53,15 +52,14 @@ auto SExprIR::text_expr(SExprKind kind, std::string_view value) -> Expr {
     return result;
 }
 
-auto SExprIR::text(std::size_t index) const -> std::string_view {
+auto SExprIR::text(std::uint32_t index) const -> std::string_view {
     auto const range{text_ranges_[index]};
     return std::string_view{text_bytes_}.substr(range.offset, range.count);
 }
 
 auto SExprIR::save_children(std::span<Expr const> values) -> ioj::IndexSpan {
-    ioj::IndexSpan const range{static_cast<std::uint32_t>(children_.size()),
-                               static_cast<std::uint32_t>(values.size())};
-    children_.insert(children_.end(), values.begin(), values.end());
+    ioj::IndexSpan const range{children_.size(), static_cast<std::uint32_t>(values.size())};
+    children_.push_back(values);
 
     return range;
 }
@@ -76,8 +74,7 @@ auto SExprIR::save_list(std::span<Expr const> header,
     auto const result{handle(SExprKind::list, list_headers_.size())};
     auto const saved_header{save_children(header)};
     auto const saved_values{save_children(values)};
-    ioj::IndexSpan const saved_rows{static_cast<std::uint32_t>(rows_.size()),
-                                    static_cast<std::uint32_t>(rows.size())};
+    ioj::IndexSpan const saved_rows{rows_.size(), static_cast<std::uint32_t>(rows.size())};
 
     for (auto const row : rows) {
         rows_.push_back({saved_values.offset + row.offset, row.count});

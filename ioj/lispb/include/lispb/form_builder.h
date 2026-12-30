@@ -1,4 +1,5 @@
 #pragma once
+#include <ioj/frame_array.h>
 #include <ioj/index_span.h>
 
 #include <lispb/expr.h>
@@ -10,7 +11,6 @@
 #include <initializer_list>
 #include <optional>
 #include <string_view>
-#include <vector>
 
 namespace lispb {
 
@@ -47,9 +47,9 @@ class FormBuilder {
     FormBuilder(SExprIR& ir, Expr head, std::initializer_list<Expr> positional);
 
     SExprIR& ir_;
-    std::vector<Expr> header_;
-    std::vector<Expr> children_;
-    std::vector<ioj::IndexSpan> rows_;
+    ioj::FrameArray<Expr> header_;
+    ioj::FrameArray<Expr> children_;
+    ioj::FrameArray<ioj::IndexSpan> rows_;
 };
 
 template <Serialized T>
