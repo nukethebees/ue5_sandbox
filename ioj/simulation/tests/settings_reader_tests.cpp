@@ -16,7 +16,9 @@ using ioj::testing::structurally_equal;
 using levels::authoring::tests::load_settings;
 
 TEST(SimulationSettingsReader, AppliesNestedOverridesIncludingExplicitDefaults) {
-    auto const defaults{load_settings().value()};
+    auto loaded_settings{load_settings()};
+    ASSERT_TRUE(loaded_settings) << ioj::levels::format_diagnostics(loaded_settings.error());
+    auto const& defaults{*loaded_settings};
     auto const source{
         ioj::levels::authoring::tests::read_test_settings(std::format(R"(
       (copy-with
@@ -109,7 +111,9 @@ TEST(SimulationSettingsReader, InheritsAuthoredSettingsAndComposesLogic) {
 }
 
 TEST(SimulationSettingsReader, ResolvesCollisionGridThroughOrdinaryLevelSettings) {
-    auto base{load_settings().value()};
+    auto loaded_settings{load_settings()};
+    ASSERT_TRUE(loaded_settings) << ioj::levels::format_diagnostics(loaded_settings.error());
+    auto& base{*loaded_settings};
     base.fighters.speed = 7300.f;
     base.collision_grid.level_size = {80000.f, 60000.f, 40000.f};
     base.collision_grid.cell_size = {4000.f, 5000.f, 20000.f};

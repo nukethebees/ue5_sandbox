@@ -83,7 +83,9 @@ auto make_scheduled_battle() -> SimulationScenario {
 /* **************************************** */
 
 TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeometry) {
-    auto settings{levels::authoring::tests::load_settings().value()};
+    auto loaded_settings{levels::authoring::tests::load_settings()};
+    ASSERT_TRUE(loaded_settings) << ioj::levels::format_diagnostics(loaded_settings.error());
+    auto& settings{*loaded_settings};
     settings.tick.tick_rate = Frequency::make(30.);
     settings.fighters.speed = 1234.f;
     auto definition{levels::LevelDefinition::make(

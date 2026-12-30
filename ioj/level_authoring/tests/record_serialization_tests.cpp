@@ -14,7 +14,7 @@ namespace ioj::levels::authoring::tests {
 namespace {
 template <typename T>
 auto decode_record(std::string_view source) -> T {
-    auto const ast{read_test_value(source).value()};
+    auto const ast{read_test_value(source).transform_error(format_diagnostics).value()};
     return s7::read<T>(ast, ast.root, "record").value();
 }
 }

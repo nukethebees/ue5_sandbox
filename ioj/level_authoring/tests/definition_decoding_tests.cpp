@@ -78,8 +78,9 @@ TEST(S7LevelDefinition, DecodesPlayerlessCameraDefinition) {
     std::optional<LevelCameraDefinition> const expected{
         {{EntityId{"blue-capital"}, EntityId{"red-capital"}}, {-1., -1., .5}, 10000.}};
     EXPECT_PRED_FORMAT2(ioj::testing::structurally_equal, expected, result->camera());
-    EXPECT_PRED_FORMAT2(
-        ioj::testing::structurally_equal, tests::load_settings().value(), result->settings());
+    auto const defaults{tests::load_settings()};
+    ASSERT_TRUE(defaults) << format_diagnostics(defaults.error());
+    EXPECT_PRED_FORMAT2(ioj::testing::structurally_equal, *defaults, result->settings());
 }
 
 TEST(S7LevelDefinition, LexicalHandlesPreserveSharingAndLatchedRace) {

@@ -88,7 +88,9 @@ auto make_level(std::string id, std::vector<LevelId> unlocks = {}) -> LevelDefin
     return result;
 }
 auto checked_level(std::string id, std::vector<LevelId> unlocks = {}) -> LevelDefinition {
-    return LevelDefinition::make(make_level(std::move(id), std::move(unlocks))).value();
+    return LevelDefinition::make(make_level(std::move(id), std::move(unlocks)))
+        .transform_error(format_diagnostics)
+        .value();
 }
 
 auto has_code(Diagnostics const& diagnostics, DiagnosticCode const code) -> bool {
@@ -395,7 +397,9 @@ TEST(IojSettings, DerivesStarfieldBindingsAfterNestedOverride) {
 }
 
 TEST(IojSettings, DecodesPresentationLayersIntoExistingNativeValues) {
-    auto initial{load_settings().value()};
+    auto loaded_settings{load_settings()};
+    ASSERT_TRUE(loaded_settings) << ioj::levels::format_diagnostics(loaded_settings.error());
+    auto& initial{*loaded_settings};
     initial.presentation.entity_overlay.maximum_range = 4000;
     auto const source{read_test_settings(R"(
       (copy-with base (:presentation
@@ -584,7 +588,9 @@ TEST(IojLevelAuthoringReader, GeneratedRecordsComposeWithLogicAndSettings) {
             (on :when (timer-elapsed delay) :do (list (change-points 'red -3) (win 'blue)))))))")};
     ASSERT_TRUE(level) << format_diagnostics(level.error());
     std::optional<LevelCameraDefinition> const camera{{{EntityId{"capital"}}, {-1, 0, 1}, 1000}};
-    auto expected{load_settings().value()};
+    auto loaded_settings{load_settings()};
+    ASSERT_TRUE(loaded_settings) << ioj::levels::format_diagnostics(loaded_settings.error());
+    auto& expected{*loaded_settings};
     expected.fighters.speed = 2000;
     expected.collision_grid.cell_size = {5000, 5000, 5000};
     EXPECT_PRED_FORMAT2(structurally_equal, camera, level->camera());
@@ -747,7 +753,9 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const& root{directory.path()};
-    auto base{load_settings().value()};
+    auto loaded_settings{load_settings()};
+    ASSERT_TRUE(loaded_settings) << ioj::levels::format_diagnostics(loaded_settings.error());
+    auto& base{*loaded_settings};
     base.fighters.speed = 7300.f;
     base.collision_grid.cell_size = {1e8f, 1e8f, 1e8f};
     auto source{minimal_source()};
@@ -996,8 +1004,9 @@ TEST(IojLevelAuthoringReader, DerivesDistinctTeamsIncludingScheduledSpawns) {
                               .spawn_time_seconds = NonNegativeFinite<double>{10.0}});
     definition.entities.emplace_back(EntitySpawnDefinition{
         .id = EntityId{"ally"}, .archetype = EntityArchetype::CapitalShip, .team = Team::Blue});
-    EXPECT_TRUE(LevelDefinition::make(definition));
-    EXPECT_EQ(participating_team_count(LevelDefinition::make(definition).value()), 2u);
+    auto const valid{LevelDefinition::make(definition)};
+    ASSERT_TRUE(valid) << format_diagnostics(valid.error());
+    EXPECT_EQ(participating_team_count(*valid), 2u);
     definition.entities.back().team = static_cast<Team>(255);
     auto const invalid{LevelDefinition::make(definition)};
     ASSERT_FALSE(invalid);
@@ -1037,7 +1046,9 @@ TEST(IojLevelAuthoringReader, RejectsMissingPropertiesOddListsAndWrongTags) {
     EXPECT_TRUE(missing_errors.strings.view(missing_errors.errors[0].message).contains("requires"));
 }
 TEST(IojLevelAuthoringCollisionGrid, PreservesIndependentOverrides) {
-    auto base{load_settings().value()};
+    auto loaded_settings{load_settings()};
+    ASSERT_TRUE(loaded_settings) << ioj::levels::format_diagnostics(loaded_settings.error());
+    auto& base{*loaded_settings};
     base.fighters.speed = 7000.f;
     base.collision_grid.cell_size = {2500.f, 2500.f, 10000.f};
     for (int mask{}; mask < 4; ++mask) {
