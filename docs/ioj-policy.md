@@ -91,4 +91,4 @@ wrap the entire class or struct, including its template declaration and closing 
 Guard pragmas with `#ifdef IOJ_NATIVE_POLICY_ACTIVE` in shared code. Search for
 `clang diagnostic ignored "-Wioj-` to review approvals.
 
-To check a subsystem without building it, run `coj policy --scope simulation --build-dir out/build/win-x64-clangcl-debug/clang-tidy`. [Audit database setup](clang-tidy.md) · [Rebuild Clang](../tools/llvm/README.md) · [Plugin architecture](../tools/llvm/policy/ARCHITECTURE.md)
+To check a subsystem without building it, run `./out/host-tools/bin/coj.exe policy --scope simulation --build-dir out/build/win-x64-clangcl-debug/clang-tidy`. [Audit database setup](clang-tidy.md) · [Rebuild Clang](../tools/llvm/README.md) · [Plugin architecture](../tools/llvm/policy/ARCHITECTURE.md)

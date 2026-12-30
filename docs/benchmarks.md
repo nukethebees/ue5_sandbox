@@ -6,9 +6,8 @@ Run from the repository root in PowerShell 7. Replace angle-bracketed placeholde
 
 | Action | Command |
 |---|---|
-| Configure the driver build | `cmake --preset ioj` |
-| Build the driver | `cmake --build --preset ioj --target benchmark-tools-host` |
-| Set the driver path | `$driver = './out/build/ioj/rust-tools/release/benchmark-tools.exe'` |
+| Install or refresh the driver | `.\CompileTools.ps1 benchmark-tools` |
+| Set the driver path | `$driver = './out/host-tools/bin/benchmark-tools.exe'` |
 | List commands | `& $driver --help` |
 | Show options for a command | `& $driver compare --help` |
 
@@ -23,7 +22,7 @@ Run from the repository root in PowerShell 7. Replace angle-bracketed placeholde
 | Measure spark rendering | `& $driver spark` |
 | Measure Unreal instances | `& $driver sandbox-ismc --instances 1000` |
 
-For instance runs, enable `SandboxISMCLab` in the [Unreal project](../unreal/Sandbox.uproject) and rebuild the editor in each revision.
+For instance runs, enable `SandboxISMCLab` in the [Unreal project](../unreal/Sandbox.uproject) and run `.\CompileTools.ps1 coj` in each worktree before rebuilding its editor. Pass the prepared baseline directory via `--baseline-worktree`.
 
 ## Compare revisions
 
@@ -31,7 +30,7 @@ For instance runs, enable `SandboxISMCLab` in the [Unreal project](../unreal/San
 |---|---|
 | Prepare the current checkout and `dev` | `& $driver compare --baseline dev --level $level --prepare-only` |
 | Run two pairs using the printed baseline path | `& $driver compare --baseline dev --level $level --skip-build --baseline-worktree '<printed-baseline>' --repetitions 2` |
-| Compare Unreal instances | `& $driver sandbox-ismc-revision-ab --baseline dev` |
+| Compare Unreal instances | `& $driver sandbox-ismc-revision-ab --baseline dev --baseline-worktree '<prepared-baseline>'` |
 | Regenerate instance reports | `& $driver sandbox-ismc-report --run-dir <run>` |
 
 Use one revision-relative level with identical contents in both checkouts. A is the baseline and B defaults to the current checkout including local edits. For two commits, add `--candidate <ref>` to both commands and `--candidate-worktree <printed-candidate>` to the second.

@@ -6,4 +6,6 @@
 | Measure a revision | [Benchmarks](../docs/benchmarks.md) |
 | Build the project LLVM checks | [LLVM](llvm/README.md) |
 
-Shared tools live in `%IOJ_ROOT%\tools`. CMake builds benchmark tools on demand. In Windows sandboxes, set `TMP` and `TEMP` to `%IOJ_ROOT%\tmp\<worktree-name>`. [Packaging scripts](../PowerShell/README.md)
+Run `.\CompileTools.ps1` from the repository root to install or refresh the tools in `out/host-tools/bin`. Use `.\out\host-tools\bin\coj.exe` in this worktree.
+
+In Windows sandboxes, set `TMP` and `TEMP` to `%IOJ_ROOT%\tmp\<worktree-name>`. [Packaging scripts](../PowerShell/README.md)

@@ -48,10 +48,10 @@ A `let` exposes its bindings only to its body, as in `((let ((op +)) op) 4f32 8f
 
 ## Format, generate and check
 
-From the root of a prepared worktree, replace `<path-to-lispb>` with the LispB executable selected by CMake.
+Prepare both formatters with `.\CompileTools.ps1 lispb coj` from the repository root. `.\CompileTools.ps1 lispb` configures Release. In a fresh worktree, run `cmake --preset ioj` before the first `ioj` build.
 
 ```powershell
-coj format-files <path-to-lispb> --changed
+.\out\host-tools\bin\coj.exe format-files .\out\host-tools\bin\lispb.exe --changed
 cmake --build --preset ioj --target generate-code
 cmake --build --preset ioj --target check-generated-code
 ```

@@ -59,9 +59,9 @@ If a reference member would substantially simplify the code, ask the maintainer 
 * Drive all builds through CMake. Read [CMake's style](cmake/STYLE.md) before editing.
 * Limit sandbox access for Windows temporary files to the [worktree temporary directory](tools/README.md).
 * Run the smallest existing checks covering affected behavior.
-* Format changed C++ and LispB with the prepared `coj format-files <path-to-lispb> --changed`.
-  Use the worktree's built `coj` and the LispB executable selected by CMake for that worktree.
-  Avoid `coj format --changed` while it invokes the CMake build workflow.
+* Format changed C++ and LispB with `.\out\host-tools\bin\coj.exe format-files .\out\host-tools\bin\lispb.exe --changed`.
+  `.\CompileTools.ps1 lispb` configures Release. Run `cmake --preset ioj` before the first `ioj` build in a fresh worktree.
+  Keep configuration and builds separate from formatting.
 
 # Testing
 * Only propose high-value tests. Adding no tests is acceptable.

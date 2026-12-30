@@ -1,6 +1,6 @@
 # coj
 
-Install from the pinned Rust workspace using the [repository CLI command](../../../../README.md#commands).
+From the repository root, run `.\CompileTools.ps1 coj` to install or refresh `.\out\host-tools\bin\coj.exe`. See [worktree setup](../../../../README.md#commands).
 
 | Command | Purpose |
 |---|---|

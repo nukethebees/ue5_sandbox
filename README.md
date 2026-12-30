@@ -11,7 +11,7 @@ A C++ space combat game using Unreal Engine 5.8 for presentation.
 - CMake 4.4.2+, Ninja, ccache, Git, Python 3, and PowerShell 7
 - Rust via rustup (project-pinned toolchain)
 
-After replacing Clang or MSVC in place, manually clean the affected `out/build/<preset>` directories and the shared `out/host-tools/lispb` build before reconfiguring.
+After replacing Clang or MSVC in place, manually clean the affected `out/build/<preset>` directories before reconfiguring.
 
 ## Environment variables
 
@@ -20,16 +20,18 @@ After replacing Clang or MSVC in place, manually clean the affected `out/build/<
 | `UE_ROOT` | Unreal Engine source directory (update the `UE_ROOT` CMake cache entry when switching engines) | Yes |
 | `IOJ_ROOT` | Absolute path to the shared tools and temporary file directory | Yes |
 | `LLVM_ROOT` | LLVM installation directory | No |
-| `PATH` | Development tools and `%IOJ_ROOT%\tools\coj\bin` | Yes |
+| `PATH` | Development tools | Yes |
 
 ## Commands
 
-Run from the repository root using PowerShell 7.
+Run from the repository root using PowerShell 7. After initializing submodules, install the host tools in `out/host-tools/bin`. Rerun the script manually after changing a tool.
 
 | Action | Command |
 |---|---|
 | Initialize submodules | `./PowerShell/InitializeSubmodules.ps1` |
-| Install or update the repository CLI | `cmake -E chdir tools/rust cargo install --locked --path crates/coj --root "$env:IOJ_ROOT/tools/coj"` |
+| Install all host tools | `.\CompileTools.ps1` |
+| Refresh LispB | `.\CompileTools.ps1 lispb` |
+| Refresh both Rust tools | `.\CompileTools.ps1 coj benchmark-tools` |
 | Generate CMake presets | `python cmake/presets/generate.py` |
 | Check CMake presets | `python cmake/presets/generate.py --check` |
 | Configure the editor build | `cmake --preset unreal-debug-game-editor` |
