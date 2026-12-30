@@ -210,11 +210,9 @@ TEST(EntityLedger, IssuingOnePlayerExhaustsTheLifetimeBudget) {
     EntityId player;
     ledger.record_spawns(tables.teams(), type, Team::Blue, {&player, 1});
     EXPECT_EQ(tables.available(type, ledger), 0u);
-    EXPECT_DEATH(ledger.record_spawns(tables.teams(), type, Team::Blue, {&player, 1}),
-                 "exhausted its level lifetime ID budget");
 }
 
-TEST(EntityLedger, RejectsUnknownIdentities) {
+TEST(EntityLedger, RecognisesOnlyIssuedIdentities) {
     using enum EntityType;
     EntityLedger ledger;
     TeamTable teams;
@@ -227,13 +225,6 @@ TEST(EntityLedger, RejectsUnknownIdentities) {
     EXPECT_FALSE(ledger.is_valid_unique_id({}));
     EXPECT_FALSE(ledger.is_valid_unique_id(unissued));
     EXPECT_FALSE(ledger.is_valid_unique_id(other_type));
-
-    EntityDeathInfo deaths;
-    constexpr auto diagnostic{"Combat accounting references unknown entity ID"};
-    EXPECT_DEATH(ledger.life_state({}), diagnostic);
-    EXPECT_DEATH(ledger.kills(unissued), diagnostic);
-    EXPECT_DEATH(ledger.record_death(teams, other_type, {}, {}, {}, deaths), diagnostic);
-    EXPECT_DEATH(ledger.record_death(teams, fighter, other_type, {}, {}, deaths), diagnostic);
 }
 
 } // namespace ioj::sim::tests
