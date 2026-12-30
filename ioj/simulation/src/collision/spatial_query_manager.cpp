@@ -374,7 +374,7 @@ auto SpatialQueryManager::collect_entities_in_range(EntityTables const& tables,
 // Construction and setup
 /* **************************************** */
 SpatialQueryManager::SpatialQueryManager(ValidCollisionGridSpec const spec,
-                                         EntityAABBs const& entity_bounds)
+                                         EntityAABBs const& entity_bounds) noexcept
     : spec_{spec}
     , entity_aabbs_{entity_bounds}
     , cell_offsets_{Positive<std::uint32_t>::make(num_cells(spec).value())}

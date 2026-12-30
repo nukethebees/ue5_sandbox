@@ -89,7 +89,7 @@ void LevelSim::resume() noexcept {
     assert(state_ == LevelState::Paused || state_ == LevelState::Running);
     event_manager_.enqueue(EventHandle::make_resume());
 }
-void LevelSim::queue_level_end(TimerTicks const delay) {
+void LevelSim::queue_level_end(TimerTicks const delay) noexcept {
     auto const timer{timers_.add(delay)};
     auto const elapsed{conditions_.add_timer_elapsed(timer)};
     std::array const effects{EventHandle::make_stop_run(RunOutcome::make_finished())};

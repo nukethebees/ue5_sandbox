@@ -26,7 +26,8 @@ namespace ioj::sim {
 namespace expr_compilation_detail {
 auto append_reached_position(ReachedPositionConditions& rows,
                              LevelEntityRef entity,
-                             levels::EntityReachedPositionExpr const& condition) -> LeafDataIndex {
+                             levels::EntityReachedPositionExpr const& condition) noexcept
+    -> LeafDataIndex {
     rows.reserve(rows.size() + 1);
     auto const row{rows.unchecked_add_uninitialised(1)};
     Vec3fView<false> const positions{
@@ -196,7 +197,7 @@ void ConditionManager::append(levels::LogicPayloadStore const& payloads,
         leaves.leaves_by_kind[kind].push_back(leaf);
     }
 }
-auto ConditionManager::add_timer_elapsed(TimerHandle const timer) -> ExprHandle {
+auto ConditionManager::add_timer_elapsed(TimerHandle const timer) noexcept -> ExprHandle {
     assert(timer.is_valid());
     leaves_.rows.reserve(leaves_.num_leaves() + 1);
     auto const leaf{leaves_.rows.unchecked_add_uninitialised(1)};
@@ -411,7 +412,7 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
 /* **************************************** */
 // Latches
 /* **************************************** */
-auto ConditionManager::add_latch(LatchInput const input) -> LatchHandle {
+auto ConditionManager::add_latch(LatchInput const input) noexcept -> LatchHandle {
     assert(input.when.is_valid() && input.value.is_valid());
     assert(latch_states_.size() < LatchHandle::invalid_value);
     LatchHandle const handle{latch_states_.size()};

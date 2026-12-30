@@ -48,7 +48,7 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Construction and setup
     /* **************************************** */
-    SpatialQueryManager(ValidCollisionGridSpec spec, EntityAABBs const& entity_bounds);
+    SpatialQueryManager(ValidCollisionGridSpec spec, EntityAABBs const& entity_bounds) noexcept;
     SpatialQueryManager(SpatialQueryManager const&) = delete;
     SpatialQueryManager(SpatialQueryManager&&) = delete;
     auto operator=(SpatialQueryManager const&) -> SpatialQueryManager& = delete;

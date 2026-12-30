@@ -54,7 +54,7 @@ struct LevelSim {
     void start() noexcept;
     void pause() noexcept;
     void resume() noexcept;
-    void queue_level_end(TimerTicks delay);
+    void queue_level_end(TimerTicks delay) noexcept;
 
     /* **************************************** */
     // Simulation

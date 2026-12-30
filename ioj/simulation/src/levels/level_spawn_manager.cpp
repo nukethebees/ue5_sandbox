@@ -37,7 +37,7 @@ LevelSpawnManager::LevelSpawnManager(std::span<settings::FighterLaunchPoint cons
     launch_points_.push_back(launch_points);
 }
 
-void LevelSpawnManager::initialise(std::uint32_t const entity_count) {
+void LevelSpawnManager::initialise(std::uint32_t const entity_count) noexcept {
     if (entity_count < entity_ids_.size()) {
         entity_ids_.remove_suffix(entity_ids_.size() - entity_count);
     } else if (entity_count > entity_ids_.size()) {

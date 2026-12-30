@@ -34,8 +34,8 @@ class ConditionManager {
                 std::span<levels::ExpressionRef const> expressions,
                 ExprCompilationContext const& ctx,
                 std::span<ExprHandle> references);
-    auto add_timer_elapsed(TimerHandle timer) -> ExprHandle;
-    auto add_latch(LatchInput input) -> LatchHandle;
+    auto add_timer_elapsed(TimerHandle timer) noexcept -> ExprHandle;
+    auto add_latch(LatchInput input) noexcept -> LatchHandle;
 
     /* **************************************** */
     // Evaluation
