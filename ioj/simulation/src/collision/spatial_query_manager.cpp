@@ -288,7 +288,7 @@ auto get_entity_radius(EntityAABBs const& bounds, EntityType const type) noexcep
     return std::max({half_extents.x(), half_extents.y(), half_extents.z()});
 }
 
-auto SpatialQueryManager::cell_entities(CellCoord const cell_coord) const
+auto SpatialQueryManager::cell_entities(CellCoord const cell_coord) const noexcept
     -> std::span<EntityId const> {
     assert(is_cell_coord_in_bounds(spec_, cell_coord));
     auto const element{static_cast<std::size_t>(to_index(spec_, cell_coord).value())};
@@ -306,7 +306,7 @@ auto SpatialQueryManager::collect_entities_in_range(EntityTables const& tables,
                                                     float const radius,
                                                     std::span<EntityId> const out_entities,
                                                     IncludeEntity&& include_entity) const
-    -> std::uint32_t {
+    noexcept(noexcept(!include_entity(entities_[0]))) -> std::uint32_t {
     auto const absolute_radius{std::abs(radius)};
     auto const radius_extent{Vector3f{absolute_radius, absolute_radius, absolute_radius}};
     auto [min_coord,
@@ -465,7 +465,7 @@ void SpatialQueryManager::trace_aabbs_impl(Vec3fView<true> const start_locations
             }
         }
 
-        auto const query_aabb{[&](Vector3f const minimum, Vector3f const maximum) {
+        auto const query_aabb{[&](Vector3f const minimum, Vector3f const maximum) noexcept {
             if constexpr (Kind == TraceKind::Sweep) {
                 return sweep_aabb(
                     start, inverse_delta, delta, minimum, maximum, moving_half_extent);
@@ -477,7 +477,7 @@ void SpatialQueryManager::trace_aabbs_impl(Vec3fView<true> const start_locations
         auto nearest_t{no_trace_hit};
         EntityId nearest_entity;
 
-        auto const trace_cell{[&](CellIndex::value_type const cell_index) {
+        auto const trace_cell{[&](CellIndex::value_type const cell_index) noexcept {
             auto const element{static_cast<std::size_t>(cell_index)};
             auto const count{cell_counts_[element]};
             auto const entity_count{static_cast<std::uint32_t>(count)};
@@ -507,7 +507,7 @@ void SpatialQueryManager::trace_aabbs_impl(Vec3fView<true> const start_locations
             }
         }};
 
-        auto const try_advance_traversal{[&] {
+        auto const try_advance_traversal{[&] noexcept {
             if (!traversal.advance()) {
                 return false;
             }
@@ -516,7 +516,7 @@ void SpatialQueryManager::trace_aabbs_impl(Vec3fView<true> const start_locations
         }};
 
         if constexpr (Kind == TraceKind::Sweep) {
-            auto const get_padded_cell_range{[&](CellCoord const centre_cell) {
+            auto const get_padded_cell_range{[&](CellCoord const centre_cell) noexcept {
                 return CellCoordBounds{component_max(centre_cell - cell_padding, CellCoord{}),
                                        component_min(centre_cell + cell_padding, max_cell_coord)};
             }};
@@ -579,9 +579,10 @@ auto SpatialQueryManager::collect_non_team_entities_in_range(
     auto const& teams{tables.teams()};
     {
         IOJ_PROFILE_SCOPE("Sandbox::SpatialQueryManager::collect_non_team_entities_in_range::loop");
-        return collect_entities_in_range(tables, origin, radius, out_entities, [&](EntityId id) {
-            return !is_team_agent(id.entity_type()) || teams[id] != team;
-        });
+        return collect_entities_in_range(
+            tables, origin, radius, out_entities, [&](EntityId id) noexcept {
+                return !is_team_agent(id.entity_type()) || teams[id] != team;
+            });
     }
 }
 
@@ -598,16 +599,20 @@ auto SpatialQueryManager::collect_entities_of_type_in_range(
         return 0;
     }
 
-    return collect_entities_in_range(
-        tables, origin, radius, out_entities, [entity_type, ignored_entity](EntityId const id) {
-            return id != ignored_entity && id.entity_type() == entity_type;
-        });
+    return collect_entities_in_range(tables,
+                                     origin,
+                                     radius,
+                                     out_entities,
+                                     [entity_type, ignored_entity](EntityId const id) noexcept {
+                                         return id != ignored_entity &&
+                                                id.entity_type() == entity_type;
+                                     });
 }
 
 void SpatialQueryManager::are_spheres_in_bounds(
     Vec3fView<true> const centres,
     float const radius,
-    std::span<SphereInBoundsResult> const out_results) const {
+    std::span<SphereInBoundsResult> const out_results) const noexcept {
     check_sphere_bounds(spec_, centres, radius, out_results);
 }
 
@@ -791,7 +796,8 @@ void SpatialQueryManager::write_entity_bounds(EntityId const id, WorldAabb const
 
 auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
                                          CellCoordBounds const cells,
-                                         EntityId const ignored_entity) const -> OverlapEntryCount {
+                                         EntityId const ignored_entity) const noexcept
+    -> OverlapEntryCount {
     OverlapEntryCount count{};
     auto const spec{spec_.get()};
     auto const [min_coord, max_coord]{cells};
@@ -862,7 +868,7 @@ void SpatialQueryManager::detect_overlaps(FrameArray<OverlapEntryCount>& counts)
     });
 }
 
-auto SpatialQueryManager::entity_collision_bounds() const -> EntityCellData const& {
+auto SpatialQueryManager::entity_collision_bounds() const noexcept -> EntityCellData const& {
     return entity_cell_data_;
 }
 

@@ -14,7 +14,7 @@ struct TracePositions {
         , ys{resource}
         , zs{resource} {}
 
-    auto prepare(std::uint32_t const count) -> Vec3fView<false> {
+    auto prepare(std::uint32_t const count) noexcept -> Vec3fView<false> {
         // Filtered traces and missed hits can leave rows unwritten. Discard them before growth.
         xs.clear();
         ys.clear();
@@ -26,7 +26,7 @@ struct TracePositions {
         return {count, xs.data(), ys.data(), zs.data()};
     }
 
-    auto view(std::uint32_t const count) const -> Vec3fView<true> {
+    auto view(std::uint32_t const count) const noexcept -> Vec3fView<true> {
         return {count, xs.data(), ys.data(), zs.data()};
     }
 
@@ -40,7 +40,7 @@ struct TraceHitScratch {
         : locations{resource}
         , entities{resource} {}
 
-    auto prepare(std::uint32_t const count) -> Vec3fView<false> {
+    auto prepare(std::uint32_t const count) noexcept -> Vec3fView<false> {
         auto const hit_locations{locations.prepare(count)};
         entities.set_num(count);
         return hit_locations;

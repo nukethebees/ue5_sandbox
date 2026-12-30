@@ -93,9 +93,10 @@ struct SpatialQueryManager {
                                            std::span<EntityId> out_entities) const -> std::uint32_t;
     void are_spheres_in_bounds(Vec3fView<true> centres,
                                float radius,
-                               std::span<SphereInBoundsResult> out_results) const;
+                               std::span<SphereInBoundsResult> out_results) const noexcept;
     auto local_entity_bounds() const noexcept -> EntityAABBs const& { return entity_aabbs_; }
-    void for_each_entity_intersecting_sphere(Vector3f origin, float radius, auto visit) const {
+    void for_each_entity_intersecting_sphere(Vector3f origin, float radius, auto visit) const
+        noexcept(noexcept(visit(entities_[0]))) {
         auto const spec{spec_.get()};
         Vector3f const extent{radius, radius, radius};
         auto const [lower, upper]{to_cell_coord_bounds(spec, origin - extent, origin + extent)};
@@ -141,7 +142,7 @@ struct SpatialQueryManager {
     // Counts follow the row order of entity_collision_bounds().
     void detect_overlaps(FrameArray<OverlapEntryCount>& counts) const;
     // The last rebuild may include entities removed later in Resolution.
-    auto entity_collision_bounds() const -> EntityCellData const&;
+    auto entity_collision_bounds() const noexcept -> EntityCellData const&;
   private:
     using CellEntryOffset = std::uint32_t;
     using CellEntryCount = std::uint16_t;
@@ -167,8 +168,9 @@ struct SpatialQueryManager {
                                    Vector3f origin,
                                    float radius,
                                    std::span<EntityId> out_entities,
-                                   IncludeEntity&& include_entity) const -> std::uint32_t;
-    auto cell_entities(CellCoord cell_coord) const -> std::span<EntityId const>;
+                                   IncludeEntity&& include_entity) const
+        noexcept(noexcept(!include_entity(entities_[0]))) -> std::uint32_t;
+    auto cell_entities(CellCoord cell_coord) const noexcept -> std::span<EntityId const>;
 
     /* **************************************** */
     // Entity grid and overlaps
@@ -177,7 +179,7 @@ struct SpatialQueryManager {
 
     auto count_overlaps(WorldAabb const& query_bounds,
                         CellCoordBounds cells,
-                        EntityId ignored_entity) const -> OverlapEntryCount;
+                        EntityId ignored_entity) const noexcept -> OverlapEntryCount;
 
     /* **************************************** */
     // Grid spec and entity bounds
