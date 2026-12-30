@@ -21,7 +21,7 @@ auto camera_level() -> LevelDefinitionComponents {
 void expect_error(LevelDefinitionComponents definition, DiagnosticCode const code) {
     auto const result{LevelDefinition::make(std::move(definition))};
     ASSERT_FALSE(result);
-    EXPECT_TRUE(std::ranges::contains(result.error(), code, &Diagnostic::code))
+    EXPECT_TRUE(std::ranges::contains(result.error().errors, code, &Diagnostic::code))
         << format_diagnostics(result.error());
 }
 }
@@ -93,9 +93,11 @@ TEST(LevelDefinition, LogicEntityReferencesAreValidated) {
         definition.logic.payloads.add(EntityDestroyedExpr{EntityId{"missing"}})};
     auto const result{LevelDefinition::make(std::move(definition))};
     ASSERT_FALSE(result);
-    ASSERT_EQ(result.error().size(), 1);
-    EXPECT_EQ(result.error().front().code, DiagnosticCode::InvalidLogicStructure);
-    EXPECT_EQ(result.error().front().node_path, "level.logic.expressions[1].entity");
+    auto const& diagnostics{result.error()};
+    ASSERT_EQ(diagnostics.errors.size(), 1);
+    EXPECT_EQ(diagnostics.errors[0].code, DiagnosticCode::InvalidLogicStructure);
+    EXPECT_EQ(diagnostics.strings.view(diagnostics.errors[0].node_path),
+              "level.logic.expressions[1].entity");
 }
 
 TEST(LevelDefinition, CameraAndPlayerAreMutuallyExclusive) {
