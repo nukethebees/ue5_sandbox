@@ -1,5 +1,8 @@
 #pragma once
 
+#include <ioj/frame_array.h>
+#include <ioj/virtual_array.h>
+
 #include <lispb/builtin_function.h>
 #include <lispb/constant_id.h>
 #include <lispb/expr_id.h>
@@ -13,7 +16,6 @@
 #include <cassert>
 #include <cstdint>
 #include <utility>
-#include <vector>
 
 namespace lispb {
 class Constants {
@@ -21,9 +23,7 @@ class Constants {
     auto add(Exprs const& exprs, ExprId expression) -> ConstantId {
         // Record payloads publish their arguments before the parent takes a row.
         auto const payload{add_payload(exprs, expression)};
-        auto const row{kinds_.size()};
-        assert(std::in_range<std::uint32_t>(row));
-        ConstantId const id{static_cast<std::uint32_t>(row)};
+        ConstantId const id{kinds_.size()};
         kinds_.push_back(expression.kind());
         types_.push_back(exprs.type(expression));
         root_forms_.push_back(exprs.origin(expression));
@@ -57,13 +57,13 @@ class Constants {
                 return exprs.add_enumeration(form, types_[row], index);
             case ExprKind::Record: {
                 auto const children{record_arguments_[index]};
-                std::vector<ExprId> arguments;
-                arguments.reserve(children.size());
+                ioj::FrameArray<ExprId> arguments;
+                arguments.reserve(static_cast<std::uint32_t>(children.size()));
                 for (auto const child : children) {
-                    arguments.push_back(materialize(child, exprs));
+                    arguments.add(materialize(child, exprs));
                 }
 
-                return exprs.add_record(form, types_[row], arguments);
+                return exprs.add_record(form, types_[row], arguments.view());
             }
             case ExprKind::StringLiteral:
                 return exprs.add_string(form, strings_[index]);
@@ -81,7 +81,7 @@ class Constants {
   private:
     auto add_payload(Exprs const& exprs, ExprId expression) -> std::uint32_t {
         auto const append = [](auto& values, auto value) {
-            auto const index{static_cast<std::uint32_t>(values.size())};
+            auto const index{values.size()};
             values.push_back(value);
             return index;
         };
@@ -101,13 +101,13 @@ class Constants {
                 return exprs.enumerator(expression);
             case ExprKind::Record: {
                 auto const children{exprs.record_arguments(expression)};
-                std::vector<ConstantId> arguments;
-                arguments.reserve(children.size());
+                ioj::FrameArray<ConstantId> arguments;
+                arguments.reserve(static_cast<std::uint32_t>(children.size()));
                 for (auto const child : children) {
-                    arguments.push_back(add(exprs, child));
+                    arguments.add(add(exprs, child));
                 }
 
-                return record_arguments_.append(arguments);
+                return record_arguments_.append(arguments.view());
             }
             case ExprKind::StringLiteral:
                 return append(strings_, exprs.string(expression));
@@ -125,20 +125,20 @@ class Constants {
         std::unreachable();
     }
 
-    std::vector<ExprKind> kinds_;
-    std::vector<TypeId> types_;
-    std::vector<FormId> root_forms_;
-    std::vector<std::uint32_t> payload_indices_;
+    ioj::VirtualArray<ExprKind> kinds_;
+    ioj::VirtualArray<TypeId> types_;
+    ioj::VirtualArray<FormId> root_forms_;
+    ioj::VirtualArray<std::uint32_t> payload_indices_;
 
-    std::vector<ExportConfig> export_configs_;
-    std::vector<SignedMagnitude> integers_;
-    std::vector<float> float32_values_;
-    std::vector<double> float64_values_;
-    std::vector<std::uint8_t> booleans_;
+    ioj::VirtualArray<ExportConfig> export_configs_;
+    ioj::VirtualArray<SignedMagnitude> integers_;
+    ioj::VirtualArray<float> float32_values_;
+    ioj::VirtualArray<double> float64_values_;
+    ioj::VirtualArray<std::uint8_t> booleans_;
     ListColumn<ConstantId> record_arguments_;
-    std::vector<StringId> strings_;
-    std::vector<FormId> quoted_forms_;
-    std::vector<TypeId> type_values_;
-    std::vector<BuiltinFunction> builtin_functions_;
+    ioj::VirtualArray<StringId> strings_;
+    ioj::VirtualArray<FormId> quoted_forms_;
+    ioj::VirtualArray<TypeId> type_values_;
+    ioj::VirtualArray<BuiltinFunction> builtin_functions_;
 };
 }

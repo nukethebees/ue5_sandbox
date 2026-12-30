@@ -2,6 +2,7 @@
 
 #include <ioj/index_span.h>
 #include <ioj/min_max.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/indices.h>
 #include <lispb/language_keyword.h>
@@ -31,18 +32,18 @@ struct Enums {
         return std::views::iota(range.start(), range.end());
     }
 
-    std::vector<ioj::IndexSpan> value_ranges;
-    std::vector<std::optional<StringId>> description;
-    std::vector<std::uint8_t> enum_array;
-    std::vector<std::uint8_t> signedness;
-    std::vector<std::optional<ioj::MinMax<std::uint64_t>>> contiguous;
+    ioj::VirtualArray<ioj::IndexSpan> value_ranges;
+    ioj::VirtualArray<std::optional<StringId>> description;
+    ioj::VirtualArray<std::uint8_t> enum_array;
+    ioj::VirtualArray<std::uint8_t> signedness;
+    ioj::VirtualArray<std::optional<ioj::MinMax<std::uint64_t>>> contiguous;
     ListColumn<LanguageKeyword> helpers;
     ListColumn<StringId> contiguous_groups;
 
-    std::vector<StringId> enumerator_name;
-    std::vector<SignedMagnitude> enumerator_code;
-    std::vector<StringId> enumerator_display_name;
-    std::vector<StringId> enumerator_serialized_name;
+    ioj::VirtualArray<StringId> enumerator_name;
+    ioj::VirtualArray<SignedMagnitude> enumerator_code;
+    ioj::VirtualArray<StringId> enumerator_display_name;
+    ioj::VirtualArray<StringId> enumerator_serialized_name;
     ListColumn<StringId> enumerator_groups;
 };
 

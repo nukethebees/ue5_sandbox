@@ -1,13 +1,13 @@
 #pragma once
 
 #include <ioj/index_span.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/type_id.h>
 
 #include <cassert>
 #include <optional>
 #include <span>
-#include <vector>
 
 namespace lispb {
 
@@ -18,9 +18,9 @@ struct TaggedUnions {
         return std::span{case_types}.subspan(range.offset, range.count);
     }
 
-    std::vector<TypeId> tags;
-    std::vector<ioj::IndexSpan> case_ranges;
-    std::vector<std::optional<TypeId>> case_types;
+    ioj::VirtualArray<TypeId> tags;
+    ioj::VirtualArray<ioj::IndexSpan> case_ranges;
+    ioj::VirtualArray<std::optional<TypeId>> case_types;
 };
 
 }

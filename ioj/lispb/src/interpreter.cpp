@@ -3,6 +3,7 @@
 #include "cpp_requests.h"
 #include "property.h"
 #include <ioj/enum_traits.h>
+#include <ioj/frame_array.h>
 #include <ioj/index.h>
 #include <ioj/index_span.h>
 #include <ioj/linear_set.h>
@@ -76,41 +77,41 @@ class EvaluationDepthGuard {
 
 class ActiveSymbolGuard {
   public:
-    ActiveSymbolGuard(std::vector<ModuleSymbolId>& active, ModuleSymbolId id)
+    ActiveSymbolGuard(ioj::FrameArray<ModuleSymbolId>& active, ModuleSymbolId id)
         : active_{active} {
-        active_.push_back(id);
+        active_.add(id);
     }
 
-    ~ActiveSymbolGuard() { active_.pop_back(); }
+    ~ActiveSymbolGuard() { active_.set_num(active_.num() - 1); }
 
     ActiveSymbolGuard(ActiveSymbolGuard const&) = delete;
     auto operator=(ActiveSymbolGuard const&) -> ActiveSymbolGuard& = delete;
 
   private:
-    std::vector<ModuleSymbolId>& active_;
+    ioj::FrameArray<ModuleSymbolId>& active_;
 };
 
 auto current_frame(EvalContext const& context) -> ioj::Index<LexicalFrame> {
-    if (context.frames.empty()) {
+    if (context.frames.is_empty()) {
         return {};
     }
 
-    return ioj::Index<LexicalFrame>{static_cast<std::uint32_t>(context.frames.size() - 1)};
+    return ioj::Index<LexicalFrame>{context.frames.num() - 1};
 }
 
 class LexicalFrameGuard {
   public:
     LexicalFrameGuard(EvalContext& context, ioj::Index<LexicalFrame> parent)
         : context_{context} {
-        auto const offset{static_cast<std::uint32_t>(context.binding_names.size())};
-        context.frames.push_back({parent, {offset, 0}});
+        auto const offset{context.binding_names.num()};
+        context.frames.add({parent, {offset, 0}});
     }
 
     ~LexicalFrameGuard() {
-        auto const offset{context_.frames.back().bindings.offset};
-        context_.binding_names.resize(offset);
-        context_.binding_values.resize(offset);
-        context_.frames.pop_back();
+        auto const offset{context_.frames.view().back().bindings.offset};
+        context_.binding_names.set_num(offset);
+        context_.binding_values.set_num(offset);
+        context_.frames.set_num(context_.frames.num() - 1);
     }
 
     LexicalFrameGuard(LexicalFrameGuard const&) = delete;
@@ -260,15 +261,15 @@ auto Interpreter::eval(EvalContext& context, FormId form) -> ErrorOr<ExprId> {
     auto const head{eval(context, children.front())};
     RETURN_IF_ERROR(head);
 
-    std::vector<ExprId> arguments;
-    arguments.reserve(children.size() - 1);
+    ioj::FrameArray<ExprId> arguments;
+    arguments.reserve(static_cast<std::uint32_t>(children.size() - 1));
     for (auto const child : children.subspan(1)) {
         auto const argument{eval(context, child)};
         RETURN_IF_ERROR(argument);
-        arguments.push_back(*argument);
+        arguments.add(*argument);
     }
 
-    return apply(context, form, *head, arguments);
+    return apply(context, form, *head, arguments.view());
 }
 
 /* **************************************** */
@@ -617,7 +618,7 @@ auto Interpreter::eval_let(EvalContext& context, FormId form) -> ErrorOr<ExprId>
     }
 
     LexicalFrameGuard const guard{context, current_frame(context)};
-    auto const offset{context.frames.back().bindings.offset};
+    auto const offset{context.frames.view().back().bindings.offset};
     auto const bindings{forms_.children(binding_list)};
     for (auto binding : bindings) {
         if (binding.kind() != FormKind::List) {
@@ -638,19 +639,19 @@ auto Interpreter::eval_let(EvalContext& context, FormId form) -> ErrorOr<ExprId>
         }
 
         auto const name{tokens_.text_id(forms_.token(name_form))};
-        if (std::ranges::contains(std::span{context.binding_names}.subspan(offset), name)) {
+        if (std::ranges::contains(context.binding_names.view().subspan(offset), name)) {
             return err<Result>(diagnostics_.add<DiagnosticKind::DuplicateBinding>(
                 forms_.token_span(name_form), name));
         }
 
         auto const value{eval(context, pair[1])};
         RETURN_IF_ERROR(value);
-        context.binding_names.push_back(name);
-        context.binding_values.push_back(*value);
+        context.binding_names.add(name);
+        context.binding_values.add(*value);
     }
 
     // All initializers see only the enclosing environment.
-    context.frames.back().bindings.count = static_cast<std::uint32_t>(bindings.size());
+    context.frames.view().back().bindings.count = static_cast<std::uint32_t>(bindings.size());
     return eval(context, args[1]);
 }
 
@@ -664,10 +665,10 @@ auto Interpreter::resolve_symbol(EvalContext& context, ModuleSymbolId id) -> Err
     auto const matches = [id](ModuleSymbolId active) {
         return active.owner == id.owner && active.index == id.index;
     };
-    if (auto const first{std::ranges::find_if(context.active, matches)};
-        first != context.active.end()) {
+    if (auto const first{std::ranges::find_if(context.active.view(), matches)};
+        first != context.active.view().end()) {
         std::string path;
-        for (auto dependency : std::ranges::subrange{first, context.active.end()}) {
+        for (auto dependency : std::ranges::subrange{first, context.active.view().end()}) {
             auto const dependency_name{strings_.view(module_lookups_.name(dependency))};
             path += dependency_name.as_view();
             path += " -> ";
@@ -1273,7 +1274,7 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> E
         assert(enumerators.payloads.size() == enumerators.values.size());
         unions.tags.push_back(id);
         auto const case_start{unions.case_types.size()};
-        unions.case_types.append_range(enumerators.payloads);
+        unions.case_types.push_back(enumerators.payloads);
         unions.case_ranges.push_back(
             ioj::IndexSpan::from_half_open(case_start, unions.case_types.size()));
         RETURN_IF_ERROR(resolve_width(owner));

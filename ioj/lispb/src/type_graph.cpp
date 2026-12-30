@@ -22,13 +22,13 @@ auto TypeGraph::register_type(TypeKind kind, StringId name) -> TypeId {
            kind != TypeKind::Nil);
 
     auto& names{names_[kind]};
-    auto const size{names.size()};
+    auto const size{names.num()};
     assert(size <= TypeLocalIdx::value_layout.value_mask);
-    TypeLocalIdx const index{static_cast<std::uint32_t>(size)};
+    TypeLocalIdx const index{size};
 
-    names.push_back(name);
+    names.add(name);
     if (!is_integer(kind) && !is_floating_point(kind)) {
-        bit_widths_[kind].emplace_back();
+        bit_widths_[kind].emplace();
     }
 
     switch (kind) {
@@ -91,7 +91,7 @@ auto TypeGraph::bit_width(TypeId const id) const -> TypeBitWidth {
     }
 
     auto const row{id.metadata_row()};
-    assert(row < bit_widths_[id.kind()].size());
+    assert(row < bit_widths_[id.kind()].num());
     return bit_widths_[id.kind()][row];
 }
 
@@ -130,7 +130,7 @@ auto TypeGraph::name(TypeId const id) const -> StringId {
     }
 
     auto const row{id.metadata_row()};
-    assert(row < names_[id.kind()].size());
+    assert(row < names_[id.kind()].num());
     return names_[id.kind()][row];
 }
 

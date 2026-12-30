@@ -1,6 +1,8 @@
 #pragma once
 
+#include <ioj/frame_array.h>
 #include <ioj/index_span.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/constant_id.h>
 #include <lispb/form_id.h>
@@ -13,7 +15,6 @@
 #include <cassert>
 #include <optional>
 #include <span>
-#include <vector>
 
 namespace lispb {
 class ModuleLookups {
@@ -55,11 +56,11 @@ class ModuleLookups {
         return table;
     }
 
-    std::vector<ModuleDeclarations> declarations_;
-    std::vector<std::vector<std::optional<ConstantId>>> resolved_;
+    ioj::VirtualArray<ModuleDeclarations> declarations_;
+    ioj::VirtualArray<ioj::FrameArray<std::optional<ConstantId>>> resolved_;
 
-    std::vector<ioj::IndexSpan> module_import_spans_;
-    std::vector<ModuleId> import_providers_;
-    std::vector<TokenId> import_name_tokens_;
+    ioj::VirtualArray<ioj::IndexSpan> module_import_spans_;
+    ioj::VirtualArray<ModuleId> import_providers_;
+    ioj::VirtualArray<TokenId> import_name_tokens_;
 };
 }

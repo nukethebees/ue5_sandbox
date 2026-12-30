@@ -1,5 +1,7 @@
 #include <lispb/macro_evaluator.h>
 
+#include <ioj/frame_array.h>
+
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
 #include <lispb/form_id.h>
@@ -17,7 +19,6 @@
 #include <optional>
 #include <ranges>
 #include <span>
-#include <vector>
 
 namespace lispb {
 
@@ -25,7 +26,7 @@ auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans,
                             ModuleLookups const& module_lookups) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    std::vector<FormId> expanded_ids;
+    ioj::FrameArray<FormId> expanded_ids;
     for (auto& root_form_span : root_form_spans) {
         expanded_ids.clear();
         std::size_t steps{};
@@ -33,7 +34,7 @@ auto MacroEvaluator::expand(std::span<FormSpan> root_form_spans,
             RETURN_IF_ERROR(expand_form(module_lookups, form, 0, true, {}, expanded_ids, steps));
         }
 
-        root_form_span = forms_.append_ids(expanded_ids);
+        root_form_span = forms_.append_ids(expanded_ids.view());
     }
 
     return {};
@@ -49,17 +50,17 @@ auto MacroEvaluator::traced_syntax(FormId form, ExpansionId trace) -> FormId {
     }
 
     auto const original{forms_.children(form)};
-    std::vector<FormId> children;
-    children.reserve(original.size());
+    ioj::FrameArray<FormId> children;
+    children.reserve(static_cast<std::uint32_t>(original.size()));
 
     for (auto const child : original) {
-        children.push_back(traced_syntax(child, trace));
+        children.add(traced_syntax(child, trace));
     }
 
     auto list_span{forms_.span(form)};
     list_span.expansion = trace;
 
-    return forms_.add_list(forms_.token(form), children, list_span);
+    return forms_.add_list(forms_.token(form), children.view(), list_span);
 }
 
 auto MacroEvaluator::evaluate_macro(FormId form,
@@ -81,19 +82,19 @@ auto MacroEvaluator::evaluate_macro(FormId form,
             forms_.token_span(form), name, parameter_count));
     }
 
-    std::vector<Binding> bindings;
-    bindings.reserve(parameter_count + 1);
+    ioj::FrameArray<Binding> bindings;
+    bindings.reserve(static_cast<std::uint32_t>(parameter_count + 1));
 
     for (std::uint32_t i{}; i < parameter_count; ++i) {
         auto const parameter{tokens_.text_id(forms_.token(parameters[i]))};
-        bindings.push_back({parameter, arguments[i]});
+        bindings.add({parameter, arguments[i]});
     }
 
     if (variadic) {
         auto const rest{tokens_.text_id(forms_.token(parameters.back()))};
         auto const tail{arguments.subspan(parameter_count)};
         auto list{forms_.add_list(forms_.token(form), tail, forms_.span(form))};
-        bindings.push_back({rest, list});
+        bindings.add({rest, list});
     }
 
     auto invocation{forms_.token_span(form)};
@@ -116,13 +117,13 @@ auto MacroEvaluator::evaluate_macro(FormId form,
     }
 }
 
-auto MacroEvaluator::evaluate(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId> {
+auto MacroEvaluator::evaluate(FormId form, ioj::FrameArray<Binding>& bindings) -> ErrorOr<FormId> {
     using Result = ErrorOr<FormId>;
 
     switch (form.kind()) {
         case FormKind::Symbol: {
             auto const name{tokens_.text_id(forms_.token(form))};
-            for (auto const& binding : bindings | std::views::reverse) {
+            for (auto const& binding : bindings.view() | std::views::reverse) {
                 if (binding.name == name) {
                     return ok<Result>(binding.form);
                 }
@@ -209,7 +210,7 @@ auto MacroEvaluator::evaluate(FormId form, std::vector<Binding>& bindings) -> Er
 
 auto MacroEvaluator::collect(FormId form,
                              std::span<FormId const> children,
-                             std::vector<Binding>& bindings) -> ErrorOr<FormId> {
+                             ioj::FrameArray<Binding>& bindings) -> ErrorOr<FormId> {
     using Result = ErrorOr<FormId>;
 
     if (children.size() != 3) {
@@ -230,10 +231,10 @@ auto MacroEvaluator::collect(FormId form,
     auto const body{children[2]};
     auto const destructure{pattern.kind() == FormKind::List};
     auto const fields{destructure ? forms_.children(pattern) : std::span{&pattern, 1}};
-    std::vector<StringId> names;
+    ioj::FrameArray<StringId> names;
     for (auto field : fields) {
         if (field.kind() != FormKind::Symbol ||
-            std::ranges::contains(names, tokens_.text_id(forms_.token(field)))) {
+            std::ranges::contains(names.view(), tokens_.text_id(forms_.token(field)))) {
             return err<Result>(
                 diagnostics_.add<DiagnosticKind::ExpectedADistinctBindingNameInForList>(
                     forms_.span(field)));
@@ -241,7 +242,7 @@ auto MacroEvaluator::collect(FormId form,
 
         auto const name{forms_.identifier(diagnostics_, field, "for/list binding")};
         RETURN_IF_ERROR(name);
-        names.push_back(*name);
+        names.add(*name);
     }
 
     auto const rows{evaluate(sequence, bindings)};
@@ -252,10 +253,10 @@ auto MacroEvaluator::collect(FormId form,
     }
 
     auto const sequence_rows{forms_.children(*rows)};
-    auto const outer_size{bindings.size()};
-    auto const width{names.size()};
-    std::vector<FormId> results;
-    results.reserve(sequence_rows.size());
+    auto const outer_size{bindings.num()};
+    auto const width{names.num()};
+    ioj::FrameArray<FormId> results;
+    results.reserve(static_cast<std::uint32_t>(sequence_rows.size()));
 
     for (auto const row : sequence_rows) {
         if (destructure) {
@@ -266,34 +267,34 @@ auto MacroEvaluator::collect(FormId form,
                     forms_.span(row), width));
             }
 
-            for (std::size_t j{}; j < width; ++j) {
-                bindings.push_back({names[j], values[j]});
+            for (std::uint32_t j{}; j < width; ++j) {
+                bindings.add({names[j], values[j]});
             }
         } else {
-            bindings.push_back({names.front(), row});
+            bindings.add({names[0], row});
         }
 
         auto const result{evaluate(body, bindings)};
-        bindings.resize(outer_size);
+        bindings.set_num(outer_size);
         RETURN_IF_ERROR(result);
-        results.push_back(*result);
+        results.add(*result);
     }
 
-    return ok<Result>(forms_.add_list(forms_.token(form), results, forms_.span(form)));
+    return ok<Result>(forms_.add_list(forms_.token(form), results.view(), forms_.span(form)));
 }
 
 auto MacroEvaluator::quasiquote(FormId form,
                                 std::span<FormId const> original,
-                                std::vector<Binding>& bindings) -> ErrorOr<FormId> {
+                                ioj::FrameArray<Binding>& bindings) -> ErrorOr<FormId> {
     using Result = ErrorOr<FormId>;
 
-    std::vector<FormId> children;
+    ioj::FrameArray<FormId> children;
     bool changed{};
     for (std::size_t i{}; i < original.size(); ++i) {
         auto const child{original[i]};
         if (child.is_leaf()) {
             if (changed) {
-                children.push_back(child);
+                children.add(child);
             }
             continue;
         }
@@ -327,20 +328,24 @@ auto MacroEvaluator::quasiquote(FormId form,
         }
 
         if (!changed && (splice || child != expanded)) {
-            children.reserve(original.size());
-            children.append_range(original.first(i));
+            children.reserve(static_cast<std::uint32_t>(original.size()));
+            for (auto const prefix : original.first(i)) {
+                children.add(prefix);
+            }
             changed = true;
         }
 
         if (splice) {
-            children.append_range(forms_.children(expanded));
+            for (auto const element : forms_.children(expanded)) {
+                children.add(element);
+            }
         } else if (changed) {
-            children.push_back(expanded);
+            children.add(expanded);
         }
     }
 
-    return ok<Result>(changed ? forms_.add_list(forms_.token(form), children, forms_.span(form))
-                              : form);
+    return ok<Result>(
+        changed ? forms_.add_list(forms_.token(form), children.view(), forms_.span(form)) : form);
 }
 
 auto MacroEvaluator::expand_form(ModuleLookups const& module_lookups,
@@ -348,7 +353,7 @@ auto MacroEvaluator::expand_form(ModuleLookups const& module_lookups,
                                  unsigned depth,
                                  bool authored_root,
                                  ExpansionId trace,
-                                 std::vector<FormId>& output,
+                                 ioj::FrameArray<FormId>& output,
                                  std::size_t& steps) -> DiagnosticId {
     auto const failure{
         expand_into(module_lookups, form, depth, authored_root, trace, output, steps)};
@@ -365,7 +370,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
                                  unsigned depth,
                                  bool authored_root,
                                  ExpansionId& trace,
-                                 std::vector<FormId>& output,
+                                 ioj::FrameArray<FormId>& output,
                                  std::size_t& steps) -> DiagnosticId {
     using Result = DiagnosticId;
 
@@ -377,7 +382,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         }
 
         if (form.is_leaf()) {
-            output.push_back(traced_syntax(form, trace));
+            output.add(traced_syntax(form, trace));
             return {};
         }
 
@@ -390,7 +395,7 @@ auto MacroEvaluator::expand_into(ModuleLookups const& module_lookups,
         auto const head{tokens_.keyword(head_token)};
         if (head == LanguageKeyword::Quote || head == LanguageKeyword::Quasiquote ||
             head == LanguageKeyword::ForList) {
-            output.push_back(traced_syntax(form, trace));
+            output.add(traced_syntax(form, trace));
             return {};
         }
 
@@ -441,23 +446,23 @@ auto MacroEvaluator::expand_list(ModuleLookups const& module_lookups,
                                  bool binding,
                                  unsigned depth,
                                  ExpansionId trace,
-                                 std::vector<FormId>& output,
+                                 ioj::FrameArray<FormId>& output,
                                  std::size_t& steps) -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto const start{output.size()};
+    auto const start{output.num()};
 
     for (std::size_t i{}; i < original.size(); ++i) {
         auto const child{original[i]};
         if (binding && i < 2) {
-            output.push_back(child);
+            output.add(child);
             continue;
         }
 
         RETURN_IF_ERROR(expand_form(module_lookups, child, depth, false, trace, output, steps));
     }
 
-    auto const children{std::span{output}.subspan(start)};
+    auto const children{output.view().subspan(start)};
     if (binding && children.size() != original.size()) {
         return diagnostics_.add<DiagnosticKind::InvalidBindingDeclaration>(forms_.token_span(form));
     }
@@ -481,8 +486,8 @@ auto MacroEvaluator::expand_list(ModuleLookups const& module_lookups,
         result = forms_.add_list(forms_.token(form), children, list_span);
     }
 
-    output.resize(start);
-    output.push_back(result);
+    output.set_num(start);
+    output.add(result);
 
     return {};
 }

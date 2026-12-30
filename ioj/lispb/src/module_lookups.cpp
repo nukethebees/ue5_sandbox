@@ -85,7 +85,7 @@ void ModuleLookups::add_import(ModuleId provider, TokenId name_token) {
     import_providers_.push_back(provider);
     import_name_tokens_.push_back(name_token);
 
-    auto& imports{module_import_spans_.back()};
+    auto& imports{module_import_spans_[module_import_spans_.size() - 1]};
     imports = ioj::IndexSpan::from_half_open(imports.offset, import_providers_.size());
 }
 
@@ -205,7 +205,7 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
             table.keywords()[row] = *word;
         }
 
-        resolved_[module_index].resize(table.size());
+        resolved_[module_index].set_num(table.size());
     }
 
     return {};
@@ -214,7 +214,7 @@ auto ModuleLookups::register_symbols(Diagnostics& diagnostics,
 auto ModuleLookups::try_resolved(ModuleSymbolId id) const -> std::optional<ConstantId> {
     assert(id.owner.value < resolved_.size());
     auto const& slots{resolved_[id.owner.value]};
-    assert(id.index < slots.size());
+    assert(id.index < slots.num());
     return slots[id.index];
 }
 

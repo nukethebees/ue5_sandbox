@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/index_span.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/constant_id.h>
 #include <lispb/indices.h>
@@ -12,7 +13,6 @@
 #include <cstdint>
 #include <optional>
 #include <ranges>
-#include <vector>
 
 namespace lispb {
 
@@ -25,19 +25,19 @@ struct Records {
         return std::views::iota(range.start(), range.end());
     }
 
-    std::vector<std::uint8_t> generate_member_names;
-    std::vector<std::optional<TypeId>> accessor_enum;
-    std::vector<std::optional<std::uint64_t>> invalid_value;
-    std::vector<std::uint8_t> packed;
-    std::vector<lispb::LanguageKeyword> comparison;
-    std::vector<ioj::IndexSpan> member_ranges;
+    ioj::VirtualArray<std::uint8_t> generate_member_names;
+    ioj::VirtualArray<std::optional<TypeId>> accessor_enum;
+    ioj::VirtualArray<std::optional<std::uint64_t>> invalid_value;
+    ioj::VirtualArray<std::uint8_t> packed;
+    ioj::VirtualArray<lispb::LanguageKeyword> comparison;
+    ioj::VirtualArray<ioj::IndexSpan> member_ranges;
     ListColumn<std::uint32_t> constructor_subset;
 
-    std::vector<StringId> member_name;
-    std::vector<TypeId> member_type;
-    std::vector<StringId> member_accessor_key;
-    std::vector<ConstantId> member_default;
-    std::vector<MemberDefault> member_default_policy;
+    ioj::VirtualArray<StringId> member_name;
+    ioj::VirtualArray<TypeId> member_type;
+    ioj::VirtualArray<StringId> member_accessor_key;
+    ioj::VirtualArray<ConstantId> member_default;
+    ioj::VirtualArray<MemberDefault> member_default_policy;
 };
 
 }

@@ -1,7 +1,9 @@
 #pragma once
 
 #include <ioj/enum_array.h>
+#include <ioj/frame_array.h>
 #include <ioj/strings.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/enum_arrays.h>
 #include <lispb/enums.h>
@@ -14,7 +16,6 @@
 
 #include <cstdint>
 #include <span>
-#include <vector>
 
 namespace lispb {
 
@@ -49,14 +50,14 @@ class TypeGraph {
     Enums enums_;
     EnumArrays enum_arrays_;
     IntegerScalars integer_scalars_;
-    std::vector<TypeId> floating_point_base_types_;
+    ioj::VirtualArray<TypeId> floating_point_base_types_;
     Records records_;
     Soas soas_;
     TaggedUnions tagged_unions_;
 
-    std::vector<TypeId> types_;
-    ioj::EnumArray<std::vector<StringId>, TypeKind> names_;
-    ioj::EnumArray<std::vector<TypeBitWidth>, TypeKind> bit_widths_;
+    ioj::VirtualArray<TypeId> types_;
+    ioj::EnumArray<ioj::FrameArray<StringId>, TypeKind> names_;
+    ioj::EnumArray<ioj::FrameArray<TypeBitWidth>, TypeKind> bit_widths_;
 };
 
 }

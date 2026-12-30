@@ -2,6 +2,7 @@
 
 #include <ioj/index_span.h>
 #include <ioj/strings.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -11,7 +12,6 @@
 #include <ranges>
 #include <string>
 #include <utility>
-#include <vector>
 
 namespace lispb {
 
@@ -46,13 +46,13 @@ struct Soas {
         return {};
     }
 
-    std::vector<ioj::IndexSpan> member_ranges;
+    ioj::VirtualArray<ioj::IndexSpan> member_ranges;
 
     /* **************************************** */
     // Columns
     /* **************************************** */
-    std::vector<StringId> column_name;
-    std::vector<TypeId> column_type;
+    ioj::VirtualArray<StringId> column_name;
+    ioj::VirtualArray<TypeId> column_type;
 };
 
 }

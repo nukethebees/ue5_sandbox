@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/enum_array.h>
+#include <ioj/frame_array.h>
 
 #include <lispb/builtin_function.h>
 #include <lispb/expr_id.h>
@@ -11,10 +12,8 @@
 #include <lispb/type_id.h>
 
 #include <cassert>
-#include <cstddef>
 #include <cstdint>
 #include <span>
-#include <vector>
 
 namespace lispb {
 struct ExportConfig {
@@ -33,14 +32,14 @@ class Exprs {
     }
 
     auto add_export_config(FormId form, ExportConfig value) -> ExprId {
-        export_configs_.push_back(value);
-        return append(ExprKind::ExportConfig, form, TypeId::make_nil(), export_configs_.size() - 1);
+        export_configs_.add(value);
+        return append(ExprKind::ExportConfig, form, TypeId::make_nil(), export_configs_.num() - 1);
     }
 
     auto add_integer(FormId form, TypeId type, SignedMagnitude value) -> ExprId {
         assert(is_integer(type.kind()));
-        integers_.push_back(value);
-        return append(ExprKind::IntegerLiteral, form, type, integers_.size() - 1);
+        integers_.add(value);
+        return append(ExprKind::IntegerLiteral, form, type, integers_.num() - 1);
     }
 
     auto add_float32(FormId form, float value) -> ExprId {
@@ -51,8 +50,8 @@ class Exprs {
     auto add_typed_float32(FormId form, TypeId type, float value) -> ExprId {
         assert(type.kind() == TypeKind::FloatingPointScalar ||
                type == TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary32));
-        float32_values_.push_back(value);
-        return append(ExprKind::Float32Literal, form, type, float32_values_.size() - 1);
+        float32_values_.add(value);
+        return append(ExprKind::Float32Literal, form, type, float32_values_.num() - 1);
     }
 
     auto add_float64(FormId form, double value) -> ExprId {
@@ -63,19 +62,19 @@ class Exprs {
     auto add_typed_float64(FormId form, TypeId type, double value) -> ExprId {
         assert(type.kind() == TypeKind::FloatingPointScalar ||
                type == TypeId::make_floating_point(FloatingPointFormat::Ieee754Binary64));
-        float64_values_.push_back(value);
-        return append(ExprKind::Float64Literal, form, type, float64_values_.size() - 1);
+        float64_values_.add(value);
+        return append(ExprKind::Float64Literal, form, type, float64_values_.num() - 1);
     }
 
     auto add_boolean(FormId form, std::uint8_t value) -> ExprId {
-        booleans_.push_back(value);
-        return append(ExprKind::BooleanLiteral, form, TypeId::make_boolean(), booleans_.size() - 1);
+        booleans_.add(value);
+        return append(ExprKind::BooleanLiteral, form, TypeId::make_boolean(), booleans_.num() - 1);
     }
 
     auto add_enumeration(FormId form, TypeId type, std::uint32_t enumerator) -> ExprId {
         assert(type.kind() == TypeKind::Enumeration);
-        enumerators_.push_back(enumerator);
-        return append(ExprKind::Enumeration, form, type, enumerators_.size() - 1);
+        enumerators_.add(enumerator);
+        return append(ExprKind::Enumeration, form, type, enumerators_.num() - 1);
     }
 
     auto add_record(FormId form, TypeId type, std::span<ExprId const> arguments) -> ExprId {
@@ -84,24 +83,24 @@ class Exprs {
     }
 
     auto add_string(FormId form, StringId value) -> ExprId {
-        strings_.push_back(value);
-        return append(ExprKind::StringLiteral, form, TypeId::make_nil(), strings_.size() - 1);
+        strings_.add(value);
+        return append(ExprKind::StringLiteral, form, TypeId::make_nil(), strings_.num() - 1);
     }
 
     auto add_syntax(FormId form, FormId operand) -> ExprId {
-        quoted_forms_.push_back(operand);
-        return append(ExprKind::Syntax, form, TypeId::make_nil(), quoted_forms_.size() - 1);
+        quoted_forms_.add(operand);
+        return append(ExprKind::Syntax, form, TypeId::make_nil(), quoted_forms_.num() - 1);
     }
 
     auto add_type(FormId form, TypeId value) -> ExprId {
-        type_values_.push_back(value);
-        return append(ExprKind::Type, form, TypeId::make_nil(), type_values_.size() - 1);
+        type_values_.add(value);
+        return append(ExprKind::Type, form, TypeId::make_nil(), type_values_.num() - 1);
     }
 
     auto add_builtin_function(FormId form, BuiltinFunction value) -> ExprId {
-        builtin_functions_.push_back(value);
+        builtin_functions_.add(value);
         return append(
-            ExprKind::BuiltinFunction, form, TypeId::make_nil(), builtin_functions_.size() - 1);
+            ExprKind::BuiltinFunction, form, TypeId::make_nil(), builtin_functions_.num() - 1);
     }
 
     auto origin(ExprId id) const -> FormId { return root_forms_[id.kind()][id.index()]; }
@@ -164,33 +163,33 @@ class Exprs {
 
   private:
     auto append(ExprKind kind, FormId form, TypeId type) -> ExprId {
-        return append(kind, form, type, root_forms_[kind].size());
+        return append(kind, form, type, root_forms_[kind].num());
     }
 
-    auto append(ExprKind kind, FormId form, TypeId type, std::size_t index) -> ExprId {
+    auto append(ExprKind kind, FormId form, TypeId type, std::uint32_t index) -> ExprId {
         auto& roots{root_forms_[kind]};
         auto& types{types_[kind]};
-        assert(roots.size() == index);
-        assert(types.size() == index);
+        assert(roots.num() == index);
+        assert(types.num() == index);
 
-        roots.push_back(form);
-        types.push_back(type);
-        return ExprId{static_cast<std::uint32_t>(index), kind};
+        roots.add(form);
+        types.add(type);
+        return ExprId{index, kind};
     }
 
-    ioj::EnumArray<std::vector<TypeId>, ExprKind> types_;
-    ioj::EnumArray<std::vector<FormId>, ExprKind> root_forms_;
+    ioj::EnumArray<ioj::FrameArray<TypeId>, ExprKind> types_;
+    ioj::EnumArray<ioj::FrameArray<FormId>, ExprKind> root_forms_;
 
-    std::vector<ExportConfig> export_configs_;
-    std::vector<SignedMagnitude> integers_;
-    std::vector<float> float32_values_;
-    std::vector<double> float64_values_;
-    std::vector<std::uint8_t> booleans_;
-    std::vector<std::uint32_t> enumerators_;
+    ioj::FrameArray<ExportConfig> export_configs_;
+    ioj::FrameArray<SignedMagnitude> integers_;
+    ioj::FrameArray<float> float32_values_;
+    ioj::FrameArray<double> float64_values_;
+    ioj::FrameArray<std::uint8_t> booleans_;
+    ioj::FrameArray<std::uint32_t> enumerators_;
     ListColumn<ExprId> record_arguments_;
-    std::vector<StringId> strings_;
-    std::vector<FormId> quoted_forms_;
-    std::vector<TypeId> type_values_;
-    std::vector<BuiltinFunction> builtin_functions_;
+    ioj::FrameArray<StringId> strings_;
+    ioj::FrameArray<FormId> quoted_forms_;
+    ioj::FrameArray<TypeId> type_values_;
+    ioj::FrameArray<BuiltinFunction> builtin_functions_;
 };
 }

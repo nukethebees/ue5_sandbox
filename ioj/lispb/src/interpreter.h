@@ -3,6 +3,7 @@
 #include "cpp_requests.h"
 #include "s7_exports.h"
 #include <ioj/enum_array.h>
+#include <ioj/frame_array.h>
 #include <ioj/index.h>
 #include <ioj/index_span.h>
 #include <ioj/linear_map.h>
@@ -53,10 +54,10 @@ struct EvalContext {
     auto operator=(EvalContext&&) -> EvalContext& = delete;
 
     Exprs exprs;
-    std::vector<LexicalFrame> frames;
-    std::vector<StringId> binding_names;
-    std::vector<ExprId> binding_values;
-    std::vector<ModuleSymbolId> active;
+    ioj::FrameArray<LexicalFrame> frames;
+    ioj::FrameArray<StringId> binding_names;
+    ioj::FrameArray<ExprId> binding_values;
+    ioj::FrameArray<ModuleSymbolId> active;
     unsigned depth{};
 };
 

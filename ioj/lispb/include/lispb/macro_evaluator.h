@@ -1,12 +1,13 @@
 #pragma once
 
+#include <ioj/frame_array.h>
+
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
 #include <lispb/syntax_indices.h>
 
 #include <cstddef>
 #include <span>
-#include <vector>
 
 namespace lispb {
 class ModuleLookups;
@@ -36,14 +37,14 @@ class MacroEvaluator {
                      unsigned depth,
                      bool authored_root,
                      ExpansionId trace,
-                     std::vector<FormId>& output,
+                     ioj::FrameArray<FormId>& output,
                      std::size_t& steps) -> DiagnosticId;
     auto expand_into(ModuleLookups const& module_lookups,
                      FormId form,
                      unsigned depth,
                      bool authored_root,
                      ExpansionId& trace,
-                     std::vector<FormId>& output,
+                     ioj::FrameArray<FormId>& output,
                      std::size_t& steps) -> DiagnosticId;
     auto expand_list(ModuleLookups const& module_lookups,
                      FormId form,
@@ -51,16 +52,17 @@ class MacroEvaluator {
                      bool binding,
                      unsigned depth,
                      ExpansionId trace,
-                     std::vector<FormId>& output,
+                     ioj::FrameArray<FormId>& output,
                      std::size_t& steps) -> DiagnosticId;
     auto traced_syntax(FormId form, ExpansionId trace) -> FormId;
     auto evaluate_macro(FormId form, StringId name, FormId declaration, ExpansionId& expansion)
         -> ErrorOr<FormId>;
-    auto evaluate(FormId form, std::vector<Binding>& bindings) -> ErrorOr<FormId>;
-    auto collect(FormId form, std::span<FormId const> children, std::vector<Binding>& bindings)
+    auto evaluate(FormId form, ioj::FrameArray<Binding>& bindings) -> ErrorOr<FormId>;
+    auto collect(FormId form, std::span<FormId const> children, ioj::FrameArray<Binding>& bindings)
         -> ErrorOr<FormId>;
-    auto quasiquote(FormId form, std::span<FormId const> original, std::vector<Binding>& bindings)
-        -> ErrorOr<FormId>;
+    auto quasiquote(FormId form,
+                    std::span<FormId const> original,
+                    ioj::FrameArray<Binding>& bindings) -> ErrorOr<FormId>;
 
     Diagnostics& diagnostics_;
     Tokens const& tokens_;

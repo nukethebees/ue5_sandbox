@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/virtual_array.h>
+
 #include <lispb/indices.h>
 #include <lispb/packed_integer_value.h>
 #include <lispb/semantic_range.h>
@@ -7,7 +9,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <vector>
 
 namespace lispb {
 
@@ -23,11 +24,11 @@ struct IntegerScalars {
                std::ranges::contains(named_codes[row], value, &NamedCode::value);
     }
 
-    std::vector<TypeId> base_types;
-    std::vector<PackedIntegerValue> minimum_value;
-    std::vector<PackedIntegerValue> maximum_value;
+    ioj::VirtualArray<TypeId> base_types;
+    ioj::VirtualArray<PackedIntegerValue> minimum_value;
+    ioj::VirtualArray<PackedIntegerValue> maximum_value;
     ListColumn<NamedCode> named_codes;
-    std::vector<std::uint8_t> covers_encoding;
+    ioj::VirtualArray<std::uint8_t> covers_encoding;
 };
 
 }
