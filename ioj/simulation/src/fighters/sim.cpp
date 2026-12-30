@@ -37,7 +37,7 @@
 namespace ioj::sim::fighters {
 
 static auto is_instruction_complete(tasks::Instruction const instruction,
-                                    std::span<std::uint32_t const> rows) -> bool {
+                                    std::span<std::uint32_t const> rows) noexcept -> bool {
     switch (instruction.kind()) {
         case tasks::InstructionKind::Idle:
         case tasks::InstructionKind::MoveTo:
@@ -53,7 +53,7 @@ static auto is_instruction_complete(tasks::Instruction const instruction,
     return false;
 }
 
-static void advance_instruction(tasks::InstructionHandle& instruction) {
+static void advance_instruction(tasks::InstructionHandle& instruction) noexcept {
     instruction = tasks::InstructionHandle{instruction.index() + 1};
 }
 
@@ -253,7 +253,7 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
 }
 void Sim::change_task(std::uint32_t const row,
                       tasks::TaskId const task,
-                      ThinkingInputs const inputs) {
+                      ThinkingInputs const inputs) noexcept {
     clear_task_intent(row, inputs.locations);
 
     auto const executors{inputs.entity_tables.executors().view<EntityType::Fighter>()};
@@ -261,7 +261,7 @@ void Sim::change_task(std::uint32_t const row,
     executors.current_instructions[index] = inputs.task_manager.first_instruction(task);
     executors.pending_tasks[index] = {};
 }
-void Sim::clear_task_intent(std::uint32_t const row, Vec3fView<true> locations) {
+void Sim::clear_task_intent(std::uint32_t const row, Vec3fView<true> locations) noexcept {
     auto const destinations{sim::desired_move_locations(entities_)};
     entities_.target_ids()[row] = {};
     destinations.set(row, locations[row]);
@@ -875,7 +875,7 @@ void Sim::handle_firing(ThinkingInputs const inputs) {
     auto const move_distances{entities_.move_distances()};
 
     auto predicted_location =
-        [locations, movement_directions, move_distances](std::uint32_t const index) {
+        [locations, movement_directions, move_distances](std::uint32_t const index) noexcept {
             return locations[index] + movement_directions[index] * move_distances[index];
         };
 
@@ -892,7 +892,7 @@ void Sim::handle_firing(ThinkingInputs const inputs) {
     auto const rotations{inputs.entity_tables.orientations(EntityType::Fighter)};
     auto const entity_ids{entities_.entity_ids()};
     auto const rows{inputs.entity_tables.rows(EntityType::Fighter)};
-    auto const aim{[=](auto index) {
+    auto const aim{[=](auto index) noexcept(noexcept(entity_ids[index])) {
         auto const row{rows[entity_ids[index].index()]};
         auto const rotation{rotations[row]};
         return rotate_vector(rotation, Vector3f{1.f, 0.f, 0.f});

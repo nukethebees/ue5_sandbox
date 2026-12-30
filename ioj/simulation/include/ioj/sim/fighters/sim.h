@@ -41,7 +41,7 @@ struct Sim {
     /* **************************************** */
     // Accessors
     /* **************************************** */
-    auto entities() const -> EntityStorage const& { return entities_; }
+    auto entities() const noexcept -> EntityStorage const& { return entities_; }
     auto num_instances() const noexcept -> std::uint32_t;
 
   private:
@@ -62,8 +62,8 @@ struct Sim {
     void prepare_tick();
     void think(ThinkingInputs inputs);
     void plan_instructions(ThinkingInputs inputs);
-    void change_task(std::uint32_t row, tasks::TaskId task, ThinkingInputs inputs);
-    void clear_task_intent(std::uint32_t row, Vec3fView<true> locations);
+    void change_task(std::uint32_t row, tasks::TaskId task, ThinkingInputs inputs) noexcept;
+    void clear_task_intent(std::uint32_t row, Vec3fView<true> locations) noexcept;
     void plan_attack_positions(Vec3fView<true> locations);
     void plan_movement(ThinkingInputs inputs);
     void emit_fire_commands(ActionInputs inputs);
