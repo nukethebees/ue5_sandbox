@@ -1,3 +1,13 @@
-(packed-record string-id (member value u32))
+(integer-scalar string-id-bits :bit-width 30u32)
+(enum string-id-kind :bit-width 2u32 (value external) (value identifier) (value short-string))
+(packed-record string-id (member payload string-id-bits) (member kind string-id-kind))
 
-(export-cpp (header "ioj/core/include/ioj/string_id.h" (namespace "ioj" string-id)))
+(integer-scalar short-string-bits :bit-width 28u32)
+(tagged-union short-string-payload
+  (tag short-string-kind :bit-width 2u32)
+  (case bytes short-string-bits)
+  (case ascii short-string-bits))
+
+(export-cpp
+  (header "ioj/core/include/ioj/string_id.h"
+    (namespace "ioj" string-id-kind string-id short-string-payload)))
