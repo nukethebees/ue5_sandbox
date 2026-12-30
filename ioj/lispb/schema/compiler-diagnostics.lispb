@@ -127,10 +127,6 @@
     "Duplicate generated output path: {}")
   (diagnostic diagnostic-string generated-output-path-is-outside-the-output-root
     "Generated output path is outside the output root: {}")
-  (diagnostic diagnostic-string generated-output-path-escapes-the-output-root
-    "Generated output path escapes the output root: {}")
-  (diagnostic diagnostic-string generated-output-file-must-not-be-a-symbolic-link
-    "Generated output file must not be a symbolic link: {}")
   (diagnostic diagnostic-string duplicate-module "duplicate module '{}'")
   (diagnostic diagnostic-string must-be-a-list "{} must be a list")
   (diagnostic diagnostic-string unterminated-raw-string "{}: unterminated raw string")
@@ -221,18 +217,8 @@
     "Cannot write temporary clang-format file list: {} ({})")
   (diagnostic diagnostic-string-string cannot-read-formatted-generated-output
     "Cannot read formatted generated output: {} ({})")
-  (diagnostic diagnostic-string-string cannot-resolve-generated-output-root
-    "Cannot resolve generated output root: {} ({})")
-  (diagnostic diagnostic-string-string cannot-resolve-generated-output-directory
-    "Cannot resolve generated output directory: {} ({})")
-  (diagnostic diagnostic-string-string cannot-inspect-generated-output-path
-    "Cannot inspect generated output path: {} ({})")
-  (diagnostic diagnostic-string-string cannot-replace-generated-file
-    "Cannot replace generated file: {} ({})")
   (diagnostic diagnostic-string-string cannot-write-generated-file
     "Cannot write generated file: {} ({})")
-  (diagnostic diagnostic-string-string failed-while-writing-generated-file
-    "Failed while writing generated file: {} ({})")
   (diagnostic diagnostic-string-string record-has-ambiguous-field
     "Record '{}' has ambiguous field '{}'")
   (diagnostic diagnostic-string-string unmatched-constructor-member
@@ -265,7 +251,6 @@
   (diagnostic diagnostic-string-string cannot-open-lispb-source "Cannot open LispB source: {} ({})")
   (diagnostic diagnostic-string-string cannot-resolve-path "Cannot resolve path: {} ({})")
   (diagnostic diagnostic-string-string cannot-create-directory "Cannot create directory: {} ({})")
-  (diagnostic diagnostic-string-string cannot-remove-file "Cannot remove file: {} ({})")
   (diagnostic diagnostic-string-string cannot-inspect-path "Cannot inspect path: {} ({})")
   (diagnostic diagnostic-string-string cannot-read-file "Cannot read file: {} ({})")
   (diagnostic diagnostic-string-string implicit-enumerator-overflow

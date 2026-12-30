@@ -1,0 +1,5 @@
+(import packed-flags packed-flags)
+
+(packed-record file-attributes (packed-flags directory reparse-point))
+
+(export-cpp (header "ioj/core/include/ioj/file_attributes.h" (namespace "ioj" file-attributes)))
