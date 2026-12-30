@@ -1,10 +1,27 @@
 #Requires -Version 7.0
 param(
     [Parameter(ValueFromRemainingArguments)]
-    [string[]]$Tools = @('lispb', 'coj', 'benchmark-tools')
+    [string[]]$Tools
 )
 
 $ErrorActionPreference = 'Stop'
+$availableTools = @('lispb', 'coj', 'benchmark-tools')
+if ($Tools -contains '--help') {
+    'Usage: CompileTools.ps1 [--help] [tools...]'
+    ''
+    'Available tools:'
+    foreach ($tool in $availableTools) {
+        "  $tool"
+    }
+    ''
+    'Omit tool names to compile all tools.'
+    return
+}
+
+if (-not $Tools) {
+    $Tools = $availableTools
+}
+
 $hostPrefix = Join-Path $PSScriptRoot 'out/host-tools'
 $bin = Join-Path $hostPrefix 'bin'
 $workspace = Join-Path $PSScriptRoot 'tools/rust'
