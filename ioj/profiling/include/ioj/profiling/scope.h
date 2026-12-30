@@ -14,13 +14,13 @@ namespace ioj::profiling {
 #if defined(IOJ_WITH_TRACY)
 inline constexpr bool available{true};
 
-inline void plot(char const* const name, std::int64_t const value) {
+inline void plot(char const* const name, std::int64_t const value) noexcept {
     if (TracyIsStarted) {
         TracyPlot(name, value);
     }
 }
 
-inline void mark_frame(char const* const name) {
+inline void mark_frame(char const* const name) noexcept {
     if (TracyIsStarted) {
         FrameMarkNamed(name);
     }
@@ -28,7 +28,7 @@ inline void mark_frame(char const* const name) {
 #else
 inline constexpr bool available{false};
 
-inline void plot(char const*, std::int64_t) {}
-inline void mark_frame(char const*) {}
+inline void plot(char const*, std::int64_t) noexcept {}
+inline void mark_frame(char const*) noexcept {}
 #endif
 }
