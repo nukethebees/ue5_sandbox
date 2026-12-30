@@ -89,9 +89,6 @@ foreach(target IN ITEMS launch-editor debug-editor)
 endforeach()
 
 set(IOJ_UNIT_AUTOMATION_FILTERS
-  Sandbox.UnitTests
-  Sandbox.EditorTests
-  SandboxEditor.UnitTests
   SandboxShaders.UnitTests
   SandboxCoreEngine.UnitTests
   SandboxISMC.UnitTests

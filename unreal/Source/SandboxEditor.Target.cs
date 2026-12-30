@@ -14,7 +14,6 @@ public class SandboxEditorTarget : TargetRules
         bUseUnityBuild = true;
         NumIncludedBytesPerUnityCPP = 65536;
         MinGameModuleSourceFilesForUnityBuild = 8;
-        ExtraModuleNames.AddRange(new string[] { "Sandbox", "SandboxEditor" });
-
+        ExtraModuleNames.Add("Sandbox");
     }
 }
