@@ -41,7 +41,7 @@ auto compile_timer_duration(Duration const duration, Frequency const tick_rate)
     auto const ticks{sim::try_duration_to_tick_period<sim::TimerTicks>(tick_rate, duration)};
     if (!ticks) {
         return ioj::err<LevelCompilationResult<sim::TimerTicks>>(
-            1, "Timer duration exceeds tick range");
+            compilation_error("Timer duration exceeds tick range"));
     }
     return ticks->get();
 }

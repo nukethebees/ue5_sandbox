@@ -8,11 +8,9 @@
 #include <expected>
 #include <memory_resource>
 #include <optional>
-#include <string>
-#include <vector>
 
 namespace ioj::sim {
-using LevelSimulationBuildResult = std::expected<LevelSimInitData, LevelSimulationBuildErrors>;
+using LevelSimulationBuildResult = std::expected<LevelSimInitData, levels::LevelCompilationErrors>;
 
 [[nodiscard]] auto validate_level_simulation_init_data(LevelSimInitData const& data)
     -> LevelSimulationValidationResult;

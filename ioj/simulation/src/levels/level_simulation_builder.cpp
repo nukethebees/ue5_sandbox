@@ -30,7 +30,7 @@ auto validate_playable_level(levels::LevelDefinition const& definition)
 
 auto validate_level_simulation_init_data(LevelSimInitData const& data)
     -> LevelSimulationValidationResult {
-    LevelSimulationBuildErrors errors;
+    levels::LevelCompilationErrors errors;
     for (auto const type : EnumTraits<EntityType>::values) {
         auto const centre{data.collision.entity_bounds.centre(type)};
         auto const extent{data.collision.entity_bounds.half_extents(type)};
@@ -112,7 +112,7 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
     auto const& settings{definition.settings()};
     auto resolved{validate_settings(settings)};
     if (!resolved) {
-        LevelSimulationBuildErrors errors;
+        levels::LevelCompilationErrors errors;
         auto const& diagnostics{resolved.error()};
         for (auto const& error : diagnostics.errors) {
             errors.push_back(std::format("{}: {}",
@@ -127,8 +127,8 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
         player.team = entity.team;
         player.transform = {to_quaternion(entity.rotation), entity.position};
     } else if (inputs.player) {
-        return ioj::err<LevelSimulationBuildResult>(
-            1, "Player input was supplied for a level without a player entity");
+        return ioj::err<LevelSimulationBuildResult>(levels::compilation_error(
+            "Player input was supplied for a level without a player entity"));
     }
     apply_settings(settings, definition.grid_spec(), inputs);
     auto const& mine{settings.entity_geometry.mine};
@@ -136,7 +136,7 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
     if ((!definition.mines().empty() || !definition.minefields().empty()) &&
         (!is_finite(half) || half.x() <= 0 || half.y() <= 0 || half.z() <= 0)) {
         return ioj::err<LevelSimulationBuildResult>(
-            1, "Mines require finite, positive mine mesh half-extents");
+            levels::compilation_error("Mines require finite, positive mine mesh half-extents"));
     }
 
     for (auto const& placement : definition.mines()) {
@@ -145,7 +145,8 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
 
     for (auto const& field : definition.minefields()) {
         if (!is_finite(field.position) || !is_nonnegative_finite(field.half_extents)) {
-            return ioj::err<LevelSimulationBuildResult>(1, "Invalid minefield dimensions");
+            return ioj::err<LevelSimulationBuildResult>(
+                levels::compilation_error("Invalid minefield dimensions"));
         }
 
         if (levels::append_minefield_positions(field, mine, inputs.mine_positions) < field.count) {
