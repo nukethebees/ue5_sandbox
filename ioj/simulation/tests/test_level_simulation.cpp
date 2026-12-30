@@ -53,10 +53,8 @@ auto make_battle() -> SimulationScenario {
 
 auto make_unspawned_battle() -> LevelSimInitData {
     auto data{make_battle()};
-    data.logic.spawn_groups = {
-        {.name = "first", .entities = {data.entities[0].id}},
-        {.name = "second", .entities = {data.entities[1].id}},
-    };
+    data.logic.spawn_groups.push_back({.name = "first", .entities = {data.entities[0].id}});
+    data.logic.spawn_groups.push_back({.name = "second", .entities = {data.entities[1].id}});
     return std::move(data).compile();
 }
 
@@ -72,7 +70,7 @@ auto make_scheduled_battle() -> SimulationScenario {
             (entity :id 'enemy :archetype 'capital-ship :team 'red :position #(1000 0 0)
               :spawn-time-seconds 0.21))))")};
     assert(definition);
-    data.entities.assign(definition->entities().begin(), definition->entities().end());
+    data.entities.push_back(definition->entities());
     return data;
 }
 
@@ -88,15 +86,16 @@ TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeome
     auto& settings{*loaded_settings};
     settings.tick.tick_rate = Frequency::make(30.);
     settings.fighters.speed = 1234.f;
-    auto definition{levels::LevelDefinition::make(
-        {.metadata = {.id = levels::LevelId{"headless-player"}, .title = "Headless player"},
-         .player_entity_id = levels::EntityId{"player"},
-         .entities = {{.id = levels::EntityId{"player"},
-                       .archetype = levels::EntityArchetype::PlayerFighter,
-                       .team = Team::Blue,
-                       .position = {1200.0, 200.0, 0.0},
-                       .health = settings::PositiveHealth{Health{275}}}},
-         .settings = std::move(settings)})};
+    levels::LevelDefinitionComponents components{
+        .metadata = {.id = levels::LevelId{"headless-player"}, .title = "Headless player"},
+        .player_entity_id = levels::EntityId{"player"},
+        .settings = std::move(settings)};
+    components.entities.push_back({.id = levels::EntityId{"player"},
+                                   .archetype = levels::EntityArchetype::PlayerFighter,
+                                   .team = Team::Blue,
+                                   .position = {1200.0, 200.0, 0.0},
+                                   .health = settings::PositiveHealth{Health{275}}});
+    auto definition{levels::LevelDefinition::make(std::move(components))};
     ASSERT_TRUE(definition);
     auto const fixture{make_fixture()};
     LevelSimInitData geometry{make_simulation_data(fixture)};
@@ -136,9 +135,9 @@ TEST(IojSimulation, FighterAndTurretFireClearOfTheirLaunchers) {
         .rotation = {0., 45., 0.},
     });
     auto const target{add_turret_spawn(data, {20000.f, 20000.f, 0.f}, {}, Team::Red)};
-    data.logic.expressions = {
-        data.logic.payloads.add(levels::EntityDestroyedExpr{data.entities[target].id})};
-    data.logic.rules = {{0, {data.logic.payloads.add(levels::WinEffect{Team::Blue})}}};
+    data.logic.expressions.push_back(
+        data.logic.payloads.add(levels::EntityDestroyedExpr{data.entities[target].id}));
+    data.logic.rules.push_back({0, {data.logic.payloads.add(levels::WinEffect{Team::Blue})}});
 
     WorldlessSimulationTest harness{std::move(data).compile()};
     auto& simulation{harness.simulation()};
@@ -229,10 +228,10 @@ TEST(LevelScore, ScoresOnlyCompletedRunsRelativeToThePlayerTeam) {
 TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
     auto data{make_scheduled_battle()};
     data.logic.timer_count = 1;
-    data.logic.expressions = {data.logic.payloads.add(levels::TimerElapsedExpr{0})};
-    data.logic.initial_effects = {
-        data.logic.payloads.add(levels::StartTimerEffect{0, NonNegativeFinite<double>{0.2}})};
-    data.logic.rules = {{0, {data.logic.payloads.add(levels::WinEffect{Team::Blue})}}};
+    data.logic.expressions.push_back(data.logic.payloads.add(levels::TimerElapsedExpr{0}));
+    data.logic.initial_effects.push_back(
+        data.logic.payloads.add(levels::StartTimerEffect{0, NonNegativeFinite<double>{0.2}}));
+    data.logic.rules.push_back({0, {data.logic.payloads.add(levels::WinEffect{Team::Blue})}});
     auto compiled{std::move(data).compile()};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{std::move(compiled), simulation_tick_zero_result};

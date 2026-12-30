@@ -2,6 +2,7 @@
 #include <ioj/levels/level_definition_components.h>
 #include <ioj/rigid_transform3f.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/virtual_array.h>
 
 namespace ioj::sim::tests {
 struct SimulationFixture {
@@ -15,7 +16,7 @@ struct SimulationScenario {
     auto compile() && -> LevelSimInitData;
 
     LevelSimInitData runtime;
-    std::vector<levels::EntitySpawnDefinition> entities;
+    VirtualArray<levels::EntitySpawnDefinition> entities;
     levels::LogicDefinition logic;
 };
 auto make_fixture() -> SimulationFixture;

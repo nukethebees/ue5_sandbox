@@ -25,7 +25,7 @@ auto SimulationScenario::compile() && -> LevelSimInitData {
         authored.player_entity_id = player->id;
     } else {
         authored.camera = levels::LevelCameraDefinition{
-            .target_entity_ids = {authored.entities.front().id},
+            .target_entity_ids = {authored.entities[0].id},
             .offset_direction = {-1., 0., 0.},
             .distance = 1000.,
         };

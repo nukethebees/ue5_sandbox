@@ -74,7 +74,7 @@ auto count_team(LevelSim const& simulation, Team const team) -> std::int32_t {
 TEST(FighterLiveCap, LaunchesFromRotatedSocketsUpToTheTeamAllowance) {
     std::array const teams{Team::Blue, Team::Blue};
     auto data{make_cap_battle(teams, 1, 0)};
-    data.entities.front().rotation.yaw = 90.;
+    data.entities[0].rotation.yaw = 90.;
     data.runtime.fighters.speed = 0.f;
     data.runtime.fighter_launch_points.push_back({{100.f, 0.f, 100.f}, {1.f, 0.f, 0.f}});
     data.runtime.fighter_launch_points.push_back({{200.f, 0.f, 100.f}, {0.f, 1.f, 0.f}});

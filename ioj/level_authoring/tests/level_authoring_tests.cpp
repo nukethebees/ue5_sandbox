@@ -52,6 +52,7 @@
 #include <cstdint>
 #include <expected>
 #include <format>
+#include <initializer_list>
 #include <limits>
 #include <optional>
 #include <span>
@@ -76,19 +77,20 @@ auto module_source(std::string_view name, std::string_view value) -> std::string
     }
     return std::format("{0}(export {1})\n(define {1} {2})\n", imports, name, value);
 }
-auto make_level(std::string id, std::vector<LevelId> unlocks = {}) -> LevelDefinitionComponents {
+auto make_level(std::string id, std::initializer_list<LevelId> unlocks = {})
+    -> LevelDefinitionComponents {
     LevelDefinitionComponents result{
         .metadata = {.id = LevelId{std::move(id)}, .title = "Test Level"},
-        .unlock_level_ids = std::move(unlocks),
         .player_entity_id = EntityId{"player"},
     };
+    result.unlock_level_ids.push_back(unlocks);
     result.entities.push_back({.id = EntityId{"player"},
                                .archetype = EntityArchetype::PlayerFighter,
                                .team = Team::Blue});
     return result;
 }
-auto checked_level(std::string id, std::vector<LevelId> unlocks = {}) -> LevelDefinition {
-    return LevelDefinition::make(make_level(std::move(id), std::move(unlocks)))
+auto checked_level(std::string id, std::initializer_list<LevelId> unlocks = {}) -> LevelDefinition {
+    return LevelDefinition::make(make_level(std::move(id), unlocks))
         .transform_error(format_diagnostics)
         .value();
 }
@@ -552,12 +554,13 @@ TEST(IojSettings, RejectsMalformedStarfieldRecordsAndInvalidEffectiveValues) {
 
 TEST(IojLevelDefinition, VerifiesComponentsBeforeConstructionAndOwnsThem) {
     auto components{make_level("owned")};
-    auto level{LevelDefinition::make(components)};
+    auto level{LevelDefinition::make(std::move(components))};
     ASSERT_TRUE(level);
 
+    components = make_level("owned");
     components.metadata.title.clear();
     components.entities.clear();
-    auto invalid{LevelDefinition::make(components)};
+    auto invalid{LevelDefinition::make(std::move(components))};
     ASSERT_FALSE(invalid);
     EXPECT_TRUE(has_code(invalid.error(), DiagnosticCode::MissingTitle));
     EXPECT_TRUE(has_code(invalid.error(), DiagnosticCode::PlayerEntityNotFound));
@@ -1046,11 +1049,14 @@ TEST(IojLevelAuthoringReader, DerivesDistinctTeamsIncludingScheduledSpawns) {
                               .spawn_time_seconds = NonNegativeFinite<double>{10.0}});
     definition.entities.emplace_back(EntitySpawnDefinition{
         .id = EntityId{"ally"}, .archetype = EntityArchetype::CapitalShip, .team = Team::Blue});
-    auto const valid{LevelDefinition::make(definition)};
+    auto const valid{LevelDefinition::make(std::move(definition))};
     ASSERT_TRUE(valid) << format_diagnostics(valid.error());
     EXPECT_EQ(participating_team_count(*valid), 2u);
-    definition.entities.back().team = static_cast<Team>(255);
-    auto const invalid{LevelDefinition::make(definition)};
+    definition = make_level("teams");
+    definition.entities.push_back({.id = EntityId{"ally"},
+                                   .archetype = EntityArchetype::CapitalShip,
+                                   .team = static_cast<Team>(255)});
+    auto const invalid{LevelDefinition::make(std::move(definition))};
     ASSERT_FALSE(invalid);
     EXPECT_TRUE(has_code(invalid.error(), DiagnosticCode::UnsupportedTeam));
 }
