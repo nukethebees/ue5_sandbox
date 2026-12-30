@@ -163,7 +163,7 @@ TEST(ProfilePersistence, FailedSelectionRemovesNewProfileAndPreservesActiveProfi
     std::size_t profile_count{};
     DirectoryEntries entries;
     ASSERT_TRUE(files.enumerate(files.register_path(directory.root()), entries));
-    auto const count{entries.ids.num()};
+    auto const count{entries.ids.size()};
     for (std::uint32_t i{}; i < count; ++i) {
         auto const name{paths::filename(files.path(entries.ids[i]))};
         if (!entries.attributes[i].directory() && name.ends_with(".bsave") &&

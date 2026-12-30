@@ -67,16 +67,16 @@ TEST(Histogram, HandlesEmptyAndInvalidConfigurations) {
     using namespace ioj::ui::histogram;
     ioj::FrameArray<std::int32_t> bins;
     build_bins({}, 0.0f, 1.0f, 4, bins);
-    EXPECT_EQ(bins.num(), 4);
+    EXPECT_EQ(bins.size(), 4);
     EXPECT_EQ(maximum_bin_count(bins), 0);
     build_bins({}, 1.0f, 0.0f, 4, bins);
-    EXPECT_TRUE(bins.is_empty());
+    EXPECT_TRUE(bins.empty());
     build_bins({}, 1.0f, 1.0f, 4, bins);
-    EXPECT_TRUE(bins.is_empty());
+    EXPECT_TRUE(bins.empty());
     build_bins({}, 0.0f, 1.0f, 0, bins);
-    EXPECT_TRUE(bins.is_empty());
+    EXPECT_TRUE(bins.empty());
     build_bins({}, 0.0f, std::numeric_limits<float>::infinity(), 4, bins);
-    EXPECT_TRUE(bins.is_empty());
+    EXPECT_TRUE(bins.empty());
 }
 
 TEST(Histogram, BuildsProportionalBarsAndStableEmptyGeometry) {
@@ -84,7 +84,7 @@ TEST(Histogram, BuildsProportionalBarsAndStableEmptyGeometry) {
     std::array const bins{2, 4, 0};
     Geometry geometry;
     build_geometry(bins, {120.0f, 100.0f}, 4.0f, geometry);
-    ASSERT_EQ(geometry.bars.num(), 2);
+    ASSERT_EQ(geometry.bars.size(), 2);
     EXPECT_EQ(geometry.maximum_count, 4);
     EXPECT_FLOAT_EQ(geometry.slot_width, 40.0f);
     EXPECT_FLOAT_EQ(geometry.bar_width, 36.0f);
@@ -97,7 +97,7 @@ TEST(Histogram, BuildsProportionalBarsAndStableEmptyGeometry) {
 
     std::array const zero_bins{0, 0};
     build_geometry(zero_bins, {100.0f, 100.0f}, 2.0f, geometry);
-    EXPECT_TRUE(geometry.bars.is_empty());
+    EXPECT_TRUE(geometry.bars.empty());
     EXPECT_FLOAT_EQ(geometry.slot_width, 50.0f);
 }
 

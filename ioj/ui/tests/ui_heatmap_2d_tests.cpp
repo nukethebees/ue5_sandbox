@@ -56,7 +56,7 @@ TEST(Heatmap2D, BuildsBottomUpVisibleCellGeometry) {
     build_color_lut(grayscale_stops(), lut, 5);
     ioj::FrameArray<CellGeometry> cells;
     build_cells(grid, {0.0f, 4.0f}, lut, {100.0f, 80.0f}, cells);
-    ASSERT_EQ(cells.num(), 4);
+    ASSERT_EQ(cells.size(), 4);
     EXPECT_EQ(cells[0].size, (ioj::ui::Vector2f{50.0f, 40.0f}));
     EXPECT_FLOAT_EQ(cells[0].position.y(), 40.0f);
     EXPECT_FLOAT_EQ(cells[2].position.y(), 0.0f);
@@ -64,7 +64,7 @@ TEST(Heatmap2D, BuildsBottomUpVisibleCellGeometry) {
 
     GridData const sparse{3, 1, {0.0f, std::numeric_limits<float>::quiet_NaN(), 2.0f}};
     build_cells(sparse, {0.0f, 1.0f}, lut, {90.0f, 30.0f}, cells);
-    ASSERT_EQ(cells.num(), 1);
+    ASSERT_EQ(cells.size(), 1);
     EXPECT_EQ(cells[0].position, (ioj::ui::Vector2f{60.0f, 0.0f}));
     EXPECT_EQ(cells[0].color, (ioj::ui::Color4f{1.0f, 1.0f, 1.0f, 1.0f}));
 }

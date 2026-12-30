@@ -139,7 +139,7 @@ TEST(StructuralDiff, UsesExactLeafSemanticsAndBoundsDiagnosticStorage) {
     result.diff("pointer", &first, &second);
     result.diff("null", static_cast<char const*>(nullptr), static_cast<char const*>("text"));
     result.diff("limited", std::array{1, 2}, std::array{3, 4});
-    ASSERT_EQ(result.differences.num(), 5u);
+    ASSERT_EQ(result.differences.size(), 5u);
     EXPECT_EQ(result.differences[0].expected, "<unformattable value>");
     EXPECT_EQ(result.differences[1].path, "nan");
     EXPECT_EQ(result.differences[2].actual, "1");

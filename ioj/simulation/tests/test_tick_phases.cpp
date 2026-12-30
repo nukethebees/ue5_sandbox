@@ -159,7 +159,7 @@ TEST(TickPhases, DeathCannotBeHealed) {
     EXPECT_EQ(health, Health{0});
     ASSERT_EQ(deaths.size(), 1U);
     EXPECT_EQ(deaths.victims()[0], player);
-    ASSERT_EQ(removals[EntityType::PlayerShip].num(), 1U);
+    ASSERT_EQ(removals[EntityType::PlayerShip].size(), 1U);
     EXPECT_EQ(removals[EntityType::PlayerShip][0], player);
 }
 

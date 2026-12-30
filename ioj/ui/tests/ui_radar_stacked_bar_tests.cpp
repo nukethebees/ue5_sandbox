@@ -57,7 +57,7 @@ TEST(StackedBarChart, BuildsBottomUpOrderedGeometry) {
     std::array const bars{Bar{first}, Bar{second}};
     Geometry geometry;
     build_geometry(bars, {100.0f, 120.0f}, 10.0f, geometry);
-    ASSERT_EQ(geometry.segments.num(), 3);
+    ASSERT_EQ(geometry.segments.size(), 3);
     EXPECT_FLOAT_EQ(geometry.maximum_total, 30.0f);
     EXPECT_FLOAT_EQ(geometry.slot_width, 50.0f);
     EXPECT_FLOAT_EQ(geometry.bar_width, 40.0f);
@@ -76,7 +76,7 @@ TEST(StackedBarChart, SkipsInvalidSegmentsAndHandlesZeroData) {
     std::array const values{-10.0f, 5.0f, -1.0f, 5.0f};
     Geometry geometry;
     build_geometry(std::array{Bar{values}}, {20.0f, 100.0f}, 0.0f, geometry);
-    ASSERT_EQ(geometry.segments.num(), 2);
+    ASSERT_EQ(geometry.segments.size(), 2);
     EXPECT_EQ(geometry.segments[0].segment_index, 1);
     EXPECT_EQ(geometry.segments[1].segment_index, 3);
     EXPECT_FLOAT_EQ(geometry.segments[0].position.y(), 50.0f);
@@ -84,6 +84,6 @@ TEST(StackedBarChart, SkipsInvalidSegmentsAndHandlesZeroData) {
 
     std::array const zero{0.0f, -2.0f};
     build_geometry(std::array{Bar{zero}}, {100.0f, 100.0f}, 8.0f, geometry);
-    EXPECT_TRUE(geometry.segments.is_empty());
+    EXPECT_TRUE(geometry.segments.empty());
     EXPECT_FLOAT_EQ(geometry.slot_width, 100.0f);
 }

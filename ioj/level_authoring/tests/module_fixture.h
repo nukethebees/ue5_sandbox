@@ -84,7 +84,7 @@ inline void copy_libraries(FileManager& files, FileId source, std::string_view d
     ASSERT_TRUE(files.enumerate(source, entries));
 
     FrameArray<char> buffer;
-    auto const count{entries.ids.num()};
+    auto const count{entries.ids.size()};
     for (std::uint32_t i{}; i < count; ++i) {
         auto const child{entries.ids[i]};
         auto const output{paths::join(destination, paths::filename(files.path(child)), buffer)};

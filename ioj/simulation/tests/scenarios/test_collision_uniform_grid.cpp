@@ -495,7 +495,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridFilteredRebuildPreservesO
 
     FrameArray<OverlapEntryCount> counts;
     fixture.queries.detect_overlaps(counts);
-    ASSERT_EQ(counts.num(), 3u);
+    ASSERT_EQ(counts.size(), 3u);
     EXPECT_EQ(counts[0], 1u);
     EXPECT_EQ(counts[1], 0u);
     EXPECT_EQ(counts[2], 1u);
@@ -512,7 +512,7 @@ TEST(WorldlessSpaceGameSimulation, CollisionUniformGridFilteredRebuildPreservesO
     fixture.owners.refresh(fixture.queries);
     EXPECT_EQ(fixture.queries.entity_collision_bounds().size(), 0u);
     fixture.queries.detect_overlaps(counts);
-    EXPECT_TRUE(counts.is_empty());
+    EXPECT_TRUE(counts.empty());
     auto const empty{run_traces(fixture, starts, ends)};
     EXPECT_FALSE(empty.entities()[0].is_valid());
 }
