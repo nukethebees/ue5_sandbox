@@ -4,6 +4,7 @@
 #include <ioj/presentation/soft_target.h>
 #include <ioj/vector_views.h>
 #include <ioj/vectors3f.h>
+#include <ioj/virtual_array.h>
 
 #include <gtest/gtest.h>
 
@@ -125,7 +126,7 @@ TEST_F(EntityOverlaySource, FiltersEligibilityRangeAndNormalizesHealth) {
                 .radius = 50.f});
     add_entity({.position = {50.f, 0.f, 0.f}, .type = EntityType::PlayerShip});
     add_entity({.position = {101.f, 0.f, 0.f}, .type = EntityType::Turret, .radius = 50.f});
-    std::vector<ui::entity_overlay::Instance> output;
+    VirtualArray<ui::entity_overlay::Instance> output;
     EntityOverlayTeamColours colours;
     colours.turret[Team::Red] = {0.f, 0.f, 1.f, 1.f};
     auto const result{collect_entity_overlay_instances(
@@ -143,7 +144,7 @@ TEST_F(EntityOverlaySource, FiltersEligibilityRangeAndNormalizesHealth) {
 TEST_F(EntityOverlaySource, ExcludesDeadAndClampsExcessHealth) {
     add_entity({.health = sim::Health{-10}});
     add_entity({.health = sim::Health{40}});
-    std::vector<ui::entity_overlay::Instance> output;
+    VirtualArray<ui::entity_overlay::Instance> output;
     static_cast<void>(collect_entity_overlay_instances(
         make_view(entities_), radii_, {}, {5000, 50, 20}, {}, 100.f, output));
     ASSERT_EQ(output.size(), 1);
