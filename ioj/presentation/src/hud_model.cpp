@@ -21,8 +21,8 @@ void HudModel::initialise(sim::EntityCounts const& counts,
                              settings_.entity_count_update_period};
     for (auto const period : periods) {
         auto const ticks{std::ceil(period.get() * tick_loop_.tick_rate.hz())};
-        update_timers_.add_started(PeriodicTickCountdown8::period_type::make(
-            static_cast<PeriodicTickCountdown8::counter_type>(ticks)));
+        update_timers_.add_started(sim::HudUpdateTimers::period_type::make(
+            static_cast<sim::HudUpdateTimers::counter_type>(ticks)));
     }
     force_sample(counts, player);
 }

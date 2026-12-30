@@ -1,7 +1,6 @@
 #pragma once
 
 #include <ioj/fixed_tick_loop.h>
-#include <ioj/periodic_tick_countdown.h>
 #include <ioj/presentation/hud_changes.h>
 #include <ioj/presentation/level_frame.h>
 #include <ioj/sim/entities/ship_health.h>
@@ -37,7 +36,7 @@ class HudModel {
 
     sim::HudSettings settings_;
     FixedTickLoop tick_loop_{.tick_rate = sim::hud_tick_rate};
-    PeriodicTickCountdown8 update_timers_;
+    sim::HudUpdateTimers update_timers_;
     sim::EntityCounts entity_count_data_;
     std::optional<PlayerHudData> player_data_;
 };
