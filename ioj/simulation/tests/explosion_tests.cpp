@@ -12,7 +12,6 @@
 #include <gtest/gtest.h>
 
 #include <array>
-#include <memory_resource>
 
 namespace ioj::sim::tests {
 TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
@@ -55,7 +54,7 @@ TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
 }
 
 TEST(ExplosionPresentation, GroupsByResolutionTickAndFreezesWhilePaused) {
-    presentation::ExplosionEffects effects{*std::pmr::new_delete_resource()};
+    presentation::ExplosionEffects effects;
     SimClock clock{{.tick_rate = Frequency{4.0}}};
     clock.reset();
     effects.initialize({}, clock);
