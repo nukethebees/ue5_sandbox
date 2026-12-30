@@ -1,12 +1,14 @@
 #include <ioj/index_span.h>
 #include <ioj/string_encoding.h>
 #include <ioj/string_storage.h>
+#include <ioj/string_view.h>
 #include <ioj/strings.h>
 
 #include <gtest/gtest.h>
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -22,13 +24,22 @@ static_assert(std::is_nothrow_default_constructible_v<Strings>);
 static_assert(std::is_nothrow_destructible_v<Strings>);
 static_assert(noexcept(std::declval<Strings&>().intern({})));
 static_assert(noexcept(std::declval<Strings&>().slice({}, {})));
-static_assert(noexcept(std::declval<Strings const&>().view({},
-                                                           std::declval<StringDecodeBuffer&>())));
+static_assert(noexcept(std::declval<Strings const&>().view({})));
+static_assert(noexcept(detail::decode_embedded({})));
+static_assert(std::is_trivially_copy_constructible_v<StringView>);
+static_assert(std::is_trivially_move_constructible_v<StringView>);
+static_assert(std::is_trivially_copy_assignable_v<StringView>);
+static_assert(std::is_trivially_move_assignable_v<StringView>);
+
+template <typename T>
+constexpr bool exposes_temporary_storage = requires { T{}.data(); } || requires { T{}.begin(); } ||
+                                           requires { T{}.end(); } || requires { T{}.as_view(); };
+
+static_assert(!exposes_temporary_storage<StringView>);
 
 constexpr auto round_trips(std::string_view text) -> bool {
-    StringDecodeBuffer buffer{};
     auto const id{try_encode_embedded(text)};
-    return id && detail::decode_embedded(*id, buffer) == text;
+    return id && detail::decode_embedded(*id) == text;
 }
 
 static_assert(try_encode_embedded("") == StringId{});
@@ -38,14 +49,93 @@ static_assert(!try_encode_embedded("abc\x80") && !try_encode_embedded("four!") &
               !try_encode_embedded("abcdef"));
 
 auto check_intern(Strings& strings, std::string_view text) -> StringId {
-    StringDecodeBuffer buffer;
     auto const id{strings.intern(text)};
-    EXPECT_EQ(strings.view(id, buffer), text);
+    EXPECT_EQ(strings.view(id), text);
     EXPECT_EQ(strings.intern(text), id);
     return id;
 }
 
-TEST(Strings, EmbeddedBoundariesAndIndependentBuffers) {
+TEST(StringView, EmptyInputHasAnEmptyRange) {
+    for (auto const& view : {StringView{}, StringView{nullptr, 0}}) {
+        EXPECT_TRUE(view.empty());
+        EXPECT_EQ(view.size(), 0u);
+        EXPECT_EQ(view.begin(), view.end());
+        EXPECT_EQ(view.as_view(), ""sv);
+    }
+}
+
+TEST(StringView, OwnsUpToEightBytesIncludingNulls) {
+    auto const text{"a\0bcdefg"sv};
+    for (std::uint32_t length{1}; length <= 8; ++length) {
+        std::string input{text};
+        StringView const view{input.data(), length};
+        for (auto& byte : input) {
+            byte = 'x';
+        }
+
+        EXPECT_FALSE(view.empty());
+        ASSERT_EQ(view.size(), length);
+        EXPECT_EQ(view[length - 1], text[length - 1]);
+        EXPECT_EQ(std::string(view.begin(), view.end()), text.substr(0, length));
+    }
+}
+
+TEST(StringView, ShortExternalCopiesSurviveRepositoryDestruction) {
+    StringView copied;
+    StringView moved;
+    {
+        Strings strings;
+        auto const id{strings.intern("abc\0defg"sv)};
+        ASSERT_EQ(id.kind(), StringIdKind::External);
+        auto original{strings.view(id)};
+        copied = original;
+        moved = std::move(original);
+    }
+
+    EXPECT_EQ(copied, "abc\0defg"sv);
+    EXPECT_EQ(moved, copied);
+}
+
+TEST(StringView, CopiesAndMovesBorrowNineBytes) {
+    char input[]{"123456789"};
+    StringView original{input, 9};
+    auto const copied{original};
+    auto const moved{std::move(original)};
+    input[8] = 'x';
+
+    EXPECT_EQ(copied.data(), input);
+    EXPECT_EQ(moved.data(), input);
+    EXPECT_EQ(copied, "12345678x"sv);
+    EXPECT_EQ(moved, copied);
+}
+
+TEST(StringView, ComparesContentsAndLengths) {
+    StringView const left{"abc\0d"sv};
+    StringView const right{"abc\0d"sv};
+    EXPECT_EQ(left, right);
+    EXPECT_NE(left, StringView{"abc\0e"sv});
+    EXPECT_EQ(left, "abc\0d"sv);
+    EXPECT_EQ("abc\0d"sv, left);
+    EXPECT_NE(left, "abc"sv);
+    EXPECT_NE("abc"sv, left);
+
+    std::string const first{"123456789"};
+    std::string const second{first};
+    StringView const borrowed{first};
+    EXPECT_EQ(borrowed, StringView{second});
+    EXPECT_NE(borrowed, StringView{"12345678"sv});
+    EXPECT_NE(borrowed, StringView{"12345678x"sv});
+}
+
+TEST(StringView, FormatsTemporaryAndIndependentValues) {
+    Strings strings;
+    auto const left{strings.view(strings.intern("a\0b"sv))};
+    auto const right{strings.view(strings.intern("long-value"))};
+    EXPECT_EQ(std::format("{}", strings.view(strings.intern("Alpha"))), "Alpha");
+    EXPECT_EQ(std::format("{}|{:>6.4}", left, right), "a\0b|  long"sv);
+}
+
+TEST(Strings, EmbeddedBoundariesAndIndependentViews) {
     Strings strings;
     for (auto const text :
          {""sv, "\0"sv, "\xff"sv, "a\0"sv, "\x80\xff\0"sv, "\0\0\0\0"sv, "abc\x7f"sv, "aaaaa"sv}) {
@@ -62,10 +152,8 @@ TEST(Strings, EmbeddedBoundariesAndIndependentBuffers) {
         EXPECT_EQ(check_intern(strings, text).kind(), StringIdKind::Identifier);
     }
 
-    StringDecodeBuffer first;
-    StringDecodeBuffer second;
-    auto const left{strings.view(strings.intern("Alpha"), first)};
-    auto const right{strings.view(strings.intern("beta"), second)};
+    auto const left{strings.view(strings.intern("Alpha"))};
+    auto const right{strings.view(strings.intern("beta"))};
     EXPECT_EQ(left, "Alpha");
     EXPECT_EQ(right, "beta");
 }
@@ -77,8 +165,7 @@ TEST(Strings, CommonIdsHaveTheSameExternalPrefixInEveryRepository) {
         EXPECT_EQ(id.kind(), StringIdKind::External);
         EXPECT_EQ(id.payload(), index);
         for (auto const* strings : {&first, &second}) {
-            StringDecodeBuffer buffer;
-            EXPECT_EQ(strings->view(id, buffer), text);
+            EXPECT_EQ(strings->view(id), text);
         }
         EXPECT_EQ(first.intern(text), id);
         EXPECT_EQ(second.intern(text), id);
@@ -117,42 +204,50 @@ TEST(StringStorage, TerminatedTextAndViewsSurviveGrowth) {
 
 TEST(Strings, EmbeddedNullsArePartOfTheInternedValue) {
     Strings strings;
-    StringDecodeBuffer buffer;
     auto const text{std::string_view{"a\0b", 3}};
     auto const id{strings.intern(text)};
     EXPECT_EQ(strings.intern(text), id);
     EXPECT_NE(strings.intern("a"), id);
-    EXPECT_EQ(strings.view(id, buffer), text);
+    EXPECT_EQ(strings.view(id), text);
 }
 
 TEST(Strings, RetainsViewsAndSliceIdentityAcrossGrowth) {
     Strings strings;
-    StringDecodeBuffer buffer;
     auto const source{strings.intern("prefix.long-value.suffix")};
-    auto const parent{strings.view(source, buffer)};
+    auto const parent{strings.view(source)};
     auto const part{strings.slice(source, IndexSpan::from_half_open(7, 17))};
-    auto const view{strings.view(part, buffer)};
+    auto const view{strings.view(part)};
     ASSERT_EQ(view.data(), parent.data() + 7);
     EXPECT_EQ(strings.intern("long-value"), part);
-    auto const nested_long{strings.slice(part, {2, 8})};
-    EXPECT_EQ(strings.view(nested_long, buffer).data(), parent.data() + 9);
-    EXPECT_EQ(strings.intern("ng-value"), nested_long);
+    auto const nested_short{strings.slice(part, {2, 8})};
+    EXPECT_EQ(strings.view(nested_short), "ng-value");
+    EXPECT_EQ(strings.intern("ng-value"), nested_short);
+
+    auto const nested_long{strings.slice(part, {1, 9})};
+    auto const nested{strings.view(nested_long)};
+    EXPECT_EQ(nested, "ong-value");
+    EXPECT_EQ(nested.data(), parent.data() + 8);
+    EXPECT_EQ(strings.intern("ong-value"), nested_long);
 
     std::string const large_text(128 * 1024, 'x');
     auto const large{strings.intern(large_text)};
-    EXPECT_EQ(strings.view(large, buffer), large_text);
+    EXPECT_EQ(strings.view(large), large_text);
 
-    ASSERT_EQ(strings.view(part, buffer).data(), view.data());
+    auto const retained{strings.view(part)};
+    auto const retained_nested{strings.view(nested_long)};
+    EXPECT_EQ(retained.data(), view.data());
+    EXPECT_EQ(retained_nested.data(), nested.data());
+    EXPECT_EQ(parent, "prefix.long-value.suffix");
+    EXPECT_EQ(nested, "ong-value");
     EXPECT_EQ(view, "long-value");
     EXPECT_EQ(strings.slice(source, {7, 10}), part);
 }
 
 TEST(Strings, SlicesShareCanonicalIdsWithDirectInterning) {
     Strings strings;
-    StringDecodeBuffer buffer;
     auto const source{strings.intern("prefix.value.suffix")};
     auto const part{strings.slice(source, IndexSpan::from_half_open(7, 12))};
-    EXPECT_EQ(strings.view(part, buffer), "value");
+    EXPECT_EQ(strings.view(part), "value");
     EXPECT_EQ(strings.intern("value"), part);
 
     auto const nested{strings.slice(part, IndexSpan::from_half_open(1, 4))};

@@ -134,12 +134,11 @@ TEST_F(CppIRTest, RendersSizeAndAlignmentWithDependencies) {
     EXPECT_EQ(types.intern("auto"), types.intern("auto", {}));
 
     std::string const long_header(4096, 'a');
-    ioj::StringDecodeBuffer type_buffer;
-    ioj::StringDecodeBuffer header_buffer;
+    auto const packet_spelling{types.spelling(packet)};
+    auto const header_text{strings.view(packet_header)};
     auto const extended{
-        types.named(types.spelling(packet, type_buffer),
-                    {long_header, strings.view(packet_header, header_buffer), long_header})};
-    EXPECT_EQ(types.spelling(extended, type_buffer), "net::Packet");
+        types.named(packet_spelling.as_view(), {long_header, header_text.as_view(), long_header})};
+    EXPECT_EQ(types.spelling(extended), "net::Packet");
     auto const headers{types.dependencies(extended)};
     ASSERT_EQ(headers.size(), 3u);
     EXPECT_EQ(headers[0], strings.intern(long_header));

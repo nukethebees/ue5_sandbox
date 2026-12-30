@@ -8,7 +8,6 @@
 #include <ioj/menu/menu_destination.h>
 #include <ioj/settings/game_setting.h>
 #include <ioj/settings/player_settings.h>
-#include <ioj/string_encoding.h>
 #include <ioj/strings.h>
 
 #include <gtest/gtest.h>
@@ -46,11 +45,10 @@ TEST(ApplicationErrors, FatalChecksPreserveDiagnosticHistory) {
         EXPECT_TRUE(errors.has_fatal());
     }
 
-    StringDecodeBuffer buffer;
-    EXPECT_EQ(errors.message(warning, buffer), "Missing level");
-    EXPECT_EQ(errors.message(fatal, buffer), "Missing level");
-    EXPECT_EQ(errors.message(brief, buffer), "Busy");
-    EXPECT_EQ(errors.message(latest, buffer), "Profile not saved");
+    EXPECT_EQ(errors.message(warning), "Missing level");
+    EXPECT_EQ(errors.message(fatal), "Missing level");
+    EXPECT_EQ(errors.message(brief), "Busy");
+    EXPECT_EQ(errors.message(latest), "Profile not saved");
 }
 
 TEST(ApplicationCommandManager, PreservesLaunchOrderAndPayloadsAcrossChildBoundaries) {
