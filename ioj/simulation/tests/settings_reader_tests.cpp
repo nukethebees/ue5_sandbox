@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include <format>
+#include <utility>
 
 namespace ioj::sim::tests {
 using ioj::testing::structurally_equal;
@@ -39,9 +40,11 @@ TEST(SimulationSettingsReader, RejectsNegativeSpawnDelayBeforeSimulation) {
 
     auto const valid{validate_settings(*source)};
     ASSERT_FALSE(valid);
-    ASSERT_EQ(valid.error().size(), 1u);
-    EXPECT_EQ(valid.error().front().code, levels::DiagnosticCode::InvalidNumber);
-    EXPECT_EQ(valid.error().front().node_path, "capital-ships.spawn-delay");
+    auto const& diagnostics{valid.error()};
+    ASSERT_EQ(diagnostics.errors.size(), 1u);
+    EXPECT_EQ(diagnostics.errors[0].code, levels::DiagnosticCode::InvalidNumber);
+    EXPECT_EQ(diagnostics.strings.view(diagnostics.errors[0].node_path),
+              "capital-ships.spawn-delay");
 }
 
 TEST(SimulationSettingsReader, AppliesSharedCarrierAndTurretGeometry) {
@@ -82,7 +85,11 @@ TEST(SimulationSettingsReader, InheritsAuthoredSettingsAndComposesLogic) {
           (define delay (timer))
           (initially (start-timer delay 5))
           (on :when (timer-elapsed delay) :do (win 'blue)))))")};
-    ASSERT_TRUE(level) << level.error().front().message;
+    if (!level) {
+        auto const& diagnostics{level.error()};
+        ASSERT_FALSE(diagnostics.errors.empty());
+        FAIL() << diagnostics.strings.view(diagnostics.errors[0].message);
+    }
 
     ASSERT_TRUE(validate_settings(level->settings()));
     auto expected{*base};
@@ -154,12 +161,13 @@ TEST(SimulationSettingsReader, RetainsUnknownFieldConversionAndFinalValidationEr
           Case{"(copy-with base (:tick (:tick-rate 0)))", InvalidNumber, "tick.tick-rate"},
           Case{"(copy-with base (:tick (:tick-rate -1)))", InvalidNumber, "tick.tick-rate"}}) {
         SCOPED_TRACE(test.source);
-        auto const source{ioj::levels::authoring::tests::read_test_settings(test.source)};
-        auto const resolved{source.and_then(sim::validate_settings)};
+        auto source{ioj::levels::authoring::tests::read_test_settings(test.source)};
+        auto const resolved{std::move(source).and_then(sim::validate_settings)};
         ASSERT_FALSE(resolved);
-        ASSERT_FALSE(resolved.error().empty());
-        EXPECT_EQ(resolved.error().front().code, test.code);
-        EXPECT_EQ(resolved.error().front().node_path, test.path);
+        auto const& diagnostics{resolved.error()};
+        ASSERT_FALSE(diagnostics.errors.empty());
+        EXPECT_EQ(diagnostics.errors[0].code, test.code);
+        EXPECT_EQ(diagnostics.strings.view(diagnostics.errors[0].node_path), test.path);
     }
 }
 }
