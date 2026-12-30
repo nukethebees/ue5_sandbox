@@ -36,8 +36,8 @@ TEST(FlightInput, MultipleDevicesProduceOneOrderedPressAndRelease) {
                  settings,
                  InputContext::Gameplay);
     ASSERT_EQ(state.transitions.size(), 1u);
-    EXPECT_EQ(state.transitions.front().action, DigitalAction::Fire);
-    EXPECT_EQ(state.transitions.front().state, ButtonState::Pressed);
+    EXPECT_EQ(state.transitions[0].action, DigitalAction::Fire);
+    EXPECT_EQ(state.transitions[0].state, ButtonState::Pressed);
 
     state.begin_frame();
     input.button(state,
@@ -101,7 +101,7 @@ TEST(FlightInput, ReboundPauseAndViewerControlsAreIsolatedFromFlight) {
     input.button(
         state, PhysicalKey::LeftShift, ButtonState::Pressed, settings, InputContext::Observer);
     ASSERT_EQ(state.transitions.size(), 1u);
-    EXPECT_EQ(state.transitions.front().action, DigitalAction::Pause);
+    EXPECT_EQ(state.transitions[0].action, DigitalAction::Pause);
     EXPECT_EQ(state.axes_1d[Axis1dAction::Accelerate], 0.f);
     settings.bindings[FlightMapping::GeneralPauseKeyboardMouse] = PhysicalKey::NonUsHash;
     input.reset(state);
