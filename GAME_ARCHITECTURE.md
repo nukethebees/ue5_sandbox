@@ -231,20 +231,6 @@ flowchart TD
 
 [Level authoring guide](LevelScripts/README.md)
 
-## Entity geometry export
-
-```mermaid
-flowchart LR
-    Tools[Tools → Export Entity Geometry] --> Export[SandboxEditor exporter]
-    Console[Sandbox.ExportEntityGeometry] --> Export
-    Config[DA_GameRuntimeLevelConfig] --> Assets[Entity meshes and player Blueprint]
-    Assets -->|collision bounds and attachments| Export
-    Definitions[entity-definitions.scm] -->|launch socket pattern| Export
-    Export --> Validate[Native validation and serialization]
-    Validate -->|write only on change| File[Settings/entity-geometry.scm]
-    File --> Levels[level-defaults.scm]
-```
-
 ## Profiles and saves
 
 [Profile ownership, storage and score history](ioj/profiles/README.md)
