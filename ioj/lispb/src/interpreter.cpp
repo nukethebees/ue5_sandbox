@@ -2112,7 +2112,7 @@ auto Interpreter::apply_export_option(EvalContext& context,
             if (op == BuiltinFunction::AllowNone) {
                 auto const name{forms_.identifier(diagnostics_, quoted, "S7 field")};
                 RETURN_IF_ERROR(name);
-                return ok<Result>(exprs.add_export_config(form, {op, name->value()}));
+                return ok<Result>(exprs.add_export_config(form, {op, name->raw_value()}));
             }
 
             auto const style{keyword(quoted, "S7 form", is_s7_form)};
@@ -2480,7 +2480,7 @@ auto Interpreter::apply_s7_type(EvalContext& context,
 
         auto const config{context.exprs.export_config(argument)};
         if (config.operation == BuiltinFunction::AllowNone) {
-            StringId const name{config.row};
+            auto const name{StringId::from_raw(config.row)};
             auto const& records{graph.records_};
             auto const members{records.members(type.target)};
             auto const member{std::ranges::find(
