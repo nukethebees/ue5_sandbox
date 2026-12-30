@@ -1,5 +1,6 @@
 #include <ioj/presentation/level_presentation_systems.h>
 
+#include <ioj/frame_array.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/levels/presentation_mode.h>
@@ -8,6 +9,7 @@
 #include <ioj/presentation/level_init.h>
 #include <ioj/presentation/observer_camera.h>
 #include <ioj/presentation/sparks.h>
+#include <ioj/require.h>
 #include <ioj/rotator3d.h>
 #include <ioj/settings/presentation.h>
 #include <ioj/sim/entities/entity_type.h>
@@ -20,7 +22,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
-#include <vector>
+#include <utility>
 
 namespace ioj::presentation {
 namespace spark_detail {
@@ -178,13 +180,15 @@ void LevelPresentationSystems::initialize_camera(levels::LevelDefinition const& 
 
     auto const& camera{definition.camera()};
     assert(camera);
-    std::vector<Vector3f> positions;
-    positions.reserve(camera->target_entity_ids.size());
+    auto const count{camera->target_entity_ids.size()};
+    require(std::in_range<std::uint32_t>(count), "Too many camera targets");
+    FrameArray<Vector3f> positions;
+    positions.reserve(static_cast<std::uint32_t>(count));
     for (auto const& id : camera->target_entity_ids) {
-        positions.push_back(definition.entity(id).position);
+        positions.add(definition.entity(id).position);
     }
-    auto const pose{
-        make_observer_camera_transform(positions, camera->offset_direction, camera->distance)};
+    auto const pose{make_observer_camera_transform(
+        positions.view(), camera->offset_direction, camera->distance)};
     assert(pose);
     observer_camera_ = {pose->transform, speed};
 }

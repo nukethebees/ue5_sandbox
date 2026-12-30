@@ -1,7 +1,9 @@
 #include <ioj/presentation/spark_storage.h>
 
+#include <ioj/frame_array.h>
 #include <ioj/presentation/gpu_spark_burst.h>
 #include <ioj/presentation/sparks.h>
+#include <ioj/require.h>
 #include <ioj/vector_value_math.h>
 
 #include <algorithm>
@@ -9,10 +11,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <memory_resource>
 #include <numbers>
 #include <span>
-#include <vector>
+#include <utility>
 
 namespace ioj::presentation {
 namespace spark_detail {
@@ -43,18 +44,17 @@ auto gpu_burst(SparkBurst const& burst,
              selection}};
 }
 struct Selection {
-    std::pmr::vector<std::int32_t> counts;
     std::int64_t requested{};
     std::int32_t admitted{};
 };
 auto select(std::span<SparkBurst const> const bursts,
             std::int32_t const capacity,
-            std::pmr::memory_resource& memory) -> Selection {
-    Selection result{.counts = std::pmr::vector<std::int32_t>{&memory}};
-    result.counts.reserve(bursts.size());
-    for (auto const& burst : bursts) {
-        auto const count{spark_particle_count(burst)};
-        result.counts.push_back(count);
+            std::span<std::int32_t> counts) -> Selection {
+    Selection result;
+    auto const size{bursts.size()};
+    for (std::size_t index{}; index < size; ++index) {
+        auto const count{spark_particle_count(bursts[index])};
+        counts[index] = count;
         result.requested += count;
     }
     result.admitted =
@@ -91,8 +91,10 @@ auto SparkStorage::latest_expiry_time() const -> float {
 auto SparkStorage::append_bursts(std::span<SparkBurst const> const bursts,
                                  float const effect_time,
                                  SparkGpuBatch& pending) -> SparkSubmissionResult {
-    auto const selection{
-        spark_detail::select(bursts, capacity(), *pending.bursts.get_allocator().resource())};
+    require(std::in_range<std::uint32_t>(bursts.size()), "Too many spark bursts");
+    FrameArray<std::int32_t> counts;
+    counts.set_num_uninitialised(static_cast<std::uint32_t>(bursts.size()));
+    auto const selection{spark_detail::select(bursts, capacity(), counts.view())};
     auto const count{selection.admitted};
     if (count == 0) {
         return {.requested = selection.requested};
@@ -108,9 +110,9 @@ auto SparkStorage::append_bursts(std::span<SparkBurst const> const bursts,
             std::max(latest_expiry_time_, effect_time + bursts[index].style.lifetime.max());
     };
     if (selection.requested <= capacity()) {
-        auto const burst_count{bursts.size()};
-        for (std::size_t index{}; index < burst_count; ++index) {
-            auto const particle_count{selection.counts[index]};
+        auto const burst_count{counts.num()};
+        for (std::uint32_t index{}; index < burst_count; ++index) {
+            auto const particle_count{counts[index]};
             if (particle_count == 0) {
                 continue;
             }
@@ -118,15 +120,15 @@ auto SparkStorage::append_bursts(std::span<SparkBurst const> const bursts,
             cursor_ = (cursor_ + particle_count) % capacity();
         }
     } else {
-        std::size_t burst_index{};
+        std::uint32_t burst_index{};
         std::int64_t burst_start{};
         bool has_burst{};
         for (std::int32_t index{}; index < count; ++index) {
             auto const flattened{spark_detail::flattened_index(selection, index)};
             auto const previous{burst_index};
             while (burst_index + 1 < bursts.size() &&
-                   flattened >= burst_start + selection.counts[burst_index]) {
-                burst_start += selection.counts[burst_index++];
+                   flattened >= burst_start + counts[burst_index]) {
+                burst_start += counts[burst_index++];
             }
             if (!has_burst || previous != burst_index) {
                 append(
