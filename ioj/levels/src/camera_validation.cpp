@@ -1,6 +1,7 @@
 #include "validation.h"
 
 #include <cmath>
+#include <cstdint>
 #include <format>
 
 namespace ioj::levels::detail {
@@ -14,7 +15,7 @@ void validate_camera(LevelCameraDefinition const& camera,
     }
     IdSet targets;
     auto const target_count{camera.target_entity_ids.size()};
-    for (std::size_t index{}; index < target_count; ++index) {
+    for (std::uint32_t index{}; index < target_count; ++index) {
         auto const& id{camera.target_entity_ids[index]};
         if (!targets.insert(id).second) {
             result.add(

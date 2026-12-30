@@ -9,7 +9,6 @@
 #include <ioj/presentation/level_init.h>
 #include <ioj/presentation/observer_camera.h>
 #include <ioj/presentation/sparks.h>
-#include <ioj/require.h>
 #include <ioj/rotator3d.h>
 #include <ioj/settings/presentation.h>
 #include <ioj/sim/entities/entity_type.h>
@@ -22,7 +21,6 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
-#include <utility>
 
 namespace ioj::presentation {
 namespace spark_detail {
@@ -180,10 +178,8 @@ void LevelPresentationSystems::initialize_camera(levels::LevelDefinition const& 
 
     auto const& camera{definition.camera()};
     assert(camera);
-    auto const count{camera->target_entity_ids.size()};
-    require(std::in_range<std::uint32_t>(count), "Too many camera targets");
     FrameArray<Vector3f> positions;
-    positions.reserve(static_cast<std::uint32_t>(count));
+    positions.reserve(camera->target_entity_ids.size());
     for (auto const& id : camera->target_entity_ids) {
         positions.add(definition.entity(id).position);
     }
