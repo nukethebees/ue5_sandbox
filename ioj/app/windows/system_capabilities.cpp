@@ -1,6 +1,7 @@
 #include <ioj/system_capabilities.h>
 
 #include "app/windows/system.h"
+#include <ioj/frame_array.h>
 
 #include <cpu_features_macros.h>
 #include <SDL3/SDL_cpuinfo.h>
@@ -16,7 +17,6 @@
 #include <format>
 #include <print>
 #include <string>
-#include <vector>
 
 namespace ioj {
 namespace {
@@ -130,7 +130,8 @@ auto windows_version_value(char const* name) -> std::string {
 auto physical_core_count() -> std::uint32_t {
     DWORD bytes{};
     GetLogicalProcessorInformationEx(RelationProcessorCore, nullptr, &bytes);
-    std::vector<std::byte> buffer(bytes);
+    FrameArray<std::byte> buffer;
+    buffer.set_num_uninitialised(bytes);
     auto* info{reinterpret_cast<SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX*>(buffer.data())};
     if (!GetLogicalProcessorInformationEx(RelationProcessorCore, info, &bytes)) {
         return 0;

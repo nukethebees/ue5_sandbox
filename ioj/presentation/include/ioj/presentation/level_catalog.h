@@ -7,10 +7,10 @@
 #include <ioj/profiles/level_progress_summary.h>
 #include <ioj/profiles/unlock_status.h>
 #include <ioj/s7/sources.h>
+#include <ioj/virtual_array.h>
 
 #include <optional>
 #include <string>
-#include <vector>
 
 namespace ioj::presentation {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -35,7 +35,7 @@ struct LevelListing {
 #endif
 struct LevelCatalog {
     std::string error;
-    std::vector<LevelListing> levels;
-    std::vector<levels::CampaignDefinition> campaigns;
+    VirtualArray<LevelListing> levels;
+    VirtualArray<levels::CampaignDefinition> campaigns;
 };
 }

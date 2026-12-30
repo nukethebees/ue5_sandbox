@@ -124,7 +124,7 @@ Application::Application(ApplicationErrors& errors,
     , settings_{std::move(settings)}
     , profiles_{std::move(profiles)}
     , devices_{*window_.sdl_window()}
-    , input_{settings_.applied().controls, settings_.application().observer, memory_}
+    , input_{settings_.applied().controls, settings_.application().observer}
     , scripts_directory_{files_.register_path(scripts_directory)}
     , settings_path_{files_.register_path(settings_path)}
     , position_path_{files_.register_path(position_path)}
@@ -1008,7 +1008,7 @@ void Application::publish_catalog() {
             }
         }
     }
-    for (std::size_t i{}; i < level_count; ++i) {
+    for (std::uint32_t i{}; i < level_count; ++i) {
         auto const& row{rows.levels[i]};
         if (!row.metadata) {
             if (row.source != s7::S7FileIndex::Invalid) {
@@ -1029,7 +1029,7 @@ void Application::publish_catalog() {
     auto const unlocked_count{static_cast<std::uint32_t>(count)};
     level_definitions_.reserve(unlocked_count);
     level_sources_.reserve(unlocked_count);
-    for (std::size_t i{}; i < level_count; ++i) {
+    for (std::uint32_t i{}; i < level_count; ++i) {
         auto const& row{rows.levels[i]};
         if (row.unlocked) {
             append_level(std::move(levels.definitions[levels.entries[i].index]), row.source);
