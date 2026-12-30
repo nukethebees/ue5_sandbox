@@ -2,10 +2,9 @@
 #include <ioj/sim/entities/entity_id.h>
 #include <ioj/sim/entities/entity_row_lookup.h>
 #include <ioj/vector.h>
+#include <ioj/virtual_array.h>
 
-#include <memory_resource>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 class EntityLedger;
@@ -14,8 +13,6 @@ struct EntityTables;
 // Stationary damageable entities that trigger exactly once.
 class Mines {
   public:
-    explicit Mines(std::pmr::memory_resource& memory) noexcept
-        : entity_ids_{&memory} {}
     void
         initialise(std::span<Vector3f const> positions, EntityLedger& ledger, EntityTables& tables);
 
@@ -23,7 +20,7 @@ class Mines {
     auto entity_ids() const noexcept -> std::span<EntityId const> { return entity_ids_; }
 
   private:
-    std::pmr::vector<EntityId> entity_ids_;
+    VirtualArray<EntityId> entity_ids_;
     EntityRowLookup local_rows_;
 };
 }

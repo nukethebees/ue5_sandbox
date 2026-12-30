@@ -46,7 +46,6 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     , tick_scratch_{worker_count}
     , phase_scratch_{worker_count}
     , missiles_{data.missiles, clock_}
-    , mines_{memory}
     , spatial_queries_{data.collision.grid_spec, data.collision.entity_bounds}
     , damage_per_overlap_detection_{data.collision.overlap_response.damage_per_overlap_detection}
     , player_ship_simulation_{data.player.value_or(player::PlayerSpawnData{}),
