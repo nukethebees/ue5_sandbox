@@ -22,6 +22,8 @@ template <typename T>
     requires (std::is_nothrow_move_constructible_v<T> && std::is_nothrow_destructible_v<T>)
 class FrameArray {
   public:
+    using size_type = std::uint32_t;
+
     FrameArray() noexcept
         : FrameArray{&memory::new_delete_resource()} {}
     explicit FrameArray(memory::MemoryResource* const resource) noexcept
@@ -41,10 +43,10 @@ class FrameArray {
     operator std::span<T>() noexcept { return view(); }
     operator std::span<T const>() const noexcept { return view(); }
 
-    auto num() const noexcept -> std::uint32_t { return size_; }
-    auto is_empty() const noexcept -> bool { return size_ == 0; }
+    auto size() const noexcept -> size_type { return size_; }
+    auto empty() const noexcept -> bool { return size_ == 0; }
 
-    void reserve(std::uint32_t const count) noexcept {
+    void reserve(size_type const count) noexcept {
         if (count <= capacity_) {
             return;
         }
@@ -53,7 +55,7 @@ class FrameArray {
         replace_storage(new_data, count);
     }
 
-    void set_num(std::uint32_t const count) noexcept
+    void resize(size_type const count) noexcept
         requires std::is_nothrow_default_constructible_v<T>
     {
         if (count <= size_) {
@@ -74,7 +76,7 @@ class FrameArray {
     }
 
     // Assign newly exposed elements before reading or relocating them.
-    void set_num_uninitialised(std::uint32_t const count) noexcept
+    void resize_uninitialised(size_type const count) noexcept
         requires (std::is_nothrow_default_constructible_v<T> &&
                   std::is_trivially_default_constructible_v<T> &&
                   std::is_trivially_destructible_v<T>)
@@ -91,7 +93,12 @@ class FrameArray {
 
     void clear() noexcept { destroy_from(0); }
 
-    void remove_at_swap(std::uint32_t const index) noexcept
+    void pop_back() noexcept {
+        assert(!empty());
+        destroy_from(size_ - 1);
+    }
+
+    void remove_at_swap(size_type const index) noexcept
         requires std::is_nothrow_move_assignable_v<T>
     {
         assert(index < size_);
@@ -101,17 +108,17 @@ class FrameArray {
         destroy_from(size_ - 1);
     }
 
-    auto add(T const& value) noexcept -> T&
+    void push_back(T const& value) noexcept
         requires std::is_nothrow_copy_constructible_v<T>
     {
-        return emplace(value);
+        emplace_back(value);
     }
 
-    auto add(T&& value) noexcept -> T& { return emplace(std::move(value)); }
+    void push_back(T&& value) noexcept { emplace_back(std::move(value)); }
 
     template <typename... Args>
         requires std::is_nothrow_constructible_v<T, Args...>
-    auto emplace(Args&&... args) noexcept -> T& {
+    auto emplace_back(Args&&... args) noexcept -> T& {
         assert(size_ < max_supported_size);
 
         if (size_ < capacity_) {
@@ -128,11 +135,11 @@ class FrameArray {
         return data_[size_++];
     }
 
-    auto operator[](std::uint32_t const index) noexcept -> T& {
+    auto operator[](size_type const index) noexcept -> T& {
         assert(index < size_);
         return data_[index];
     }
-    auto operator[](std::uint32_t const index) const noexcept -> T const& {
+    auto operator[](size_type const index) const noexcept -> T const& {
         assert(index < size_);
         return data_[index];
     }
@@ -140,9 +147,9 @@ class FrameArray {
     auto data() noexcept -> T* { return data_; }
     auto data() const noexcept -> T const* { return data_; }
 
-    auto view() noexcept -> std::span<T> { return {data(), static_cast<std::size_t>(num())}; }
+    auto view() noexcept -> std::span<T> { return {data(), static_cast<std::size_t>(size())}; }
     auto view() const noexcept -> std::span<T const> {
-        return {data(), static_cast<std::size_t>(num())};
+        return {data(), static_cast<std::size_t>(size())};
     }
 
     auto begin() noexcept -> T* { return data_; }
@@ -150,18 +157,18 @@ class FrameArray {
     auto end() noexcept -> T* { return size_ == 0 ? data_ : data_ + size_; }
     auto end() const noexcept -> T const* { return size_ == 0 ? data_ : data_ + size_; }
   private:
-    static constexpr auto max_supported_size{static_cast<std::uint32_t>(std::min(
-        {static_cast<std::size_t>(std::numeric_limits<std::uint32_t>::max()),
+    static constexpr auto max_supported_size{static_cast<size_type>(std::min(
+        {static_cast<std::size_t>(std::numeric_limits<size_type>::max()),
          std::numeric_limits<std::size_t>::max() / sizeof(T),
          static_cast<std::size_t>(std::numeric_limits<std::ptrdiff_t>::max()) / sizeof(T)}))};
 
-    auto growth_capacity(std::uint32_t const count) const noexcept -> std::uint32_t {
+    auto growth_capacity(size_type const count) const noexcept -> size_type {
         assert(count <= max_supported_size);
         auto const doubled{capacity_ > max_supported_size / 2 ? max_supported_size : capacity_ * 2};
         return std::max(count, doubled);
     }
 
-    auto allocate(std::uint32_t const count) noexcept -> T* {
+    auto allocate(size_type const count) noexcept -> T* {
         assert(count <= max_supported_size);
 
         auto* const data{
@@ -170,21 +177,21 @@ class FrameArray {
         return static_cast<T*>(data);
     }
 
-    void deallocate(T* const data, std::uint32_t const capacity) noexcept {
+    void deallocate(T* const data, size_type const capacity) noexcept {
         if (data != nullptr) {
             resource_->deallocate(data, static_cast<std::size_t>(capacity) * sizeof(T), alignof(T));
         }
     }
 
-    void destroy_from(std::uint32_t const first) noexcept {
+    void destroy_from(size_type const first) noexcept {
         while (size_ > first) {
             std::destroy_at(data_ + --size_);
         }
     }
 
-    void replace_storage(T* const new_data, std::uint32_t const new_capacity) noexcept {
+    void replace_storage(T* const new_data, size_type const new_capacity) noexcept {
         auto const count{size_};
-        for (std::uint32_t index{}; index < count; ++index) {
+        for (size_type index{}; index < count; ++index) {
             std::construct_at(new_data + index, std::move(data_[index]));
         }
         clear();
@@ -197,7 +204,7 @@ class FrameArray {
 
     memory::MemoryResource* resource_;
     T* data_{};
-    std::uint32_t size_{};
-    std::uint32_t capacity_{};
+    size_type size_{};
+    size_type capacity_{};
 };
 }
