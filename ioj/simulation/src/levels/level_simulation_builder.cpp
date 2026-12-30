@@ -127,8 +127,11 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
     auto resolved{validate_settings(settings)};
     if (!resolved) {
         LevelSimulationBuildErrors errors;
-        for (auto const& error : resolved.error()) {
-            errors.push_back(std::format("{}: {}", error.node_path, error.message));
+        auto const& diagnostics{resolved.error()};
+        for (auto const& error : diagnostics.errors) {
+            errors.push_back(std::format("{}: {}",
+                                         diagnostics.strings.view(error.node_path),
+                                         diagnostics.strings.view(error.message)));
         }
         return ioj::err<LevelSimulationBuildResult>(std::move(errors));
     }

@@ -32,25 +32,25 @@ auto make_entity_bounds(settings::EntityGeometry const& geometry) noexcept -> En
     return result;
 }
 
-auto validate_settings(settings::Settings const& settings)
+auto validate_settings(settings::Settings const& settings) noexcept
     -> std::expected<void, levels::Diagnostics> {
-    levels::Diagnostics errors;
-    auto check =
-        [&](bool const valid, std::string_view const path, std::string_view const message) {
-            if (!valid) {
-                errors.emplace_back(
-                    levels::DiagnosticCode::InvalidNumber, std::string{path}, std::string{message});
-            }
-        };
+    levels::Diagnostics diagnostics;
+    auto check = [&](bool const valid,
+                     std::string_view const path,
+                     std::string_view const message) noexcept {
+        if (!valid) {
+            diagnostics.add(levels::DiagnosticCode::InvalidNumber, path, message);
+        }
+    };
 
     auto const tick_rate{settings.tick.tick_rate};
-    auto frequency = [&](PositiveFinite<float> value, std::string_view path) {
+    auto frequency = [&](PositiveFinite<float> value, std::string_view path) noexcept {
         auto const ticks{std::ceil(tick_rate.hz() / value)};
         check(ticks >= 1 && ticks <= std::numeric_limits<std::int16_t>::max(),
               path,
               "Tick period is outside the countdown range");
     };
-    auto cooldown = [&](NonNegativeFinite<float> value, std::string_view path) {
+    auto cooldown = [&](NonNegativeFinite<float> value, std::string_view path) noexcept {
         check(
             try_duration_to_tick_period<std::int16_t>(tick_rate, Duration::make(value)).has_value(),
             path,
@@ -82,7 +82,7 @@ auto validate_settings(settings::Settings const& settings)
               "Launch direction must be a unit vector");
     }
 
-    auto const finite = [&](float value, std::string_view path) {
+    auto const finite = [&](float value, std::string_view path) noexcept {
         check(std::isfinite(value), path, "Expected a finite number");
     };
 
@@ -117,8 +117,8 @@ auto validate_settings(settings::Settings const& settings)
     cooldown(fighters.laser.fire_cooldown, "fighters.laser.fire-cooldown");
     cooldown(settings.turrets.laser.fire_cooldown, "turrets.laser.fire-cooldown");
 
-    if (!errors.empty()) {
-        return ioj::err<std::expected<void, levels::Diagnostics>>(std::move(errors));
+    if (!diagnostics.errors.empty()) {
+        return ioj::err<std::expected<void, levels::Diagnostics>>(std::move(diagnostics));
     }
     return {};
 }
@@ -131,7 +131,7 @@ auto transform(settings::AttachmentTransform const& value) noexcept -> RigidTran
 
 void apply_settings(settings::Settings const& settings,
                     ValidCollisionGridSpec grid,
-                    LevelSimInitData& target) {
+                    LevelSimInitData& target) noexcept {
     target.collision.grid_spec = grid;
     target.clock_settings = settings.tick;
     target.lasers = settings.laser_projectiles;
