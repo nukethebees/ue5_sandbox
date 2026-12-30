@@ -428,7 +428,7 @@ void Application::run_level_session(LaunchRequest request,
         std::optional<sim::LevelResult> level_result;
         bridge::LevelFrameStorage frame_storage;
         sim::LevelSim simulation{std::move(*built), level_result};
-        presentation::LevelPresentationSystems presentation{memory_};
+        presentation::LevelPresentationSystems presentation;
         std::chrono::steady_clock::time_point previous_frame{};
 
         capture_exceptions(errors_, [&] {

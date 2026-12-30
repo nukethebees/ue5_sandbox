@@ -15,10 +15,6 @@
 #include <random>
 
 namespace ioj::presentation {
-ExplosionEffects::ExplosionEffects(std::pmr::memory_resource& memory)
-    : pattern_{&memory}
-    , ranges_{&memory} {}
-
 void ExplosionEffects::initialize(settings::Presentation const& styles,
                                   sim::SimClock const& clock) {
     configuration_count_ = 0;
@@ -67,10 +63,10 @@ void ExplosionEffects::append(sim::SimClock const& clock,
     auto const spawn_time{
         static_cast<float>(sim::simulation_time(spawn_tick, clock.tick_period()))};
     spawns_.push_back(spawn);
-    if (ranges_.empty() || ranges_.back().spawn_time != spawn_time) {
+    if (ranges_.empty() || ranges_[ranges_.size() - 1].spawn_time != spawn_time) {
         ranges_.push_back({spawns_.size(), spawn_time});
     } else {
-        ranges_.back().end = spawns_.size();
+        ranges_[ranges_.size() - 1].end = spawns_.size();
     }
 }
 

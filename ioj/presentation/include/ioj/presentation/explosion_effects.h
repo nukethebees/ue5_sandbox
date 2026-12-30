@@ -14,9 +14,7 @@
 
 #include <array>
 #include <cstddef>
-#include <memory_resource>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 struct SimClock;
@@ -25,7 +23,6 @@ struct SimClock;
 namespace ioj::presentation {
 class ExplosionEffects {
   public:
-    explicit ExplosionEffects(std::pmr::memory_resource& memory);
     void initialize(settings::Presentation const& styles, sim::SimClock const& clock);
     auto configurations() const -> std::span<ExplosionConfiguration const>;
     auto update(sim::SimClock const& clock, FrameEvents const& events) -> ExplosionFrameView;
@@ -50,10 +47,9 @@ class ExplosionEffects {
     EnumArray<ExplosionStyleIndex, ExplosionStyle> styles_{};
     std::size_t configuration_count_{};
 
-    std::pmr::vector<Burst> pattern_;
-
+    VirtualArray<Burst> pattern_;
     VirtualArray<Pending> pending_;
     VirtualArray<ExplosionSpawn> spawns_;
-    std::pmr::vector<ExplosionSpawnRange> ranges_;
+    VirtualArray<ExplosionSpawnRange> ranges_;
 };
 }

@@ -7,7 +7,6 @@
 #include <ioj/team_array.h>
 
 #include <cstdint>
-#include <memory_resource>
 
 namespace ioj::levels {
 class LevelDefinition;
@@ -19,9 +18,6 @@ struct LevelInit;
 
 class LevelPresentationSystems {
   public:
-    explicit LevelPresentationSystems(std::pmr::memory_resource& memory)
-        : explosions_{memory} {}
-
     void initialize(levels::LevelDefinition const& definition,
                     levels::LaunchOptions const& options,
                     sim::SimClock const& clock,
