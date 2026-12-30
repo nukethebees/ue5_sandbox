@@ -7,6 +7,7 @@
 #include <ioj/file_manager.h>
 #include <ioj/linear_set.h>
 #include <ioj/paths.h>
+#include <ioj/string_encoding.h>
 #include <ioj/strings.h>
 
 #include <lispb/compilation_modules.h>
@@ -63,14 +64,13 @@ auto Compiler::load_modules(std::span<StringId> module_names,
         auto const module_name{
             strings_.intern(name.substr(0, name.size() - path_extension(name).size()))};
         if (std::ranges::contains(module_names.first(module_index), module_name)) {
-            return diagnostics_.add<DiagnosticKind::DuplicateModule>({},
-                                                                     strings_.view(module_name));
+            return diagnostics_.add<DiagnosticKind::DuplicateModule>({}, module_name);
         }
 
         auto file{sources_.load(diagnostics_, files, id, path_base)};
         if (!file) {
             return diagnostics_.add_context<DiagnosticKind::CannotLoadModule>(
-                {}, file.error(), strings_.view(module_name));
+                {}, file.error(), module_name);
         }
 
         ModuleId const module{*file};
@@ -204,7 +204,8 @@ auto Compiler::compile(std::span<std::string_view const> sources, std::string_vi
                                               tags)};
         RETURN_IF_ERROR(constructors);
 
-        auto const path{strings_.view(interpreter.exports.constructor_paths[row])};
+        ioj::StringDecodeBuffer buffer;
+        auto const path{strings_.view(interpreter.exports.constructor_paths[row], buffer)};
         rendered->paths.push_back(rendered->files.register_path(path));
         rendered->contents.push_back(std::move(*constructors));
     }

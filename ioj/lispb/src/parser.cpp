@@ -90,8 +90,8 @@ auto Parser::form() -> ErrorOr<FormId> {
         auto const missing{next_kind == TokenKind::End || next_kind == TokenKind::RightParenthesis};
         if (kind == TokenKind::PropertyPrefix &&
             (missing || next_kind == TokenKind::PropertyPrefix)) {
-            return err<Result>(diagnostics_.add<DiagnosticKind::PropertyRequiresAValue>(
-                span, strings_.view(text)));
+            return err<Result>(
+                diagnostics_.add<DiagnosticKind::PropertyRequiresAValue>(span, text));
         }
 
         if (missing) {

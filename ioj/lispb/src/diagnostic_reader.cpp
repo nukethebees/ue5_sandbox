@@ -1,6 +1,7 @@
 #include <lispb/diagnostic_reader.h>
 
 #include <ioj/enum_traits.h>
+#include <ioj/string_encoding.h>
 #include <ioj/strings.h>
 
 #include <lispb/diagnostic_kind.h>
@@ -31,9 +32,9 @@ void DiagnosticReader::finish() const {
 namespace {
 
 template <DiagnosticKind kind>
-auto display_argument(ioj::Strings const& strings, auto value) {
+auto display_argument(ioj::Strings const& strings, auto value, ioj::StringDecodeBuffer& buffer) {
     if constexpr (std::same_as<decltype(value), StringId>) {
-        return strings.view(value);
+        return strings.view(value, buffer);
     } else if constexpr (std::same_as<decltype(value), LanguageKeyword>) {
         return to_serialized_string(value);
     } else if constexpr (std::same_as<decltype(value), SignedMagnitude>) {
@@ -51,13 +52,17 @@ template <DiagnosticKind kind>
 auto decode(DiagnosticReader& reader, ioj::Strings const& strings) -> std::string {
     std::string result;
     reader.read<kind>([&](auto... args) {
-        if constexpr (kind == DiagnosticKind::PositionalCount) {
-            result = std::format(to_display_string(kind),
-                                 display_argument<kind>(strings, args)...,
-                                 args...[1] == 1 ? "" : "s");
-        } else {
-            result = std::format(to_display_string(kind), display_argument<kind>(strings, args)...);
-        }
+        std::array<ioj::StringDecodeBuffer, sizeof...(args)> buffers;
+        [&]<std::size_t... indices>(std::index_sequence<indices...>) {
+            if constexpr (kind == DiagnosticKind::PositionalCount) {
+                result = std::format(to_display_string(kind),
+                                     display_argument<kind>(strings, args, buffers[indices])...,
+                                     args...[1] == 1 ? "" : "s");
+            } else {
+                result = std::format(to_display_string(kind),
+                                     display_argument<kind>(strings, args, buffers[indices])...);
+            }
+        }(std::make_index_sequence<sizeof...(args)>{});
     });
     return result;
 }
