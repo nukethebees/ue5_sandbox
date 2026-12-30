@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace ioj::s7::tests {
 TEST(S7SourcesTest, RetainsDistinctSnapshotsAcrossGrowth) {
@@ -64,27 +65,29 @@ TEST(SchemeAst, OwnsValuesAfterInterpreterAndSourceAreDestroyed) {
     EXPECT_EQ(moved.text(moved.children(nested[1])[0]), "b");
 }
 
-TEST(SchemeAst, CopiesMixedPayloadsIndependently) {
+TEST(SchemeAst, MovesMixedVectorAndListPayloads) {
     Interpreter interpreter;
-    auto original{interpreter.evaluate_ast(R"('(7 #f 1.5 2/3 "a" (8 #t 2.5 3/4 "b")))")};
+    auto original{interpreter.evaluate_ast(R"((vector 7 #f 1.5 2/3 "a" '(8 #t 2.5 3/4 "b")))")};
     ASSERT_TRUE(original);
-    auto const copy{*original};
+    auto const moved{std::move(*original)};
     *original = Ast{};
 
-    auto const outer{copy.children(copy.root)};
-    auto const inner{copy.children(outer[5])};
-    EXPECT_EQ(copy.integer(outer[0]), 7);
-    EXPECT_EQ(copy.integer(inner[0]), 8);
-    EXPECT_FALSE(copy.boolean(outer[1]));
-    EXPECT_TRUE(copy.boolean(inner[1]));
-    EXPECT_DOUBLE_EQ(copy.real(outer[2]), 1.5);
-    EXPECT_DOUBLE_EQ(copy.real(inner[2]), 2.5);
-    EXPECT_EQ(copy.ratio(outer[3]).numerator, 2);
-    EXPECT_EQ(copy.ratio(inner[3]).numerator, 3);
-    EXPECT_EQ(copy.ratio(outer[3]).denominator, 3);
-    EXPECT_EQ(copy.ratio(inner[3]).denominator, 4);
-    EXPECT_EQ(copy.text(outer[4]), "a");
-    EXPECT_EQ(copy.text(inner[4]), "b");
+    auto const outer{moved.children(moved.root)};
+    ASSERT_EQ(outer.size(), 6U);
+    auto const inner{moved.children(outer[5])};
+    ASSERT_EQ(inner.size(), 5U);
+    EXPECT_EQ(moved.integer(outer[0]), 7);
+    EXPECT_EQ(moved.integer(inner[0]), 8);
+    EXPECT_FALSE(moved.boolean(outer[1]));
+    EXPECT_TRUE(moved.boolean(inner[1]));
+    EXPECT_DOUBLE_EQ(moved.real(outer[2]), 1.5);
+    EXPECT_DOUBLE_EQ(moved.real(inner[2]), 2.5);
+    EXPECT_EQ(moved.ratio(outer[3]).numerator, 2);
+    EXPECT_EQ(moved.ratio(inner[3]).numerator, 3);
+    EXPECT_EQ(moved.ratio(outer[3]).denominator, 3);
+    EXPECT_EQ(moved.ratio(inner[3]).denominator, 4);
+    EXPECT_EQ(moved.text(outer[4]), "a");
+    EXPECT_EQ(moved.text(inner[4]), "b");
 }
 
 struct InvalidAstCase {
