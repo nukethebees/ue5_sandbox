@@ -1,14 +1,15 @@
 #include <ioj/levels/authoring/definition_catalog.h>
 
 #include <ioj/ascii.h>
+#include <ioj/frame_array.h>
 #include <ioj/levels/level_catalog_category.h>
 
 #include <algorithm>
 #include <cstdint>
 #include <format>
+#include <span>
 #include <string_view>
 #include <unordered_map>
-#include <vector>
 
 namespace ioj::levels::authoring {
 namespace {
@@ -27,11 +28,11 @@ void add_issue(EntryState& state, DiagnosticCode const code, std::string_view me
 template <typename Definition>
 void compact(s7::S7Sources const& sources,
              DefinitionStorage<Definition>& storage,
-             std::vector<EntryState>& states) {
+             std::span<EntryState> states) {
     auto& definitions{storage.definitions};
     std::uint32_t next{};
     auto const count{storage.entries.size()};
-    for (std::size_t i{}; i < count; ++i) {
+    for (std::uint32_t i{}; i < count; ++i) {
         auto& entry{storage.entries[i]};
         if (!entry.succeeded()) {
             continue;
@@ -41,7 +42,7 @@ void compact(s7::S7Sources const& sources,
         if (!diagnostics.errors.empty()) {
             attach_source_path(diagnostics, sources.path(entry.source));
             entry.kind = DefinitionEntryKind::Failure;
-            entry.index = static_cast<std::uint32_t>(storage.diagnostics.size());
+            entry.index = storage.diagnostics.size();
             storage.diagnostics.push_back(std::move(diagnostics));
             continue;
         }
@@ -52,18 +53,19 @@ void compact(s7::S7Sources const& sources,
         }
         ++next;
     }
-    definitions.erase(definitions.begin() + next, definitions.end());
+    definitions.remove_suffix(definitions.size() - next);
 }
 
 void validate_levels(s7::S7Sources const& sources, DefinitionStorage<LevelDefinition>& levels) {
     auto const& entries{levels.entries};
-    auto const definition{[&](std::size_t index) -> LevelDefinition const& {
+    auto const definition{[&](std::uint32_t index) -> LevelDefinition const& {
         return levels.definitions[entries[index].index];
     }};
-    std::vector<EntryState> states(entries.size());
-    std::unordered_map<LevelId, std::size_t> indices;
+    FrameArray<EntryState> states;
+    states.set_num(entries.size());
+    std::unordered_map<LevelId, std::uint32_t> indices;
     auto const count{entries.size()};
-    for (std::size_t index{}; index < count; ++index) {
+    for (std::uint32_t index{}; index < count; ++index) {
         if (!entries[index].succeeded()) {
             continue;
         }
@@ -81,23 +83,23 @@ void validate_levels(s7::S7Sources const& sources, DefinitionStorage<LevelDefini
 
     // Explicit frames bound host stack usage even for long catalog dependency chains.
     struct Frame {
-        std::size_t index{};
+        std::uint32_t index{};
         std::size_t next{};
     };
-    std::vector<Frame> stack;
-    for (std::size_t start{}; start < count; ++start) {
+    FrameArray<Frame> stack;
+    for (std::uint32_t start{}; start < count; ++start) {
         if (!entries[start].succeeded() || states[start].visit != EntryState::Visit::Unvisited ||
             !states[start].issues.errors.empty()) {
             continue;
         }
-        stack.emplace_back(start, 0);
+        stack.add({start});
         states[start].visit = EntryState::Visit::Active;
-        while (!stack.empty()) {
-            auto& frame{stack.back()};
+        while (!stack.is_empty()) {
+            auto& frame{stack.view().back()};
             auto const dependencies{definition(frame.index).unlock_level_ids()};
             if (frame.next == dependencies.size()) {
                 states[frame.index].visit = EntryState::Visit::Complete;
-                stack.pop_back();
+                stack.set_num(stack.num() - 1);
                 continue;
             }
             auto const& target{dependencies[frame.next++]};
@@ -125,7 +127,7 @@ void validate_levels(s7::S7Sources const& sources, DefinitionStorage<LevelDefini
                 }
             } else if (states[next].visit == EntryState::Visit::Unvisited) {
                 states[next].visit = EntryState::Visit::Active;
-                stack.emplace_back(next, 0);
+                stack.add({next});
             }
         }
     }
@@ -133,7 +135,7 @@ void validate_levels(s7::S7Sources const& sources, DefinitionStorage<LevelDefini
     bool changed{true};
     while (changed) {
         changed = false;
-        for (std::size_t index{}; index < count; ++index) {
+        for (std::uint32_t index{}; index < count; ++index) {
             if (!entries[index].succeeded() || !states[index].issues.errors.empty()) {
                 continue;
             }
@@ -149,22 +151,23 @@ void validate_levels(s7::S7Sources const& sources, DefinitionStorage<LevelDefini
             }
         }
     }
-    compact(sources, levels, states);
+    compact(sources, levels, states.view());
 }
 void validate_campaigns(s7::S7Sources const& sources,
                         DefinitionStorage<CampaignDefinition>& storage,
                         DefinitionStorage<LevelDefinition> const& levels) {
     auto const& campaigns{storage.entries};
-    std::vector<std::string_view> available;
+    FrameArray<std::string_view> available;
     available.reserve(levels.definitions.size());
     for (auto const& level : levels.definitions) {
-        available.push_back(level.metadata().id.value);
+        available.add(level.metadata().id.value);
     }
     std::ranges::sort(available);
-    std::unordered_map<CampaignId, std::size_t> indices;
-    std::vector<EntryState> states(campaigns.size());
+    std::unordered_map<CampaignId, std::uint32_t> indices;
+    FrameArray<EntryState> states;
+    states.set_num(campaigns.size());
     auto const count{campaigns.size()};
-    for (std::size_t index{}; index < count; ++index) {
+    for (std::uint32_t index{}; index < count; ++index) {
         if (!campaigns[index].succeeded()) {
             continue;
         }
@@ -184,7 +187,7 @@ void validate_campaigns(s7::S7Sources const& sources,
             }
         }
     }
-    compact(sources, storage, states);
+    compact(sources, storage, states.view());
 }
 }
 
