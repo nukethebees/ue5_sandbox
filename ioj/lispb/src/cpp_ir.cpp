@@ -1,5 +1,6 @@
 #include <lispb/cpp/cpp_ir.h>
 
+#include <ioj/frame_array.h>
 #include <ioj/index_span.h>
 #include <ioj/strings.h>
 
@@ -32,7 +33,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace lispb::cpp {
 
@@ -117,7 +117,7 @@ auto CppIR::if_stmt(Expr condition,
 
 auto CppIR::switch_stmt(Expr condition, std::span<SwitchCase const> cases) -> NodeId {
     auto& switches{switch_stmt_nodes_};
-    ioj::IndexSpan const range{static_cast<std::uint32_t>(switches.case_labels.size()),
+    ioj::IndexSpan const range{switches.case_labels.size(),
                                static_cast<std::uint32_t>(cases.size())};
 
     for (auto const& entry : cases) {
@@ -127,7 +127,8 @@ auto CppIR::switch_stmt(Expr condition, std::span<SwitchCase const> cases) -> No
         }
 
         if (entry.braced) {
-            switches.case_braced.back() |= static_cast<ir::BracedX8>(1u << bit);
+            switches.case_braced[switches.case_braced.size() - 1] |=
+                static_cast<ir::BracedX8>(1u << bit);
         }
 
         switches.case_labels.push_back(entry.label);
@@ -270,7 +271,7 @@ auto CppIR::constexpr_member(CppTypeId type, std::string_view name, Syntax initi
 auto CppIR::enumeration(StringId name,
                         CppTypeId underlying_type,
                         std::span<EnumeratorDefinition const> values) -> NodeId {
-    ioj::IndexSpan const range{static_cast<std::uint32_t>(enum_nodes_.enumerator_name.size()),
+    ioj::IndexSpan const range{enum_nodes_.enumerator_name.size(),
                                static_cast<std::uint32_t>(values.size())};
     for (auto const& value : values) {
         enum_nodes_.enumerator_name.push_back(value.name);
@@ -323,7 +324,7 @@ auto CppIR::add_function(FunctionDefinition const& definition) -> NodeId {
 
     auto const initializers{implementation.initializers};
     functions_.initializer_ranges.push_back({
-        static_cast<std::uint32_t>(functions_.initializer_members.size()),
+        functions_.initializer_members.size(),
         static_cast<std::uint32_t>(initializers.size()),
     });
 
@@ -368,7 +369,7 @@ auto CppIR::get_view(FunctionParameterId parameter) const -> FunctionParameterVi
 }
 
 auto CppIR::parameter(CppTypeId type, StringId name) -> FunctionParameterId {
-    FunctionParameterId const result{static_cast<std::uint32_t>(parameters_.name.size())};
+    FunctionParameterId const result{parameters_.name.size()};
     parameters_.type.push_back(type);
     parameters_.name.push_back(name);
 
@@ -414,7 +415,7 @@ auto CppIR::name(StringId value, std::span<StringId const> dependencies) -> Synt
     assert(!spelling.as_view().contains("::"));
 #endif
 
-    auto const index{static_cast<std::uint32_t>(named_exprs_.spelling.size())};
+    auto const index{named_exprs_.spelling.size()};
     named_exprs_.spelling.push_back(value);
     named_exprs_.dependencies.push_back(save_dependencies(dependencies));
 
@@ -559,7 +560,7 @@ auto CppIR::scope_name(CppTypeId owner, std::string_view member) -> Syntax {
 auto CppIR::scope_name(CppTypeId owner, StringId member) -> Syntax {
     assert(owner != CppTypeId{});
 
-    auto const index{static_cast<std::uint32_t>(scope_name_owners_.size())};
+    auto const index{scope_name_owners_.size()};
     scope_name_owners_.push_back(owner);
     scope_name_members_.push_back(member);
 
@@ -618,7 +619,7 @@ auto CppIR::static_cast_expr(CppTypeId type, Expr operand) -> Expr {
 }
 
 auto CppIR::designated_initializer(StringId member, Expr value) -> Syntax {
-    auto const index{static_cast<std::uint32_t>(designated_members_.size())};
+    auto const index{designated_members_.size()};
     designated_members_.push_back(member);
     designated_values_.push_back(value);
 
@@ -626,7 +627,7 @@ auto CppIR::designated_initializer(StringId member, Expr value) -> Syntax {
 }
 
 auto CppIR::init_list(std::span<Syntax const> elements) -> Syntax {
-    auto const index{static_cast<std::uint32_t>(initializer_exprs_.type.size())};
+    auto const index{initializer_exprs_.type.size()};
     initializer_exprs_.type.push_back(std::nullopt);
     initializer_exprs_.elements.push_back(save_exprs(elements));
 
@@ -650,19 +651,19 @@ auto CppIR::type_reference(CppTypeId type) -> Syntax {
 }
 
 auto CppIR::decltype_type(Expr const operand) -> CppTypeId {
-    std::vector<StringId> dependencies;
+    ioj::FrameArray<StringId> dependencies;
     collect_dependencies(operand, dependencies);
 
-    return types.decltype_type(operand, dependencies);
+    return types.decltype_type(operand, dependencies.view());
 }
 
 auto CppIR::template_type(CppTypeId const primary, std::span<Syntax const> const arguments)
     -> CppTypeId {
     auto const expression{template_id(type_reference(primary), arguments)};
-    std::vector<StringId> dependencies;
+    ioj::FrameArray<StringId> dependencies;
     collect_dependencies(expression, dependencies);
 
-    return types.template_type(expression, dependencies);
+    return types.template_type(expression, dependencies.view());
 }
 
 auto CppIR::parenthesized(Expr expr) -> Expr {
@@ -674,8 +675,7 @@ auto CppIR::parenthesized(Expr expr) -> Expr {
 }
 
 auto CppIR::template_id(Syntax callee, std::span<Syntax const> arguments) -> Syntax {
-    auto const result{Syntax{SyntaxKind::template_id,
-                             static_cast<std::uint32_t>(template_id_exprs_.callee.size())}};
+    auto const result{Syntax{SyntaxKind::template_id, template_id_exprs_.callee.size()}};
     template_id_exprs_.callee.push_back(callee);
     template_id_exprs_.arguments.push_back(save_exprs(arguments));
 
@@ -683,15 +683,22 @@ auto CppIR::template_id(Syntax callee, std::span<Syntax const> arguments) -> Syn
 }
 
 void CppIR::set_scope_bindings(NodeId node, std::span<StringId const> names) {
-    scope_bindings_[node.value] = {names.begin(), names.end()};
+    auto& bindings{scope_bindings_[node.value]};
+    bindings.clear();
+    bindings.reserve(static_cast<std::uint32_t>(names.size()));
+    for (auto const name : names) {
+        bindings.add(name);
+    }
 }
 
 /* **************************************** */
 // Traversal and dependencies
 /* **************************************** */
-void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) const {
+void CppIR::collect_dependencies(NodeId node, ioj::FrameArray<StringId>& result) const {
     auto append = [&](std::span<StringId const> values) {
-        result.insert(result.end(), values.begin(), values.end());
+        for (auto const id : values) {
+            result.add(id);
+        }
     };
 
     auto type = [&](CppTypeId id) { append(types.dependencies(id)); };
@@ -797,10 +804,12 @@ void CppIR::collect_dependencies(NodeId node, std::vector<StringId>& result) con
     for_each_child(node, [&](NodeId child) { collect_dependencies(child, result); });
 }
 
-void CppIR::collect_dependencies(Expr expr, std::vector<StringId>& result) const {
+void CppIR::collect_dependencies(Expr expr, ioj::FrameArray<StringId>& result) const {
     auto const index{expr.index()};
     auto append = [&](std::span<StringId const> values) {
-        result.insert(result.end(), values.begin(), values.end());
+        for (auto const id : values) {
+            result.add(id);
+        }
     };
 
     switch (expr.kind()) {
@@ -875,7 +884,7 @@ auto CppIR::expression_type(Expr expression) const -> CppTypeId {
     assert(expression);
 
     auto const& types_for_kind{expression_types_[expression.kind()]};
-    assert(expression.index() < types_for_kind.size());
+    assert(expression.index() < types_for_kind.num());
 
     auto const type{types_for_kind[expression.index()]};
     assert(type != CppTypeId{});
@@ -887,8 +896,8 @@ auto CppIR::finish_expression(Expr expression, CppTypeId type) -> Expr {
     assert(type != CppTypeId{});
 
     auto& types_for_kind{expression_types_[expression.kind()]};
-    if (types_for_kind.size() <= expression.index()) {
-        types_for_kind.resize(expression.index() + 1);
+    if (types_for_kind.num() <= expression.index()) {
+        types_for_kind.set_num(expression.index() + 1);
     }
 
     types_for_kind[expression.index()] = type;
@@ -896,10 +905,10 @@ auto CppIR::finish_expression(Expr expression, CppTypeId type) -> Expr {
 }
 
 auto CppIR::dependent_expression(Expr expression) -> Expr {
-    std::vector<StringId> dependencies;
+    ioj::FrameArray<StringId> dependencies;
     collect_dependencies(expression, dependencies);
 
-    return finish_expression(expression, types.decltype_type(expression, dependencies));
+    return finish_expression(expression, types.decltype_type(expression, dependencies.view()));
 }
 
 auto CppIR::reference(Syntax symbol, CppTypeId type) -> Expr {
@@ -913,10 +922,10 @@ auto CppIR::reference(Syntax symbol, CppTypeId type) -> Expr {
 }
 
 auto CppIR::dependent_reference(Syntax symbol) -> Expr {
-    std::vector<StringId> dependencies;
+    ioj::FrameArray<StringId> dependencies;
     collect_dependencies(symbol, dependencies);
 
-    return reference(symbol, types.decltype_type(symbol, dependencies));
+    return reference(symbol, types.decltype_type(symbol, dependencies.view()));
 }
 
 auto CppIR::member_name(Expr object, std::string_view member) -> Syntax {
@@ -924,17 +933,19 @@ auto CppIR::member_name(Expr object, std::string_view member) -> Syntax {
 }
 
 auto CppIR::member_name(Expr object, StringId member) -> Syntax {
-    auto const index{static_cast<std::uint32_t>(member_exprs_.object.size())};
+    auto const index{member_exprs_.object.size()};
     member_exprs_.object.push_back(object);
     member_exprs_.member.push_back(member);
 
     return {SyntaxKind::member_name, index};
 }
 
-void CppIR::collect_dependencies(Syntax syntax, std::vector<StringId>& result) const {
+void CppIR::collect_dependencies(Syntax syntax, ioj::FrameArray<StringId>& result) const {
     auto const index{syntax.index()};
     auto append = [&](std::span<StringId const> dependencies) {
-        result.insert(result.end(), dependencies.begin(), dependencies.end());
+        for (auto const id : dependencies) {
+            result.add(id);
+        }
     };
 
     switch (syntax.kind()) {
@@ -981,7 +992,7 @@ void CppIR::collect_dependencies(Syntax syntax, std::vector<StringId>& result) c
 }
 
 auto CppIR::macro_invocation(Syntax name, std::span<Syntax const> arguments) -> Syntax {
-    auto const index{static_cast<std::uint32_t>(call_exprs_.callee.size())};
+    auto const index{call_exprs_.callee.size()};
     call_exprs_.callee.push_back(name);
     call_exprs_.arguments.push_back(save_exprs(arguments));
 

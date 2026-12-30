@@ -1,21 +1,20 @@
 #pragma once
 #include <ioj/index_span.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/cpp/indices.h>
 #include <lispb/cpp/syntax.h>
 #include <lispb/indices.h>
 
-#include <vector>
-
 namespace lispb::cpp::ir {
 
 struct Enums {
-    std::vector<StringId> name;
-    std::vector<CppTypeId> underlying_type;
-    std::vector<ioj::IndexSpan> values;
+    ioj::VirtualArray<StringId> name;
+    ioj::VirtualArray<CppTypeId> underlying_type;
+    ioj::VirtualArray<ioj::IndexSpan> values;
 
-    std::vector<StringId> enumerator_name;
-    std::vector<Syntax> enumerator_initializer;
+    ioj::VirtualArray<StringId> enumerator_name;
+    ioj::VirtualArray<Syntax> enumerator_initializer;
 };
 
 } // namespace lispb::cpp::ir

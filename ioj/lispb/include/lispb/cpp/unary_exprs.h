@@ -1,15 +1,15 @@
 #pragma once
 
+#include <ioj/virtual_array.h>
+
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/unary_operator.h>
-
-#include <vector>
 
 namespace lispb::cpp::ir {
 
 struct UnaryExprs {
-    std::vector<UnaryOperator> operation;
-    std::vector<Expr> operand;
+    ioj::VirtualArray<UnaryOperator> operation;
+    ioj::VirtualArray<Expr> operand;
 };
 
 } // namespace lispb::cpp::ir

@@ -1,15 +1,15 @@
 #pragma once
 
+#include <ioj/virtual_array.h>
+
 #include <lispb/cpp/expr.h>
 #include <lispb/cpp/indices.h>
-
-#include <vector>
 
 namespace lispb::cpp::ir {
 
 struct Casts {
-    std::vector<CppTypeId> type;
-    std::vector<Expr> operand;
+    ioj::VirtualArray<CppTypeId> type;
+    ioj::VirtualArray<Expr> operand;
 };
 
 } // namespace lispb::cpp::ir

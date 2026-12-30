@@ -1,5 +1,6 @@
 #include <lispb/cpp/cpp_renderer.h>
 
+#include <ioj/frame_array.h>
 #include <ioj/index_span.h>
 #include <ioj/is_any.h>
 #include <ioj/string_view.h>
@@ -129,7 +130,7 @@ auto CppRenderer::render(CppFileDefinition const& file) -> ErrorOr<std::string> 
 
     state_.clear();
     auto const& file_nodes{file.nodes};
-    std::vector<StringId> dependencies;
+    ioj::FrameArray<StringId> dependencies;
 
     for (auto const node : file_nodes) {
         ir_.collect_dependencies(node, dependencies);
@@ -139,7 +140,7 @@ auto CppRenderer::render(CppFileDefinition const& file) -> ErrorOr<std::string> 
     std::vector<std::string> quoted;
     std::vector<std::string> system;
 
-    for (auto const dependency : dependencies) {
+    for (auto const dependency : dependencies.view()) {
         auto const path{ir_.strings.view(dependency)};
         (include_is_system(path.as_view()) ? system : quoted).emplace_back(path.as_view());
     }
@@ -464,7 +465,7 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
                 }
 
                 if (has_bindings) {
-                    for (auto const binding : bindings->second) {
+                    for (auto const binding : bindings->second.view()) {
                         environments.declare(nested, binding, declaration);
                     }
                 }
@@ -555,7 +556,7 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
         }
 
         if (node.kind() != NodeKind::Struct && has_bindings) {
-            for (auto const name : bindings->second) {
+            for (auto const name : bindings->second.view()) {
                 add_name(name, declaration);
             }
         }

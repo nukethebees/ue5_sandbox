@@ -1,17 +1,17 @@
 #pragma once
 
 #include <ioj/index_span.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/cpp/indices.h>
 
 #include <optional>
-#include <vector>
 
 namespace lispb::cpp::ir {
 
 struct InitializerExprs {
-    std::vector<std::optional<CppTypeId>> type;
-    std::vector<ioj::IndexSpan> elements;
+    ioj::VirtualArray<std::optional<CppTypeId>> type;
+    ioj::VirtualArray<ioj::IndexSpan> elements;
 };
 
 } // namespace lispb::cpp::ir

@@ -14,7 +14,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <functional>
 #include <initializer_list>
 #include <limits>
 #include <optional>
@@ -70,27 +69,11 @@ auto CppTypes::append(StringId const spelling,
 
     ioj::IndexSpan range{};
     if (!dependencies.empty()) {
-        range = {static_cast<std::uint32_t>(dependency_uses_.size()),
-                 static_cast<std::uint32_t>(dependencies.size())};
-
-        auto const begin{dependency_uses_.data()};
-        auto const end{begin + dependency_uses_.size()};
-        auto const within_store{!dependency_uses_.empty() &&
-                                !std::less<StringId const*>{}(dependencies.data(), begin) &&
-                                std::less<StringId const*>{}(dependencies.data(), end)};
-        if (within_store) {
-            auto const offset{static_cast<std::size_t>(dependencies.data() - begin)};
-            dependency_uses_.resize(dependency_uses_.size() + dependencies.size());
-            std::copy_n(dependency_uses_.data() + offset,
-                        range.count,
-                        dependency_uses_.data() + range.offset);
-        } else {
-            dependency_uses_.insert(
-                dependency_uses_.end(), dependencies.begin(), dependencies.end());
-        }
+        range = {dependency_uses_.size(), static_cast<std::uint32_t>(dependencies.size())};
+        dependency_uses_.push_back(dependencies);
     }
 
-    auto const result{CppTypeId{static_cast<std::uint32_t>(spellings_.size())}};
+    auto const result{CppTypeId{spellings_.size()}};
     spellings_.push_back(spelling);
     shapes_.push_back(shape);
     dependencies_.push_back(range);
@@ -178,9 +161,8 @@ auto CppTypes::named(std::string_view const spelling,
         return intern(spelling, dependencies);
     }
 
-    CppTypeShape shape{.form = CppTypeForm::named,
-                       .parts = {static_cast<std::uint32_t>(name_components_.size()), 0},
-                       .origin = origin};
+    CppTypeShape shape{
+        .form = CppTypeForm::named, .parts = {name_components_.size(), 0}, .origin = origin};
     std::size_t begin{};
     do {
         auto const separator{spelling.find("::", begin)};
@@ -203,7 +185,7 @@ auto CppTypes::named(std::string_view const spelling,
     } while (true);
     auto const result{intern_shape(spelling, dependencies, shape)};
     if (shapes_[result.value].parts.offset != shape.parts.offset) {
-        name_components_.resize(shape.parts.offset);
+        name_components_.remove_suffix(name_components_.size() - shape.parts.offset);
     }
 
     return result;
@@ -249,14 +231,13 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
     }
 
     CppTypeShape const shape{.form = CppTypeForm::composed,
-                             .parts = {static_cast<std::uint32_t>(parts_.size()),
-                                       static_cast<std::uint32_t>(parts.size())},
+                             .parts = {parts_.size(), static_cast<std::uint32_t>(parts.size())},
                              .initializer_element_type = initializer_element_type,
                              .unqualified_type = unqualified_type};
-    parts_.insert(parts_.end(), parts.begin(), parts.end());
+    parts_.push_back(parts);
     auto const result{intern_shape(spelling, dependencies, shape)};
     if (shapes_[result.value].parts.offset != shape.parts.offset) {
-        parts_.resize(shape.parts.offset);
+        parts_.remove_suffix(parts_.size() - shape.parts.offset);
     }
 
     return result;

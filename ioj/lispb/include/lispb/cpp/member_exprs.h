@@ -1,15 +1,15 @@
 #pragma once
 
+#include <ioj/virtual_array.h>
+
 #include <lispb/cpp/expr.h>
 #include <lispb/indices.h>
-
-#include <vector>
 
 namespace lispb::cpp::ir {
 
 struct MemberExprs {
-    std::vector<Expr> object;
-    std::vector<StringId> member;
+    ioj::VirtualArray<Expr> object;
+    ioj::VirtualArray<StringId> member;
 };
 
 } // namespace lispb::cpp::ir

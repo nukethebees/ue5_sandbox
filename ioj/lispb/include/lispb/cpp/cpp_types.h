@@ -3,6 +3,7 @@
 #include <ioj/index_span.h>
 #include <ioj/string_view.h>
 #include <ioj/strings.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/cpp/cpp_type_part.h>
 #include <lispb/cpp/cpp_type_shape.h>
@@ -105,12 +106,12 @@ class CppTypes {
                       CppTypeShape shape) -> CppTypeId;
 
     ioj::Strings& strings_;
-    std::vector<StringId> spellings_;
-    std::vector<CppTypeShape> shapes_;
-    std::vector<StringId> name_components_;
-    std::vector<CppTypePart> parts_;
-    std::vector<ioj::IndexSpan> dependencies_;
-    std::vector<StringId> dependency_uses_;
+    ioj::VirtualArray<StringId> spellings_;
+    ioj::VirtualArray<CppTypeShape> shapes_;
+    ioj::VirtualArray<StringId> name_components_;
+    ioj::VirtualArray<CppTypePart> parts_;
+    ioj::VirtualArray<ioj::IndexSpan> dependencies_;
+    ioj::VirtualArray<StringId> dependency_uses_;
     std::unordered_multimap<std::uint32_t, CppTypeId> types_by_spelling_;
 
   public:

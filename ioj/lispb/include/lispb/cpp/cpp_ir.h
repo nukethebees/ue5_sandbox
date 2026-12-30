@@ -1,7 +1,9 @@
 #pragma once
 #include <ioj/enum_array.h>
+#include <ioj/frame_array.h>
 #include <ioj/index_span.h>
 #include <ioj/strings.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/cpp/access_specifiers.h>
 #include <lispb/cpp/binary_exprs.h>
@@ -59,7 +61,6 @@
 #include <type_traits>
 #include <unordered_map>
 #include <utility>
-#include <vector>
 
 namespace lispb::cpp {
 
@@ -312,9 +313,9 @@ class CppIR {
         return init_list(std::span<Syntax const>{elements});
     }
 
-    void collect_dependencies(Syntax syntax, std::vector<StringId>& result) const;
-    void collect_dependencies(Expr expr, std::vector<StringId>& result) const;
-    void collect_dependencies(NodeId node, std::vector<StringId>& result) const;
+    void collect_dependencies(Syntax syntax, ioj::FrameArray<StringId>& result) const;
+    void collect_dependencies(Expr expr, ioj::FrameArray<StringId>& result) const;
+    void collect_dependencies(NodeId node, ioj::FrameArray<StringId>& result) const;
     void for_each_child(NodeId node, auto&& visit) const;
 
     // Describe all bindings introduced by raw content or inherited bases in this scope.
@@ -342,29 +343,29 @@ class CppIR {
     auto type_list(ioj::IndexSpan range) const -> std::span<CppTypeId const>;
     auto dependency_list(ioj::IndexSpan range) const -> std::span<StringId const>;
 
-    std::unordered_map<std::uint32_t, std::vector<StringId>> scope_bindings_;
-    std::vector<FunctionParameterId> parameter_references_;
-    std::vector<NodeId> children_;
-    std::vector<Syntax> arguments_;
+    std::unordered_map<std::uint32_t, ioj::FrameArray<StringId>> scope_bindings_;
+    ioj::VirtualArray<FunctionParameterId> parameter_references_;
+    ioj::VirtualArray<NodeId> children_;
+    ioj::VirtualArray<Syntax> arguments_;
 
-    ioj::EnumArray<std::vector<CppTypeId>, ExprKind> expression_types_;
-    std::vector<Syntax> symbol_references_;
-    std::vector<StringId> designated_members_;
-    std::vector<Expr> designated_values_;
-    std::vector<CppTypeId> scope_name_owners_;
-    std::vector<StringId> scope_name_members_;
-    std::vector<CppTypeId> type_references_;
-    std::vector<StringId> dependencies_;
+    ioj::EnumArray<ioj::FrameArray<CppTypeId>, ExprKind> expression_types_;
+    ioj::VirtualArray<Syntax> symbol_references_;
+    ioj::VirtualArray<StringId> designated_members_;
+    ioj::VirtualArray<Expr> designated_values_;
+    ioj::VirtualArray<CppTypeId> scope_name_owners_;
+    ioj::VirtualArray<StringId> scope_name_members_;
+    ioj::VirtualArray<CppTypeId> type_references_;
+    ioj::VirtualArray<StringId> dependencies_;
 
     ir::RawNodes raw_nodes_;
     ir::RawLines raw_lines_nodes_;
-    std::vector<StringId> raw_lines_;
+    ioj::VirtualArray<StringId> raw_lines_;
     ir::LineComments line_comment_nodes_;
 
     ir::IfStmts if_stmt_nodes_;
     ir::Switches switch_stmt_nodes_;
     ir::ExprStmts expr_stmt_nodes_;
-    std::vector<Syntax> declaration_macros_;
+    ioj::VirtualArray<Syntax> declaration_macros_;
     ir::Returns return_stmt_nodes_;
     ir::Variables variable_declaration_stmt_nodes_;
     ir::StaticAssertions static_assert_nodes_;
@@ -382,14 +383,14 @@ class CppIR {
     ir::Names named_exprs_;
     ir::Literals literal_exprs_;
     ir::NumericLiterals numeric_literal_exprs_;
-    std::vector<StringId> string_literal_exprs_;
+    ioj::VirtualArray<StringId> string_literal_exprs_;
     ir::Calls call_exprs_;
     ir::MemberExprs member_exprs_;
     ir::Subscripts subscript_exprs_;
     ir::BinaryExprs binary_exprs_;
     ir::UnaryExprs unary_exprs_;
-    std::vector<CppTypeId> size_of_types_;
-    std::vector<CppTypeId> align_of_types_;
+    ioj::VirtualArray<CppTypeId> size_of_types_;
+    ioj::VirtualArray<CppTypeId> align_of_types_;
     ir::Casts cast_exprs_;
     ir::InitializerExprs initializer_exprs_;
 

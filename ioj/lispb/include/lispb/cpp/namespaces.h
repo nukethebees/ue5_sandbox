@@ -1,16 +1,15 @@
 #pragma once
 
 #include <ioj/index_span.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/indices.h>
-
-#include <vector>
 
 namespace lispb::cpp::ir {
 
 struct Namespaces {
-    std::vector<StringId> name;
-    std::vector<ioj::IndexSpan> children;
+    ioj::VirtualArray<StringId> name;
+    ioj::VirtualArray<ioj::IndexSpan> children;
 };
 
 } // namespace lispb::cpp::ir

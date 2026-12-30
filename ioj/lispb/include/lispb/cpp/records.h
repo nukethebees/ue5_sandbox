@@ -1,17 +1,16 @@
 #pragma once
 #include <ioj/index_span.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/cpp/syntax.h>
-
-#include <vector>
 
 namespace lispb::cpp::ir {
 
 struct Records {
-    std::vector<Syntax> name;
-    std::vector<ioj::IndexSpan> children;
-    std::vector<ioj::IndexSpan> bases;
-    std::vector<ioj::IndexSpan> dependencies;
+    ioj::VirtualArray<Syntax> name;
+    ioj::VirtualArray<ioj::IndexSpan> children;
+    ioj::VirtualArray<ioj::IndexSpan> bases;
+    ioj::VirtualArray<ioj::IndexSpan> dependencies;
 };
 
 } // namespace lispb::cpp::ir

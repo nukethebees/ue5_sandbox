@@ -1,11 +1,11 @@
 #pragma once
 
 #include <ioj/index_span.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/cpp/expr.h>
 
 #include <cstdint>
-#include <vector>
 
 namespace lispb::cpp {
 
@@ -20,12 +20,12 @@ namespace ir {
 using BracedX8 = std::uint8_t;
 
 struct Switches {
-    std::vector<Expr> conditions;
-    std::vector<ioj::IndexSpan> case_ranges;
+    ioj::VirtualArray<Expr> conditions;
+    ioj::VirtualArray<ioj::IndexSpan> case_ranges;
 
-    std::vector<Expr> case_labels;
-    std::vector<ioj::IndexSpan> case_bodies;
-    std::vector<BracedX8> case_braced;
+    ioj::VirtualArray<Expr> case_labels;
+    ioj::VirtualArray<ioj::IndexSpan> case_bodies;
+    ioj::VirtualArray<BracedX8> case_braced;
 };
 
 } // namespace ir

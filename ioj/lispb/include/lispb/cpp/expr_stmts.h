@@ -1,13 +1,13 @@
 #pragma once
 
-#include <lispb/cpp/expr.h>
+#include <ioj/virtual_array.h>
 
-#include <vector>
+#include <lispb/cpp/expr.h>
 
 namespace lispb::cpp::ir {
 
 struct ExprStmts {
-    std::vector<Expr> expr;
+    ioj::VirtualArray<Expr> expr;
 };
 
 } // namespace lispb::cpp::ir

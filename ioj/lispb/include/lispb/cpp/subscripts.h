@@ -1,14 +1,14 @@
 #pragma once
 
-#include <lispb/cpp/expr.h>
+#include <ioj/virtual_array.h>
 
-#include <vector>
+#include <lispb/cpp/expr.h>
 
 namespace lispb::cpp::ir {
 
 struct Subscripts {
-    std::vector<Expr> object;
-    std::vector<Expr> index;
+    ioj::VirtualArray<Expr> object;
+    ioj::VirtualArray<Expr> index;
 };
 
 } // namespace lispb::cpp::ir

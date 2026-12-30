@@ -1,15 +1,15 @@
 #pragma once
 
+#include <ioj/virtual_array.h>
+
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
-
-#include <vector>
 
 namespace lispb::cpp::ir {
 
 struct Parameters {
-    std::vector<CppTypeId> type;
-    std::vector<StringId> name;
+    ioj::VirtualArray<CppTypeId> type;
+    ioj::VirtualArray<StringId> name;
 };
 
 } // namespace lispb::cpp::ir

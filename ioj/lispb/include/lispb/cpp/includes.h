@@ -1,15 +1,15 @@
 #pragma once
 
+#include <ioj/virtual_array.h>
+
 #include <lispb/cpp/include_style.h>
 #include <lispb/indices.h>
-
-#include <vector>
 
 namespace lispb::cpp::ir {
 
 struct Includes {
-    std::vector<StringId> path;
-    std::vector<IncludeStyle> style;
+    ioj::VirtualArray<StringId> path;
+    ioj::VirtualArray<IncludeStyle> style;
 };
 
 } // namespace lispb::cpp::ir

@@ -1,12 +1,11 @@
 #pragma once
 #include <ioj/index_span.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/cpp/syntax.h>
-
-#include <vector>
 namespace lispb::cpp::ir {
 struct TemplateIdExprs {
-    std::vector<Syntax> callee;
-    std::vector<ioj::IndexSpan> arguments;
+    ioj::VirtualArray<Syntax> callee;
+    ioj::VirtualArray<ioj::IndexSpan> arguments;
 };
 }

@@ -1,12 +1,12 @@
 #pragma once
-#include <lispb/cpp/syntax.h>
+#include <ioj/virtual_array.h>
 
-#include <vector>
+#include <lispb/cpp/syntax.h>
 
 namespace lispb::cpp::ir {
 
 struct ForwardDeclarations {
-    std::vector<Syntax> name;
+    ioj::VirtualArray<Syntax> name;
 };
 
 } // namespace lispb::cpp::ir

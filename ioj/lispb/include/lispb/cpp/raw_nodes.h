@@ -1,13 +1,13 @@
 #pragma once
 
-#include <lispb/indices.h>
+#include <ioj/virtual_array.h>
 
-#include <vector>
+#include <lispb/indices.h>
 
 namespace lispb::cpp::ir {
 
 struct RawNodes {
-    std::vector<StringId> text;
+    ioj::VirtualArray<StringId> text;
 };
 
 } // namespace lispb::cpp::ir

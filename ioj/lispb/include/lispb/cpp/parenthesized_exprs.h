@@ -1,9 +1,9 @@
 #pragma once
-#include <lispb/cpp/expr.h>
+#include <ioj/virtual_array.h>
 
-#include <vector>
+#include <lispb/cpp/expr.h>
 namespace lispb::cpp::ir {
 struct ParenthesizedExprs {
-    std::vector<Expr> operand;
+    ioj::VirtualArray<Expr> operand;
 };
 }
