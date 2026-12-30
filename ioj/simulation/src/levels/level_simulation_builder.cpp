@@ -2,7 +2,6 @@
 
 #include <ioj/diagnostics.h>
 #include <ioj/expected.h>
-#include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/minefield.h>
 #include <ioj/rigid_transform3f.h>
 #include <ioj/rotator_math.h>
@@ -10,6 +9,7 @@
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/simulation_settings.h>
 #include <ioj/sim/vector_projections.h>
+#include <ioj/vector_value_math.h>
 
 #include <format>
 #include <memory_resource>
@@ -26,20 +26,6 @@ auto is_finite(RigidTransform3f const& transform) noexcept -> bool {
 auto validate_playable_level(levels::LevelDefinition const& definition)
     -> LevelSimulationValidationResult {
     return make_level_simulation_init_data(definition, {}, {}).transform([](auto&&) noexcept {});
-}
-
-auto validate_entity_geometry(settings::Settings const& settings)
-    -> LevelSimulationValidationResult {
-    auto const& grid{settings.collision_grid};
-    auto const spec{try_make_grid_spec(grid.level_size, grid.cell_size)};
-    if (!spec) {
-        return ioj::err<LevelSimulationValidationResult>(1, collision_grid_spec_policy.message);
-    }
-
-    LevelSimInitData preview;
-    preview.player.emplace();
-    apply_settings(settings, *spec, preview);
-    return validate_level_simulation_init_data(preview);
 }
 
 auto validate_level_simulation_init_data(LevelSimInitData const& data)
@@ -149,7 +135,8 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
     auto const half{mine.half_extents};
     if ((!definition.mines().empty() || !definition.minefields().empty()) &&
         (!is_finite(half) || half.x() <= 0 || half.y() <= 0 || half.z() <= 0)) {
-        return ioj::err<LevelSimulationBuildResult>(1, "Mines require exported mine mesh bounds");
+        return ioj::err<LevelSimulationBuildResult>(
+            1, "Mines require finite, positive mine mesh half-extents");
     }
 
     for (auto const& placement : definition.mines()) {

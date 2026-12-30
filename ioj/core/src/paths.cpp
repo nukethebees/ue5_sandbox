@@ -23,14 +23,6 @@ auto catalog(std::filesystem::path const& script_root) -> std::filesystem::path 
     return script_root / "catalog.scm";
 }
 
-auto entity_definitions(std::filesystem::path const& script_root) -> std::filesystem::path {
-    return script_root / "Settings/entity-definitions.scm";
-}
-
-auto entity_geometry(std::filesystem::path const& script_root) -> std::filesystem::path {
-    return script_root / "Settings/entity-geometry.scm";
-}
-
 auto level_defaults(std::filesystem::path const& script_root) -> std::filesystem::path {
     return script_root / "Settings/level-defaults.scm";
 }

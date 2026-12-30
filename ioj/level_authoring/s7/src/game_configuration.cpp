@@ -5,7 +5,6 @@
 #include <ioj/expected.h>
 #include <ioj/files.h>
 #include <ioj/levels/authoring/definition_reader.h>
-#include <ioj/levels/configuration_validation.h>
 #include <ioj/levels/diagnostics.h>
 #include <ioj/paths.h>
 #include <ioj/s7/record_reader.h>
@@ -13,7 +12,6 @@
 #include <ioj/s7/writer.h>
 #include <ioj/settings/application_settings.h>
 #include <ioj/settings/controls_settings_reader.h>
-#include <ioj/settings/entity_definitions.h>
 #include <ioj/settings/game_settings.h>
 #include <ioj/settings/game_settings_state.h>
 #include <ioj/settings/screen_resolution.h>
@@ -131,26 +129,6 @@ auto read_preferences(s7::S7Sources& sources,
     return state;
 }
 
-}
-
-auto read_entity_definitions(std::filesystem::path const& script_root)
-    -> std::expected<settings::EntityDefinitions, std::string> {
-    s7::S7Sources sources;
-    auto const path{paths::entity_definitions(script_root)};
-    auto definitions{read_config<settings::EntityDefinitions>(
-        sources, DefinitionReader{script_root}, path, "shared-entity-definitions")};
-    if (!definitions) {
-        return definitions;
-    }
-
-    Diagnostics diagnostics;
-    validate_entity_definitions(*definitions, "shared-entity-definitions", diagnostics);
-    if (!diagnostics.errors.empty()) {
-        return std::unexpected{
-            std::format("{}: {}", path_to_utf8(path), format_diagnostics(diagnostics))};
-    }
-
-    return definitions;
 }
 
 auto read_application_settings(s7::S7Sources& sources, std::filesystem::path const& script_root)

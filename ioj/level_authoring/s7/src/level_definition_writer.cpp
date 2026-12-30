@@ -3,7 +3,6 @@
 #include <ioj/levels/authoring/identifier_writer.h>
 #include <ioj/levels/entity_spawn_definition.h>
 #include <ioj/s7/writer.h>
-#include <ioj/settings/entity_geometry.h>
 
 #include <lispb/sexpr_renderer.h>
 
@@ -11,19 +10,6 @@
 #include <string_view>
 
 namespace ioj::levels::authoring {
-auto serialize_entity_geometry(settings::EntityGeometry const& geometry) -> std::string {
-    s7::SExprIR ir;
-    auto const form{s7::write(ir, geometry, "make-entity-geometry")};
-    return std::format(
-        R"SCM((import "Libraries/constructors.scm" (entity-geometry make-entity-geometry) mesh-bounds
-  attachment-transform{})
-(export entity-geometry)
-(define entity-geometry {})
-)SCM",
-        geometry.fighter_launch_points.empty() ? "" : " fighter-launch-point",
-        lispb::SExprRenderer{ir}.render(form));
-}
-
 namespace {
 auto entity_form(s7::SExprIR& ir, EntitySpawnDefinition const& entity) -> s7::Expr {
     using Schema = s7::RecordSchema<EntitySpawnDefinition>;

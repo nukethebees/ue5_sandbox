@@ -2,6 +2,7 @@
 
 #include <ioj/constrained_numbers.h>
 #include <ioj/gfx/starfield_settings.h>
+#include <ioj/settings/entity_definitions.h>
 #include <ioj/settings/entity_overlay.h>
 #include <ioj/settings/explosion_effect.h>
 #include <ioj/settings/presentation.h>
@@ -227,7 +228,6 @@ void validate_presentation(settings::Presentation const& styles,
 
     validate_overlay(styles.entity_overlay, field_path(path, "entity-overlay"), errors);
 }
-}
 
 void validate_entity_definitions(settings::EntityDefinitions const& definitions,
                                  std::string_view path,
@@ -237,6 +237,7 @@ void validate_entity_definitions(settings::EntityDefinitions const& definitions,
                  "turret.fire-point",
                  is_finite(definitions.turret.fire_point),
                  "Expected a finite fire point");
+}
 }
 
 void validate_configuration(settings::Settings const& settings,

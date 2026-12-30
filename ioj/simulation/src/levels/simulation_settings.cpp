@@ -71,7 +71,7 @@ auto validate_settings(settings::Settings const& settings) noexcept
     if (!settings.entity_definitions.capital_ship.launch_point_pattern.empty()) {
         check(!launch_points.empty(),
               "entity-geometry.fighter-launch-points",
-              "Export capital launch sockets for the configured pattern");
+              "A nonempty launch-point pattern requires fighter launch points");
     }
     check(std::in_range<std::uint16_t>(launch_points.size()),
           "entity-geometry.fighter-launch-points",

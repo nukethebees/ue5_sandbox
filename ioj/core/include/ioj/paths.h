@@ -11,10 +11,6 @@ namespace ioj::paths {
 [[nodiscard]] auto ui_icon(std::filesystem::path const& plugin_directory,
                            std::filesystem::path const& icon_name) -> std::filesystem::path;
 [[nodiscard]] auto catalog(std::filesystem::path const& script_root) -> std::filesystem::path;
-[[nodiscard]] auto entity_definitions(std::filesystem::path const& script_root)
-    -> std::filesystem::path;
-[[nodiscard]] auto entity_geometry(std::filesystem::path const& script_root)
-    -> std::filesystem::path;
 [[nodiscard]] auto level_defaults(std::filesystem::path const& script_root)
     -> std::filesystem::path;
 [[nodiscard]] auto user_defaults(std::filesystem::path const& script_root) -> std::filesystem::path;
