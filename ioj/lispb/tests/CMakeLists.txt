@@ -23,6 +23,7 @@ target_link_libraries(codegen-generated-compile-fixture
 )
 
 add_executable(lispb-tests)
+add_dependencies(lispb-tests lispb-executable)
 target_sources(lispb-tests
   PRIVATE
     generator_tests.cpp
@@ -78,11 +79,11 @@ set_tests_properties(lispb-tests lispb-generated-cpp-tests PROPERTIES LABELS "un
 
 add_test(NAME LispBSourceFormatter
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/source_formatter_tests.py"
-    "${lispb_executable}"
+    "$<TARGET_FILE:lispb-executable>"
 )
 add_test(NAME LispBModules
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/module_cli_tests.py"
-    "${lispb_executable}"
+    "$<TARGET_FILE:lispb-executable>"
 )
 set_tests_properties(LispBModules LispBSourceFormatter PROPERTIES LABELS "unit;ioj;codegen")
 
