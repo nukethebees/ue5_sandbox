@@ -28,7 +28,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace lispb {
 namespace source_formatter {
@@ -415,7 +414,7 @@ auto cpp(Diagnostics& diagnostics,
     // C++ removes escaped newlines before recognizing preprocessing tokens.
     // Keep byte offsets so raw payloads are always read from the original file.
     std::string joined;
-    std::vector<size_t> offsets;
+    ioj::FrameArray<size_t> physical_offsets;
     View tokens{source};
 
     if (source.contains("\\\n") || source.contains("\\\r\n")) {
@@ -427,15 +426,16 @@ auto cpp(Diagnostics& diagnostics,
             } else if (tail.starts_with("\\\r\n")) {
                 pos += 3;
             } else {
-                offsets.push_back(pos);
+                physical_offsets.add(pos);
                 joined.push_back(source[pos++]);
             }
         }
 
-        offsets.push_back(source_size);
+        physical_offsets.add(source_size);
         tokens = joined;
     }
 
+    auto const offsets{physical_offsets.view()};
     auto physical = [&](size_t index) { return offsets.empty() ? index : offsets[index]; };
 
     auto const token_count{tokens.size()};

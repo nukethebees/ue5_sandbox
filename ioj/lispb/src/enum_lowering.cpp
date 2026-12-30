@@ -220,8 +220,8 @@ class EnumLowering : public CppIRBuilder {
             }
         }
 
-        std::vector<std::string> names;
-        names.reserve(values.size());
+        ioj::FrameArray<std::string> names;
+        names.reserve(static_cast<std::uint32_t>(values.size()));
 
         auto const count{values.size()};
         for (std::size_t i{}; i < count; ++i) {
@@ -229,12 +229,12 @@ class EnumLowering : public CppIRBuilder {
             auto const display{enums.enumerator_display_name[value]};
             if (category == "Serialized") {
                 auto const spelling{ctx.text(enums.spelling(value))};
-                names.emplace_back(spelling.as_view());
+                names.add(std::string{spelling.as_view()});
             } else if (category == "Display" && display != StringId{}) {
                 auto const display_name{ctx.text(display)};
-                names.emplace_back(display_name.as_view());
+                names.add(std::string{display_name.as_view()});
             } else {
-                names.push_back(pascal_case(ctx.text(enums.enumerator_name[value])));
+                names.add(pascal_case(ctx.text(enums.enumerator_name[value])));
             }
         }
 
@@ -242,7 +242,7 @@ class EnumLowering : public CppIRBuilder {
                                            ctx.diagnostics,
                                            qualified.as_view(),
                                            category,
-                                           names,
+                                           names.view(),
                                            sparse_keys.view());
     }
 
@@ -496,17 +496,18 @@ class EnumLowering : public CppIRBuilder {
 
         auto const row{schema.enumeration().value()};
         if (std::ranges::contains(enums.helpers[row], lispb::LanguageKeyword::Traits)) {
-            std::vector<Syntax> values;
-            values.reserve(members.size());
+            ioj::FrameArray<Syntax> values;
+            values.reserve(static_cast<std::uint32_t>(members.size()));
 
             for (auto const value : members) {
-                values.push_back(
+                values.add(
                     scope_member(enum_type, pascal_case(ctx.text(enums.enumerator_name[value]))));
             }
 
             auto const traits{add_record(
                 {.name = template_id(this->name("EnumTraits"), {type_reference(enum_type)}),
-                 .children = {constexpr_member(standard.array, "values", init_list(values))}})};
+                 .children = {
+                     constexpr_member(standard.array, "values", init_list(values.view()))}})};
             result.add(traits);
         }
 

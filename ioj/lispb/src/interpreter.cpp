@@ -1018,8 +1018,8 @@ struct Enumerator {
 };
 
 struct Enumerators {
-    std::vector<Enumerator> values;
-    std::vector<std::optional<TypeId>> payloads;
+    ioj::FrameArray<Enumerator> values;
+    ioj::FrameArray<std::optional<TypeId>> payloads;
 };
 
 auto Interpreter::analyze_enumerator(EvalContext& context,
@@ -1081,8 +1081,8 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
         }
     }
 
-    if (!seen.test(std::to_underlying(P::Value)) && !enumerators.values.empty()) {
-        auto const previous{enumerators.values.back().code};
+    if (!seen.test(std::to_underlying(P::Value)) && !enumerators.values.is_empty()) {
+        auto const previous{enumerators.values.view().back().code};
         if (previous.negative) {
             enumerator.code = SignedMagnitude::from_parts(true, previous.magnitude - 1);
         } else if (previous.magnitude == (std::numeric_limits<std::uint64_t>::max)()) {
@@ -1096,9 +1096,9 @@ auto Interpreter::analyze_enumerator(EvalContext& context,
         }
     }
 
-    enumerators.values.push_back(std::move(enumerator));
+    enumerators.values.add(std::move(enumerator));
     if (is_case) {
-        enumerators.payloads.push_back(payload);
+        enumerators.payloads.add(payload);
     }
 
     return {};
@@ -1177,7 +1177,7 @@ auto Interpreter::collect_cases(EvalContext& context,
             diagnostics_.add<DiagnosticKind::ExpectedForm>(forms_.token_span(form), P::Tag));
     }
 
-    if (enumerators.values.empty()) {
+    if (enumerators.values.is_empty()) {
         return err<Result>(diagnostics_.add<DiagnosticKind::TaggedUnionRequiresAtLeastOneCase>(
             forms_.token_span(form)));
     }
@@ -1258,7 +1258,7 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> E
     enums.enum_array.push_back(enum_array);
 
     auto const start{enums.enumerator_name.size()};
-    for (auto const& value : enumerators.values) {
+    for (auto const& value : enumerators.values.view()) {
         assert(enums.enumerator_name.size() < std::numeric_limits<std::uint32_t>::max());
         enums.enumerator_name.push_back(value.name);
         enums.enumerator_code.push_back(value.code);
@@ -1272,10 +1272,10 @@ auto Interpreter::analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> E
     RETURN_IF_ERROR(resolve_enum(id, owner, requested_width));
 
     if (tag) {
-        assert(enumerators.payloads.size() == enumerators.values.size());
+        assert(enumerators.payloads.num() == enumerators.values.num());
         unions.tags.push_back(id);
         auto const case_start{unions.case_types.size()};
-        unions.case_types.push_back(enumerators.payloads);
+        unions.case_types.push_back(enumerators.payloads.view());
         unions.case_ranges.push_back(
             ioj::IndexSpan::from_half_open(case_start, unions.case_types.size()));
         RETURN_IF_ERROR(resolve_width(owner));

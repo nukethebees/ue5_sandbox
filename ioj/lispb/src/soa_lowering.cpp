@@ -80,7 +80,7 @@ class SoaLowering : public CppIRBuilder {
                         TypeId schema,
                         std::string_view owner,
                         std::string const& prefix,
-                        std::vector<PhysicalColumn>& columns) -> DiagnosticId {
+                        ioj::FrameArray<PhysicalColumn>& columns) -> DiagnosticId {
         using Result = DiagnosticId;
         auto const& soas{ctx.graph.soas()};
         for (auto const member : soas.members(schema)) {
@@ -91,7 +91,7 @@ class SoaLowering : public CppIRBuilder {
                 continue;
             }
 
-            auto const ordinal{columns.size()};
+            auto const ordinal{columns.num()};
             if (ordinal >= max_columns) {
                 return ctx.diagnostics.add<DiagnosticKind::InvalidTableLayout>(
                     {},
@@ -99,12 +99,12 @@ class SoaLowering : public CppIRBuilder {
                     std::format("more than {} physical columns", max_columns));
             }
 
-            columns.push_back({path + "_",
-                               ctx.resolve(type),
-                               type,
-                               {},
-                               ordinal * column_stride,
-                               ordinal * staggering_increment});
+            columns.add({path + "_",
+                         ctx.resolve(type),
+                         type,
+                         {},
+                         ordinal * column_stride,
+                         ordinal * staggering_increment});
         }
 
         return {};
@@ -113,7 +113,8 @@ class SoaLowering : public CppIRBuilder {
     static auto resolve_storage(LoweringContext& ctx,
                                 std::string_view owner,
                                 std::span<PhysicalColumn> columns,
-                                std::vector<CommitmentGroup>& groups) -> ErrorOr<std::uint32_t> {
+                                ioj::FrameArray<CommitmentGroup>& groups)
+        -> ErrorOr<std::uint32_t> {
         using Result = ErrorOr<std::uint32_t>;
         auto const count{columns.size()};
         for (std::size_t ordinal{}; ordinal < count; ++ordinal) {
@@ -146,9 +147,10 @@ class SoaLowering : public CppIRBuilder {
                 return invalid("does not fit in the staggered column region");
             }
 
-            auto const group{std::ranges::find(groups, size, &CommitmentGroup::element_size)};
-            if (group == groups.end()) {
-                groups.push_back({size, column.padding, {ordinal}});
+            auto const group{
+                std::ranges::find(groups.view(), size, &CommitmentGroup::element_size)};
+            if (group == groups.view().end()) {
+                groups.add({size, column.padding, {ordinal}});
             } else {
                 group->max_padding = std::max(group->max_padding, column.padding);
                 group->ordinals.push_back(ordinal);
@@ -156,7 +158,7 @@ class SoaLowering : public CppIRBuilder {
         }
 
         auto maximum{column_reservation};
-        for (auto const& group : groups) {
+        for (auto const& group : groups.view()) {
             auto const limit{(column_reservation - group.max_padding) / group.element_size};
             maximum = std::min(maximum, limit);
         }
@@ -172,10 +174,11 @@ class SoaLowering : public CppIRBuilder {
     auto lower(LoweringContext& ctx, TypeId schema) -> ErrorOr<DeclarationEmission> {
         using Result = ErrorOr<DeclarationEmission>;
         auto const table{ctx.text(ctx.graph.name(schema))};
-        std::vector<PhysicalColumn> columns;
-        RETURN_IF_ERROR(flatten(ctx, schema, table.as_view(), {}, columns));
+        ioj::FrameArray<PhysicalColumn> column_storage;
+        RETURN_IF_ERROR(flatten(ctx, schema, table.as_view(), {}, column_storage));
 
-        std::vector<CommitmentGroup> groups;
+        auto const columns{column_storage.view()};
+        ioj::FrameArray<CommitmentGroup> groups;
         auto const maximum{resolve_storage(ctx, table.as_view(), columns, groups)};
         RETURN_IF_ERROR(maximum);
 
@@ -244,7 +247,7 @@ class SoaLowering : public CppIRBuilder {
         members.add(blank_line());
         members.add(initialise_storage(standard, columns));
         members.add(blank_line());
-        members.add(unchecked_grow(standard, columns, groups));
+        members.add(unchecked_grow(standard, columns, groups.view()));
 
         members.add(blank_line());
         members.add(instance_member(byte_pointer(), "base_", named("nullptr")));
