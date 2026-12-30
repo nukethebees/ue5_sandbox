@@ -2,13 +2,11 @@
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/levels/authoring/level_parser.h>
+#include <ioj/paths.h>
 #include <ioj/s7/reader.h>
 #include <ioj/testing/files.h>
 
 #include <gtest/gtest.h>
-
-#include <chrono>
-#include <format>
 
 namespace ioj::levels::authoring::tests {
 namespace {
@@ -143,30 +141,27 @@ TEST(SchemeRecords, MinePlacementsPreserveFieldDefinitions) {
     input.minefields.push_back({{1000, 2000, 3000}, MinefieldShape::Box, {100, 200, 300}, 0, 7});
     input.minefields.push_back({{4000, 5000, 6000}, MinefieldShape::Sphere, {}, 1000, 12});
     auto const source{emit_editor_level_source(input)};
-    auto const directory{std::filesystem::temp_directory_path() /
-                         std::format("ioj-minefield-{}",
-                                     std::chrono::steady_clock::now().time_since_epoch().count())};
-    std::filesystem::create_directories(directory);
-    auto const scene{directory / "editor-config.scm"};
+    TemporaryLevelDirectory directory;
+    FrameArray<char> buffer;
+    auto const scene{paths::join(directory.path(), "editor-config.scm", buffer)};
     ASSERT_TRUE(testing::write_files({{scene, source}}));
     s7::S7Sources sources;
-    auto const ast{DefinitionReader{IOJ_LEVEL_SCRIPTS}.read_script_file(sources, scene, "scene")};
+    auto const ast{read_script_file(sources, scene, IOJ_LEVEL_SCRIPTS, "scene")};
     ASSERT_TRUE(ast) << format_diagnostics(ast.error());
     auto const decoded{read_level_input(*ast, ast->root)};
     ASSERT_TRUE(decoded);
     EXPECT_EQ(decoded->mines, input.mines);
     EXPECT_EQ(decoded->minefields, input.minefields);
-    std::filesystem::remove_all(directory);
 }
 
 TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {
-    auto const directory{
-        std::filesystem::temp_directory_path() /
-        std::format("ioj-level-{}", std::chrono::steady_clock::now().time_since_epoch().count())};
-    std::filesystem::create_directories(directory / "Example");
-    copy_script_modules(directory);
-    auto const entry{directory / "Example/Example.scm"};
-    auto const scene{directory / "Example/editor-config.scm"};
+    TemporaryLevelDirectory directory;
+    FrameArray<char> entry_buffer;
+    FrameArray<char> scene_buffer;
+    auto const entry{paths::join(directory.path(), "Example/Example.scm", entry_buffer)};
+    auto const scene{paths::join(directory.path(), "Example/editor-config.scm", scene_buffer)};
+    auto& files{directory.files()};
+    ASSERT_TRUE(files.create_directory(files.register_path(paths::parent(entry))));
     auto const source{emit_editable_level_source("Example/editor-config.scm")};
     EXPECT_EQ(source,
               "(import \"Example/editor-config.scm\" (scene level-definition))\n(export "
@@ -178,13 +173,16 @@ TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {
     input.entities.push_back(
         {.id = input.player, .archetype = EntityArchetype::PlayerFighter, .team = Team::Blue});
     ASSERT_TRUE(testing::write_files({{entry, source}, {scene, emit_editor_level_source(input)}}));
-    DefinitionReader reader{directory};
-    auto const first{load_level(reader, entry)};
+    auto const first{load_level(directory.path(), entry)};
     ASSERT_TRUE(first) << format_diagnostics(first.error());
     EXPECT_EQ(first->settings().fighters.speed, 4500);
 
-    auto const defaults{directory / "Settings/level-defaults.scm"};
-    std::filesystem::rename(defaults, directory / "Settings/original.scm");
+    FrameArray<char> defaults_buffer;
+    FrameArray<char> original_buffer;
+    auto const defaults{
+        paths::join(directory.path(), "Settings/level-defaults.scm", defaults_buffer)};
+    auto const previous{paths::join(directory.path(), "Settings/original.scm", original_buffer)};
+    ASSERT_TRUE(MoveFileA(defaults.data(), previous.data()));
     ASSERT_TRUE(testing::write_files({{entry, R"(
       (import "Example/editor-config.scm" scene)
       (import "Libraries/records.scm" copy-with)
@@ -195,18 +193,17 @@ TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {
       (import "Libraries/records.scm" copy-with)
       (export game-settings)
       (define game-settings (copy-with base (:fighters (:health 99)))))"}}));
-    auto const next{load_level(reader, entry)};
+    auto const next{load_level(directory.path(), entry)};
     ASSERT_TRUE(next) << format_diagnostics(next.error());
     EXPECT_EQ(next->settings().fighters.speed, 7300);
     EXPECT_EQ(next->settings().fighters.health.ref().value(), 99);
 
-    auto const original{load_level(reader,
+    auto const original{load_level(directory.path(),
                                    ModuleFixture{"level-definition", "original-scene", R"(
       (import "Example/Example.scm" (level-definition edited-level))
       (import "Example/editor-config.scm" (scene original-scene)))"}
                                        .path())};
     ASSERT_TRUE(original) << format_diagnostics(original.error());
     EXPECT_EQ(original->settings().fighters.speed, 4500);
-    std::filesystem::remove_all(directory);
 }
 }

@@ -1,6 +1,7 @@
 #include "module_fixture.h"
 #include "settings_diff.h" // IWYU pragma: keep
 #include <ioj/constrained_numbers.h>
+#include <ioj/file_manager.h>
 #include <ioj/files.h>
 #include <ioj/gfx/starfield_settings.h>
 #include <ioj/levels/authoring/definition_reader.h>
@@ -21,6 +22,7 @@
 #include <ioj/levels/level_definition_components.h>
 #include <ioj/levels/logic_payloads.h>
 #include <ioj/levels/team.h>
+#include <ioj/paths.h>
 #include <ioj/s7/ast_error_code.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/reader.h>
@@ -44,19 +46,17 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <chrono>
+#include <array>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <filesystem>
 #include <format>
 #include <limits>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -103,24 +103,9 @@ auto minimal_source() -> std::string {
         :position #(0 0 0) :rotation #(0 0 0)))))";
 }
 
-class TemporaryLevelDirectory {
-  public:
-    TemporaryLevelDirectory() {
-        path_ =
-            std::filesystem::temp_directory_path() /
-            std::filesystem::path{std::format(
-                L"level-\u03bb-{}", std::chrono::steady_clock::now().time_since_epoch().count())};
-        copy_script_modules(path_);
-    }
-    ~TemporaryLevelDirectory() {
-        std::error_code ignored;
-        std::filesystem::remove_all(path_, ignored);
-    }
-
-    auto path() const -> std::filesystem::path const& { return path_; }
-  private:
-    std::filesystem::path path_{};
-};
+auto add_source(s7::S7Sources& sources, std::string_view path) -> s7::S7FileIndex {
+    return sources.insert(sources.files().register_path(path), {}).value();
+}
 }
 
 static_assert(!std::is_convertible_v<LevelId, CampaignId>);
@@ -133,20 +118,24 @@ static_assert(std::is_same_v<decltype(std::declval<LevelDefinition&>().entities(
 TEST(IojSettings, ApplySavesAllEditsAndPreservesOverriddenDisplay) {
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
-    auto const path{directory.path() / "Config/preferences.scm"};
+    FrameArray<char> path_buffer;
+    auto const path{paths::join(directory.path(), "Config/preferences.scm", path_buffer)};
+    auto& files{sources.files()};
+    auto const preferences{files.register_path(path)};
     ScreenResolution const desktop{2560, 1440};
-    auto config{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop)};
+    auto config{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop)};
     ASSERT_TRUE(config) << config.error();
 
     auto saved{config->applied};
     saved.video.window_mode = GameWindowMode::Borderless;
     saved.video.resolution = {960, 540};
-    ASSERT_TRUE(save_user_settings(path, saved, config->defaults));
+    ASSERT_TRUE(save_user_settings(files, preferences, saved, config->defaults));
 
     PlayerSettings first;
     PlayerSettings second;
-    ASSERT_TRUE(first.load(sources, IOJ_LEVEL_SCRIPTS, path, desktop, LaunchDisplayMode::Windowed));
-    ASSERT_TRUE(second.load(sources, IOJ_LEVEL_SCRIPTS, path, desktop, std::nullopt));
+    ASSERT_TRUE(
+        first.load(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop, LaunchDisplayMode::Windowed));
+    ASSERT_TRUE(second.load(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop, std::nullopt));
     first.set_running_display({GameWindowMode::Windowed, {800, 500}});
     EXPECT_EQ(first.applied().video.window_mode, GameWindowMode::Windowed);
     EXPECT_EQ(first.applied().video.resolution, (ScreenResolution{800, 500}));
@@ -160,22 +149,23 @@ TEST(IojSettings, ApplySavesAllEditsAndPreservesOverriddenDisplay) {
     edited.controls.bindings[mapping] =
         saved.controls.bindings[mapping] == PhysicalKey::B ? PhysicalKey::Unbound : PhysicalKey::B;
 
-    auto const backup{directory.path() / "previous.scm"};
-    std::filesystem::rename(path, backup);
-    std::filesystem::create_directory(path);
-    EXPECT_TRUE(first.save_and_apply(before));
-    EXPECT_FALSE(first.save_and_apply(edited));
+    FrameArray<char> backup_buffer;
+    auto const backup{paths::join(directory.path(), "previous.scm", backup_buffer)};
+    ASSERT_TRUE(MoveFileA(path.data(), backup.data()));
+    ASSERT_TRUE(files.create_directory(preferences));
+    EXPECT_TRUE(first.save_and_apply(files, preferences, before));
+    EXPECT_FALSE(first.save_and_apply(files, preferences, edited));
     EXPECT_EQ(first.applied(), before);
-    std::filesystem::remove(path);
-    std::filesystem::rename(backup, path);
+    ASSERT_TRUE(files.remove_tree(preferences));
+    ASSERT_TRUE(MoveFileA(backup.data(), path.data()));
 
-    ASSERT_TRUE(first.save_and_apply(edited));
+    ASSERT_TRUE(first.save_and_apply(files, preferences, edited));
     EXPECT_EQ(first.applied(), edited);
     EXPECT_EQ(second.applied(), saved);
     saved.audio = edited.audio;
     saved.video.vsync = edited.video.vsync;
     saved.controls = edited.controls;
-    auto persisted{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop)};
+    auto persisted{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop)};
     ASSERT_TRUE(persisted) << persisted.error();
     EXPECT_EQ(persisted->applied, saved);
 }
@@ -183,27 +173,30 @@ TEST(IojSettings, ApplySavesAllEditsAndPreservesOverriddenDisplay) {
 TEST(IojSettings, ReboundClearedAndResetKeysSurviveReload) {
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
-    auto const path{directory.path() / "Config/preferences.scm"};
+    FrameArray<char> path_buffer;
+    auto const path{paths::join(directory.path(), "Config/preferences.scm", path_buffer)};
+    auto& files{sources.files()};
+    auto const preferences{files.register_path(path)};
     ScreenResolution const desktop{1920, 1080};
     PlayerSettings settings;
-    ASSERT_TRUE(
-        settings.load(sources, IOJ_LEVEL_SCRIPTS, path, desktop, LaunchDisplayMode::Windowed));
+    ASSERT_TRUE(settings.load(
+        sources, IOJ_LEVEL_SCRIPTS, preferences, desktop, LaunchDisplayMode::Windowed));
     auto edited{settings.applied()};
     ioj::testing::set_bindings(edited.controls.bindings,
                                {
                                    {FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::B},
                                    {FlightMapping::FlightFirePrimaryGamepad, PhysicalKey::Unbound},
                                });
-    auto saved{settings.save_and_apply(edited)};
+    auto saved{settings.save_and_apply(files, preferences, edited)};
     ASSERT_TRUE(saved) << saved.error();
-    auto loaded{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop)};
+    auto loaded{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop)};
     ASSERT_TRUE(loaded) << loaded.error();
     EXPECT_EQ(loaded->applied.controls.bindings, edited.controls.bindings);
 
     edited.controls.bindings = settings.defaults().controls.bindings;
-    saved = settings.save_and_apply(edited);
+    saved = settings.save_and_apply(files, preferences, edited);
     ASSERT_TRUE(saved) << saved.error();
-    loaded = read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, desktop);
+    loaded = read_user_settings(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop);
     ASSERT_TRUE(loaded) << loaded.error();
     EXPECT_EQ(loaded->applied.controls.bindings, edited.controls.bindings);
 }
@@ -211,10 +204,13 @@ TEST(IojSettings, ReboundClearedAndResetKeysSurviveReload) {
 TEST(IojSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
-    std::filesystem::path const scripts{IOJ_LEVEL_SCRIPTS};
-    auto const path{directory.path() / "Settings/preferences.scm"};
+    std::string_view const scripts{IOJ_LEVEL_SCRIPTS};
+    FrameArray<char> path_buffer;
+    auto const path{paths::join(directory.path(), "Settings/preferences.scm", path_buffer)};
+    auto& files{sources.files()};
+    auto const preferences{files.register_path(path)};
     ScreenResolution const desktop{2560, 1440};
-    auto const config{read_user_settings(sources, scripts, path, desktop)};
+    auto const config{read_user_settings(sources, scripts, preferences, desktop)};
     ASSERT_TRUE(config) << config.error();
     ASSERT_EQ(config->applied, config->defaults);
     EXPECT_EQ(config->defaults.video.resolution, desktop);
@@ -259,22 +255,27 @@ TEST(IojSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
             changed);
     }
 
-    auto const saved{save_user_settings(path, changed, config->defaults)};
+    auto const saved{save_user_settings(files, preferences, changed, config->defaults)};
     ASSERT_TRUE(saved) << saved.error();
-    auto const loaded{read_user_settings(sources, scripts, path, desktop)};
+    auto const loaded{read_user_settings(sources, scripts, preferences, desktop)};
     ASSERT_TRUE(loaded) << loaded.error();
     EXPECT_EQ(loaded->applied, changed);
-    ASSERT_TRUE(save_user_settings(path, config->defaults, config->defaults));
-    EXPECT_EQ(read_user_settings(sources, scripts, path, desktop)->applied, config->defaults);
+    ASSERT_TRUE(save_user_settings(files, preferences, config->defaults, config->defaults));
+    EXPECT_EQ(read_user_settings(sources, scripts, preferences, desktop)->applied,
+              config->defaults);
 }
 
 TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalidValues) {
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
-    auto const path{directory.path() / "Settings/preferences.scm"};
-    auto const ini{directory.path() / "Saved/Config/GameUserSettings.ini"};
-    std::filesystem::create_directories(path.parent_path());
-    std::filesystem::create_directories(ini.parent_path());
+    FrameArray<char> path_buffer;
+    auto const path{paths::join(directory.path(), "Settings/preferences.scm", path_buffer)};
+    auto& files{sources.files()};
+    auto const preferences{files.register_path(path)};
+    FrameArray<char> ini_buffer;
+    auto const ini{paths::join(directory.path(), "Saved/Config/GameUserSettings.ini", ini_buffer)};
+    ASSERT_TRUE(files.create_directories(files.register_path(paths::parent(path))));
+    ASSERT_TRUE(files.create_directories(files.register_path(paths::parent(ini))));
     auto const personal_source{[](std::string_view overrides) {
         return std::format(
             "(import \"Libraries/records.scm\" copy-with)\n"
@@ -284,11 +285,13 @@ TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalid
     }};
     ASSERT_TRUE(write_files({{path, personal_source(":mouse-turn-sensitivity 2")},
                              {ini, "[GameUserSettings]\nMouseTurnSensitivity=0.5"}}));
-    auto read = [&] { return read_user_settings(sources, IOJ_LEVEL_SCRIPTS, path, {1920, 1080}); };
+    auto read = [&] {
+        return read_user_settings(sources, IOJ_LEVEL_SCRIPTS, preferences, {1920, 1080});
+    };
     auto const loaded{read()};
     ASSERT_TRUE(loaded) << loaded.error();
     EXPECT_EQ(loaded->applied.controls.mouse_turn_sensitivity, 2.f);
-    std::filesystem::remove_all(directory.path() / "Saved");
+    ASSERT_TRUE(files.remove_tree(files.register_path(paths::parent(paths::parent(ini)))));
     auto const reloaded{read()};
     ASSERT_TRUE(reloaded) << reloaded.error();
     EXPECT_EQ(reloaded->applied, loaded->applied);
@@ -299,7 +302,8 @@ TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalid
     ASSERT_FALSE(invalid);
     EXPECT_NE(invalid.error().find("preferences.scm"), std::string::npos);
     EXPECT_NE(invalid.error().find("mouse-turn-sensitivity"), std::string::npos);
-    EXPECT_EQ(read_file(path), invalid_source);
+    FrameArray<char> bytes;
+    EXPECT_EQ(files.read(preferences, bytes), invalid_source);
 
     ASSERT_TRUE(write_files(
         {{path,
@@ -315,11 +319,16 @@ TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndReportInvalid
 TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
-    auto const settings{directory.path() / "Settings"};
-    auto const defaults{settings / "user-defaults.scm"};
-    auto const path{settings / "preferences.scm"};
+    FrameArray<char> settings_buffer;
+    auto const settings{paths::join(directory.path(), "Settings", settings_buffer)};
+    FrameArray<char> defaults_buffer;
+    FrameArray<char> path_buffer;
+    auto const defaults{paths::join(settings, "user-defaults.scm", defaults_buffer)};
+    auto const path{paths::join(settings, "preferences.scm", path_buffer)};
+    auto& files{sources.files()};
+    auto const preferences{files.register_path(path)};
     auto const read{
-        [&] { return read_user_settings(sources, directory.path(), path, {1920, 1080}); }};
+        [&] { return read_user_settings(sources, directory.path(), preferences, {1920, 1080}); }};
     auto const initial{read()};
     ASSERT_TRUE(initial) << initial.error();
     auto personal{initial->applied};
@@ -327,14 +336,16 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     personal.controls.bindings[FlightMapping::FlightBoostKeyboardMouse] = PhysicalKey::B;
     auto const invert_pitch{!initial->defaults.controls.invert_mouse_pitch};
     personal.controls.invert_mouse_pitch = invert_pitch;
-    ASSERT_TRUE(save_user_settings(path, personal, initial->defaults));
-    auto const saved_source{read_file(path)};
+    ASSERT_TRUE(save_user_settings(files, preferences, personal, initial->defaults));
+    FrameArray<char> bytes;
+    auto const saved_source{files.read(preferences, bytes)};
     ASSERT_TRUE(saved_source);
     EXPECT_TRUE(saved_source->contains(":invert-mouse-pitch"));
     EXPECT_FALSE(saved_source->contains(":invert-mouse-yaw"));
     EXPECT_FALSE(saved_source->contains(":bit-options"));
 
-    std::filesystem::rename(defaults, settings / "original.scm");
+    FrameArray<char> original;
+    ASSERT_TRUE(MoveFileA(defaults.data(), paths::join(settings, "original.scm", original).data()));
     ASSERT_TRUE(write_files({{defaults, R"(
       (import "Libraries/records.scm" copy-with)
       (import "Settings/original.scm" (preferences base))
@@ -353,8 +364,8 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     EXPECT_EQ(updated->applied.controls.mouse_turn_sensitivity, 2.f);
     EXPECT_EQ(updated->applied.controls.invert_mouse_pitch, invert_pitch);
     EXPECT_TRUE(updated->applied.controls.invert_mouse_yaw);
-    ASSERT_TRUE(save_user_settings(path, updated->defaults, updated->defaults));
-    auto const reset_source{read_file(path)};
+    ASSERT_TRUE(save_user_settings(files, preferences, updated->defaults, updated->defaults));
+    auto const reset_source{files.read(preferences, bytes)};
     ASSERT_TRUE(reset_source);
     EXPECT_EQ(reset_source->find(":mouse-turn-sensitivity"), std::string::npos);
     auto const reset{read()};
@@ -364,7 +375,8 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
 
 TEST(IojSettings, DerivesStarfieldBindingsAfterNestedOverride) {
     TemporaryLevelDirectory directory;
-    auto const path{directory.path() / "settings.scm"};
+    FrameArray<char> path_buffer;
+    auto const path{paths::join(directory.path(), "settings.scm", path_buffer)};
     ASSERT_TRUE(write_files({{path, module_source("game-settings", R"((copy-with
       (copy-with base (:starfield
         (:generation (:star-count 42) (:random-seed -7))
@@ -424,8 +436,7 @@ TEST(IojSettings, DecodesPresentationLayersIntoExistingNativeValues) {
 TEST(IojSettings, RequiresExplicitImportsAndCompleteSettings) {
     s7::S7Sources sources;
     ModuleFixture missing{"value", "(catalog)"};
-    auto const result{
-        DefinitionReader{IOJ_LEVEL_SCRIPTS}.read_script_file(sources, missing.path(), "value")};
+    auto const result{read_script_file(sources, missing.path(), IOJ_LEVEL_SCRIPTS, "value")};
     ASSERT_FALSE(result);
     auto const& diagnostics{result.error()};
     ASSERT_FALSE(diagnostics.errors.empty());
@@ -433,8 +444,7 @@ TEST(IojSettings, RequiresExplicitImportsAndCompleteSettings) {
     EXPECT_FALSE(read_test_level(R"((level :id 'missing :title "Missing"))"));
     ModuleFixture incomplete{
         "value", "(settings)", R"((import "Libraries/constructors.scm" settings))"};
-    EXPECT_FALSE(
-        DefinitionReader{IOJ_LEVEL_SCRIPTS}.read_script_file(sources, incomplete.path(), "value"));
+    EXPECT_FALSE(read_script_file(sources, incomplete.path(), IOJ_LEVEL_SCRIPTS, "value"));
 }
 
 TEST(IojSettings, AccumulatesStructuralAndNestedErrorsWithoutChangingTheBase) {
@@ -489,7 +499,8 @@ TEST(IojSettings, ReportsPresentationDecodingAndValidationErrors) {
 
 TEST(IojSettings, RetainsStarfieldConversionAndDomainDiagnostics) {
     TemporaryLevelDirectory directory;
-    auto const path{directory.path() / "settings.scm"};
+    FrameArray<char> path_buffer;
+    auto const path{paths::join(directory.path(), "settings.scm", path_buffer)};
     struct Case {
         std::string_view section;
         DiagnosticCode code;
@@ -511,14 +522,14 @@ TEST(IojSettings, RetainsStarfieldConversionAndDomainDiagnostics) {
         EXPECT_EQ(diagnostics.errors[0].code, test.code);
         EXPECT_EQ(diagnostics.strings.view(diagnostics.errors[0].node_path),
                   test.field == "$" ? "$" : std::format("starfield.{}", test.field));
-        EXPECT_EQ(diagnostics.strings.view(diagnostics.errors[0].source_path),
-                  ioj::path_to_utf8(path));
+        EXPECT_EQ(diagnostics.strings.view(diagnostics.errors[0].source_path), path);
     }
 }
 
 TEST(IojSettings, RejectsMalformedStarfieldRecordsAndInvalidEffectiveValues) {
     TemporaryLevelDirectory directory;
-    auto const path{directory.path() / "settings.scm"};
+    FrameArray<char> path_buffer;
+    auto const path{paths::join(directory.path(), "settings.scm", path_buffer)};
     for (auto source :
          {"(copy-with base (:starfield (:star (:scale 1) (:scale 2))))",
           "(copy-with base (:starfield (:star (:scale 1 2))))",
@@ -535,8 +546,7 @@ TEST(IojSettings, RejectsMalformedStarfieldRecordsAndInvalidEffectiveValues) {
         ASSERT_FALSE(result);
         auto const& diagnostics{result.error()};
         ASSERT_FALSE(diagnostics.errors.empty());
-        EXPECT_EQ(diagnostics.strings.view(diagnostics.errors[0].source_path),
-                  ioj::path_to_utf8(path));
+        EXPECT_EQ(diagnostics.strings.view(diagnostics.errors[0].source_path), path);
     }
 }
 
@@ -717,34 +727,37 @@ TEST(IojLevelAuthoringReader, ReadsFileWithRootRelativeLibrary) {
     TemporaryLevelDirectory directory;
     auto source{minimal_source()};
     source.replace(source.find("\"Test\""), 6, "benchmark-title");
-    auto const path{directory.path() / "Level" / "Level.scm"};
-    ASSERT_TRUE(std::filesystem::create_directory(path.parent_path()));
+    FrameArray<char> path_buffer;
+    auto const path{paths::join(directory.path(), "Level/Level.scm", path_buffer)};
+    FrameArray<char> metadata_buffer;
+    auto const metadata{paths::join(directory.path(), "Libraries/metadata.scm", metadata_buffer)};
+    auto& files{directory.files()};
+    ASSERT_TRUE(files.create_directory(files.register_path(paths::parent(path))));
     ASSERT_TRUE(write_files({
-        {directory.path() / "Libraries" / "metadata.scm",
-         module_source("benchmark-title", "\"Loaded From Library\"")},
+        {metadata, module_source("benchmark-title", "\"Loaded From Library\"")},
         {path,
          "(import \"Libraries/metadata.scm\" benchmark-title)\n" +
              module_source("level-definition", source)},
     }));
-    auto const result{load_level(DefinitionReader::for_level(path), path)};
+    auto const result{load_level(std::nullopt, path)};
     ASSERT_TRUE(result) << format_diagnostics(result.error());
     EXPECT_EQ(result->metadata().title, "Loaded From Library");
 
-    auto const nested{directory.path() / "Libraries" / "level.scm"};
-    ASSERT_TRUE(std::filesystem::copy_file(path, nested));
-    DefinitionReader const reader{directory.path()};
+    FrameArray<char> nested_buffer;
+    auto const nested{paths::join(directory.path(), "Libraries/level.scm", nested_buffer)};
+    ASSERT_TRUE(CopyFileA(path.data(), nested.data(), TRUE));
     auto const draft{module_source("benchmark-title", "\"Draft Title\"")};
-    s7::ModuleInput module{directory.path() / "Libraries" / "metadata.scm", draft};
-    auto preview{load_level(reader, nested, &module)};
+    s7::ModuleInput module{metadata, draft};
+    auto preview{load_level(directory.path(), nested, &module)};
     ASSERT_TRUE(preview) << format_diagnostics(preview.error());
     EXPECT_TRUE(module.imported);
     EXPECT_EQ(preview->metadata().title, "Draft Title");
-    auto saved{load_level(reader, nested)};
+    auto saved{load_level(directory.path(), nested)};
     ASSERT_TRUE(saved) << format_diagnostics(saved.error());
     EXPECT_EQ(saved->metadata().title, "Loaded From Library");
 
     module.path = path;
-    auto standalone{load_level(reader, nested, &module)};
+    auto standalone{load_level(directory.path(), nested, &module)};
     ASSERT_TRUE(standalone) << format_diagnostics(standalone.error());
     EXPECT_FALSE(module.imported);
     EXPECT_EQ(standalone->metadata().title, "Loaded From Library");
@@ -752,7 +765,13 @@ TEST(IojLevelAuthoringReader, ReadsFileWithRootRelativeLibrary) {
 TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePaths) {
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
-    auto const& root{directory.path()};
+    auto const root{directory.path()};
+    std::array<FrameArray<char>, 7> names;
+    auto const metadata_path{paths::join(root, "metadata.scm", names[0])};
+    auto const broken_path{paths::join(root, "broken.scm", names[1])};
+    auto const campaign_path{paths::join(root, "campaign.scm", names[2])};
+    auto const catalog_path{paths::join(root, "catalog.scm", names[3])};
+
     auto loaded_settings{load_settings()};
     ASSERT_TRUE(loaded_settings) << ioj::levels::format_diagnostics(loaded_settings.error());
     auto& base{*loaded_settings};
@@ -766,24 +785,24 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
     auto const title_import{R"((import "metadata.scm" (title shared-title)))"};
     auto const level{title_import + module_source("level-definition", source)};
     ASSERT_TRUE(write_files({
-        {root / "metadata.scm", module_source("title", "\"Shared\"")},
-        {root / "first.scm", level},
-        {root / "second.scm",
+        {metadata_path, module_source("title", "\"Shared\"")},
+        {paths::join(root, "first.scm", names[4]), level},
+        {paths::join(root, "second.scm", names[5]),
          title_import +
              module_source("level-definition", "(copy-with " + source + " (:id 'second))")},
-        {root / "broken.scm", "(undefined-function)"},
-        {root / "ignored.scm", "(error 'ignored \"Must not be loaded\")"},
-        {root / "campaign.scm",
+        {broken_path, "(undefined-function)"},
+        {paths::join(root, "ignored.scm", names[6]), "(error 'ignored \"Must not be loaded\")"},
+        {campaign_path,
          title_import +
              module_source("campaign",
                            "(make-campaign :id 'shared :title shared-title :level-ids '(test))")},
-        {root / "catalog.scm",
+        {catalog_path,
          module_source(
              "catalog",
              R"((make-catalog :levels '("first.scm" "broken.scm" "second.scm" "../outside.scm" 42 "missing.scm")
           :campaigns '("campaign.scm")))")},
     }));
-    auto const catalog{DefinitionReader{}.read_root_file(sources, root / "catalog.scm")};
+    auto const catalog{read_root_file(sources, catalog_path)};
     ASSERT_TRUE(catalog) << format_diagnostics(catalog.error());
     auto const& levels{catalog->levels};
     auto const& entries{levels.entries};
@@ -791,7 +810,8 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
     ASSERT_EQ(levels.definitions.size(), 2u);
     ASSERT_EQ(levels.diagnostics.size(), 4u);
     auto const captured{sources.size()};
-    ASSERT_TRUE(sources.insert(root / "metadata.scm", module_source("title", "\"Shared\"")));
+    ASSERT_TRUE(sources.insert(sources.files().register_path(metadata_path),
+                               module_source("title", "\"Shared\"")));
     EXPECT_EQ(sources.size(), captured);
     ASSERT_TRUE(entries[0].succeeded());
     EXPECT_EQ(sources.source(entries[0].source), level);
@@ -800,8 +820,7 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
     EXPECT_EQ(sources.source(entries[1].source), "(undefined-function)");
     auto const& broken_errors{levels.diagnostics[entries[1].index]};
     ASSERT_FALSE(broken_errors.errors.empty());
-    EXPECT_EQ(broken_errors.strings.view(broken_errors.errors[0].source_path),
-              ioj::path_to_utf8(root / "broken.scm"));
+    EXPECT_EQ(broken_errors.strings.view(broken_errors.errors[0].source_path), broken_path);
     ASSERT_FALSE(entries[3].succeeded());
     EXPECT_EQ(entries[3].source, s7::S7FileIndex::Invalid);
     auto const& path_errors{levels.diagnostics[entries[3].index]};
@@ -816,7 +835,7 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
     auto const& missing_errors{levels.diagnostics[entries[5].index]};
     ASSERT_FALSE(missing_errors.errors.empty());
     EXPECT_EQ(missing_errors.strings.view(missing_errors.errors[0].source_path),
-              ioj::path_to_utf8(root / "missing.scm"));
+              paths::join(root, "missing.scm", names[4]));
     ASSERT_TRUE(entries[2].succeeded());
     EXPECT_EQ(levels.definitions[entries[2].index].metadata().title, "Shared");
     auto expected_settings{base};
@@ -829,15 +848,16 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
     ASSERT_EQ(catalog->campaigns.entries.size(), 1u);
     auto const& campaign{catalog->campaigns.entries.front()};
     ASSERT_TRUE(campaign.succeeded());
-    EXPECT_EQ(sources.path(campaign.source), root / "campaign.scm");
+    EXPECT_EQ(sources.path(campaign.source), campaign_path);
     CampaignDefinition const expected{CampaignId{"shared"}, "Shared", {LevelId{"test"}}};
     EXPECT_PRED_FORMAT2(
         structurally_equal, expected, catalog->campaigns.definitions[campaign.index]);
 
+    auto const variation_path{paths::join(root, "variation.scm", names[5])};
     ASSERT_TRUE(
-        write_files({{root / "variation.scm",
+        write_files({{variation_path,
                       module_source("catalog", "(make-catalog :levels (list \"second.scm\"))")}}));
-    auto const variation{DefinitionReader{}.read_root_file(sources, root / "variation.scm")};
+    auto const variation{read_root_file(sources, variation_path)};
     ASSERT_TRUE(variation);
     ASSERT_EQ(variation->levels.definitions.size(), 1u);
     EXPECT_EQ(variation->levels.definitions.front().metadata().title, "Shared");
@@ -846,18 +866,18 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
 TEST(IojLevelAuthoringReader, RootReportsEvaluationAndGrammarErrors) {
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
-    auto const root{directory.path() / "catalog.scm"};
+    FrameArray<char> root_buffer;
+    auto const root{paths::join(directory.path(), "catalog.scm", root_buffer)};
     ASSERT_TRUE(write_files({{root, "(undefined-root-function)"}}));
-    auto const evaluation{DefinitionReader{}.read_root_file(sources, root)};
+    auto const evaluation{read_root_file(sources, root)};
     ASSERT_FALSE(evaluation);
     auto const& evaluation_errors{evaluation.error()};
     ASSERT_FALSE(evaluation_errors.errors.empty());
     EXPECT_EQ(evaluation_errors.errors[0].code, DiagnosticCode::ScriptEvaluationFailed);
-    EXPECT_EQ(evaluation_errors.strings.view(evaluation_errors.errors[0].source_path),
-              ioj::path_to_utf8(root));
+    EXPECT_EQ(evaluation_errors.strings.view(evaluation_errors.errors[0].source_path), root);
     ASSERT_TRUE(write_files(
         {{root, module_source("catalog", "(make-catalog :levels 42 :unexpected #t)")}}));
-    auto const grammar{DefinitionReader{}.read_root_file(sources, root)};
+    auto const grammar{read_root_file(sources, root)};
     ASSERT_FALSE(grammar);
     auto const& grammar_errors{grammar.error()};
     ASSERT_FALSE(grammar_errors.errors.empty());
@@ -866,19 +886,39 @@ TEST(IojLevelAuthoringReader, RootReportsEvaluationAndGrammarErrors) {
 }
 TEST(IojLevelAuthoringFiles, ReadsEmptyBinaryAndLargeFilesWithExplicitErrors) {
     TemporaryLevelDirectory directory;
-    auto const path{directory.path() / "binary.dat"};
-    ASSERT_TRUE(write_files({{path, ""}}));
-    EXPECT_EQ(read_file(path), "");
+    FrameArray<char> path_buffer;
+    auto const path{paths::join(directory.path(), "binary.dat", path_buffer)};
+    FrameArray<char> output;
+    auto& files{directory.files()};
+    auto const binary{files.register_path(path)};
+    ASSERT_TRUE(files.write(binary, ""));
+    EXPECT_EQ(files.read(binary, output), "");
     std::string bytes(20000, 'x');
     bytes[100] = '\0';
     bytes[8191] = '\r';
     bytes[8192] = '\n';
-    ASSERT_TRUE(write_files({{path, bytes}}));
-    EXPECT_EQ(read_file(path), bytes);
-    auto const missing{read_file(directory.path() / "missing.dat")};
+    ASSERT_TRUE(files.write(binary, bytes));
+    auto const padded{std::format("{}-extra", path)};
+    EXPECT_EQ(
+        files.read(files.register_path(std::string_view{padded}.substr(0, path.size())), output),
+        bytes);
+
+    FrameArray<char> missing_buffer;
+    auto const destination{paths::join(directory.path(), "missing.dat", missing_buffer)};
+    auto const id{files.register_path(destination)};
+    auto const missing{files.read(id, output)};
     ASSERT_FALSE(missing);
-    EXPECT_EQ(missing.error().code, FileReadErrorCode::OpenFailed);
-    EXPECT_TRUE(missing.error().system_error);
+    EXPECT_EQ(missing.error().operation, "CreateFileA");
+    EXPECT_EQ(missing.error().code, ERROR_FILE_NOT_FOUND);
+
+    EXPECT_EQ(files.register_path(destination), id);
+    ASSERT_TRUE(files.write(id, "first"));
+    EXPECT_EQ(files.read(id, output), "first");
+    ASSERT_TRUE(files.write(id, "second"));
+    EXPECT_EQ(files.read(id, output, 6), "second");
+    auto const limited{files.read(id, output, 5)};
+    ASSERT_FALSE(limited);
+    EXPECT_EQ(limited.error().code, ERROR_FILE_TOO_LARGE);
 }
 TEST(IojLevelAuthoringCampaignReader, DecodesAndValidatesCampaignData) {
     auto const result{read_test_campaign(
@@ -950,9 +990,10 @@ TEST(IojLevelAuthoringReader, OptionalPropertiesStillRejectMalformedValuesAndDup
 TEST(IojLevelAuthoringReader, RestartsGeneratedIdsForEachDefinitionInOneRoot) {
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
-    auto const& root{directory.path()};
+    auto const root{directory.path()};
+    FrameArray<char> buffer;
     for (auto const name : {"first", "second"}) {
-        ASSERT_TRUE(write_files({{root / std::format("{}.scm", name),
+        ASSERT_TRUE(write_files({{paths::join(root, std::format("{}.scm", name), buffer),
                                   module_source("level-definition",
                                                 std::format(R"(
           (level :settings game-settings :id '{} :title "Generated" :player 'player
@@ -962,10 +1003,11 @@ TEST(IojLevelAuthoringReader, RestartsGeneratedIdsForEachDefinitionInOneRoot) {
                                                             name))}}));
     }
 
+    auto const catalog_path{paths::join(root, "catalog.scm", buffer)};
     ASSERT_TRUE(write_files(
-        {{root / "catalog.scm",
+        {{catalog_path,
           module_source("catalog", R"((make-catalog :levels '("first.scm" "second.scm")))")}}));
-    auto const catalog{DefinitionReader{}.read_root_file(sources, root / "catalog.scm")};
+    auto const catalog{read_root_file(sources, catalog_path)};
     ASSERT_TRUE(catalog) << format_diagnostics(catalog.error());
     ASSERT_EQ(catalog->levels.definitions.size(), 2u);
     for (auto const& definition : catalog->levels.definitions) {
@@ -1095,14 +1137,14 @@ TEST(IojLevelAuthoringCollisionGrid, RejectsMalformedAndInvalidExplicitDimension
 TEST(IojLevelAuthoringCatalog, RejectsDuplicatesCyclesAndUnavailableDependencies) {
     s7::S7Sources sources;
     DefinitionStorage<LevelDefinition> levels;
-    levels.append(sources.insert("a.scm", "").value(), checked_level("a", {LevelId{"b"}}));
-    levels.append(sources.insert("b.scm", "").value(), checked_level("b", {LevelId{"a"}}));
-    levels.append(sources.insert("c.scm", "").value(), checked_level("c", {LevelId{"a"}}));
-    levels.append(sources.insert("d.scm", "").value(), checked_level("d", {LevelId{"missing"}}));
+    levels.append(add_source(sources, "a.scm"), checked_level("a", {LevelId{"b"}}));
+    levels.append(add_source(sources, "b.scm"), checked_level("b", {LevelId{"a"}}));
+    levels.append(add_source(sources, "c.scm"), checked_level("c", {LevelId{"a"}}));
+    levels.append(add_source(sources, "d.scm"), checked_level("d", {LevelId{"missing"}}));
     DefinitionStorage<CampaignDefinition> campaigns;
-    campaigns.append(sources.insert("first.scm", "").value(),
+    campaigns.append(add_source(sources, "first.scm"),
                      CampaignDefinition{CampaignId{"same"}, "First", {LevelId{"a"}}});
-    campaigns.append(sources.insert("second.scm", "").value(),
+    campaigns.append(add_source(sources, "second.scm"),
                      CampaignDefinition{CampaignId{"same"}, "Second", {LevelId{"missing"}}});
     DefinitionCatalog catalog{sources, std::move(levels), std::move(campaigns)};
     EXPECT_TRUE(catalog.levels.definitions.empty());
@@ -1112,8 +1154,7 @@ TEST(IojLevelAuthoringCatalog, RejectsDuplicatesCyclesAndUnavailableDependencies
         ASSERT_FALSE(entry.succeeded());
         auto const& issues{catalog.levels.diagnostics[entry.index]};
         ASSERT_FALSE(issues.errors.empty());
-        EXPECT_EQ(issues.strings.view(issues.errors[0].source_path),
-                  ioj::path_to_utf8(sources.path(entry.source)));
+        EXPECT_EQ(issues.strings.view(issues.errors[0].source_path), sources.path(entry.source));
     }
     auto const& diagnostics{catalog.levels.diagnostics};
     EXPECT_TRUE(has_code(diagnostics[entries[0].index], DiagnosticCode::UnlockCycle));
@@ -1131,17 +1172,17 @@ TEST(IojLevelAuthoringCatalog, RejectsDuplicatesCyclesAndUnavailableDependencies
 TEST(IojLevelAuthoringCatalog, ResolvesInvalidEntriesAndOrdersValidCampaigns) {
     s7::S7Sources sources;
     DefinitionStorage<LevelDefinition> levels;
-    levels.append(sources.insert("first.scm", "").value(), checked_level("same"));
-    levels.append(sources.insert("second.scm", "").value(), checked_level("same"));
-    levels.append(sources.insert("valid.scm", "").value(), checked_level("valid"));
+    levels.append(add_source(sources, "first.scm"), checked_level("same"));
+    levels.append(add_source(sources, "second.scm"), checked_level("same"));
+    levels.append(add_source(sources, "valid.scm"), checked_level("valid"));
     DefinitionStorage<CampaignDefinition> campaigns;
-    campaigns.append(sources.insert("zulu.scm", "").value(),
+    campaigns.append(add_source(sources, "zulu.scm"),
                      CampaignDefinition{CampaignId{"zulu"}, "Zulu", {LevelId{"valid"}}});
-    campaigns.append(sources.insert("invalid.scm", "").value(),
+    campaigns.append(add_source(sources, "invalid.scm"),
                      CampaignDefinition{CampaignId{"invalid"}, "Invalid", {LevelId{"same"}}});
-    campaigns.append(sources.insert("second-alpha.scm", "").value(),
+    campaigns.append(add_source(sources, "second-alpha.scm"),
                      CampaignDefinition{CampaignId{"b"}, "alpha", {LevelId{"valid"}}});
-    campaigns.append(sources.insert("first-alpha.scm", "").value(),
+    campaigns.append(add_source(sources, "first-alpha.scm"),
                      CampaignDefinition{CampaignId{"a"}, "Alpha", {LevelId{"valid"}}});
     DefinitionCatalog catalog{sources, std::move(levels), std::move(campaigns)};
     EXPECT_FALSE(catalog.levels.entries[0].succeeded());
@@ -1171,8 +1212,9 @@ TEST(IojLevelAuthoringCatalog, ResolvesInvalidEntriesAndOrdersValidCampaigns) {
 
 TEST(IojLevelAuthoringFixtures, ReadsEveryCheckedInLevelAndCampaign) {
     s7::S7Sources sources;
-    std::filesystem::path const root{IOJ_LEVEL_SCRIPTS};
-    auto catalog{DefinitionReader{}.read_root_file(sources, root / "catalog.scm")};
+    std::string_view const root{IOJ_LEVEL_SCRIPTS};
+    FrameArray<char> buffer;
+    auto catalog{read_root_file(sources, paths::join(root, "catalog.scm", buffer))};
     ASSERT_TRUE(catalog) << format_diagnostics(catalog.error());
     for (auto const& errors : catalog->levels.diagnostics) {
         ADD_FAILURE() << format_diagnostics(errors);
@@ -1181,8 +1223,8 @@ TEST(IojLevelAuthoringFixtures, ReadsEveryCheckedInLevelAndCampaign) {
         ADD_FAILURE() << format_diagnostics(errors);
     }
 
-    auto const benchmark_path{root / "Batch_benchmark/Batch_benchmark.scm"};
-    auto const benchmark{load_level(DefinitionReader::for_level(benchmark_path), benchmark_path)};
+    auto const benchmark_path{paths::join(root, "Batch_benchmark/Batch_benchmark.scm", buffer)};
+    auto const benchmark{load_level(std::nullopt, benchmark_path)};
     ASSERT_TRUE(benchmark) << format_diagnostics(benchmark.error());
     EXPECT_FALSE(catalog->levels.definitions.empty());
     EXPECT_FALSE(catalog->campaigns.definitions.empty());

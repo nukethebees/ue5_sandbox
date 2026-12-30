@@ -1,40 +1,67 @@
 #pragma once
 
+#include <ioj/file_manager.h>
+#include <ioj/files.h>
+#include <ioj/frame_array.h>
 #include <ioj/levels/authoring/campaign_parser.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/levels/authoring/settings_parser.h>
+#include <ioj/paths.h>
+
+#include <gtest/gtest.h>
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <Windows.h>
 
 #include <chrono>
 #include <format>
-#include <fstream>
+#include <optional>
+#include <string_view>
 
 namespace ioj::levels::authoring::tests {
+inline auto make_test_directory(FileManager& files) -> FileId {
+    FrameArray<char> temp;
+    auto const root{temporary_directory(temp).value()};
+    FrameArray<char> buffer;
+    for (;;) {
+        auto const path{
+            paths::join(root,
+                        std::format("level-\u03bb-{}-{}",
+                                    GetCurrentProcessId(),
+                                    std::chrono::steady_clock::now().time_since_epoch().count()),
+                        buffer)};
+        auto const id{files.register_path(path)};
+        auto created{files.create_directory(id)};
+        if (!created && created.error().code == ERROR_ALREADY_EXISTS) {
+            continue;
+        }
+        created.value();
+        return id;
+    }
+}
+
 class ModuleFixture {
   public:
     ModuleFixture(std::string_view name,
                   std::string_view expression,
                   std::string_view imports = {}) {
-        auto const temp{std::filesystem::temp_directory_path()};
-        do {
-            directory_ =
-                temp / std::format("ioj-module-{}",
-                                   std::chrono::steady_clock::now().time_since_epoch().count());
-        } while (!std::filesystem::create_directory(directory_));
-        path_ = directory_ / "fixture.scm";
-        std::ofstream file{path_, std::ios::binary};
-        file.exceptions(std::ios::badbit | std::ios::failbit);
-        file << imports << "\n"
-             << std::format("(export {})\n(define {} (let ()\n{}\n))\n", name, name, expression);
+        FrameArray<char> buffer;
+        path_ = files_.register_path(paths::join(files_.path(directory_), "fixture.scm", buffer));
+        EXPECT_TRUE(files_.write(
+            path_,
+            std::format(
+                "{}\n(export {})\n(define {} (let ()\n{}\n))\n", imports, name, name, expression)));
     }
-    ~ModuleFixture() {
-        std::error_code ignored;
-        std::filesystem::remove_all(directory_, ignored);
-    }
-    auto path() const -> std::filesystem::path const& { return path_; }
+
+    ~ModuleFixture() { EXPECT_TRUE(files_.remove_tree(directory_)); }
+
+    auto path() const noexcept -> std::string_view { return files_.path(path_); }
   private:
-    std::filesystem::path directory_;
-    std::filesystem::path path_;
+    FileManager files_;
+    FileId directory_{make_test_directory(files_)};
+    FileId path_;
 };
 
 inline constexpr std::string_view level_imports{R"(
@@ -51,11 +78,35 @@ inline constexpr std::string_view settings_imports{R"(
 (import "Settings/level-defaults.scm" (game-settings base))
 )"};
 
-inline void copy_script_modules(std::filesystem::path const& root) {
-    std::filesystem::path const scripts{IOJ_LEVEL_SCRIPTS};
-    std::filesystem::create_directories(root / "Settings");
-    std::filesystem::copy(
-        scripts / "Libraries", root / "Libraries", std::filesystem::copy_options::recursive);
+inline void copy_libraries(FileManager& files, FileId source, std::string_view destination) {
+    ASSERT_TRUE(files.create_directory(files.register_path(destination)));
+    DirectoryEntries entries;
+    ASSERT_TRUE(files.enumerate(source, entries));
+
+    FrameArray<char> buffer;
+    auto const count{entries.ids.num()};
+    for (std::uint32_t i{}; i < count; ++i) {
+        auto const child{entries.ids[i]};
+        auto const output{paths::join(destination, paths::filename(files.path(child)), buffer)};
+        if (entries.attributes[i].directory()) {
+            ASSERT_FALSE(entries.attributes[i].reparse_point());
+            copy_libraries(files, child, output);
+        } else {
+            ASSERT_TRUE(CopyFileA(files.c_str(child), output.data(), TRUE)) << output;
+        }
+    }
+}
+
+inline void copy_script_modules(std::string_view root) {
+    FileManager files;
+    FrameArray<char> source;
+    FrameArray<char> destination;
+    auto const libraries{files.register_path(paths::join(IOJ_LEVEL_SCRIPTS, "Libraries", source))};
+    copy_libraries(files, libraries, paths::join(root, "Libraries", destination));
+
+    FrameArray<char> settings_buffer;
+    auto const settings{paths::join(root, "Settings", settings_buffer)};
+    ASSERT_TRUE(files.create_directory(files.register_path(settings)));
     for (auto const file : {"level-defaults.scm",
                             "simulation.scm",
                             "presentation.scm",
@@ -63,31 +114,42 @@ inline void copy_script_modules(std::filesystem::path const& root) {
                             "entity-definitions.scm",
                             "user-defaults.scm",
                             "default-controls.scm"}) {
-        std::filesystem::copy_file(scripts / "Settings" / file, root / "Settings" / file);
+        auto const from{paths::join(IOJ_LEVEL_SCRIPTS "/Settings", file, source)};
+        auto const to{paths::join(settings, file, destination)};
+        ASSERT_TRUE(CopyFileA(from.data(), to.data(), TRUE)) << from;
     }
 }
 
-inline auto load_level(DefinitionReader const& reader,
-                       std::filesystem::path const& path,
+class TemporaryLevelDirectory {
+  public:
+    TemporaryLevelDirectory() { copy_script_modules(path()); }
+    ~TemporaryLevelDirectory() { EXPECT_TRUE(files_.remove_tree(root_)); }
+    auto files() noexcept -> FileManager& { return files_; }
+    auto path() const noexcept -> std::string_view { return files_.path(root_); }
+  private:
+    FileManager files_;
+    FileId root_{make_test_directory(files_)};
+};
+
+inline auto load_level(std::optional<std::string_view> script_root,
+                       std::string_view path,
                        s7::ModuleInput* module = nullptr) {
     s7::S7Sources sources;
-    return reader.read_script_file(sources, path, "level-definition", module)
+    return read_script_file(sources, path, script_root, "level-definition", module)
         .and_then(
             [&](s7::Ast const& ast) { return with_source_path(parse_level(ast, ast.root), path); });
 }
-inline auto
-    load_settings(std::filesystem::path const& path = std::filesystem::path{IOJ_LEVEL_SCRIPTS} /
-                                                      "Settings/level-defaults.scm") {
+inline auto load_settings(std::string_view path = IOJ_LEVEL_SCRIPTS
+                          "/Settings/level-defaults.scm") {
     s7::S7Sources sources;
-    return DefinitionReader{IOJ_LEVEL_SCRIPTS}
-        .read_script_file(sources, path, "game-settings")
+    return read_script_file(sources, path, IOJ_LEVEL_SCRIPTS, "game-settings")
         .and_then([&](s7::Ast const& ast) {
             return with_source_path(parse_settings(ast, ast.root), path);
         });
 }
 inline auto read_test_level(std::string_view source, std::string_view imports = {}) {
     return load_level(
-        DefinitionReader{IOJ_LEVEL_SCRIPTS},
+        IOJ_LEVEL_SCRIPTS,
         ModuleFixture{"level-definition", source, std::format("{}\n{}", level_imports, imports)}
             .path());
 }
@@ -96,7 +158,7 @@ inline auto read_test_settings(std::string_view source) {
 }
 inline auto read_test_value(std::string_view source) {
     s7::S7Sources sources;
-    return DefinitionReader{IOJ_LEVEL_SCRIPTS}.read_script_file(
+    return read_script_file(
         sources,
         ModuleFixture{
             "value",
@@ -104,16 +166,17 @@ inline auto read_test_value(std::string_view source) {
             std::format("{}\n(import \"Libraries/constructors.scm\" catalog screen-resolution)",
                         level_imports)}
             .path(),
+        IOJ_LEVEL_SCRIPTS,
         "value");
 }
 inline auto read_test_campaign(std::string_view source) -> CampaignDefinitionReadResult {
     s7::S7Sources sources;
-    return DefinitionReader{IOJ_LEVEL_SCRIPTS}
-        .read_script_file(
-            sources,
-            ModuleFixture{"value", source, R"((import "Libraries/constructors.scm" campaign))"}
-                .path(),
-            "value")
+    return read_script_file(
+               sources,
+               ModuleFixture{"value", source, R"((import "Libraries/constructors.scm" campaign))"}
+                   .path(),
+               IOJ_LEVEL_SCRIPTS,
+               "value")
         .and_then([](s7::Ast const& ast) { return parse_campaign(ast, ast.root); });
 }
 }
