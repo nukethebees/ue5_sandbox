@@ -7,6 +7,7 @@
 #include <ReadableRecords.h>
 #include <Records.h>
 
+#include <algorithm>
 #include <array>
 #include <concepts>
 #include <limits>
@@ -59,9 +60,9 @@ TEST(StructuralDiff, UsesDeclaredMemberNamesAndHandlesEmptyRecords) {
     actual.count = 3;
     actual.field_name = 4;
     result.diff("names", expected, actual);
-    EXPECT_EQ(
-        result.differences,
-        (std::vector<ioj::Difference>{{"names.count", "1", "3"}, {"names.field_name", "2", "4"}}));
+    EXPECT_TRUE(std::ranges::equal(
+        result.differences.view(),
+        std::vector<ioj::Difference>{{"names.count", "1", "3"}, {"names.field_name", "2", "4"}}));
 }
 
 TEST(StructuralDiff, GoogleTestPredicateRetainsExpressionsAndNestedDifferences) {
@@ -86,13 +87,13 @@ TEST(StructuralDiff, ReportsDeepRecordsSequencesAndPresenceWithoutLosingSiblingP
     DiffReport result;
     result.diff("fighters", expected, actual);
     result.diff("next", 1, 2);
-    EXPECT_EQ(
-        result.differences,
-        (std::vector<ioj::Difference>{{"fighters.size", "2", "3"},
-                                      {"fighters[1].first.weapon.damage", "5", "10"},
-                                      {"fighters[1].first.optional_limit", "present", "absent"},
-                                      {"fighters[1].second.weapon.turn_rate", "2", "9"},
-                                      {"next", "1", "2"}}));
+    EXPECT_TRUE(std::ranges::equal(
+        result.differences.view(),
+        std::vector<ioj::Difference>{{"fighters.size", "2", "3"},
+                                     {"fighters[1].first.weapon.damage", "5", "10"},
+                                     {"fighters[1].first.optional_limit", "present", "absent"},
+                                     {"fighters[1].second.weapon.turn_rate", "2", "9"},
+                                     {"next", "1", "2"}}));
 }
 
 TEST(StructuralDiff, DescendsThroughConstrainedRecordsArraysAndOptionalValues) {
@@ -107,14 +108,14 @@ TEST(StructuralDiff, DescendsThroughConstrainedRecordsArraysAndOptionalValues) {
     int const second[]{1, 3, 4};
     result.diff("span", std::span<int const>{first}, std::span<int const>{second});
     result.diff("text", std::string{"ab"}, std::string{"ac"});
-    EXPECT_EQ(result.differences,
-              (std::vector<ioj::Difference>{{"band.minimum_ratio", "0", "0.25"},
-                                            {"band.maximum_ratio", "1", "0.75"},
-                                            {"array[1]", "2", "3"},
-                                            {"bits[0]", "true", "false"},
-                                            {"span.size", "2", "3"},
-                                            {"span[1]", "2", "3"},
-                                            {"text", "ab", "ac"}}));
+    EXPECT_TRUE(std::ranges::equal(result.differences.view(),
+                                   std::vector<ioj::Difference>{{"band.minimum_ratio", "0", "0.25"},
+                                                                {"band.maximum_ratio", "1", "0.75"},
+                                                                {"array[1]", "2", "3"},
+                                                                {"bits[0]", "true", "false"},
+                                                                {"span.size", "2", "3"},
+                                                                {"span[1]", "2", "3"},
+                                                                {"text", "ab", "ac"}}));
 }
 
 struct Opaque {
@@ -138,7 +139,7 @@ TEST(StructuralDiff, UsesExactLeafSemanticsAndBoundsDiagnosticStorage) {
     result.diff("pointer", &first, &second);
     result.diff("null", static_cast<char const*>(nullptr), static_cast<char const*>("text"));
     result.diff("limited", std::array{1, 2}, std::array{3, 4});
-    ASSERT_EQ(result.differences.size(), 5u);
+    ASSERT_EQ(result.differences.num(), 5u);
     EXPECT_EQ(result.differences[0].expected, "<unformattable value>");
     EXPECT_EQ(result.differences[1].path, "nan");
     EXPECT_EQ(result.differences[2].actual, "1");
