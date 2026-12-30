@@ -21,7 +21,7 @@ GENERATED_VENDOR = {
     }
 }
 
-CONFIGURATIONS = ("Debug", "Release")
+CONFIGURATIONS = ("Debug", "Release", "RelWithDebInfo")
 
 BENCHMARK_CONFIGURATION = "ioj-benchmark"
 

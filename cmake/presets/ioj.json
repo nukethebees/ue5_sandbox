@@ -35,6 +35,13 @@
       }
     },
     {
+      "name": "ioj-config-relwithdebinfo",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    },
+    {
       "name": "win-x64-clangcl-debug",
       "displayName": "Ioj Windows x64 clang-cl Debug",
       "inherits": [
@@ -126,6 +133,57 @@
         "windows-clang-cl",
         "ioj-common",
         "ioj-config-release"
+      ],
+      "cacheVariables": {
+        "IOJ_ENABLE_ASAN": true,
+        "CMAKE_UNITY_BUILD": true,
+        "CMAKE_UNITY_BUILD_BATCH_SIZE": "8"
+      },
+      "environment": {
+        "ASAN_OPTIONS": "detect_odr_violation=0"
+      }
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo",
+      "displayName": "Ioj Windows x64 clang-cl RelWithDebInfo",
+      "inherits": [
+        "windows-clang-cl",
+        "ioj-common",
+        "ioj-config-relwithdebinfo"
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-unity",
+      "displayName": "Ioj Windows x64 clang-cl RelWithDebInfo + Unity",
+      "inherits": [
+        "windows-clang-cl",
+        "ioj-common",
+        "ioj-config-relwithdebinfo"
+      ],
+      "cacheVariables": {
+        "CMAKE_UNITY_BUILD": true,
+        "CMAKE_UNITY_BUILD_BATCH_SIZE": "8"
+      }
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan",
+      "displayName": "Ioj Windows x64 clang-cl RelWithDebInfo + ASan",
+      "inherits": [
+        "windows-clang-cl",
+        "ioj-common",
+        "ioj-config-relwithdebinfo"
+      ],
+      "cacheVariables": {
+        "IOJ_ENABLE_ASAN": true
+      }
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan-unity",
+      "displayName": "Ioj Windows x64 clang-cl RelWithDebInfo + ASan + Unity",
+      "inherits": [
+        "windows-clang-cl",
+        "ioj-common",
+        "ioj-config-relwithdebinfo"
       ],
       "cacheVariables": {
         "IOJ_ENABLE_ASAN": true,
@@ -292,6 +350,34 @@
       ]
     },
     {
+      "name": "win-x64-clangcl-relwithdebinfo",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo",
+      "targets": [
+        "ioj-tests"
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-unity",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo-unity",
+      "targets": [
+        "ioj-tests"
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo-asan",
+      "targets": [
+        "ioj-tests"
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan-unity",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo-asan-unity",
+      "targets": [
+        "ioj-tests"
+      ]
+    },
+    {
       "name": "codegen",
       "configurePreset": "ioj",
       "targets": [
@@ -437,6 +523,46 @@
       "name": "win-x64-clangcl-release-asan-unity",
       "inherits": "test-base",
       "configurePreset": "win-x64-clangcl-release-asan-unity",
+      "filter": {
+        "include": {
+          "label": "^all$"
+        }
+      }
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo",
+      "filter": {
+        "include": {
+          "label": "^all$"
+        }
+      }
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-unity",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo-unity",
+      "filter": {
+        "include": {
+          "label": "^all$"
+        }
+      }
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo-asan",
+      "filter": {
+        "include": {
+          "label": "^all$"
+        }
+      }
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan-unity",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo-asan-unity",
       "filter": {
         "include": {
           "label": "^all$"
@@ -727,6 +853,74 @@
         {
           "type": "test",
           "name": "win-x64-clangcl-release-asan-unity"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-relwithdebinfo"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-relwithdebinfo"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-relwithdebinfo"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-unity",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-relwithdebinfo-unity"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-relwithdebinfo-unity"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-relwithdebinfo-unity"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-relwithdebinfo-asan"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-relwithdebinfo-asan"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-relwithdebinfo-asan"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan-unity",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-relwithdebinfo-asan-unity"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-relwithdebinfo-asan-unity"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-relwithdebinfo-asan-unity"
         }
       ]
     },
