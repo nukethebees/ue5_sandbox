@@ -98,6 +98,9 @@ target_link_libraries(lispb
 )
 
 add_subdirectory(cli EXCLUDE_FROM_ALL)
+install(TARGETS lispb-executable
+  RUNTIME DESTINATION bin COMPONENT lispb EXCLUDE_FROM_ALL
+)
 
 add_library(lispb-form-output OBJECT)
 target_sources(lispb-form-output
