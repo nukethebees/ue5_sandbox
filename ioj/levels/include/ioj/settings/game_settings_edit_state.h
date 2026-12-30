@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/input/logical/actions.h>
+#include <ioj/input/logical/flight_mapping.h>
 #include <ioj/settings/game_setting_choice.h>
 #include <ioj/settings/game_setting_value_type.h>
 #include <ioj/settings/game_settings.h>
@@ -9,6 +10,7 @@
 #include <ioj/settings/window_display_settings.h>
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <cmath>
 #include <concepts>
@@ -16,7 +18,6 @@
 #include <optional>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 namespace ioj {
 
@@ -66,6 +67,11 @@ struct BindingEdit {
     BindingChoice selected{};
 };
 
+struct BindingConflicts {
+    std::array<FlightMapping, enum_count<FlightMapping>()> mappings{};
+    std::size_t count{};
+};
+
 class GameSettingsEditState {
   public:
     void initialize(GameSettingsState applied, GameSettingsState defaults);
@@ -80,8 +86,7 @@ class GameSettingsEditState {
 
         return set_game_setting_value(pending_, setting, *normalized);
     }
-    auto binding_conflicts(FlightMapping mapping, PhysicalKey key) const
-        -> std::vector<FlightMapping>;
+    auto binding_conflicts(FlightMapping mapping, PhysicalKey key) const -> BindingConflicts;
     auto set_binding(FlightMapping mapping, PhysicalKey key, bool replace_conflicts) -> bool;
     void manage_binding(FlightMapping mapping);
     void choose_binding_action(BindingChoice choice);

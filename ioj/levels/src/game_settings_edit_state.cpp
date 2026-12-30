@@ -8,10 +8,8 @@
 #include <array>
 #include <cmath>
 #include <concepts>
-#include <format>
-#include <string>
+#include <span>
 #include <utility>
-#include <vector>
 
 namespace ioj {
 namespace {
@@ -38,15 +36,6 @@ auto game_setting_is_available(GameSettingAvailabilityProvider const provider,
            state.video.aa_method != GameAntiAliasingMethod::Off;
 }
 
-auto frame_rate_choices() -> std::vector<GameSettingChoice<float>> {
-    std::vector<GameSettingChoice<float>> result{{0.f, "Uncapped"}};
-    for (auto const limit : {30, 60, 90, 120, 144, 165, 240}) {
-        result.push_back({static_cast<float>(limit), std::format("{}", limit)});
-    }
-
-    return result;
-}
-
 void GameSettingsEditState::set_running_display(WindowDisplaySettings previous,
                                                 WindowDisplaySettings display) {
     if (pending_.video.window_mode == previous.mode) {
@@ -64,15 +53,15 @@ void GameSettingsEditState::initialize(GameSettingsState applied, GameSettingsSt
 }
 
 auto GameSettingsEditState::binding_conflicts(FlightMapping mapping, PhysicalKey key) const
-    -> std::vector<FlightMapping> {
-    std::vector<FlightMapping> conflicts;
+    -> BindingConflicts {
+    BindingConflicts conflicts;
     if (key == PhysicalKey::Unbound) {
         return conflicts;
     }
     for (auto other : EnumTraits<FlightMapping>::values) {
         if (other != mapping && is_gamepad_mapping(other) == is_gamepad_mapping(mapping) &&
             pending_.controls.bindings[other] == key) {
-            conflicts.push_back(other);
+            conflicts.mappings[conflicts.count++] = other;
         }
     }
     return conflicts;
@@ -85,10 +74,10 @@ auto GameSettingsEditState::set_binding(FlightMapping mapping,
         return false;
     }
     auto const conflicts{binding_conflicts(mapping, key)};
-    if (!conflicts.empty() && !replace_conflicts) {
+    if (conflicts.count != 0 && !replace_conflicts) {
         return false;
     }
-    for (auto other : conflicts) {
+    for (auto other : std::span{conflicts.mappings}.first(conflicts.count)) {
         pending_.controls.bindings[other] = PhysicalKey::Unbound;
     }
     pending_.controls.bindings[mapping] = key;
@@ -173,7 +162,7 @@ void GameSettingsEditState::propose_binding(PhysicalKey key) {
         edit.prompt = BindingPrompt::Unsupported;
         return;
     }
-    if (!binding_conflicts(edit.mapping, key).empty()) {
+    if (binding_conflicts(edit.mapping, key).count != 0) {
         edit.prompt = BindingPrompt::Conflict;
         edit.selected = BindingChoice::Replace;
         return;
