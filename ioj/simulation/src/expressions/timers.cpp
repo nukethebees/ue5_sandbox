@@ -4,13 +4,13 @@
 #include <cstdint>
 
 namespace ioj::sim {
-auto Timers::add() -> TimerHandle {
+auto Timers::add() noexcept -> TimerHandle {
     assert(states_.size() < TimerHandle::invalid_value);
     TimerHandle const handle{states_.size()};
     states_.push_back(detail::TimerState::NotStarted);
     return handle;
 }
-auto Timers::add(TimerTicks const duration) -> TimerHandle {
+auto Timers::add(TimerTicks const duration) noexcept -> TimerHandle {
     auto const handle{add()};
     start(handle, duration);
     return handle;
@@ -29,7 +29,7 @@ auto Timers::add(std::uint32_t const count, std::pmr::memory_resource& memory)
     }
     return handles;
 }
-void Timers::start(TimerHandle const handle, TimerTicks const duration) {
+void Timers::start(TimerHandle const handle, TimerTicks const duration) noexcept {
     assert(is_valid(handle));
     assert(duration >= 0);
     auto& state{states_[handle.index()]};
@@ -41,7 +41,7 @@ void Timers::start(TimerHandle const handle, TimerTicks const duration) {
     remaining_ticks_.push_back(duration);
     owners_.push_back(handle);
 }
-void Timers::tick(TimerTicks const ticks) {
+void Timers::tick(TimerTicks const ticks) noexcept {
     assert(ticks >= 0);
     for (auto index{owners_.size()}; index-- > 0;) {
         auto& remaining{remaining_ticks_[index]};
@@ -60,11 +60,11 @@ void Timers::tick(TimerTicks const ticks) {
         owners_.remove_suffix(1);
     }
 }
-auto Timers::elapsed(TimerHandle const handle) const -> bool {
+auto Timers::elapsed(TimerHandle const handle) const noexcept -> bool {
     assert(is_valid(handle));
     return states_[handle.index()] == detail::TimerState::Finished;
 }
-auto Timers::is_valid(TimerHandle const handle) const -> bool {
+auto Timers::is_valid(TimerHandle const handle) const noexcept -> bool {
     return handle.is_valid() && handle.index() < states_.size();
 }
 }

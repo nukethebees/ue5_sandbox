@@ -82,7 +82,9 @@ void ConditionManager::append(levels::LogicPayloadStore const& payloads,
 
     auto& leaves{leaves_};
     auto& composites{composites_};
-    auto size = [](auto const& values) { return static_cast<std::uint32_t>(values.size()); };
+    auto size = [](auto const& values) noexcept {
+        return static_cast<std::uint32_t>(values.size());
+    };
     auto const order{expr_compilation_detail::expression_order(payloads, expressions, ctx.scratch)};
 
     for (auto const index : order) {
@@ -201,19 +203,22 @@ void ConditionManager::evaluate(ExprEvaluationContext const& inputs) {
 /* **************************************** */
 // Inspection
 /* **************************************** */
-auto ConditionManager::result(ExprHandle const expression) const -> bool {
+auto ConditionManager::result(ExprHandle const expression) const noexcept -> bool {
     auto const& results{is_composite(expression.kind()) ? composites_.results : leaves_.results};
     return results[expression.index()];
 }
-auto ConditionManager::children(ExprHandle const expression) const -> std::span<ExprHandle const> {
+auto ConditionManager::children(ExprHandle const expression) const noexcept
+    -> std::span<ExprHandle const> {
     auto const range{composites_.child_ranges[expression.index()]};
     return std::span{composites_.children}.subspan(range.offset, range.count);
 }
-auto ConditionManager::destroyed_entity(ExprHandle const expression) const -> LevelEntityRef {
+auto ConditionManager::destroyed_entity(ExprHandle const expression) const noexcept
+    -> LevelEntityRef {
     auto const data{leaves_.data_handles[expression.index()]};
     return leaves_.destroyed_entities[data.index()];
 }
-auto ConditionManager::latched_true_value(ExprHandle const expression) const -> ExprHandle {
+auto ConditionManager::latched_true_value(ExprHandle const expression) const noexcept
+    -> ExprHandle {
     auto const data{leaves_.data_handles[expression.index()]};
     auto const latch{leaves_.true_latches[data.index()]};
     return latch_inputs_[latch.index()].value;
@@ -222,7 +227,7 @@ auto ConditionManager::latched_true_value(ExprHandle const expression) const -> 
 /* **************************************** */
 // Composite evaluation
 /* **************************************** */
-void ConditionManager::evaluate_composites() {
+void ConditionManager::evaluate_composites() noexcept {
     auto const count{composites_.results.size()};
     for (std::size_t index{}; index < count; ++index) {
         auto const kind{composites_.kinds[index]};
@@ -289,7 +294,7 @@ void ConditionManager::evaluate_destroyed(std::span<LeafIndex const> const run,
     }
 }
 void ConditionManager::evaluate_elapsed(std::span<LeafIndex const> const run,
-                                        ExprEvaluationContext const& inputs) {
+                                        ExprEvaluationContext const& inputs) noexcept {
     auto const& leaves{leaves_};
 
     for (auto const leaf : run) {
@@ -377,7 +382,7 @@ auto ConditionManager::add_latch(LatchInput const input) -> LatchHandle {
     active_latches_.push_back(handle);
     return handle;
 }
-void ConditionManager::evaluate_latches() {
+void ConditionManager::evaluate_latches() noexcept {
     for (auto const handle : active_latches_) {
         auto const index{handle.index()};
         auto& state{latch_states_[index]};
@@ -388,7 +393,7 @@ void ConditionManager::evaluate_latches() {
         }
     }
 }
-void ConditionManager::commit_latches() {
+void ConditionManager::commit_latches() noexcept {
     for (auto remaining{active_latches_.size()}; remaining > 0; --remaining) {
         auto const index{remaining - 1};
         auto& state{latch_states_[active_latches_[index].index()]};
@@ -400,11 +405,11 @@ void ConditionManager::commit_latches() {
         }
     }
 }
-auto ConditionManager::latch_state(LatchHandle const handle) const -> LatchState {
+auto ConditionManager::latch_state(LatchHandle const handle) const noexcept -> LatchState {
     assert(is_valid(handle));
     return latch_states_[handle.index()].cached();
 }
-auto ConditionManager::is_valid(LatchHandle const handle) const -> bool {
+auto ConditionManager::is_valid(LatchHandle const handle) const noexcept -> bool {
     return handle.is_valid() && handle.index() < latch_states_.size();
 }
 

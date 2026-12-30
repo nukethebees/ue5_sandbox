@@ -46,7 +46,7 @@ class ConditionManager {
     /* **************************************** */
     // Evaluation
     /* **************************************** */
-    void commit_latches();
+    void commit_latches() noexcept;
     // Evaluate with committed latch values, then capture next-tick latch inputs.
     void evaluate(ExprEvaluationContext const& inputs);
 
@@ -56,20 +56,21 @@ class ConditionManager {
     auto num_expressions() const noexcept -> std::size_t {
         return composites_.results.size() + leaves_.num_leaves();
     }
-    auto result(ExprHandle expression) const -> bool;
-    auto children(ExprHandle expression) const -> std::span<ExprHandle const>;
-    auto destroyed_entity(ExprHandle expression) const -> LevelEntityRef;
-    auto latched_true_value(ExprHandle expression) const -> ExprHandle;
+    auto result(ExprHandle expression) const noexcept -> bool;
+    auto children(ExprHandle expression) const noexcept -> std::span<ExprHandle const>;
+    auto destroyed_entity(ExprHandle expression) const noexcept -> LevelEntityRef;
+    auto latched_true_value(ExprHandle expression) const noexcept -> ExprHandle;
     // Return the committed state, excluding pending captures.
-    auto latch_state(LatchHandle handle) const -> LatchState;
+    auto latch_state(LatchHandle handle) const noexcept -> LatchState;
 
   private:
-    void evaluate_latches();
-    auto is_valid(LatchHandle handle) const -> bool;
-    void evaluate_composites();
+    void evaluate_latches() noexcept;
+    auto is_valid(LatchHandle handle) const noexcept -> bool;
+    void evaluate_composites() noexcept;
     void evaluate_leaves(ExprEvaluationContext const& inputs);
     void evaluate_destroyed(std::span<LeafIndex const> run, ExprEvaluationContext const& inputs);
-    void evaluate_elapsed(std::span<LeafIndex const> run, ExprEvaluationContext const& inputs);
+    void evaluate_elapsed(std::span<LeafIndex const> run,
+                          ExprEvaluationContext const& inputs) noexcept;
     void evaluate_kills(std::span<LeafIndex const> run, ExprEvaluationContext const& inputs);
     void evaluate_reached_position(std::span<LeafIndex const> run,
                                    ExprEvaluationContext const& inputs);
