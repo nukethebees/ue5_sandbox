@@ -92,7 +92,21 @@ auto with_bucket(std::string_view text, auto visit) noexcept {
 template <typename Lane>
 auto search(Lane const* keys, std::size_t count, std::array<Lane, 1> const& key) noexcept
     -> std::size_t {
-    return detail::linear_search_vectorised(keys, count, key[0]);
+    constexpr std::size_t lanes{32 / sizeof(Lane)};
+    static_assert(detail::linear_block_size % lanes == 0);
+    constexpr hn::FixedTag<Lane, lanes> d{};
+    auto const needle{hn::Set(d, key[0])};
+
+    for (std::size_t i{}; i < count; i += lanes) {
+        auto const matches{hn::Eq(needle, hn::LoadU(d, keys + i))};
+        auto const lane{hn::FindFirstTrue(d, matches)};
+        if (lane >= 0) {
+            auto const index{i + static_cast<std::size_t>(lane)};
+            return index < count ? index : count;
+        }
+    }
+
+    return count;
 }
 
 static auto search(std::uint64_t const* keys,
