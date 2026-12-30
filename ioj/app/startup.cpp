@@ -8,6 +8,7 @@
 #include "app/headless.h"
 #include "app/run_mode.h"
 #include <ioj/build_configuration.h>
+#include <ioj/file_manager.h>
 #include <ioj/files.h>
 #include <ioj/paths.h>
 #include <ioj/profiles/profile_manager.h>
@@ -23,12 +24,11 @@
 #include <SDL3/SDL_main.h>
 
 #include <expected>
-#include <filesystem>
 #include <format>
 #include <memory>
 #include <memory_resource>
 #include <print>
-#include <system_error>
+#include <string_view>
 #include <utility>
 
 namespace ioj {
@@ -37,99 +37,159 @@ struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
 };
 
+auto file_message(std::string_view path, FileError error) -> std::string {
+    return std::format("{}: {} failed (Windows error {})", path, error.operation, error.code);
+}
+
 void reset_player_data(PlayerResets targets,
-                       std::filesystem::path const& settings_path,
-                       std::filesystem::path const& save_directory,
+                       FileManager& files,
+                       FileId settings_path,
+                       FileId save_directory,
                        ApplicationErrors& errors) {
-    std::error_code error;
     if (targets.preferences()) {
-        std::filesystem::remove(settings_path, error);
-        if (error) {
+        if (auto result{files.remove_file(settings_path)}; !result) {
             errors.fatal(ApplicationErrorKind::LoadSettings,
-                         std::format("Removing preferences {}: {}",
-                                     path_to_utf8(settings_path),
-                                     error.message()));
+                         file_message(files.path(settings_path), result.error()));
             return;
         }
     }
 
     if (targets.profiles()) {
-        std::filesystem::remove_all(save_directory, error);
-        if (error) {
+        if (auto result{files.remove_tree(save_directory)}; !result) {
             errors.fatal(ApplicationErrorKind::OpenProfiles,
-                         std::format("Removing profile saves {}: {}",
-                                     path_to_utf8(save_directory),
-                                     error.message()));
+                         file_message(files.path(save_directory), result.error()));
         }
     }
 }
 
+auto select_level(FileManager& files, FileId& id, std::string_view project, bool benchmark)
+    -> std::expected<void, std::string> {
+    auto const input{files.path(id)};
+    auto const absolute{
+        input.starts_with("\\\\") || input.starts_with("//") ||
+        (input.size() >= 3 && input[1] == ':' && (input[2] == '/' || input[2] == '\\'))};
+    FrameArray<char> joined;
+    auto selected{absolute || benchmark ? id
+                                        : files.register_path(paths::join(project, input, joined))};
+    auto file{files.open_read(selected)};
+    if (!file && benchmark && !absolute) {
+        if (!is_missing(file.error())) {
+            auto const status{files.attributes(id)};
+            if (!status || !status->directory()) {
+                return std::unexpected{file_message(input, file.error())};
+            }
+        }
+
+        selected = files.register_path(paths::join(project, input, joined));
+        file = files.open_read(selected);
+    }
+    if (!file) {
+        return std::unexpected{file_message(files.path(selected), file.error())};
+    }
+
+    FrameArray<char> buffer;
+    auto const path{absolute_path(files.path(selected), buffer)};
+    if (!path) {
+        return std::unexpected{file_message(files.path(selected), path.error())};
+    }
+
+    id = files.register_path(*path);
+    return {};
 }
+}
+
 auto game_project_directory(ApplicationErrors& errors)
-    -> std::expected<std::filesystem::path, ErrorHandle> {
+    -> std::expected<std::string_view, ErrorHandle> {
     auto const base{SDL_GetBasePath()};
     if (!base) {
         return std::unexpected{errors.fatal(ApplicationErrorKind::LocateFiles, SDL_GetError())};
     }
 
     // SDL includes the trailing separator in its UTF-8 executable directory.
-    auto const binary_directory{
-        std::filesystem::path{reinterpret_cast<char8_t const*>(base)}.parent_path()};
-    return binary_directory.parent_path().parent_path();
+    auto const binary_directory{paths::parent(base)};
+    return paths::parent(paths::parent(binary_directory));
 }
 
-void run_game(CliArgs args,
-              std::filesystem::path const& project_directory,
-              ApplicationErrors& errors) {
+void run_game(CliArgs args, std::string_view project_directory, ApplicationErrors& errors) {
     using enum ApplicationErrorKind;
 
-    if (args.command == CliCommand::Benchmark) {
-        auto& path{args.benchmark.level_path};
-        path = std::filesystem::is_regular_file(path) ? std::filesystem::absolute(path)
-                                                      : project_directory / path;
-        if (args.launch_display_mode == LaunchDisplayMode::Headless) {
-            if (auto result{run_headless(args.benchmark)}; !result) {
+    auto const benchmark{args.command == CliCommand::Benchmark};
+    if (benchmark || args.command == CliCommand::Observe || args.command == CliCommand::Play) {
+        auto& level{benchmark                             ? args.benchmark.level_path
+                    : args.command == CliCommand::Observe ? args.observe.level
+                                                          : args.play.level};
+        if (auto result{select_level(args.files, level, project_directory, benchmark)}; !result) {
+            errors.fatal(LoadLevel, result.error());
+            return;
+        }
+
+        if (benchmark && args.launch_display_mode == LaunchDisplayMode::Headless) {
+            if (auto result{run_headless(args.benchmark, args.files.path(level))}; !result) {
                 errors.fatal(LoadLevel, result.error());
             }
             return;
         }
     }
 
-    if (!args.user_directory.empty()) {
-        args.user_directory = std::filesystem::absolute(args.user_directory);
-    }
-
-    if (args.command == CliCommand::Observe || args.command == CliCommand::Play) {
-        auto& level_path{args.command == CliCommand::Observe ? args.observe.level
-                                                             : args.play.level};
-        level_path = (project_directory / level_path).lexically_normal();
-        if (!std::filesystem::is_regular_file(level_path)) {
-            errors.fatal(LoadLevel,
-                         std::format("Level file does not exist: {}", path_to_utf8(level_path)));
+    FrameArray<char> scripts_buffer;
+    auto const scripts_directory{paths::join(project_directory, "LevelScripts", scripts_buffer)};
+    FrameArray<char> user_buffer;
+    FrameArray<char> settings_buffer;
+    FrameArray<char> saves_buffer;
+    std::string_view user_directory;
+    std::string_view settings_path;
+    std::string_view save_directory;
+    if (args.user_directory != FileId{}) {
+        auto const input{args.files.path(args.user_directory)};
+        auto const user{absolute_path(input, user_buffer)};
+        if (!user) {
+            errors.fatal(LocateFiles, file_message(input, user.error()));
             return;
         }
-    }
 
-    auto const scripts_directory{paths::level_scripts(project_directory)};
-    auto local_data{local_app_data()};
-    if (!local_data) {
-        errors.fatal(LocateFiles, local_data.error());
-        return;
-    }
+        user_directory = *user;
+        settings_path = paths::join(user_directory, "Config/preferences.scm", settings_buffer);
+        save_directory = paths::join(user_directory, "Saved/SaveGames", saves_buffer);
+    } else {
+        auto const local{local_app_data(user_buffer)};
+        if (!local) {
+            errors.fatal(LocateFiles, local.error());
+            return;
+        }
 
-    auto const settings_path{paths::personal_preferences(args.user_directory, *local_data)};
-    auto const save_directory{
-        paths::profile_saves(project_directory, args.user_directory, *local_data, shipping)};
+        settings_path =
+            paths::join(*local, "IsleOfJebbers/Config/preferences.scm", settings_buffer);
+        bool installed{shipping};
+        if (!installed) {
+            FrameArray<char> marker_buffer;
+            auto const marker{paths::join(paths::parent(project_directory),
+                                          "Engine/Build/InstalledProjectBuild.txt",
+                                          marker_buffer)};
+            auto const status{args.files.attributes(args.files.register_path(marker))};
+            if (!status && !is_missing(status.error())) {
+                errors.fatal(LocateFiles, file_message(marker, status.error()));
+                return;
+            }
+            installed = status && !status->directory();
+        }
+
+        save_directory = installed
+                           ? paths::join(*local, "Sandbox/Saved/SaveGames", saves_buffer)
+                           : paths::join(project_directory, "Saved/SaveGames", saves_buffer);
+    }
 
     if (args.command == CliCommand::Reset) {
-        return reset_player_data(args.resets, settings_path, save_directory, errors);
+        return reset_player_data(args.resets,
+                                 args.files,
+                                 args.files.register_path(settings_path),
+                                 args.files.register_path(save_directory),
+                                 errors);
     }
 
     auto profile_manager{ProfileManager::open(save_directory, scripts_directory)};
     if (!profile_manager) {
-        errors.fatal(
-            OpenProfiles,
-            std::format("{} in {}", profile_manager.error(), path_to_utf8(save_directory)));
+        errors.fatal(OpenProfiles,
+                     std::format("{} in {}", profile_manager.error(), save_directory));
         return;
     }
 
@@ -151,7 +211,10 @@ void run_game(CliArgs args,
         return;
     }
 
-    auto window{Window::create(paths::window_position(settings_path.parent_path()))};
+    FrameArray<char> position_buffer;
+    auto const position_path{
+        paths::join(paths::parent(settings_path), "window-position.txt", position_buffer)};
+    auto window{Window::create()};
     if (!window) {
         errors.fatal(ConfigureWindow, window.error());
         return;
@@ -165,8 +228,11 @@ void run_game(CliArgs args,
 
     s7::S7Sources sources;
     PlayerSettings settings;
-    if (auto result{
-            settings.load(sources, scripts_directory, settings_path, *desktop, requested_mode)};
+    if (auto result{settings.load(sources,
+                                  scripts_directory,
+                                  sources.files().register_path(settings_path),
+                                  *desktop,
+                                  requested_mode)};
         !result) {
         errors.fatal(LoadSettings, result.error());
         return;
@@ -175,7 +241,10 @@ void run_game(CliArgs args,
     if (auto display{
             initial_display(requested_mode, args.initial_window_size, settings.saved_display())}) {
         if (display->mode == GameWindowMode::Windowed) {
-            if (auto result{window->restore_position(args.initial_window_position)}; !result) {
+            if (auto result{window->restore_position(args.files,
+                                                     args.files.register_path(position_path),
+                                                     args.initial_window_position)};
+                !result) {
                 errors.fatal(ConfigureWindow, result.error());
                 return;
             }
@@ -198,7 +267,7 @@ void run_game(CliArgs args,
     }
 
     auto arguments{
-        engine_arguments(project_directory, settings.launch_display_mode(), args.user_directory)};
+        engine_arguments(project_directory, settings.launch_display_mode(), user_directory)};
     if (settings.application().frame_log_footer) {
         arguments += L" -IojFrameLogFooter";
     }
@@ -210,6 +279,8 @@ void run_game(CliArgs args,
                             std::move(settings),
                             std::move(*profile_manager),
                             scripts_directory,
+                            settings_path,
+                            position_path,
                             args.command == CliCommand::Benchmark ? RunMode::Benchmark
                                                                   : RunMode::Play};
     application.run(arguments, args);

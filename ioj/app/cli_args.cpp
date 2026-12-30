@@ -1,6 +1,7 @@
 #include "app/cli_args.h"
 
 #include <ioj/expected.h>
+#include <ioj/file_manager.h>
 #include <ioj/game_version.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/settings/launch_display_mode.h>
@@ -16,6 +17,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <expected>
+#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -73,6 +75,22 @@ auto add_option(CLI::App& app, std::string name, Vector<T, N>& value, std::strin
         std::move(name), value, std::move(description));
 }
 
+auto add_path_option(CLI::App& app,
+                     std::string name,
+                     FileManager& files,
+                     FileId& id,
+                     std::string description) -> CLI::Option* {
+    return app
+        .add_option(
+            std::move(name),
+            [&](CLI::results_t const& values) {
+                id = files.register_path(values.front());
+                return true;
+            },
+            std::move(description))
+        ->type_name("PATH");
+}
+
 void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
     app.set_version_flag("--version", std::string{game_version()});
     app.add_option(
@@ -104,12 +122,12 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
 
     auto* const play{
         app.add_subcommand("play", "Play a level from its authored viewpoint")->fallthrough()};
-    play->add_option("level", args.play.level, "S7 level path")->required();
+    add_path_option(*play, "level", args.files, args.play.level, "S7 level path")->required();
     play->callback([&] { args.command = CliCommand::Play; });
 
     auto* const observe{
         app.add_subcommand("observe", "Watch a level in the battle viewer")->fallthrough()};
-    observe->add_option("level", args.observe.level, "S7 level path")->required();
+    add_path_option(*observe, "level", args.files, args.observe.level, "S7 level path")->required();
     add_option(*observe,
                "--position",
                args.observe.camera.position,
@@ -125,9 +143,11 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
         args.observe.camera.orientation = {orientation.x(), orientation.y(), orientation.z()};
     });
 
-    app.add_option("--user-dir",
-                   args.user_directory,
-                   "Use this directory for Unreal saves and personal preferences");
+    add_path_option(app,
+                    "--user-dir",
+                    args.files,
+                    args.user_directory,
+                    "Use this directory for Unreal saves and personal preferences");
 }
 }
 
@@ -149,7 +169,9 @@ auto parse_cli_args(int argc, char** argv, CliTarget target) -> CliResult {
         app.add_subcommand("benchmark", "Run a level for a fixed simulation duration")
             ->fallthrough()};
     auto* const level{
-        benchmark->add_option("--level", args.benchmark.level_path, "S7 level path")->required()};
+        add_path_option(
+            *benchmark, "--level", args.files, args.benchmark.level_path, "S7 level path")
+            ->required()};
     benchmark
         ->add_option("--seconds", args.benchmark.simulated_seconds, "In-game seconds to simulate")
         ->required();
@@ -168,7 +190,16 @@ auto parse_cli_args(int argc, char** argv, CliTarget target) -> CliResult {
     if (target == CliTarget::Headless) {
         app.require_subcommand(1, 1);
         display_mode->check(CLI::IsMember({"headless"}));
-        level->check(CLI::ExistingFile);
+        level->check([&args](std::string const& path) -> std::string {
+            if (auto file{args.files.open_read(args.files.register_path(path))}; !file) {
+                return std::format("{}: {} failed (Windows error {})",
+                                   path,
+                                   file.error().operation,
+                                   file.error().code);
+            }
+
+            return {};
+        });
     } else {
         display_mode->type_name("{headless,windowed,borderless}");
         add_game_options(app, args, orientation);

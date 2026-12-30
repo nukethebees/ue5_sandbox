@@ -12,9 +12,9 @@
 #include <shlobj_core.h>
 #include <UnrealAgilitySDKLink.inl>
 
+#include <cstdint>
 #include <cstdio>
 #include <expected>
-#include <filesystem>
 #include <memory>
 #include <string>
 
@@ -31,7 +31,7 @@ void attach_parent_console() {
     }
 }
 
-auto local_app_data() -> FilesystemPathResult {
+auto local_app_data(FrameArray<char>& output) noexcept -> FilesystemPathResult {
     PWSTR local{};
     auto const status{SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local)};
     std::unique_ptr<wchar_t, decltype(&CoTaskMemFree)> directory{local, CoTaskMemFree};
@@ -40,7 +40,22 @@ auto local_app_data() -> FilesystemPathResult {
             system_error_message("SHGetKnownFolderPath(LocalAppData)", status));
     }
 
-    return std::filesystem::path{directory.get()};
+    auto const size{
+        WideCharToMultiByte(CP_UTF8, 0, directory.get(), -1, nullptr, 0, nullptr, nullptr)};
+    if (size == 0) {
+        return ioj::err<FilesystemPathResult>(
+            system_error_message("WideCharToMultiByte(LocalAppData)", GetLastError()));
+    }
+
+    output.clear();
+    output.set_num_uninitialised(static_cast<std::uint32_t>(size));
+    if (!WideCharToMultiByte(
+            CP_UTF8, 0, directory.get(), -1, output.data(), size, nullptr, nullptr)) {
+        return ioj::err<FilesystemPathResult>(
+            system_error_message("WideCharToMultiByte(LocalAppData)", GetLastError()));
+    }
+
+    return std::string_view{output.data(), output.num() - 1U};
 }
 
 }

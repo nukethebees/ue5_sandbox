@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/application_command.h"
+#include <ioj/file_manager.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
@@ -8,26 +9,24 @@
 
 #include <cstdint>
 #include <expected>
-#include <filesystem>
 #include <optional>
-#include <string>
 
 namespace ioj {
 enum class CliTarget : std::uint8_t { Game, Headless };
 enum class CliCommand : std::uint8_t { MainMenu, Play, Observe, Benchmark, Reset };
 
 struct BenchmarkArgs {
-    std::filesystem::path level_path;
+    FileId level_path;
     double simulated_seconds{};
     int game_speed{1};
 };
 
 struct PlayArgs {
-    std::filesystem::path level;
+    FileId level;
 };
 
 struct ObserveArgs {
-    std::filesystem::path level;
+    FileId level;
     levels::ObserverCameraPose camera;
 };
 
@@ -36,12 +35,13 @@ struct ObserveArgs {
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
 struct CliArgs {
+    FileManager files;
     CliCommand command{CliCommand::MainMenu};
     PlayArgs play;
     ObserveArgs observe;
     BenchmarkArgs benchmark;
     WindowPosition initial_window_position{};
-    std::filesystem::path user_directory;
+    FileId user_directory;
     std::optional<LaunchDisplayMode> launch_display_mode;
     std::optional<ScreenResolution> initial_window_size;
     PlayerResets resets{};

@@ -1,6 +1,6 @@
 #include <ioj/audio.h>
 
-#include <ioj/files.h>
+#include <ioj/paths.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/settings/audio_settings.h>
 
@@ -9,7 +9,6 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <filesystem>
 #include <memory>
 #include <print>
 #include <utility>
@@ -40,8 +39,9 @@ void Audio::initialize() {
         return;
     }
 
-    auto const path{std::filesystem::path{reinterpret_cast<char8_t const*>(root)} / "audio" /
-                    "sci-fi_ds_2220mb" / "SCICmpt_Computer Beep High 01_B00M_SFDS.wav"};
+    FrameArray<char> buffer;
+    auto const path{paths::join(
+        root, "audio/sci-fi_ds_2220mb/SCICmpt_Computer Beep High 01_B00M_SFDS.wav", buffer)};
     auto playback{std::make_unique<Playback>()};
     auto& engine{playback->engine};
     if (auto const result{ma_engine_init(nullptr, &engine)}; result != MA_SUCCESS) {
@@ -56,16 +56,14 @@ void Audio::initialize() {
     }
 
     auto config{ma_sound_config_init_2(&engine)};
-    config.pFilePathW = path.c_str();
+    config.pFilePath = path.data();
     config.flags = MA_SOUND_FLAG_DECODE | MA_SOUND_FLAG_NO_SPATIALIZATION;
     config.rangeEndInPCMFrames = ma_engine_get_sample_rate(&engine) / 2;
     if (auto const result{ma_sound_init_ex(&engine, &config, &playback->button)};
         result != MA_SUCCESS) {
         ma_engine_uninit(&engine);
-        std::println(stderr,
-                     "Audio disabled: cannot load {}: {}",
-                     path_to_utf8(path),
-                     ma_result_description(result));
+        std::println(
+            stderr, "Audio disabled: cannot load {}: {}", path, ma_result_description(result));
         return;
     }
 

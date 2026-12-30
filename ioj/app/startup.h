@@ -3,14 +3,12 @@
 #include "app/application_errors.h"
 
 #include <expected>
-#include <filesystem>
+#include <string_view>
 
 namespace ioj {
 struct CliArgs;
 
 auto game_project_directory(ApplicationErrors& errors)
-    -> std::expected<std::filesystem::path, ErrorHandle>;
-void run_game(CliArgs args,
-              std::filesystem::path const& project_directory,
-              ApplicationErrors& errors);
+    -> std::expected<std::string_view, ErrorHandle>;
+void run_game(CliArgs args, std::string_view project_directory, ApplicationErrors& errors);
 }

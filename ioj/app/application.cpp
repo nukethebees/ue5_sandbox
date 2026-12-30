@@ -17,7 +17,7 @@
 #include <ioj/bridge/level_frame.h>
 #include <ioj/bridge/level_score.h>
 #include <ioj/duration.h>
-#include <ioj/files.h>
+#include <ioj/frame_array.h>
 #include <ioj/host/message_views.h>
 #include <ioj/host/messages.h>
 #include <ioj/input/input_actions.h>
@@ -57,7 +57,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <filesystem>
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -114,7 +113,9 @@ Application::Application(ApplicationErrors& errors,
                          s7::S7Sources sources,
                          PlayerSettings settings,
                          ProfileManager profiles,
-                         std::filesystem::path scripts_directory,
+                         std::string_view scripts_directory,
+                         std::string_view settings_path,
+                         std::string_view position_path,
                          RunMode run_mode)
     : errors_{errors}
     , memory_{memory}
@@ -124,7 +125,9 @@ Application::Application(ApplicationErrors& errors,
     , profiles_{std::move(profiles)}
     , devices_{*window_.sdl_window(), memory_}
     , input_{settings_.applied().controls, settings_.application().observer, memory_}
-    , scripts_directory_{std::move(scripts_directory)}
+    , scripts_directory_{files_.register_path(scripts_directory)}
+    , settings_path_{files_.register_path(settings_path)}
+    , position_path_{files_.register_path(position_path)}
     , run_mode_{run_mode} {
     menu_.settings_draft().initialize(settings_.applied(), settings_.defaults());
 }
@@ -153,7 +156,7 @@ void Application::run(std::wstring const& engine_command_line, CliArgs const& ar
     capture_exceptions(errors_, [&] { run_application_session(args, incoming); });
 
     capture_exceptions(errors_, [&] {
-        if (auto saved{window_.save_position()}; !saved) {
+        if (auto saved{window_.save_position(files_, position_path_)}; !saved) {
             errors_.fatal(ApplicationErrorKind::SaveSettings, saved.error());
         }
     });
@@ -324,17 +327,18 @@ auto Application::present_menu_frame(host::UnrealToIojMessagesView& incoming,
 }
 
 void Application::queue_direct_launch(CliArgs const& args) {
-    auto const& level_path{args.command == CliCommand::Benchmark ? args.benchmark.level_path
-                           : args.command == CliCommand::Observe ? args.observe.level
-                                                                 : args.play.level};
+    auto const level_file{args.command == CliCommand::Benchmark ? args.benchmark.level_path
+                          : args.command == CliCommand::Observe ? args.observe.level
+                                                                : args.play.level};
+    auto const level_path{args.files.path(level_file)};
     auto source{s7::S7FileIndex::Invalid};
-    auto definition{
-        levels::authoring::DefinitionReader::for_level(level_path)
-            .read_script_file(sources_, level_path, "level-definition", nullptr, &source)
-            .and_then([&](s7::Ast const& ast) {
-                return levels::with_source_path(levels::authoring::parse_level(ast, ast.root),
-                                                level_path);
-            })};
+    auto definition{levels::authoring::read_script_file(
+                        sources_, level_path, std::nullopt, "level-definition", nullptr, &source)
+                        .and_then([&](s7::Ast const& ast) {
+                            return levels::with_source_path(
+                                levels::authoring::parse_level(ast, ast.root),
+                                sources_.path(source));
+                        })};
     if (!definition) {
         errors_.fatal(ApplicationErrorKind::LoadLevel,
                       levels::format_diagnostics(definition.error()));
@@ -503,7 +507,7 @@ void Application::run_level_session(LaunchRequest request,
 
             {
                 // Initialize level presentation.
-                auto const source_path{path_to_utf8(sources_.path(level_sources_[index.value()]))};
+                auto const source_path{sources_.path(level_sources_[index.value()])};
                 auto const setup{
                     bridge::make_level_presentation_setup(definition, source_path, options)};
                 auto init{bridge::level_init(setup, simulation)};
@@ -952,7 +956,7 @@ void Application::apply_preferences() {
     auto const& pending{menu_.settings_draft().pending()};
     auto const video_changed{pending.video != settings_.applied().video};
     auto const controls_changed{pending.controls != settings_.applied().controls};
-    if (auto saved{settings_.save_and_apply(pending)}; !saved) {
+    if (auto saved{settings_.save_and_apply(files_, settings_path_, pending)}; !saved) {
         errors_.warn(ApplicationErrorKind::SaveSettings, saved.error());
         return;
     }
@@ -969,10 +973,11 @@ void Application::apply_preferences() {
 // Level catalog
 /* **************************************** */
 void Application::publish_catalog() {
-    auto const& scripts_directory{scripts_directory_};
     clear_levels();
-    auto const catalog_path{paths::catalog(scripts_directory)};
-    auto loaded{levels::authoring::DefinitionReader{}.read_root_file(sources_, catalog_path)};
+
+    FrameArray<char> buffer;
+    auto const catalog_path{paths::join(files_.path(scripts_directory_), "catalog.scm", buffer)};
+    auto loaded{levels::authoring::read_root_file(sources_, catalog_path)};
     if (!loaded) {
         menu_.clear_catalog();
         errors_.warn(ApplicationErrorKind::LoadCatalog, levels::format_diagnostics(loaded.error()));
@@ -1008,7 +1013,7 @@ void Application::publish_catalog() {
         if (!row.metadata) {
             if (row.source != s7::S7FileIndex::Invalid) {
                 entries.push_back(
-                    {path_to_utf8(sources_.path(row.source)), row.category, row.unlocked});
+                    {std::string{sources_.path(row.source)}, row.category, row.unlocked});
             } else {
                 auto const& entry{levels.entries[i]};
                 auto const& diagnostics{levels.diagnostics[entry.index]};

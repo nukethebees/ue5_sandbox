@@ -1,7 +1,6 @@
 #include <ioj/system_capabilities.h>
 
 #include "app/windows/system.h"
-#include <ioj/files.h>
 
 #include <cpu_features_macros.h>
 #include <SDL3/SDL_cpuinfo.h>
@@ -14,7 +13,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <filesystem>
 #include <format>
 #include <print>
 #include <string>
@@ -114,11 +112,11 @@ auto query_windows_platform_capabilities() -> WindowsMemoryCapabilities {
     capabilities.large_page_access_status = LargePageAccess::Enabled;
     return capabilities;
 }
-auto windows_version_value(wchar_t const* name) -> std::string {
-    std::array<wchar_t, 256> value{};
+auto windows_version_value(char const* name) -> std::string {
+    std::array<char, 768> value{};
     DWORD bytes{sizeof(value)};
-    if (RegGetValueW(HKEY_LOCAL_MACHINE,
-                     L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",
+    if (RegGetValueA(HKEY_LOCAL_MACHINE,
+                     "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",
                      name,
                      RRF_RT_REG_SZ,
                      nullptr,
@@ -127,7 +125,7 @@ auto windows_version_value(wchar_t const* name) -> std::string {
         return {};
     }
 
-    return path_to_utf8(std::filesystem::path{value.data()});
+    return value.data();
 }
 auto physical_core_count() -> std::uint32_t {
     DWORD bytes{};
@@ -172,10 +170,10 @@ auto query_system_capabilities() -> SystemCapabilities {
             break;
     }
 
-    result.operating_system_version = windows_version_value(L"ProductName");
+    result.operating_system_version = windows_version_value("ProductName");
     result.operating_system_subversion = std::format("{} (build {})",
-                                                     windows_version_value(L"DisplayVersion"),
-                                                     windows_version_value(L"CurrentBuildNumber"));
+                                                     windows_version_value("DisplayVersion"),
+                                                     windows_version_value("CurrentBuildNumber"));
     query_cpu_capabilities(result);
     result.logical_core_count = static_cast<std::uint32_t>(SDL_GetNumLogicalCPUCores());
     result.physical_core_count = physical_core_count();
@@ -184,11 +182,11 @@ auto query_system_capabilities() -> SystemCapabilities {
         result.total_physical_memory_bytes = memory.ullTotalPhys;
     }
 
-    DISPLAY_DEVICEW adapter{};
+    DISPLAY_DEVICEA adapter{};
     adapter.cb = sizeof(adapter);
-    for (DWORD index{}; EnumDisplayDevicesW(nullptr, index, &adapter, 0); ++index) {
+    for (DWORD index{}; EnumDisplayDevicesA(nullptr, index, &adapter, 0); ++index) {
         if ((adapter.StateFlags & DISPLAY_DEVICE_PRIMARY_DEVICE) != 0) {
-            result.primary_gpu_brand = path_to_utf8(std::filesystem::path{adapter.DeviceString});
+            result.primary_gpu_brand = adapter.DeviceString;
             break;
         }
     }

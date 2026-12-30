@@ -12,6 +12,7 @@
 #include "app/run_mode.h"
 #include "app/window.h"
 #include <ioj/audio.h>
+#include <ioj/file_manager.h>
 #include <ioj/host/message_views.h>
 #include <ioj/host/messages.h>
 #include <ioj/input/logical/actions.h>
@@ -30,11 +31,11 @@
 
 #include <chrono>
 #include <cstdint>
-#include <filesystem>
 #include <memory>
 #include <memory_resource>
 #include <span>
 #include <string>
+#include <string_view>
 
 namespace ioj {
 struct CliArgs;
@@ -47,7 +48,9 @@ class Application {
                 s7::S7Sources sources,
                 PlayerSettings settings,
                 ProfileManager profiles,
-                std::filesystem::path scripts_directory,
+                std::string_view scripts_directory,
+                std::string_view settings_path,
+                std::string_view position_path,
                 RunMode run_mode);
     Application(Application const&) = delete;
     Application(Application&&) = delete;
@@ -127,7 +130,10 @@ class Application {
     InputSystem input_;
     Audio audio_;
     PresentationPhase phase_{PresentationPhase::Starting};
-    std::filesystem::path scripts_directory_;
+    FileManager files_;
+    FileId scripts_directory_;
+    FileId settings_path_;
+    FileId position_path_;
     VirtualArray<levels::LevelDefinition> level_definitions_;
     VirtualArray<s7::S7FileIndex> level_sources_;
     std::uint16_t level_generation_{};

@@ -2,7 +2,9 @@
 
 #include "app/ioj_to_unreal_messages.h"
 #include <ioj/files.h>
+#include <ioj/frame_array.h>
 #include <ioj/host/messages.h>
+#include <ioj/paths.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/player_settings.h>
@@ -14,8 +16,8 @@
 #include <expected>
 #include <format>
 #include <print>
-#include <sstream>
-#include <system_error>
+#include <spanstream>
+#include <string_view>
 #include <utility>
 
 namespace ioj {
@@ -29,10 +31,9 @@ Window::~Window() {
 
 Window::Window(Window&& other) noexcept
     : window_{std::exchange(other.window_, nullptr)}
-    , position_file_{std::move(other.position_file_)}
     , floating_position_{other.floating_position_} {}
 
-auto Window::create(std::filesystem::path position_file) -> std::expected<Window, std::string> {
+auto Window::create() -> std::expected<Window, std::string> {
     IOJ_PROFILE_SCOPE("Window::create");
     Window result{SDL_CreateWindow("Isle of Jebbers",
                                    startup_size.width,
@@ -41,7 +42,7 @@ auto Window::create(std::filesystem::path position_file) -> std::expected<Window
     if (!result.window_) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
-    result.position_file_ = std::move(position_file);
+
     return result;
 }
 
@@ -54,22 +55,26 @@ auto Window::desktop_resolution() const -> std::expected<ScreenResolution, std::
     return ScreenResolution{mode->w, mode->h};
 }
 
-auto Window::restore_position(WindowPosition requested) -> PlatformResult {
+auto Window::restore_position(FileManager const& files,
+                              FileId position_file,
+                              WindowPosition requested) -> PlatformResult {
     if (requested == WindowPosition{}) {
-        auto contents{read_file(position_file_)};
+        FrameArray<char> buffer;
+        auto const contents{files.read(position_file, buffer)};
         if (!contents) {
-            if (contents.error().system_error != std::errc::no_such_file_or_directory) {
+            if (!is_missing(contents.error())) {
                 std::println(stderr,
-                             "Cannot read {}: {}",
-                             path_to_utf8(position_file_),
-                             contents.error().system_error.message());
+                             "Cannot read {}: {} failed (Windows error {})",
+                             files.path(position_file),
+                             contents.error().operation,
+                             contents.error().code);
             }
             return {};
         }
 
-        std::istringstream input{std::move(*contents)};
+        std::ispanstream input{buffer.view()};
         if (!(input >> requested.x >> requested.y) || !(input >> std::ws).eof()) {
-            std::println(stderr, "Invalid window coordinates in {}", path_to_utf8(position_file_));
+            std::println(stderr, "Invalid window coordinates in {}", files.path(position_file));
             return {};
         }
     }
@@ -80,7 +85,7 @@ auto Window::restore_position(WindowPosition requested) -> PlatformResult {
     return {};
 }
 
-auto Window::save_position() -> PlatformResult {
+auto Window::save_position(FileManager& files, FileId position_file) -> PlatformResult {
     auto const flags{SDL_GetWindowFlags(window_)};
     if (flags & (SDL_WINDOW_HIDDEN | SDL_WINDOW_FULLSCREEN)) {
         return {};
@@ -94,8 +99,17 @@ auto Window::save_position() -> PlatformResult {
     if (floating_position_ == WindowPosition{}) {
         return {};
     }
-    return write_text_file_atomically(
-        position_file_, std::format("{} {}\n", floating_position_.x, floating_position_.y));
+
+    auto const path{files.path(position_file)};
+    return files.create_directories(files.register_path(paths::parent(path)))
+        .and_then([&] {
+            return files.write(position_file,
+                               std::format("{} {}\n", floating_position_.x, floating_position_.y));
+        })
+        .transform_error([path](FileError error) {
+            return std::format(
+                "{}: {} failed (Windows error {})", path, error.operation, error.code);
+        });
 }
 
 auto Window::show(PlayerSettings& settings, host::IojToUnrealMessages& ioj_to_unreal)

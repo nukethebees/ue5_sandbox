@@ -32,14 +32,16 @@ auto compilation_error(levels::LevelCompilationErrors const& messages) -> std::s
 }
 }
 
-auto run_headless(BenchmarkArgs const& args) -> std::expected<void, std::string> {
+auto run_headless(BenchmarkArgs const& args, std::string_view path)
+    -> std::expected<void, std::string> {
     s7::S7Sources sources;
-    auto const& path{args.level_path};
-    auto definition{levels::authoring::DefinitionReader::for_level(path)
-                        .read_script_file(sources, path, "level-definition")
+    auto source{s7::S7FileIndex::Invalid};
+    auto definition{levels::authoring::read_script_file(
+                        sources, path, std::nullopt, "level-definition", nullptr, &source)
                         .and_then([&](s7::Ast const& ast) {
                             return levels::with_source_path(
-                                levels::authoring::parse_level(ast, ast.root), path);
+                                levels::authoring::parse_level(ast, ast.root),
+                                sources.path(source));
                         })};
     if (!definition) {
         return std::unexpected{levels::format_diagnostics(definition.error())};

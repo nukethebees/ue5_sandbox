@@ -12,7 +12,8 @@ auto main(int argc, char** argv) -> int {
     }
 
     ioj::profiling::ExecutableLifetime const profiler{args->profiling};
-    if (auto result{ioj::run_headless(args->benchmark)}; !result) {
+    auto const path{args->files.path(args->benchmark.level_path)};
+    if (auto result{ioj::run_headless(args->benchmark, path)}; !result) {
         std::println(stderr, "{}", result.error());
         return 1;
     }
