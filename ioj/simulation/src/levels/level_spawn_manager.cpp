@@ -15,26 +15,24 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
-#include <span>
 #include <utility>
 
 namespace ioj::sim {
-LevelSpawnManager::LevelSpawnManager(std::span<settings::FighterLaunchPoint const> launch_points,
+LevelSpawnManager::LevelSpawnManager(VirtualArray<settings::FighterLaunchPoint>&& launch_points,
                                      std::uint16_t column_launch_count,
                                      EntityCount max_live_carrier_fighters,
                                      TeamCount team_count,
                                      float clearance_buffer)
-    : fighters_per_carrier_launch_{launch_points.empty()
+    : launch_points_{std::move(launch_points)}
+    , fighters_per_carrier_launch_{launch_points_.empty()
                                        ? column_launch_count
-                                       : static_cast<SpawnRequestCount>(launch_points.size())}
+                                       : static_cast<SpawnRequestCount>(launch_points_.size())}
     , max_live_carrier_fighters_per_team_{team_count == 0 ? 0
                                                           : max_live_carrier_fighters / team_count}
     , clearance_buffer_{clearance_buffer} {
-    if (!std::in_range<SpawnRequestCount>(launch_points.size())) {
+    if (!std::in_range<SpawnRequestCount>(launch_points_.size())) {
         fatal_error("Fighters per carrier launch exceeds 65535");
     }
-
-    launch_points_.push_back(launch_points);
 }
 
 void LevelSpawnManager::initialise(std::uint32_t const entity_count) noexcept {

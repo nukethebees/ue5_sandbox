@@ -14,6 +14,7 @@
 #include <ioj/sim/player/sim.h>
 #include <ioj/sim/turrets/turret_sim_config.h>
 #include <ioj/team_array.h>
+#include <ioj/virtual_array.h>
 
 #include <cstdint>
 #include <optional>
@@ -34,7 +35,7 @@ struct LevelSimInitData {
     settings::Mines mines;
     std::vector<Vector3f> mine_positions;
     CapitalShipSimConfig capital_ships;
-    std::vector<settings::FighterLaunchPoint> fighter_launch_points;
+    VirtualArray<settings::FighterLaunchPoint> fighter_launch_points;
     std::uint16_t column_launch_count{};
     FighterSimConfig fighters;
     float fighter_fire_point_distance{};

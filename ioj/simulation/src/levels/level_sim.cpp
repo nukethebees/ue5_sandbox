@@ -52,7 +52,7 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     , level_metadata_{std::move(data.level_metadata)}
     , event_manager_{std::move(data.level_events)}
     , spawn_manager_{
-          data.fighter_launch_points,
+          std::move(data.fighter_launch_points),
           data.column_launch_count,
           data.fighters.max_live_auto_spawned_fighters.get(),
           data.participating_team_count,

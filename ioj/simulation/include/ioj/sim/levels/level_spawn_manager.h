@@ -59,7 +59,7 @@ class LevelSpawnManager {
     };
 
   public:
-    LevelSpawnManager(std::span<settings::FighterLaunchPoint const> launch_points,
+    LevelSpawnManager(VirtualArray<settings::FighterLaunchPoint>&& launch_points,
                       std::uint16_t column_launch_count,
                       EntityCount max_live_carrier_fighters,
                       TeamCount team_count,

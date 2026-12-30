@@ -150,7 +150,7 @@ void apply_settings(settings::Settings const& settings,
     if (settings.entity_definitions.capital_ship.launch_point_pattern.empty()) {
         target.column_launch_count = default_column_launch_count;
     } else {
-        target.fighter_launch_points = geometry.fighter_launch_points;
+        target.fighter_launch_points.push_back(geometry.fighter_launch_points);
     }
 
     // Clear the rotated fighter AABB in the last published grid after one tick of movement.
