@@ -40,7 +40,7 @@ struct Sim {
     auto operator=(Sim const&) -> Sim& = delete;
     auto operator=(Sim&&) -> Sim& = delete;
 
-    auto instances() const -> InstanceStorage const& { return instances_; }
+    auto instances() const noexcept -> InstanceStorage const& { return instances_; }
     auto num_instances() const noexcept -> std::uint32_t;
 
     /* **************************************** */
@@ -48,7 +48,7 @@ struct Sim {
     /* **************************************** */
     // Fill every appended column before another append or commit. Serialize appends and
     // discard the batch and its column pointers before either operation.
-    auto append_spawn_requests(std::uint32_t count) -> LaserSpawnBatch;
+    auto append_spawn_requests(std::uint32_t count) noexcept -> LaserSpawnBatch;
   private:
     /* **************************************** */
     // Tick phases
@@ -62,7 +62,7 @@ struct Sim {
     /* **************************************** */
     // Spawn preparation
     /* **************************************** */
-    void preallocate_instances();
+    void preallocate_instances() noexcept;
     void process_pending_spawns(PreparationInputs inputs);
 
     /* **************************************** */
@@ -75,7 +75,7 @@ struct Sim {
     /* **************************************** */
     // Buffer cleanup
     /* **************************************** */
-    void clear_spawn_buffers();
+    void clear_spawn_buffers() noexcept;
 
     friend InitialisationInterface, PreparationInterface, ActionInterface,
         ResolutionCommitInterface;

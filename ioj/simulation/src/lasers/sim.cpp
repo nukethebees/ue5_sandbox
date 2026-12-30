@@ -32,7 +32,7 @@ void Sim::initialise(LaserSimConfig const& new_config) {
 
     preallocate_instances();
 }
-auto Sim::append_spawn_requests(std::uint32_t const count) -> LaserSpawnBatch {
+auto Sim::append_spawn_requests(std::uint32_t const count) noexcept -> LaserSpawnBatch {
     pending_spawns_.reserve(pending_spawns_.size() + count);
     auto const first{pending_spawns_.unchecked_add_uninitialised(count)};
     return {pending_spawns_, first};
@@ -75,7 +75,7 @@ auto Sim::num_instances() const noexcept -> std::uint32_t {
 // Spawning
 /* **************************************** */
 
-void Sim::preallocate_instances() {
+void Sim::preallocate_instances() noexcept {
     instances_.reserve(static_cast<std::uint32_t>(config_.n_preallocated_instances.get()));
 }
 
@@ -267,7 +267,7 @@ void Sim::remove_instances(std::span<LaserIndex const> const indices) {
 /* **************************************** */
 // Buffer cleanup and validation
 /* **************************************** */
-void Sim::clear_spawn_buffers() {
+void Sim::clear_spawn_buffers() noexcept {
     pending_spawns_.reset();
 }
 
