@@ -2,6 +2,7 @@
 
 #include "ioj/ui/types.h"
 #include <ioj/constrained_numbers.h>
+#include <ioj/frame_array.h>
 #include <ioj/min_max.h>
 
 #include <cstddef>
@@ -80,11 +81,13 @@ struct MeshBatch {
 };
 
 [[nodiscard]] auto is_valid_color_stops(std::span<ColorStop const> stops) noexcept -> bool;
-[[nodiscard]] auto build_color_lut(std::span<ColorStop const> stops, std::int32_t entry_count = 256)
-    -> std::vector<Color4f>;
-[[nodiscard]] auto build_cell_geometry(Data const& data,
-                                       std::span<Color4f const> color_lut,
-                                       Vector2f plot_size) -> std::vector<CellGeometry>;
+void build_color_lut(std::span<ColorStop const> stops,
+                     FrameArray<Color4f>& result,
+                     std::int32_t entry_count = 256);
+void build_cell_geometry(Data const& data,
+                         std::span<Color4f const> color_lut,
+                         Vector2f plot_size,
+                         FrameArray<CellGeometry>& result);
 [[nodiscard]] auto build_mesh_batches(std::span<CellGeometry const> cells, Vector2f plot_origin)
     -> std::vector<MeshBatch>;
 

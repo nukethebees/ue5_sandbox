@@ -1,5 +1,7 @@
 #include "ioj/ui/heatmap_2d.h"
 
+#include <ioj/frame_array.h>
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -39,13 +41,14 @@ auto is_valid_color_stops(std::span<ColorStop const> const stops) noexcept -> bo
     return true;
 }
 
-auto build_color_lut(std::span<ColorStop const> const stops, std::int32_t const entry_count)
-    -> std::vector<Color4f> {
+void build_color_lut(std::span<ColorStop const> const stops,
+                     FrameArray<Color4f>& result,
+                     std::int32_t const entry_count) {
+    result.clear();
     if (!is_valid_color_stops(stops) || entry_count < 2) {
-        return {};
+        return;
     }
-    std::vector<Color4f> result;
-    result.reserve(static_cast<std::size_t>(entry_count));
+    result.reserve(static_cast<std::uint32_t>(entry_count));
     std::size_t upper_index{1};
     for (std::int32_t entry{}; entry < entry_count; ++entry) {
         auto const position{static_cast<float>(entry) / static_cast<float>(entry_count - 1)};
@@ -55,22 +58,22 @@ auto build_color_lut(std::span<ColorStop const> const stops, std::int32_t const 
         auto const& lower{stops[upper_index - 1]};
         auto const& upper{stops[upper_index]};
         auto const alpha{(position - lower.position) / (upper.position - lower.position)};
-        result.push_back(lerp(lower.color, upper.color, alpha));
+        result.add(lerp(lower.color, upper.color, alpha));
     }
-    return result;
 }
 
-auto build_cell_geometry(Data const& data,
+void build_cell_geometry(Data const& data,
                          std::span<Color4f const> const color_lut,
-                         Vector2f const plot_size) -> std::vector<CellGeometry> {
+                         Vector2f const plot_size,
+                         FrameArray<CellGeometry>& result) {
+    result.clear();
     auto const& grid{data.grid()};
     auto const range{data.value_range()};
     if (grid.values.empty() || color_lut.empty() || !is_finite(plot_size) ||
         plot_size.x() <= 0.0f || plot_size.y() <= 0.0f) {
-        return {};
+        return;
     }
-    std::vector<CellGeometry> result;
-    result.reserve(grid.values.size());
+    result.reserve(static_cast<std::uint32_t>(grid.values.size()));
     auto const cell_size{Vector2f{plot_size.x() / static_cast<float>(grid.columns),
                                   plot_size.y() / static_cast<float>(grid.rows)}};
     auto const range_size{range.max - range.min};
@@ -88,12 +91,11 @@ auto build_cell_geometry(Data const& data,
         auto const index{static_cast<std::uint32_t>(i)};
         auto const column{index % static_cast<std::uint32_t>(grid.columns)};
         auto const row{index / static_cast<std::uint32_t>(grid.columns)};
-        result.push_back({.position = {static_cast<float>(column) * cell_size.x(),
-                                       plot_size.y() - static_cast<float>(row + 1) * cell_size.y()},
-                          .size = cell_size,
-                          .color = color_lut[static_cast<std::size_t>(lut_index)]});
+        result.add({.position = {static_cast<float>(column) * cell_size.x(),
+                                 plot_size.y() - static_cast<float>(row + 1) * cell_size.y()},
+                    .size = cell_size,
+                    .color = color_lut[static_cast<std::size_t>(lut_index)]});
     }
-    return result;
 }
 
 auto build_mesh_batches(std::span<CellGeometry const> const cells, Vector2f const plot_origin)
