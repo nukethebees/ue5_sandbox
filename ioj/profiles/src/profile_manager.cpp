@@ -92,7 +92,7 @@ auto ProfileManager::append_score_record(ScoreRecord const& record)
 
     active_.score_records.push_back(record);
     if (auto saved{save(active_)}; !saved) {
-        active_.score_records.pop_back();
+        active_.score_records.remove_suffix(1);
         return std::unexpected{std::move(saved.error())};
     }
 
@@ -103,8 +103,9 @@ auto ProfileManager::reset_test_profile(std::span<ScoreRecord const> records)
     auto const& id{save_profile_manager::test_profile_id};
     ProfileClass profile{.profile_id = NonEmptyString::make(id),
                          .display_name = NonEmptyString::make(id),
-                         .created_at = records.empty() ? current_timestamp() : records.front().date,
-                         .score_records = {records.begin(), records.end()}};
+                         .created_at =
+                             records.empty() ? current_timestamp() : records.front().date};
+    profile.score_records.push_back(records);
     if (id == active_profile_id()) {
         if (auto saved{save(profile)}; !saved) {
             return saved;

@@ -115,7 +115,7 @@ auto data_error(s7::AstDiagnostics const& errors) -> std::string {
 }
 auto validate_score_enums(ProfileClass const& profile) -> std::expected<void, std::string> {
     auto const count{profile.score_records.size()};
-    for (std::size_t index{}; index < count; ++index) {
+    for (std::uint32_t index{}; index < count; ++index) {
         auto const& record{profile.score_records[index]};
         if (!ioj::is_valid(record.team) || !ioj::is_valid(record.outcome)) {
             return std::unexpected{std::format("Score {} contains an invalid enum value", index)};
@@ -378,7 +378,12 @@ auto ProfileManager::refresh() -> std::expected<void, std::string> {
 auto ProfileManager::load_profile(std::string const& id)
     -> std::expected<ProfileClass, std::string> {
     if (id == active_profile_id()) {
-        return active_;
+        ProfileClass snapshot{.version = active_.version,
+                              .profile_id = active_.profile_id,
+                              .display_name = active_.display_name,
+                              .created_at = active_.created_at};
+        snapshot.score_records.push_back(active_.score_records);
+        return snapshot;
     }
 
     if (!valid_profile_file_id(id)) {

@@ -5,10 +5,10 @@
 #include <ioj/profiles/save_browser.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <format>
 #include <limits>
 #include <utility>
-#include <vector>
 
 namespace ioj {
 void SaveGameBrowser::invalidate() {
@@ -42,11 +42,11 @@ auto make_report(ProfileClass const& profile) -> ProfileReport {
         .profile_id = profile.profile_id,
         .display_name = profile.display_name,
         .created_at = profile.created_at,
-        .last_played_at = records.empty() ? Timestamp{} : records.front().date,
+        .last_played_at = records.empty() ? Timestamp{} : records[0].date,
     };
     auto const count{records.size()};
     report.outcomes.reserve(count);
-    for (std::size_t index{}; index < count; ++index) {
+    for (std::uint32_t index{}; index < count; ++index) {
         auto const& record{records[index]};
         report.last_played_at = std::max(report.last_played_at, record.date);
         report.total_simulation_duration_seconds += record.time_seconds.get();

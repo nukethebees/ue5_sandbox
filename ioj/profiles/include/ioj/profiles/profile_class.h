@@ -4,11 +4,11 @@
 #include <ioj/profiles/score_record.h>
 #include <ioj/profiles/timestamp.h>
 #include <ioj/s7/record_schema.h>
+#include <ioj/virtual_array.h>
 
 #include <array>
 #include <cstdint>
 #include <string_view>
-#include <vector>
 namespace ioj {
 struct ProfileClass {
     static constexpr std::uint32_t current_version{2};
@@ -18,7 +18,7 @@ struct ProfileClass {
     NonEmptyString profile_id;
     NonEmptyString display_name;
     Timestamp created_at{};
-    std::vector<ScoreRecord> score_records{};
+    VirtualArray<ScoreRecord> score_records{};
 };
 } // namespace ioj
 namespace ioj::s7 {
