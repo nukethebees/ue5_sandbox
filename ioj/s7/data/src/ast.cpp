@@ -1,6 +1,7 @@
 #include <ioj/s7/ast.h>
 
 #include <ioj/is_any.h>
+#include <ioj/virtual_array.h>
 
 #include <cassert>
 
@@ -11,7 +12,7 @@ void assert_range([[maybe_unused]] Node const& node, [[maybe_unused]] std::size_
     assert(node.count <= size - node.offset);
 }
 template <typename T>
-auto scalar(Node const& node, [[maybe_unused]] NodeKind const kind, std::vector<T> const& storage)
+auto scalar(Node const& node, [[maybe_unused]] NodeKind const kind, VirtualArray<T> const& storage)
     -> T {
     assert(node.kind == kind);
     assert(node.count == 1);
