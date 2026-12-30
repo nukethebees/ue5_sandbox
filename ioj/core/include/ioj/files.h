@@ -1,6 +1,8 @@
 #pragma once
 
 #include <ioj/frame_array.h>
+#include <ioj/index_span.h>
+#include <ioj/string_storage.h>
 
 #include <array>
 #include <cstdint>
@@ -62,5 +64,31 @@ enum class ReadSharing { ReadWrite, ReadDelete };
 [[nodiscard]] auto read_file(std::string_view path, FrameArray<char>& output) noexcept
     -> std::expected<std::string_view, FileError>;
 [[nodiscard]] auto write_file(std::string_view path, std::string_view bytes) noexcept
+    -> std::expected<void, FileError>;
+
+struct DirectoryEntry {
+    IndexSpan name;
+    FileAttributes attributes;
+};
+
+[[nodiscard]] auto create_directory(std::string_view path) noexcept
+    -> std::expected<void, FileError>;
+[[nodiscard]] auto create_directories(std::string_view path) noexcept
+    -> std::expected<void, FileError>;
+[[nodiscard]] auto enumerate_directory(std::string_view path,
+                                       StringStorage& names,
+                                       FrameArray<DirectoryEntry>& entries) noexcept
+    -> std::expected<void, FileError>;
+[[nodiscard]] auto remove_file(std::string_view path) noexcept -> std::expected<void, FileError>;
+[[nodiscard]] auto remove_tree(std::string_view path) noexcept -> std::expected<void, FileError>;
+
+enum class Publication { Replace, WriteThrough, FlushAndWriteThrough };
+
+// The temporary suffix is appended to the destination. Only a newly created file is owned.
+[[nodiscard]] auto publish_file(std::string_view path,
+                                std::string_view temporary_suffix,
+                                std::string_view bytes,
+                                Publication mode) noexcept -> std::expected<void, FileError>;
+[[nodiscard]] auto write_text_file_atomically(std::string_view path, std::string_view text) noexcept
     -> std::expected<void, FileError>;
 }

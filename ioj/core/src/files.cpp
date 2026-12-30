@@ -7,6 +7,9 @@
 #include <Windows.h>
 
 #include <algorithm>
+#include <array>
+#include <atomic>
+#include <charconv>
 #include <limits>
 #include <utility>
 
@@ -16,14 +19,12 @@ auto last_error(std::string_view const operation) noexcept -> std::unexpected<Fi
     return std::unexpected{FileError{operation, GetLastError()}};
 }
 
-auto open_handle(std::string_view const path,
+auto open_handle(char const* const path,
                  DWORD const access,
                  DWORD const sharing,
                  DWORD const creation,
                  DWORD const flags) noexcept -> std::expected<FileHandle, FileError> {
-    FrameArray<char> name;
-    auto const handle{CreateFileA(
-        paths::concat(path, {}, name).data(), access, sharing, nullptr, creation, flags, nullptr)};
+    auto const handle{CreateFileA(path, access, sharing, nullptr, creation, flags, nullptr)};
     if (handle == INVALID_HANDLE_VALUE) {
         return last_error("CreateFileA");
     }
@@ -115,7 +116,8 @@ auto file_attributes(std::string_view const path) noexcept
 }
 
 auto open_directory(std::string_view const path) noexcept -> std::expected<FileHandle, FileError> {
-    auto handle{open_handle(path,
+    FrameArray<char> name;
+    auto handle{open_handle(paths::concat(path, {}, name).data(),
                             FILE_READ_ATTRIBUTES,
                             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                             OPEN_EXISTING,
@@ -139,8 +141,12 @@ auto open_directory(std::string_view const path) noexcept -> std::expected<FileH
 auto open_file_for_read(std::string_view const path, ReadSharing const sharing) noexcept
     -> std::expected<FileHandle, FileError> {
     auto const share{sharing == ReadSharing::ReadDelete ? FILE_SHARE_DELETE : FILE_SHARE_WRITE};
-    return open_handle(
-        path, GENERIC_READ, FILE_SHARE_READ | share, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN);
+    FrameArray<char> name;
+    return open_handle(paths::concat(path, {}, name).data(),
+                       GENERIC_READ,
+                       FILE_SHARE_READ | share,
+                       OPEN_EXISTING,
+                       FILE_FLAG_SEQUENTIAL_SCAN);
 }
 
 auto file_identity(FileHandle const& handle) noexcept -> std::expected<FileIdentity, FileError> {
@@ -250,7 +256,8 @@ auto read_file(std::string_view const path, FrameArray<char>& output) noexcept
 
 auto write_file(std::string_view const path, std::string_view const bytes) noexcept
     -> std::expected<void, FileError> {
-    auto handle{open_handle(path,
+    FrameArray<char> name;
+    auto handle{open_handle(paths::concat(path, {}, name).data(),
                             GENERIC_WRITE,
                             FILE_SHARE_READ | FILE_SHARE_WRITE,
                             CREATE_ALWAYS,
@@ -264,5 +271,225 @@ auto write_file(std::string_view const path, std::string_view const bytes) noexc
     }
 
     return close_file(std::move(*handle));
+}
+
+auto create_directory(std::string_view const path) noexcept -> std::expected<void, FileError> {
+    FrameArray<char> name;
+    if (!CreateDirectoryA(paths::concat(path, {}, name).data(), nullptr)) {
+        return last_error("CreateDirectoryA");
+    }
+
+    return {};
+}
+
+auto create_directories(std::string_view const path) noexcept -> std::expected<void, FileError> {
+    auto result{create_directory(path)};
+    if (!result && result.error().code == ERROR_PATH_NOT_FOUND) {
+        auto const parent{paths::parent(path)};
+        if (parent.empty() || parent == path) {
+            return result;
+        }
+
+        if (auto created{create_directories(parent)}; !created) {
+            return created;
+        }
+
+        result = create_directory(path);
+    }
+
+    if (!result && result.error().code == ERROR_ALREADY_EXISTS) {
+        auto const attributes{file_attributes(path)};
+        if (!attributes) {
+            return std::unexpected{attributes.error()};
+        }
+
+        if (attributes->is_directory()) {
+            return {};
+        }
+    }
+
+    return result;
+}
+
+auto enumerate_directory(std::string_view const path,
+                         StringStorage& names,
+                         FrameArray<DirectoryEntry>& entries) noexcept
+    -> std::expected<void, FileError> {
+    FrameArray<char> pattern;
+    WIN32_FIND_DATAA data{};
+    auto const search{FindFirstFileA(paths::join(path, "*", pattern).data(), &data)};
+    if (search == INVALID_HANDLE_VALUE) {
+        auto const code{GetLastError()};
+        if (code == ERROR_FILE_NOT_FOUND) {
+            return {};
+        }
+
+        return std::unexpected{FileError{"FindFirstFileA", code}};
+    }
+
+    do {
+        std::string_view const name{data.cFileName};
+        if (name != "." && name != "..") {
+            entries.add(DirectoryEntry{names.append(name), FileAttributes{data.dwFileAttributes}});
+        }
+    } while (FindNextFileA(search, &data));
+
+    auto const code{GetLastError()};
+    if (!FindClose(search) && code == ERROR_NO_MORE_FILES) {
+        return last_error("FindClose");
+    }
+
+    if (code != ERROR_NO_MORE_FILES) {
+        return std::unexpected{FileError{"FindNextFileA", code}};
+    }
+
+    return {};
+}
+
+namespace {
+auto delete_file(char const* const path) noexcept -> std::expected<void, FileError> {
+    if (!DeleteFileA(path)) {
+        FileError const error{"DeleteFileA", GetLastError()};
+        if (!is_missing(error)) {
+            return std::unexpected{error};
+        }
+    }
+
+    return {};
+}
+
+auto remove_entry(char const* const path,
+                  FileAttributes const attributes,
+                  StringStorage& names) noexcept -> std::expected<void, FileError> {
+    if (!attributes.is_directory()) {
+        return delete_file(path);
+    }
+
+    if (!attributes.is_reparse_point()) {
+        FrameArray<DirectoryEntry> entries;
+        if (auto result{enumerate_directory(path, names, entries)}; !result) {
+            if (is_missing(result.error())) {
+                return {};
+            }
+            return result;
+        }
+
+        FrameArray<char> child;
+        for (auto const& entry : entries.view()) {
+            auto const child_path{paths::join(path, names.view(entry.name), child)};
+            if (auto result{remove_entry(child_path.data(), entry.attributes, names)}; !result) {
+                return result;
+            }
+        }
+    }
+
+    if (!RemoveDirectoryA(path)) {
+        FileError const error{"RemoveDirectoryA", GetLastError()};
+        if (!is_missing(error)) {
+            return std::unexpected{error};
+        }
+    }
+
+    return {};
+}
+}
+
+auto remove_file(std::string_view const path) noexcept -> std::expected<void, FileError> {
+    FrameArray<char> name;
+    return delete_file(paths::concat(path, {}, name).data());
+}
+
+auto remove_tree(std::string_view path) noexcept -> std::expected<void, FileError> {
+    if (path.ends_with('/') || path.ends_with('\\')) {
+        path = paths::parent(path);
+    }
+
+    auto const attributes{file_attributes(path)};
+    if (!attributes) {
+        if (is_missing(attributes.error())) {
+            return {};
+        }
+        return std::unexpected{attributes.error()};
+    }
+
+    FrameArray<char> name;
+    StringStorage names;
+    return remove_entry(paths::concat(path, {}, name).data(), *attributes, names);
+}
+
+namespace {
+auto finish_publication(FileHandle handle,
+                        char const* const temporary,
+                        char const* const destination,
+                        std::string_view const bytes,
+                        Publication const mode) noexcept -> std::expected<void, FileError> {
+    if (auto result{write_bytes(handle, bytes)}; !result) {
+        return result;
+    }
+
+    if (mode == Publication::FlushAndWriteThrough && !FlushFileBuffers(handle.get())) {
+        return last_error("FlushFileBuffers");
+    }
+
+    if (auto result{close_file(std::move(handle))}; !result) {
+        return result;
+    }
+
+    DWORD flags{MOVEFILE_REPLACE_EXISTING};
+    if (mode != Publication::Replace) {
+        flags |= MOVEFILE_WRITE_THROUGH;
+    }
+
+    if (!MoveFileExA(temporary, destination, flags)) {
+        return last_error("MoveFileExA");
+    }
+
+    return {};
+}
+}
+
+auto publish_file(std::string_view const path,
+                  std::string_view const temporary_suffix,
+                  std::string_view const bytes,
+                  Publication const mode) noexcept -> std::expected<void, FileError> {
+    FrameArray<char> temporary;
+    auto const sibling{paths::concat(path, temporary_suffix, temporary)};
+    auto handle{open_handle(sibling.data(), GENERIC_WRITE, 0, CREATE_NEW, FILE_ATTRIBUTE_NORMAL)};
+    if (!handle) {
+        return std::unexpected{handle.error()};
+    }
+
+    FrameArray<char> destination;
+    auto const name{paths::concat(path, {}, destination)};
+    auto const result{
+        finish_publication(std::move(*handle), sibling.data(), name.data(), bytes, mode)};
+    if (!result) {
+        if (auto cleanup{delete_file(sibling.data())}; !cleanup) {
+            return cleanup;
+        }
+    }
+
+    return result;
+}
+
+auto write_text_file_atomically(std::string_view const path, std::string_view const text) noexcept
+    -> std::expected<void, FileError> {
+    auto const parent{paths::parent(path)};
+    if (!parent.empty()) {
+        if (auto result{create_directories(parent)}; !result) {
+            return result;
+        }
+    }
+
+    static std::atomic<std::uint64_t> sequence{};
+    auto const number{sequence.fetch_add(1, std::memory_order_relaxed)};
+    std::array<char, 40> suffix{};
+    auto* const end{suffix.data() + suffix.size()};
+    suffix[0] = '.';
+    auto* const separator{std::to_chars(suffix.data() + 1, end, GetCurrentProcessId()).ptr};
+    *separator = '.';
+    auto* const extension{std::to_chars(separator + 1, end, number).ptr};
+    auto* const last{std::copy_n(".tmp", 4, extension)};
+    return publish_file(path, std::string_view{suffix.data(), last}, text, Publication::Replace);
 }
 }
