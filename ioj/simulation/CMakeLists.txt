@@ -12,6 +12,7 @@ set(simulation_sources
   src/combat_statistics.cpp
   src/explosions/explosion_system.cpp
   src/types_check.cpp
+  src/tasks/executor_table.cpp
 )
 set(simulation_exception_sources
   src/entities/entity_ledger.cpp
@@ -24,7 +25,6 @@ set(simulation_exception_sources
   src/mines/mines.cpp
   src/collision/spatial_query_manager.cpp
   src/tasks/task_manager.cpp
-  src/tasks/executor_table.cpp
   src/capital_ships/sim.cpp
   src/fighters/sim.cpp
   src/lasers/sim.cpp
