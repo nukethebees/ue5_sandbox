@@ -129,16 +129,10 @@ auto observer_action(PhysicalKey key) -> std::optional<DigitalAction> {
 
 }
 
-InputSystem::InputSystem(ControlsSettings const& controls,
-                         ObserverSettings observer_settings,
-                         std::pmr::memory_resource& memory)
+InputSystem::InputSystem(ControlsSettings const& controls, ObserverSettings observer_settings)
     : controls_{controls}
     , observer_settings_{observer_settings}
-    , commands_{&memory}
-    , ship_events_{&memory}
-    , state_{memory}
-    , observer_{.speed = initial_observer_speed(observer_settings)}
-    , routed_buttons_{&memory} {
+    , observer_{.speed = initial_observer_speed(observer_settings)} {
     flight_.reset(state_);
 }
 auto InputSystem::window_input_mode() const -> WindowInputMode {
@@ -182,11 +176,11 @@ void InputSystem::map_pending_events(PhysicalInputSystem& devices) {
 }
 void InputSystem::release_context() {
     auto const first{state_.transitions.size()};
-    for (auto const& button : routed_buttons_) {
+    for (auto const& button : routed_buttons()) {
         state_.button(button.action, ButtonState::Released);
     }
     publish_transitions(first);
-    routed_buttons_.clear();
+    routed_count_ = 0;
     repeat_delays_ = {};
     observer_.look = ObserverLookMode::Pointer;
     state_.axes_2d[Axis2dAction::ObserverLookDelta] = {};
@@ -252,18 +246,21 @@ void InputSystem::publish_transitions(std::size_t first) {
     }
 }
 void InputSystem::routed_button(PhysicalKey key, DigitalAction action, ButtonState edge) {
-    auto found{std::ranges::find(routed_buttons_, key, &RoutedButton::key)};
+    auto const buttons{routed_buttons()};
+    auto const found{std::ranges::find(buttons, key, &RoutedButton::key)};
     if (edge == ButtonState::Pressed) {
-        if (found != routed_buttons_.end()) {
+        if (found != buttons.end()) {
             return;
         }
-        routed_buttons_.push_back({key, action});
+        assert(routed_count_ < routed_buttons_.size());
+        routed_buttons_[routed_count_++] = {key, action};
     } else {
-        if (found == routed_buttons_.end()) {
+        if (found == buttons.end()) {
             return;
         }
         action = found->action;
-        routed_buttons_.erase(found);
+        std::move(found + 1, buttons.end(), found);
+        --routed_count_;
     }
 
     auto const direction{std::ranges::find(digital_action_repeatable_navigation_values, action)};
@@ -273,14 +270,14 @@ void InputSystem::routed_button(PhysicalKey key, DigitalAction action, ButtonSta
         if (edge == ButtonState::Pressed && delay == 0.) {
             delay = 0.4;
         } else if (edge == ButtonState::Released &&
-                   !std::ranges::any_of(routed_buttons_, [action](auto source) {
+                   !std::ranges::any_of(routed_buttons(), [action](auto source) {
                        return source.action == action && is_gamepad_control(source.key);
                    })) {
             delay = 0.;
         }
     }
     if (edge == ButtonState::Released &&
-        std::ranges::contains(routed_buttons_, action, &RoutedButton::action)) {
+        std::ranges::contains(routed_buttons(), action, &RoutedButton::action)) {
         return;
     }
     auto const first{state_.transitions.size()};
@@ -319,8 +316,9 @@ void InputSystem::button(PhysicalInputSystem& devices,
         return;
     }
     if (repeat || edge == ButtonState::Released) {
-        auto const source{std::ranges::find(routed_buttons_, key, &RoutedButton::key)};
-        if (source != routed_buttons_.end() && (!repeat || route_.context == InputContext::Menu)) {
+        auto const buttons{routed_buttons()};
+        auto const source{std::ranges::find(buttons, key, &RoutedButton::key)};
+        if (source != buttons.end() && (!repeat || route_.context == InputContext::Menu)) {
             if (repeat) {
                 if (auto command{menu_command(source->action)};
                     command && !is_single_press(*command)) {

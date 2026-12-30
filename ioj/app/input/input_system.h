@@ -2,19 +2,19 @@
 
 #include "app/input/physical/physical_input_batch.h"
 #include "app/input/physical/physical_input_system.h"
+#include <ioj/enum_traits.h>
 #include <ioj/input/input_command.h>
 #include <ioj/input/logical/flight_input.h>
 #include <ioj/input/observer_input.h>
 #include <ioj/input/physical/window_input_events.h>
 #include <ioj/settings/application_settings.h>
 #include <ioj/sim/player/player_input_frame.h>
+#include <ioj/virtual_array.h>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <memory_resource>
 #include <span>
-#include <vector>
 
 namespace ioj {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -47,9 +47,7 @@ auto level_abort_requested(PhysicalInputSystem const& devices) -> bool;
 
 class InputSystem {
   public:
-    InputSystem(ControlsSettings const& controls,
-                ObserverSettings observer_settings,
-                std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
+    InputSystem(ControlsSettings const& controls, ObserverSettings observer_settings);
     auto poll(PhysicalInputSystem& devices) -> WindowInputEvents;
     void map_pending_events(PhysicalInputSystem& devices);
     auto commands() const -> std::span<InputCommand const> { return commands_; }
@@ -76,6 +74,9 @@ class InputSystem {
                 ButtonState edge,
                 bool repeat = false);
     void routed_button(PhysicalKey key, DigitalAction action, ButtonState edge);
+    auto routed_buttons() -> std::span<RoutedButton> {
+        return std::span{routed_buttons_}.first(routed_count_);
+    }
     void publish_transitions(std::size_t first);
     void apply_button(PhysicalInputSystem& devices,
                       PhysicalKey key,
@@ -92,12 +93,13 @@ class InputSystem {
 
     ControlsSettings const& controls_;
     ObserverSettings observer_settings_;
-    std::pmr::vector<InputCommand> commands_;
-    std::pmr::vector<sim::player::PlayerInputKind> ship_events_;
+    VirtualArray<InputCommand> commands_;
+    VirtualArray<sim::player::PlayerInputKind> ship_events_;
     LogicalInputState state_;
     FlightInputState flight_;
     ObserverInputState observer_;
-    std::pmr::vector<RoutedButton> routed_buttons_;
+    std::array<RoutedButton, EnumTraits<PhysicalKey>::values.size()> routed_buttons_{};
+    std::size_t routed_count_{};
     std::array<double, digital_action_repeatable_navigation_values.size()> repeat_delays_{};
     InputRoute route_{};
     CursorInput cursor_input_{CursorInput::Pointer};

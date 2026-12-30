@@ -4,9 +4,7 @@
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/physical/button_state.h>
 #include <ioj/vector.h>
-
-#include <memory_resource>
-#include <vector>
+#include <ioj/virtual_array.h>
 
 namespace ioj {
 struct ActionTransition {
@@ -15,14 +13,10 @@ struct ActionTransition {
 };
 
 struct LogicalInputState {
-    explicit LogicalInputState(
-        std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : transitions{&memory} {}
-
     void button(DigitalAction action, ButtonState edge);
     void begin_frame();
 
-    std::pmr::vector<ActionTransition> transitions;
+    VirtualArray<ActionTransition> transitions;
     Vector2f pointer_steering{};
     EnumArray<Vector2f, Axis2dAction> axes_2d;
     EnumArray<float, Axis1dAction> axes_1d;
