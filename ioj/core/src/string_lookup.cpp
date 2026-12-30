@@ -137,7 +137,7 @@ void append(std::byte* bucket,
     auto* const lanes{reinterpret_cast<Lane*>(position)};
     if (count % linear_block_size == 0) {
         if (count * N * sizeof(Lane) % memory::os_page_size == 0) {
-            memory::commit_page_bytes(position, memory::os_page_size);
+            memory::commit_bytes_4k(position, memory::os_page_size);
         }
 
         std::uninitialized_value_construct_n(lanes, linear_block_size * N);
@@ -145,7 +145,7 @@ void append(std::byte* bucket,
 
     auto* const destination{bucket + key_bytes + count * sizeof(StringId)};
     if (count % ids_per_page == 0) {
-        memory::commit_page_bytes(destination, memory::os_page_size);
+        memory::commit_bytes_4k(destination, memory::os_page_size);
     }
 
     std::copy_n(key.data(), N, lanes);
@@ -156,7 +156,7 @@ HWY_AFTER_NAMESPACE();
 
 namespace ioj::detail {
 StringLookup::StringLookup() noexcept
-    : buckets_{memory::reserve_page_bytes(string_lookup::reservation_bytes)}
+    : buckets_{memory::reserve_bytes_4k(string_lookup::reservation_bytes)}
     , counts_{Positive<std::uint32_t>{string_lookup::bucket_count}}
     , generic_{Positive<std::uint32_t>{external_string_capacity}} {
     counts_.add_defaulted(string_lookup::bucket_count);

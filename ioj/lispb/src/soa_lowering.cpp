@@ -477,13 +477,13 @@ class SoaLowering : public CppIRBuilder {
 
     auto initialise_storage(StandardTypes const& standard, std::span<PhysicalColumn const> columns)
         -> NodeId {
-        auto const reserve_bytes{named_type(
-            "ioj::memory::reserve_bytes", NameOrigin::global, {"ioj/memory/virtual_region.h"})};
+        auto const reserve_bytes_64k{named_type(
+            "ioj::memory::reserve_bytes_64k", NameOrigin::global, {"ioj/memory/virtual_region.h"})};
         auto const launder{named_type("std::launder", NameOrigin::global, {"new"})};
         NodeListBuilder body;
         body.add(expr_stmt(binary(BinaryOperator::Assign,
                                   named("base_"),
-                                  call(reserve_bytes, {named("reservation_size")}))));
+                                  call(reserve_bytes_64k, {named("reservation_size")}))));
         body.add(blank_line());
         for (auto const& column : columns) {
             auto start{region_start(named("base_"), column)};
@@ -584,8 +584,8 @@ class SoaLowering : public CppIRBuilder {
         body.add(blank_line());
         body.add(variable("auto* const", "base", named("base_")));
 
-        auto const commit_bytes{named_type(
-            "ioj::memory::commit_bytes", NameOrigin::global, {"ioj/memory/virtual_region.h"})};
+        auto const commit_bytes_64k{named_type(
+            "ioj::memory::commit_bytes_64k", NameOrigin::global, {"ioj/memory/virtual_region.h"})};
         Expr capacity{};
         std::vector<Syntax> capacities;
         for (auto const& group : groups) {
@@ -607,7 +607,7 @@ class SoaLowering : public CppIRBuilder {
             auto const start{named("start" + tag)};
             for (auto const ordinal : group.ordinals) {
                 auto const address{region_start(start, columns[ordinal])};
-                commit.add(expr_stmt(call(commit_bytes, {address, additional})));
+                commit.add(expr_stmt(call(commit_bytes_64k, {address, additional})));
             }
 
             if (heterogeneous) {

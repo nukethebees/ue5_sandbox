@@ -34,19 +34,19 @@ void
 }
 }
 
-auto reserve_bytes(std::size_t const bytes) noexcept -> std::byte* {
+auto reserve_bytes_64k(std::size_t const bytes) noexcept -> std::byte* {
     return reserve_with_flags(bytes, MEM_64K_PAGES);
 }
 
-void commit_bytes(std::byte* const start, std::size_t const bytes) noexcept {
+void commit_bytes_64k(std::byte* const start, std::size_t const bytes) noexcept {
     commit_with_flags(start, bytes, MEM_64K_PAGES);
 }
 
-auto reserve_page_bytes(std::size_t const bytes) noexcept -> std::byte* {
+auto reserve_bytes_4k(std::size_t const bytes) noexcept -> std::byte* {
     return reserve_with_flags(bytes, 0);
 }
 
-void commit_page_bytes(std::byte* const start, std::size_t const bytes) noexcept {
+void commit_bytes_4k(std::byte* const start, std::size_t const bytes) noexcept {
     commit_with_flags(start, bytes, 0);
 }
 
@@ -103,12 +103,12 @@ void VirtualRegion::unchecked_ensure_committed(PageCount const pages) noexcept {
 
     auto const rounded_pages{round_up_pages(pages)};
     if (base_ == nullptr) {
-        base_ = reserve_bytes(capacity_pages_ * os_page_size);
+        base_ = reserve_bytes_64k(capacity_pages_ * os_page_size);
     }
 
     auto* const start{base_ + committed_pages_ * os_page_size};
     auto const bytes{(rounded_pages - committed_pages_) * os_page_size};
-    commit_bytes(start, bytes);
+    commit_bytes_64k(start, bytes);
     committed_pages_ = rounded_pages;
 }
 

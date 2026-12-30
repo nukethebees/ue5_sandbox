@@ -12,10 +12,10 @@ inline constexpr std::size_t os_page_size{4096};
 inline constexpr std::size_t commitment_granularity{64 * 1024};
 static_assert(commitment_granularity % os_page_size == 0);
 
-[[nodiscard]] auto reserve_bytes(std::size_t bytes) noexcept -> std::byte*;
-void commit_bytes(std::byte* start, std::size_t bytes) noexcept;
-[[nodiscard]] auto reserve_page_bytes(std::size_t bytes) noexcept -> std::byte*;
-void commit_page_bytes(std::byte* start, std::size_t bytes) noexcept;
+[[nodiscard]] auto reserve_bytes_64k(std::size_t bytes) noexcept -> std::byte*;
+void commit_bytes_64k(std::byte* start, std::size_t bytes) noexcept;
+[[nodiscard]] auto reserve_bytes_4k(std::size_t bytes) noexcept -> std::byte*;
+void commit_bytes_4k(std::byte* start, std::size_t bytes) noexcept;
 void release_bytes(std::byte* base) noexcept;
 
 class VirtualRegion {
