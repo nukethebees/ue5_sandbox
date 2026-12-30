@@ -13,6 +13,7 @@
 #include <cassert>
 #include <cstring>
 #include <memory>
+#include <string_view>
 #include <utility>
 
 HWY_BEFORE_NAMESPACE();
@@ -184,8 +185,17 @@ auto StringLookup::operator=(StringLookup&& other) noexcept -> StringLookup& {
 
 auto StringLookup::find_generic(std::string_view text, Strings const& strings) const noexcept
     -> std::optional<StringId> {
+    auto const bytes{strings.bytes()};
+    auto const slices{strings.slices()};
+
     for (auto const id : generic_) {
-        if (strings.view_external(id) == text) {
+        assert(detail::is_external(id));
+        auto const slice{slices[id.payload()]};
+        if (slice.count != text.size()) {
+            continue;
+        }
+
+        if (std::string_view{bytes.data() + slice.offset, slice.count} == text) {
             return id;
         }
     }

@@ -14,7 +14,7 @@ Strings::Strings() noexcept {
     slices_.emplace_back();
     for (std::size_t i{}; i < common_string_ids::texts.size(); ++i) {
         static_cast<void>(intern(common_string_ids::texts[i]));
-        assert(view_external(common_string_ids::ids[i]) == common_string_ids::texts[i]);
+        assert(view(common_string_ids::ids[i]) == common_string_ids::texts[i]);
     }
 }
 
@@ -24,7 +24,8 @@ auto Strings::intern(std::string_view const text) noexcept -> StringId {
 
 auto Strings::slice(StringId const source, IndexSpan const range) noexcept -> StringId {
     auto const embedded{detail::decode_embedded(source)};
-    auto const parent{embedded ? IndexSpan{} : external_span(source)};
+    assert(embedded || detail::is_external(source));
+    auto const parent{embedded ? IndexSpan{} : slices_[source.payload()]};
     assert(std::size_t{range.offset} + range.count <= (embedded ? embedded->size() : parent.count));
     if (range.is_empty()) {
         return {};
@@ -43,17 +44,9 @@ auto Strings::view(StringId const id) const noexcept -> StringView {
         return *embedded;
     }
 
-    return StringView{view_external(id)};
-}
-
-auto Strings::view_external(StringId const id) const noexcept -> std::string_view {
-    auto const slice{external_span(id)};
-    return {bytes_.data() + slice.offset, slice.count};
-}
-
-auto Strings::external_span(StringId const id) const noexcept -> IndexSpan {
     assert(detail::is_external(id));
-    return slices_[id.payload()];
+    auto const slice{slices_[id.payload()]};
+    return {bytes_.data() + slice.offset, slice.count};
 }
 
 auto Strings::append_text(std::string_view const text) noexcept -> IndexSpan {

@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <span>
 #include <string_view>
 
 namespace ioj {
@@ -31,11 +32,10 @@ class Strings {
     // that remains stable across growth until the repository is destroyed.
     [[nodiscard]] auto view(StringId id) const noexcept -> StringView;
 
-  private:
-    friend class StringLookup;
+    [[nodiscard]] auto bytes() const noexcept -> std::span<char const> { return bytes_; }
+    [[nodiscard]] auto slices() const noexcept -> std::span<IndexSpan const> { return slices_; }
 
-    [[nodiscard]] auto view_external(StringId id) const noexcept -> std::string_view;
-    [[nodiscard]] auto external_span(StringId id) const noexcept -> IndexSpan;
+  private:
     [[nodiscard]] auto append_text(std::string_view text) noexcept -> IndexSpan;
     [[nodiscard]] auto intern(std::string_view text, IndexSpan source) noexcept -> StringId;
 
