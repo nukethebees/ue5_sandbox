@@ -43,7 +43,13 @@ option(IOJ_BUILD_DEVELOPER_TOOLS "Configure developer applications and their tes
 enable_testing()
 include(cmake/game_version.cmake)
 include(cmake/runtime_dependencies.cmake)
-include(cmake/rust_host_tools.cmake)
+foreach(tool IN ITEMS lispb coj benchmark-tools)
+  add_executable(host-${tool} IMPORTED)
+  set_target_properties(host-${tool} PROPERTIES
+    IMPORTED_LOCATION "${PROJECT_SOURCE_DIR}/out/host-tools/bin/${tool}${CMAKE_EXECUTABLE_SUFFIX}"
+  )
+endforeach()
+
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_subdirectory(cmake)
 
@@ -51,31 +57,11 @@ if(IOJ_ENABLE_ASAN)
   set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 endif()
 
-include(ExternalProject)
-set(lispb_release_dir "${PROJECT_SOURCE_DIR}/out/host-tools/lispb")
-set(lispb_executable "${lispb_release_dir}/bin/lispb${CMAKE_EXECUTABLE_SUFFIX}")
-ExternalProject_Add(lispb-release
-  SOURCE_DIR "${PROJECT_SOURCE_DIR}"
-  BINARY_DIR "${lispb_release_dir}"
-  CONFIGURE_COMMAND "${CMAKE_COMMAND}" --preset win-x64-clangcl-release -S <SOURCE_DIR> -B <BINARY_DIR>
-  BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target lispb-executable
-  BUILD_ALWAYS ON
-  INSTALL_COMMAND ""
-  EXCLUDE_FROM_ALL ON
-)
-
-sandbox_add_rust_host_tool(coj format_driver)
 add_custom_target(format
-  COMMAND "${format_driver}" format-files "${lispb_executable}"
+  COMMAND host-coj format-files "$<TARGET_FILE:host-lispb>"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
   USES_TERMINAL
   VERBATIM
-)
-add_dependencies(format coj-executable lispb-release)
-
-sandbox_add_rust_host_tool(
-  benchmark-tools
-  IOJ_BENCHMARK_TOOLS
 )
 
 set(IOJ_UNREAL_PROJECT_DIR "${PROJECT_SOURCE_DIR}/unreal")

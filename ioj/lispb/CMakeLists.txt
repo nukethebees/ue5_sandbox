@@ -201,7 +201,7 @@ function(lispb_add_target target operation)
   set(commands)
   foreach(inputs IN LISTS ARGN)
     list(APPEND commands
-      COMMAND "${lispb_executable}" --${operation} ${${inputs}}
+      COMMAND host-lispb --${operation} ${${inputs}}
     )
   endforeach()
   add_custom_target(${target}
@@ -210,7 +210,6 @@ function(lispb_add_target target operation)
     USES_TERMINAL
     VERBATIM
   )
-  add_dependencies(${target} lispb-release)
 endfunction()
 
 add_subdirectory(tests)

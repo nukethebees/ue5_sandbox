@@ -17,7 +17,7 @@ function(add_unreal_target target_name unreal_target)
   add_custom_target(${target_name}
     BYPRODUCTS ${build_BYPRODUCTS}
     COMMAND
-      coj unreal-build
+      host-coj unreal-build
       --build-script "${UE_BUILD_SCRIPT}"
       --target ${unreal_target}
       --platform ${UE_PLATFORM}
