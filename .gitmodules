@@ -41,3 +41,7 @@
 	path = ioj/third_party/miniaudio
 	url = https://github.com/mackron/miniaudio.git
 	shallow = true
+[submodule "ioj/third_party/cgltf"]
+	path = ioj/third_party/cgltf
+	url = https://github.com/jkuhlmann/cgltf.git
+	shallow = true

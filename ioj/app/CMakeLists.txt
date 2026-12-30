@@ -69,6 +69,7 @@ target_compile_definitions(ioj-game
 target_link_libraries(ioj-game
   PRIVATE
     ioj
+    cgltf
     imgui
     CLI11::CLI11
     CpuFeatures::cpu_features
