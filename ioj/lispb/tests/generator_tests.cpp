@@ -58,7 +58,7 @@ TEST_F(OutputTest, ReportsMissingGeneratedFilesAsStale) {
 
     auto const comparison{check_files(output_diagnostics_, files, directory).value()};
     ASSERT_EQ(comparison.outdated.size(), 1u);
-    auto const& row{comparison.outdated.front()};
+    auto const& row{comparison.outdated[0]};
     EXPECT_EQ(comparison.files.path(row.relative), "Generated/Missing.h");
     ASSERT_EQ(publish_files(output_diagnostics_, files, directory, directory), DiagnosticId{});
     ASSERT_TRUE(comparison.files.attributes(row.destination));
