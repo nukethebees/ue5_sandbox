@@ -7,6 +7,7 @@
 #include <ioj/s7/reader.h>
 
 #include <expected>
+#include <string>
 #include <utility>
 
 namespace ioj::levels::authoring {
@@ -20,21 +21,23 @@ auto decode_level(s7::Ast const& ast,
         return input;
     }
 
-    Diagnostics errors;
-    validate_configuration(input->settings, s7::field_path(path, "settings"), errors);
+    Diagnostics diagnostics;
+    validate_configuration(input->settings, s7::field_path(path, "settings"), diagnostics);
     if (validate_placement) {
-        validate_minefield_radii(input->minefields, s7::field_path(path, "minefields"), errors);
+        validate_minefield_radii(
+            input->minefields, s7::field_path(path, "minefields"), diagnostics);
     }
 
-    if (!errors.empty()) {
-        s7::AstDiagnostics diagnostics;
-        diagnostics.reserve(errors.size());
-        for (auto& error : errors) {
-            diagnostics.emplace_back(s7::AstErrorCode::InvalidNumber,
-                                     std::move(error.node_path),
-                                     std::move(error.message));
+    if (!diagnostics.errors.empty()) {
+        s7::AstDiagnostics ast_errors;
+        ast_errors.reserve(diagnostics.errors.size());
+        for (auto const& error : diagnostics.errors) {
+            ast_errors.emplace_back(s7::AstErrorCode::InvalidNumber,
+                                    std::string{diagnostics.strings.view(error.node_path)},
+                                    std::string{diagnostics.strings.view(error.message)});
         }
-        return std::unexpected{std::move(diagnostics)};
+
+        return std::unexpected{std::move(ast_errors)};
     }
 
     return input;

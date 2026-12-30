@@ -48,10 +48,8 @@ auto read_config(s7::S7Sources& sources,
 
     auto result{s7::read<T>(*ast, ast->root, export_name)};
     if (!result) {
-        return err<ConfigResult>(
-            std::format("{}: {}",
-                        path_to_utf8(path),
-                        format_diagnostics(detail::diagnostics(std::move(result.error())))));
+        return err<ConfigResult>(std::format(
+            "{}: {}", path_to_utf8(path), format_diagnostics(detail::diagnostics(result.error()))));
     }
 
     return ok<ConfigResult>(std::move(*result));
@@ -145,11 +143,11 @@ auto read_entity_definitions(std::filesystem::path const& script_root)
         return definitions;
     }
 
-    Diagnostics errors;
-    validate_entity_definitions(*definitions, "shared-entity-definitions", errors);
-    if (!errors.empty()) {
+    Diagnostics diagnostics;
+    validate_entity_definitions(*definitions, "shared-entity-definitions", diagnostics);
+    if (!diagnostics.errors.empty()) {
         return std::unexpected{
-            std::format("{}: {}", path_to_utf8(path), format_diagnostics(errors))};
+            std::format("{}: {}", path_to_utf8(path), format_diagnostics(diagnostics))};
     }
 
     return definitions;

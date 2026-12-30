@@ -14,10 +14,10 @@ auto parse_settings(s7::Ast const& ast, s7::NodeIndex root) -> SettingsReadResul
         return settings;
     }
 
-    Diagnostics errors;
-    validate_configuration(*settings, "", errors);
-    if (!errors.empty()) {
-        return std::unexpected{std::move(errors)};
+    Diagnostics diagnostics;
+    validate_configuration(*settings, "", diagnostics);
+    if (!diagnostics.errors.empty()) {
+        return std::unexpected{std::move(diagnostics)};
     }
 
     return settings;

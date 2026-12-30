@@ -33,10 +33,9 @@ inline auto diagnostic_code(s7::AstErrorCode const code) -> DiagnosticCode {
     }
     std::unreachable();
 }
-inline auto diagnostics(s7::AstDiagnostics errors) -> Diagnostics {
+inline auto diagnostics(s7::AstDiagnostics const& errors) -> Diagnostics {
     Diagnostics result;
-    result.reserve(errors.size());
-    for (auto& error : errors) {
+    for (auto const& error : errors) {
         auto code{diagnostic_code(error.code)};
         if (error.code == s7::AstErrorCode::UnknownSymbol) {
             if (error.node_path.ends_with(".team")) {
@@ -45,7 +44,7 @@ inline auto diagnostics(s7::AstDiagnostics errors) -> Diagnostics {
                 code = DiagnosticCode::UnsupportedArchetype;
             }
         }
-        result.push_back({code, std::move(error.node_path), std::move(error.message)});
+        result.add(code, error.node_path, error.message);
     }
     return result;
 }

@@ -29,11 +29,11 @@ void read_entry(DefinitionStorage<Definition>& storage,
     auto const relative{std::filesystem::path{std::u8string{path->begin(), path->end()}}};
     if (relative.empty() || relative.has_root_path() ||
         std::ranges::any_of(relative, [](auto const& part) { return part == ".."; })) {
-        storage.append(source,
-                       std::unexpected{Diagnostics{
-                           Diagnostic{DiagnosticCode::InvalidType,
-                                      "path",
-                                      "Definition paths must be relative to the root directory"}}});
+        Diagnostics diagnostics;
+        diagnostics.add(DiagnosticCode::InvalidType,
+                        "path",
+                        "Definition paths must be relative to the root directory");
+        storage.append(source, std::unexpected{std::move(diagnostics)});
         return;
     }
 
@@ -72,8 +72,8 @@ auto DefinitionReader::read_root_file(s7::S7Sources& sources,
                        return s7::read<CatalogInput>(ast, ast.root, "catalog");
                    })};
     if (!paths) {
-        return with_source_path(
-            ioj::err<CatalogReadResult>(detail::diagnostics(std::move(paths.error()))), full_path);
+        return with_source_path(ioj::err<CatalogReadResult>(detail::diagnostics(paths.error())),
+                                full_path);
     }
     DefinitionStorage<LevelDefinition> levels;
     DefinitionStorage<CampaignDefinition> campaigns;
