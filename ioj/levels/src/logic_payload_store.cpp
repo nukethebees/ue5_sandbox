@@ -9,12 +9,12 @@
 namespace ioj::levels {
 namespace {
 template <typename Ref, typename Payload, typename Kind>
-auto append(std::vector<Payload>& rows, auto&& value, Kind kind) -> Ref {
+auto append(VirtualArray<Payload>& rows, auto&& value, Kind kind) -> Ref {
     auto const index{rows.size()};
     require(index <= Ref::index_layout.value_mask,
             "Level logic payload index exceeds its packed field");
 
-    Ref const ref{static_cast<std::uint32_t>(index), kind};
+    Ref const ref{index, kind};
     rows.push_back(std::forward<decltype(value)>(value));
     return ref;
 }

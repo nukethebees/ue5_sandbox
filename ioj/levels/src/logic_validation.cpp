@@ -29,10 +29,6 @@ void validate_logic(LogicDefinition const& logic,
         }
     }};
     auto const count{logic.expressions.size()};
-    if (!std::in_range<ExprIndex>(count)) {
-        error("level.logic.expressions", "Too many expressions for the expression index");
-        return;
-    }
     auto require_expression{[&](ExprIndex index, std::string const& path) {
         if (index >= count) {
             error(path, std::format("Invalid expression reference: {}", index));
@@ -78,7 +74,7 @@ void validate_logic(LogicDefinition const& logic,
     }};
     effects(logic.initial_effects, "level.logic.initial-effects");
     auto const rule_count{logic.rules.size()};
-    for (std::size_t i{}; i < rule_count; ++i) {
+    for (std::uint32_t i{}; i < rule_count; ++i) {
         auto const& rule{logic.rules[i]};
         auto const path{std::format("level.logic.rules[{}]", i)};
         require_expression(rule.when, path + ".when");
@@ -86,7 +82,7 @@ void validate_logic(LogicDefinition const& logic,
     }
 
     auto const latch_count{logic.latches.size()};
-    for (std::size_t i{}; i < latch_count; ++i) {
+    for (LatchIndex i{}; i < latch_count; ++i) {
         auto const& latch{logic.latches[i]};
         auto const path{std::format("level.logic.latches[{}]", i)};
         require_expression(latch.when, path + ".when");
@@ -95,7 +91,7 @@ void validate_logic(LogicDefinition const& logic,
 
     std::unordered_set<EntityId> grouped;
     auto const group_count{logic.spawn_groups.size()};
-    for (std::size_t i{}; i < group_count; ++i) {
+    for (SpawnGroupIndex i{}; i < group_count; ++i) {
         auto const& group{logic.spawn_groups[i]};
         auto const path{std::format("level.logic.spawn-groups[{}]", i)};
         if (group.name.empty() || std::ranges::contains(std::span{logic.spawn_groups}.first(i),
@@ -123,7 +119,7 @@ void validate_logic(LogicDefinition const& logic,
             }
         }
     }
-    for (std::size_t i{}; i < count; ++i) {
+    for (ExprIndex i{}; i < count; ++i) {
         auto const expression{logic.expressions[i]};
         auto const path{std::format("level.logic.expressions[{}]", i)};
         if (!payloads.contains(expression)) {
@@ -182,7 +178,7 @@ void validate_logic(LogicDefinition const& logic,
         std::size_t next{};
     };
     FrameArray<std::uint8_t> states;
-    states.set_num(static_cast<ExprIndex>(count));
+    states.set_num(count);
     FrameArray<Visit> stack;
     for (ExprIndex index{}; index < count; ++index) {
         if (states[index]) {

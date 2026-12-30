@@ -191,7 +191,7 @@ auto compile_level(LevelDefinition const& level,
     }
 
     VirtualArray<sim::EventHandle> spawn_effects;
-    spawn_effects.reserve(static_cast<std::uint32_t>(logic.spawn_groups.size()));
+    spawn_effects.reserve(logic.spawn_groups.size());
     for (auto const& group : logic.spawn_groups) {
         auto const fighter_offset{static_cast<std::int32_t>(fighter_spawns.size())};
         auto const capital_offset{capital_end};
@@ -221,7 +221,7 @@ auto compile_level(LevelDefinition const& level,
     }
 
     VirtualArray<sim::ExprHandle> expressions;
-    expressions.add_defaulted(static_cast<std::uint32_t>(logic.expressions.size()));
+    expressions.add_defaulted(logic.expressions.size());
     output.conditions.append(
         logic.payloads, logic.expressions, {entities, timers.view()}, expressions);
 

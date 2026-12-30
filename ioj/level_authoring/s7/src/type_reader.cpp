@@ -3,6 +3,7 @@
 #include <ioj/levels/logic_payload_store.h>
 #include <ioj/levels/logic_payloads.h>
 #include <ioj/s7/record_reader.h>
+#include <ioj/virtual_array.h>
 
 #include <array>
 #include <format>
@@ -119,12 +120,11 @@ static auto read_effect(LogicPayloadStore& store,
     std::unreachable();
 }
 
-static auto read_effects(LogicPayloadStore& store,
-                         Ast const& ast,
-                         NodeIndex node,
-                         std::string_view path,
-                         ReadMode mode) -> ReadResult<std::vector<EffectRef>> {
-    return s7::read_vector<EffectRef>(
+template <typename Storage = std::vector<EffectRef>>
+static auto read_effects(
+    LogicPayloadStore& store, Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode)
+    -> ReadResult<Storage> {
+    return s7::read_vector<EffectRef, Storage>(
         ast,
         node,
         path,
@@ -209,7 +209,7 @@ auto TypeReader<levels::LogicDefinition>::read(Ast const& ast,
         return propagate_error(args);
     }
     LogicPayloadStore store;
-    auto expressions{s7::read_vector<ExpressionRef>(
+    auto expressions{s7::read_vector<ExpressionRef, VirtualArray<ExpressionRef>>(
         ast,
         (*args)[0],
         field_path(path, "expressions"),
@@ -222,8 +222,8 @@ auto TypeReader<levels::LogicDefinition>::read(Ast const& ast,
         return propagate_error(expressions);
     }
 
-    auto latches{
-        s7::read<std::vector<LatchDefinition>>(ast, (*args)[1], field_path(path, "latches"), mode)};
+    auto latches{s7::read<VirtualArray<LatchDefinition>>(
+        ast, (*args)[1], field_path(path, "latches"), mode)};
     if (!latches) {
         return propagate_error(latches);
     }
@@ -233,18 +233,19 @@ auto TypeReader<levels::LogicDefinition>::read(Ast const& ast,
         return propagate_error(timers);
     }
 
-    auto groups{s7::read<std::vector<SpawnGroupDefinition>>(
+    auto groups{s7::read<VirtualArray<SpawnGroupDefinition>>(
         ast, (*args)[3], field_path(path, "spawn-groups"), mode)};
     if (!groups) {
         return propagate_error(groups);
     }
 
-    auto initial{read_effects(store, ast, (*args)[4], field_path(path, "initial-effects"), mode)};
+    auto initial{read_effects<VirtualArray<EffectRef>>(
+        store, ast, (*args)[4], field_path(path, "initial-effects"), mode)};
     if (!initial) {
         return propagate_error(initial);
     }
 
-    auto rules{s7::read_vector<EventRule>(
+    auto rules{s7::read_vector<EventRule, VirtualArray<EventRule>>(
         ast,
         (*args)[5],
         field_path(path, "rules"),

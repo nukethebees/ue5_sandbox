@@ -7,9 +7,9 @@
 #include <ioj/levels/logic_payloads.h>
 #include <ioj/levels/not_expr.h>
 #include <ioj/levels/xor_expr.h>
+#include <ioj/virtual_array.h>
 
 #include <span>
-#include <vector>
 
 namespace ioj::levels {
 struct LogicPayloadStore {
@@ -37,20 +37,20 @@ struct LogicPayloadStore {
     auto latch_index(ExpressionRef ref) const -> LatchIndex;
     auto children(ExpressionRef ref) const -> std::span<ExprIndex const>;
 
-    std::vector<AllExpr> all;
-    std::vector<AnyExpr> any;
-    std::vector<NotExpr> negations;
-    std::vector<XorExpr> exclusive_or;
-    std::vector<EntityDestroyedExpr> destroyed;
-    std::vector<EntityReachedPositionExpr> reached_position;
-    std::vector<TimerElapsedExpr> elapsed;
-    std::vector<LatchedTrueExpr> latched_true;
-    std::vector<LatchedFalseExpr> latched_false;
-    std::vector<EntityKillsReachedExpr> kills_reached;
+    VirtualArray<AllExpr> all;
+    VirtualArray<AnyExpr> any;
+    VirtualArray<NotExpr> negations;
+    VirtualArray<XorExpr> exclusive_or;
+    VirtualArray<EntityDestroyedExpr> destroyed;
+    VirtualArray<EntityReachedPositionExpr> reached_position;
+    VirtualArray<TimerElapsedExpr> elapsed;
+    VirtualArray<LatchedTrueExpr> latched_true;
+    VirtualArray<LatchedFalseExpr> latched_false;
+    VirtualArray<EntityKillsReachedExpr> kills_reached;
 
-    std::vector<WinEffect> wins;
-    std::vector<ChangePointsEffect> points_changes;
-    std::vector<SpawnEffect> spawns;
-    std::vector<StartTimerEffect> timer_starts;
+    VirtualArray<WinEffect> wins;
+    VirtualArray<ChangePointsEffect> points_changes;
+    VirtualArray<SpawnEffect> spawns;
+    VirtualArray<StartTimerEffect> timer_starts;
 };
 }

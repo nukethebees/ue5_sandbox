@@ -2,6 +2,7 @@
 #include <ioj/levels/identifiers.h>
 #include <ioj/levels/logic_indices.h>
 #include <ioj/levels/logic_payload_store.h>
+#include <ioj/virtual_array.h>
 
 #include <cstdint>
 #include <string>
@@ -25,11 +26,11 @@ struct EventRule {
 struct LogicDefinition {
     auto operator==(LogicDefinition const&) const -> bool = default;
     LogicPayloadStore payloads;
-    std::vector<ExpressionRef> expressions{};
-    std::vector<LatchDefinition> latches{};
+    VirtualArray<ExpressionRef> expressions{};
+    VirtualArray<LatchDefinition> latches{};
     std::uint32_t timer_count{};
-    std::vector<SpawnGroupDefinition> spawn_groups{};
-    std::vector<EffectRef> initial_effects{};
-    std::vector<EventRule> rules{};
+    VirtualArray<SpawnGroupDefinition> spawn_groups{};
+    VirtualArray<EffectRef> initial_effects{};
+    VirtualArray<EventRule> rules{};
 };
 }
