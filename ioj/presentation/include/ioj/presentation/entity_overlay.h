@@ -5,8 +5,9 @@
 #include <ioj/settings/entity_overlay.h>
 #include <ioj/sim/entities/entity_type_radii.h>
 #include <ioj/ui/entity_overlay.h>
+#include <ioj/virtual_array.h>
 
-#include <vector>
+#include <span>
 
 namespace ioj::presentation {
 struct EntityOverlayHealthMaximums;
@@ -20,6 +21,6 @@ auto collect_entity_overlay_instances(std::span<AgentDisplayBatch const> batches
                                       EntityOverlayHealthMaximums const& maximum_health,
                                       Vector3f origin,
                                       float maximum_range,
-                                      std::vector<ui::entity_overlay::Instance>& output_instances)
+                                      VirtualArray<ui::entity_overlay::Instance>& output_instances)
     -> EntityOverlayCollectionResult;
 }

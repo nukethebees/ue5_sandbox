@@ -2,6 +2,7 @@
 
 #include <ioj/presentation/entity_overlay_health_maximums.h>
 #include <ioj/presentation/entity_overlay_team_colours.h>
+#include <ioj/virtual_array.h>
 
 #include <algorithm>
 #include <cassert>
@@ -62,7 +63,7 @@ auto collect_entity_overlay_instances(std::span<AgentDisplayBatch const> const b
                                       EntityOverlayHealthMaximums const& maximum_health,
                                       Vector3f const origin,
                                       float const maximum_range,
-                                      std::vector<ui::entity_overlay::Instance>& output_instances)
+                                      VirtualArray<ui::entity_overlay::Instance>& output_instances)
     -> EntityOverlayCollectionResult {
     auto const count{display_entity_count(batches)};
     output_instances.clear();

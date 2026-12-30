@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/ui/entity_overlay.h>
+#include <ioj/virtual_array.h>
 
 #include "Containers/Array.h"
 #include "Containers/ArrayView.h"
@@ -10,8 +11,6 @@
 #include "Math/Matrix.h"
 #include "Math/Vector.h"
 #include "Templates/SharedPointer.h"
-
-#include <vector>
 
 struct SPACEGAMERENDERING_API FEntityOverlayStyle {
     FVector2f bar_size_pixels{64.0f, 8.0f};
@@ -39,5 +38,5 @@ struct SPACEGAMERENDERING_API FEntityOverlayView {
 };
 
 struct SPACEGAMERENDERING_API FEntityOverlayFrame {
-    std::vector<ioj::ui::entity_overlay::Instance> instances;
+    ioj::VirtualArray<ioj::ui::entity_overlay::Instance> instances;
 };
