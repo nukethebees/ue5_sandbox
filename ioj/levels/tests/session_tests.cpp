@@ -1,4 +1,5 @@
 #include <ioj/duration.h>
+#include <ioj/frame_array.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/menu/main_menu.h>
 
@@ -21,7 +22,8 @@ TEST(LaunchOptions, ValidatesTimeScaleAndOptionalDuration) {
     }
 
     MainMenu menu;
-    auto const tabs{menu.content_targets({})};
+    FrameArray<MenuTarget> storage;
+    auto const tabs{menu.content_targets({}, storage)};
     ASSERT_EQ(tabs.size(), 2u);
     EXPECT_EQ(tabs[0], MenuTarget{authoring::LevelCatalogCategory::Playable});
     EXPECT_EQ(tabs[1], MenuTarget{authoring::LevelCatalogCategory::BattleViewer});
