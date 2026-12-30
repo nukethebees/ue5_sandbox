@@ -7,7 +7,7 @@
 namespace ioj {
 auto DiffReport::message() const -> std::string {
     std::string text;
-    for (auto const& difference : differences) {
+    for (auto const& difference : differences.view()) {
         std::format_to(std::back_inserter(text),
                        "{}\n  Expected: {}\n  Actual:   {}\n",
                        difference.path,

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/aggregate_fields.h>
+#include <ioj/frame_array.h>
 
 #include <algorithm>
 #include <concepts>
@@ -13,7 +14,6 @@
 #include <string_view>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 namespace ioj {
 struct Difference {
@@ -28,10 +28,10 @@ struct DiffReport {
     template <typename T>
     void diff(auto const& component, T const& expected, T const& actual);
 
-    [[nodiscard]] auto empty() const -> bool { return differences.empty() && omitted == 0; }
+    [[nodiscard]] auto empty() const -> bool { return differences.is_empty() && omitted == 0; }
     [[nodiscard]] auto message() const -> std::string;
 
-    std::vector<Difference> differences;
+    FrameArray<Difference> differences;
     std::size_t omitted{};
     std::size_t limit{64};
 };
@@ -55,11 +55,11 @@ class DiffContext {
 
     template <typename T>
     void mismatch(T const& expected, T const& actual) {
-        if (result_.differences.size() >= result_.limit) {
+        if (result_.differences.num() >= result_.limit) {
             ++result_.omitted;
             return;
         }
-        result_.differences.push_back({path_, describe(expected), describe(actual)});
+        result_.differences.add({path_, describe(expected), describe(actual)});
     }
   private:
     struct RestorePath {
