@@ -2,6 +2,7 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "type_layouts.h"
+#include <ioj/frame_array.h>
 
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -587,7 +588,7 @@ class SoaLowering : public CppIRBuilder {
         auto const commit_bytes_64k{named_type(
             "ioj::memory::commit_bytes_64k", NameOrigin::global, {"ioj/memory/virtual_region.h"})};
         Expr capacity{};
-        std::vector<Syntax> capacities;
+        ioj::FrameArray<Syntax> capacities;
         for (auto const& group : groups) {
             auto const tag{suffix(group)};
             auto const previous{named("previous" + tag)};
@@ -620,7 +621,7 @@ class SoaLowering : public CppIRBuilder {
             body.add(blank_line());
             auto const usable{usable_rows(group, next)};
             if (heterogeneous) {
-                capacities.push_back(usable);
+                capacities.add(usable);
             } else {
                 capacity = usable;
             }
@@ -628,8 +629,8 @@ class SoaLowering : public CppIRBuilder {
 
         if (heterogeneous) {
             auto const minimum{named_type("std::min", NameOrigin::global, {"algorithm"})};
-            capacity = group_count == 2 ? call(minimum, capacities)
-                                        : call(minimum, {init_list(capacities)});
+            capacity = group_count == 2 ? call(minimum, capacities.view())
+                                        : call(minimum, {init_list(capacities.view())});
         }
 
         body.add(expr_stmt(binary(

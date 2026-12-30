@@ -194,12 +194,8 @@ auto CppRenderer::append_type(std::string& output, CppTypeId const type, RenderC
         auto const spelling{ir_.types.spelling(type)};
         output += spelling.as_view();
     } else if (shape.form == CppTypeForm::named) {
-        std::vector<StringId> components;
-
-        for (auto const component :
-             std::span{ir_.types.name_components_}.subspan(shape.parts.offset, shape.parts.count)) {
-            components.push_back(component);
-        }
+        auto const components{
+            std::span{ir_.types.name_components_}.subspan(shape.parts.offset, shape.parts.count)};
 
         RETURN_IF_ERROR(append_name(output, components, shape.origin));
 

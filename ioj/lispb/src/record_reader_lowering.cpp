@@ -2,6 +2,7 @@
 
 #include "lowering_context.h"
 #include "s7_exports.h"
+#include <ioj/frame_array.h>
 #include <ioj/linear_set.h>
 
 #include <lispb/cpp/cpp_ir_builder.h>
@@ -92,7 +93,7 @@ class RecordReaderLowering : public CppIRBuilder {
         NodeListBuilder schema;
         schema.add(constexpr_member(standard.string_view, "tag", string_literal(tag)));
 
-        std::vector<Syntax> names;
+        ioj::FrameArray<Syntax> names;
         std::vector<CppTypeId> bases;
         if (type.kind() == TypeKind::EnumArray) {
             auto const index_type{ctx.graph.enum_arrays().index_type[type.enum_array().value()]};
@@ -102,15 +103,15 @@ class RecordReaderLowering : public CppIRBuilder {
                                                      {"ioj/s7/record_projection.h"}),
                                           {index}));
             for (auto field : ctx.graph.enums().values(index_type)) {
-                names.push_back(string_literal(ctx.graph.enums().spelling(field)));
+                names.add(string_literal(ctx.graph.enums().spelling(field)));
             }
         } else {
             for (auto member : records.members(type)) {
-                names.push_back(string_literal(records.member_name[member]));
+                names.add(string_literal(records.member_name[member]));
             }
         }
 
-        schema.add(array_member(standard, "field_names", standard.string_view, names));
+        schema.add(array_member(standard, "field_names", standard.string_view, names.view()));
         if (exports.flags[row].positional()) {
             schema.add(constexpr_member(standard.bool_, "positional", literal(true)));
         }
@@ -128,9 +129,9 @@ class RecordReaderLowering : public CppIRBuilder {
             return;
         }
 
-        std::vector<Syntax> absent;
+        ioj::FrameArray<Syntax> absent;
         for (auto ordinal : ordinals) {
-            absent.push_back(literal(ordinal));
+            absent.add(literal(ordinal));
         }
 
         auto const reader_name{template_id(name("TypeReader"), {type_reference(value_type)})};
@@ -139,7 +140,7 @@ class RecordReaderLowering : public CppIRBuilder {
 
         auto const reader{add_record({
             .name = reader_name,
-            .children = {array_member(standard, "allows_none", standard.size_t, absent)},
+            .children = {array_member(standard, "allows_none", standard.size_t, absent.view())},
             .bases = {template_type(named_type("ioj::s7::RecordReader", NameOrigin::global),
                                     {value_type})},
         })};

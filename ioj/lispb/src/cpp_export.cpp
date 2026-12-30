@@ -23,7 +23,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace lispb::cpp {
 auto module_include_path(std::string_view const header) noexcept -> std::string {
@@ -112,10 +111,8 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         }
 
         auto const name{strings.view(mapping.spelling)};
-        std::vector<StringId> includes;
-        if (mapping.header != StringId{}) {
-            includes.push_back(mapping.header);
-        }
+        std::span<StringId const> const includes{&mapping.header,
+                                                 mapping.header == StringId{} ? 0u : 1u};
 
         auto const type{types.intern(name.as_view(), includes)};
         auto const integer{native_integer(types, type)};

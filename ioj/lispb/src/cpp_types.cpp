@@ -1,5 +1,6 @@
 #include <lispb/cpp/cpp_types.h>
 
+#include <ioj/frame_array.h>
 #include <ioj/index_span.h>
 #include <ioj/string_view.h>
 #include <ioj/strings.h>
@@ -205,7 +206,7 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
 
     std::string spelling;
     bool has_spelling{true};
-    std::vector<StringId> dependencies;
+    ioj::FrameArray<StringId> dependencies;
 
     for (auto const part : parts) {
         assert(part.text == StringId{} || part.type == CppTypeId{});
@@ -216,8 +217,8 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
             spelling += part_spelling.as_view();
 
             for (auto const dependency : this->dependencies(part.type)) {
-                if (std::ranges::find(dependencies, dependency) == dependencies.end()) {
-                    dependencies.push_back(dependency);
+                if (!std::ranges::contains(dependencies.view(), dependency)) {
+                    dependencies.add(dependency);
                 }
             }
         } else {
@@ -235,7 +236,7 @@ auto CppTypes::compose(std::span<CppTypePart const> const parts,
                              .initializer_element_type = initializer_element_type,
                              .unqualified_type = unqualified_type};
     parts_.push_back(parts);
-    auto const result{intern_shape(spelling, dependencies, shape)};
+    auto const result{intern_shape(spelling, dependencies.view(), shape)};
     if (shapes_[result.value].parts.offset != shape.parts.offset) {
         parts_.remove_suffix(parts_.size() - shape.parts.offset);
     }
@@ -331,21 +332,24 @@ auto CppTypes::nested_type(CppTypeId const owner, StringId const member) -> CppT
 
 auto CppTypes::template_type(CppTypeId const primary, std::span<CppTypeId const> const arguments)
     -> CppTypeId {
-    std::vector<CppTypePart> parts{{.type = primary}, {.text = strings_.intern("<")}};
+    ioj::FrameArray<CppTypePart> parts;
+    parts.reserve(static_cast<std::uint32_t>(3 + 2 * arguments.size()));
+    parts.add({.type = primary});
+    parts.add({.text = strings_.intern("<")});
 
     for (auto const argument : arguments) {
-        if (parts.size() != 2) {
-            parts.push_back({.text = strings_.intern(", ")});
+        if (parts.num() != 2) {
+            parts.add({.text = strings_.intern(", ")});
         }
 
-        parts.push_back({.type = argument});
+        parts.add({.type = argument});
     }
 
-    parts.push_back({.text = strings_.intern(">")});
+    parts.add({.text = strings_.intern(">")});
     auto const element_type{primary == std.array && arguments.size() == 2 ? arguments.front()
                                                                           : CppTypeId{}};
 
-    return compose(parts, element_type);
+    return compose(parts.view(), element_type);
 }
 
 auto CppTypes::with_dependencies(CppTypeId const base, std::span<StringId const> const dependencies)

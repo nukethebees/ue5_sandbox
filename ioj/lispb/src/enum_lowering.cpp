@@ -3,6 +3,7 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "string_enum_parser.h"
+#include <ioj/frame_array.h>
 
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -71,19 +72,20 @@ class EnumLowering : public CppIRBuilder {
         using Result = ErrorOr<NodeId>;
 
         std::string blob;
-        std::vector<std::size_t> offsets{0};
+        ioj::FrameArray<std::size_t> offsets;
         auto const offset_count{names.size() + 1};
-        offsets.reserve(offset_count);
+        offsets.reserve(static_cast<std::uint32_t>(offset_count));
+        offsets.add(0);
 
         for (std::string_view text : names) {
             // Preserve the old null-terminated literal conversion, including embedded nulls.
             text = text.substr(0, text.find('\0'));
             blob += text;
             blob += '\0';
-            offsets.push_back(blob.size());
+            offsets.add(blob.size());
         }
 
-        auto const maximum{offsets.back()};
+        auto const maximum{offsets.view().back()};
         if (maximum > std::numeric_limits<std::uint32_t>::max()) {
             return err<Result>(
                 diagnostics.add<DiagnosticKind::EnumStringTableExceedsUint32TOffsets>({}));
@@ -95,18 +97,19 @@ class EnumLowering : public CppIRBuilder {
         }
 
         auto const literal_value{string_literal(blob)};
-        std::vector<Syntax> offset_values;
-        auto const count{offsets.size()};
+        ioj::FrameArray<Syntax> offset_values;
+        auto const count{offsets.num()};
+        offset_values.reserve(count);
 
-        for (auto const offset : offsets) {
-            offset_values.push_back(literal(offset));
+        for (auto const offset : offsets.view()) {
+            offset_values.add(literal(offset));
         }
 
         auto const offset_type{standard.integer(bits)};
         auto const offsets_type{
             template_type(standard.array, {offset_type, intern_type(std::to_string(count))})};
         auto initializer{init_list(
-            {literal_value, init_list(offset_values, offsets_type)},
+            {literal_value, init_list(offset_values.view(), offsets_type)},
             named_type("ioj::PackedStrings", NameOrigin::global, {"ioj/enum_strings.h"}))};
         if (!sparse_keys.empty()) {
             initializer = init_list(
@@ -157,7 +160,7 @@ class EnumLowering : public CppIRBuilder {
             emission.header_global = {namespace_node("ioj", enum_traits(ctx, schema, enum_type))};
         }
 
-        std::vector<std::uint32_t> dense;
+        ioj::FrameArray<std::uint32_t> dense;
         if (std::ranges::any_of(helpers, is_schema_enum_helper_string_conversion)) {
             auto const values{enums.values(schema)};
             auto const count{values.size()};
@@ -166,9 +169,9 @@ class EnumLowering : public CppIRBuilder {
                     auto const code{codes[id]};
                     return !code.negative && code.magnitude < count;
                 })) {
-                dense.resize(count);
+                dense.set_num(static_cast<std::uint32_t>(count));
                 for (auto const id : values) {
-                    dense[codes[id].magnitude] = id;
+                    dense.view()[codes[id].magnitude] = id;
                 }
             }
         }
@@ -179,7 +182,8 @@ class EnumLowering : public CppIRBuilder {
                                     : helper == lispb::LanguageKeyword::ToDisplayString
                                         ? "Display"
                                         : "Serialized"};
-                auto packed_enum_strings_result{packed_enum_strings(ctx, schema, category, dense)};
+                auto packed_enum_strings_result{
+                    packed_enum_strings(ctx, schema, category, dense.view())};
                 RETURN_IF_ERROR(packed_enum_strings_result);
                 emission.header_global.push_back(*packed_enum_strings_result);
             }
@@ -207,11 +211,11 @@ class EnumLowering : public CppIRBuilder {
         auto const qualified{ctx.spelling(schema)};
         auto const enum_type{named_type(qualified.as_view(), NameOrigin::global)};
 
-        std::vector<Syntax> sparse_keys;
+        ioj::FrameArray<Syntax> sparse_keys;
 
         if (dense.empty()) {
             for (auto value : values) {
-                sparse_keys.push_back(
+                sparse_keys.add(
                     scope_member(enum_type, pascal_case(ctx.text(enums.enumerator_name[value]))));
             }
         }
@@ -239,7 +243,7 @@ class EnumLowering : public CppIRBuilder {
                                            qualified.as_view(),
                                            category,
                                            names,
-                                           sparse_keys);
+                                           sparse_keys.view());
     }
 
     auto enum_values(LoweringContext& ctx, TypeId schema) -> std::vector<EnumeratorDefinition> {
@@ -302,11 +306,11 @@ class EnumLowering : public CppIRBuilder {
         auto const& enums{ctx.graph.enums()};
         auto const row{schema.enumeration().value()};
         auto const values{enums.values(schema)};
-        std::vector<StringId> groups;
+        ioj::FrameArray<StringId> groups;
         for (auto value : values) {
             for (auto group : enums.enumerator_groups[value]) {
-                if (!std::ranges::contains(groups, group)) {
-                    groups.push_back(group);
+                if (!std::ranges::contains(groups.view(), group)) {
+                    groups.add(group);
                 }
             }
         }
@@ -319,22 +323,22 @@ class EnumLowering : public CppIRBuilder {
             return scope_member(enum_type, pascal_case(ctx.text(enums.enumerator_name[id])));
         };
 
-        for (auto group : groups) {
+        for (auto group : groups.view()) {
             auto const members{enums.distinct_members(schema, group)};
-            std::vector<Syntax> array_values;
+            ioj::FrameArray<Syntax> array_values;
             for (auto value : values) {
                 if (std::ranges::contains(enums.enumerator_groups[value], group)) {
-                    array_values.push_back(member(value));
+                    array_values.add(member(value));
                 }
             }
 
             auto const array_name{std::format(
                 "{}_{}_values", snake_case(ctx.text(enum_name)), snake_case(ctx.text(group)))};
             auto const array_type{template_type(
-                standard.array, {type_reference(enum_type), literal(array_values.size())})};
+                standard.array, {type_reference(enum_type), literal(array_values.view().size())})};
             result.add(variable(array_type,
                                 this->name(array_name),
-                                init_list(array_values),
+                                init_list(array_values.view()),
                                 {.flags = VariableOptions::inline_constexpr}));
 
             if (std::ranges::contains(enums.contiguous_groups[row], group)) {
@@ -360,17 +364,17 @@ class EnumLowering : public CppIRBuilder {
                 [&](auto id) { return unsigned_storage && code(id).magnitude == 0; })};
 
             if (predicates.size() > 4) {
-                std::vector<SwitchCase> cases;
+                ioj::FrameArray<SwitchCase> cases;
 
                 for (auto const id : members) {
                     auto const body_block{id == members.back()
                                               ? save_nodes({return_stmt(literal(true))})
                                               : save_nodes({})};
-                    cases.push_back({member(id), body_block, false});
+                    cases.add({member(id), body_block, false});
                 }
 
-                cases.push_back({Expr{}, save_nodes({return_stmt(literal(false))}), false});
-                body = {switch_stmt(named("value"), cases)};
+                cases.add({Expr{}, save_nodes({return_stmt(literal(false))}), false});
+                body = {switch_stmt(named("value"), cases.view())};
             } else {
                 auto predicate{predicates.front()};
                 auto const count{predicates.size()};
@@ -436,20 +440,19 @@ class EnumLowering : public CppIRBuilder {
             return {};
         }
 
-        std::vector<StringEnumEntry> entries;
+        ioj::FrameArray<StringEnumEntry> entries;
         bool indexed{true};
 
         for (auto const value : enums.values(schema)) {
             auto const code{enums.enumerator_code[value]};
             auto const value_name{pascal_case(ctx.text(enums.enumerator_name[value]))};
             auto const key{ctx.text(enums.enumerator_serialized_name[value])};
-            indexed = indexed && code == SignedMagnitude{entries.size()};
-            entries.push_back(
-                {std::string{key.as_view()}, scope_member(named_type(name), value_name)});
+            indexed = indexed && code == SignedMagnitude{entries.num()};
+            entries.add({std::string{key.as_view()}, scope_member(named_type(name), value_name)});
         }
 
         parsers.add(lower_string_enum_parser(
-            ctx, "try_parse_serialized_" + snake_name, name, "value", entries, indexed));
+            ctx, "try_parse_serialized_" + snake_name, name, "value", entries.view(), indexed));
         return parsers.build();
     }
 
@@ -463,24 +466,23 @@ class EnumLowering : public CppIRBuilder {
             return scope_member(enum_type,
                                 pascal_case(ctx.text(enums.enumerator_name[values[index]])));
         };
-        std::vector<SwitchCase> cases;
+        ioj::FrameArray<SwitchCase> cases;
         auto const count{values.size()};
         auto const step{helper == lispb::LanguageKeyword::CycleNext ? 1u : count - 1};
 
         for (std::size_t index{}; index < count; ++index) {
-            cases.push_back(
+            cases.add(
                 {enumerator(index), save_nodes({return_stmt(enumerator((index + step) % count))})});
         }
 
-        cases.push_back(
-            {Expr{}, save_nodes({assertion(literal(false)), return_stmt(named("value"))})});
+        cases.add({Expr{}, save_nodes({assertion(literal(false)), return_stmt(named("value"))})});
         FunctionDefinition const function{
             .name =
                 name(helper == lispb::LanguageKeyword::CycleNext ? "cycle_next" : "cycle_previous"),
             .return_type = enum_type,
             .parameters = {parameter(decorate_type(enum_type, "", " const"), "value")},
             .implementation = {.kind = FunctionImplementationKind::body,
-                               .body = {switch_stmt(named("value"), cases)}},
+                               .body = {switch_stmt(named("value"), cases.view())}},
             .exception_kind = FunctionExceptionKind::noexcept_,
             .flags = FunctionDefinition::nodiscard_constexpr};
         return add_function(function);

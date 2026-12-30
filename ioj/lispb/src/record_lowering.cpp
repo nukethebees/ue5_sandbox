@@ -2,6 +2,7 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
+#include <ioj/frame_array.h>
 
 #include <lispb/constants.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -30,7 +31,6 @@
 #include <cstdint>
 #include <optional>
 #include <utility>
-#include <vector>
 
 namespace lispb::cpp::detail {
 namespace {
@@ -48,16 +48,16 @@ class RecordLowering : public CppIRBuilder {
         NodeListBuilder members;
 
         if (records.generate_member_names[row]) {
-            std::vector<Syntax> names;
+            ioj::FrameArray<Syntax> names;
 
             for (auto const field : records.members(record_id)) {
-                names.push_back(string_literal(snake_case(ctx.text(records.member_name[field]))));
+                names.add(string_literal(snake_case(ctx.text(records.member_name[field]))));
             }
 
             auto const array_type{template_type(
                 standard.array,
-                {type_reference(standard.string_view), literal(static_cast<int>(names.size()))})};
-            members.add(constexpr_member(array_type, "member_names", init_list(names)));
+                {type_reference(standard.string_view), literal(static_cast<int>(names.num()))})};
+            members.add(constexpr_member(array_type, "member_names", init_list(names.view())));
         }
 
         if (records.comparison[row] != lispb::LanguageKeyword::None) {
@@ -115,8 +115,8 @@ class RecordLowering : public CppIRBuilder {
         auto const designated{count != 0 && count == subset.size() &&
                               subset.back() + 1 != records.member_ranges[row].start() + count};
 
-        std::vector<Syntax> elements;
-        elements.reserve(count);
+        ioj::FrameArray<Syntax> elements;
+        elements.reserve(static_cast<std::uint32_t>(count));
         for (std::uint32_t i{}; i < count; ++i) {
             auto const argument{arguments[i]};
             auto const field_type{exprs.type(argument)};
@@ -129,13 +129,13 @@ class RecordLowering : public CppIRBuilder {
 
             if (designated) {
                 auto const field{snake_case(ctx.text(records.member_name[subset[i]]))};
-                elements.push_back(ctx.ir.designated_initializer(store_text(field), element));
+                elements.add(ctx.ir.designated_initializer(store_text(field), element));
             } else {
-                elements.push_back(element);
+                elements.add(element);
             }
         }
 
-        return init_list(elements);
+        return init_list(elements.view());
     }
 
     auto scalar_value(LoweringContext& ctx, Exprs const& exprs, ExprId value) -> Expr {

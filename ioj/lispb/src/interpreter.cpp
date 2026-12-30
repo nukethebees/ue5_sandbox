@@ -976,7 +976,7 @@ auto Interpreter::analyze_soa(EvalContext& context, ModuleSymbolId symbol) -> Er
     };
 
     auto const form{module_lookups_.form(symbol)};
-    std::vector<Column> columns;
+    ioj::FrameArray<Column> columns;
     for (auto child : forms_.children(form).subspan(2)) {
         if (forms_.head_keyword(child) != P::Column) {
             return err<Result>(unexpected_child(diagnostics_, tokens_, forms_, child));
@@ -992,13 +992,13 @@ auto Interpreter::analyze_soa(EvalContext& context, ModuleSymbolId symbol) -> Er
         RETURN_IF_ERROR(name);
         auto type{evaluate_type(context, (*args)[1])};
         RETURN_IF_ERROR(type);
-        columns.push_back({*name, *type});
+        columns.add({*name, *type});
     }
 
     auto const id{graph.register_type(TypeKind::Table, module_lookups_.name(symbol))};
     auto& soas{graph.soas_};
     auto const start{soas.column_name.size()};
-    for (auto const& column : columns) {
+    for (auto const& column : columns.view()) {
         assert(soas.column_name.size() < std::numeric_limits<std::uint32_t>::max());
         soas.column_name.push_back(column.name);
         soas.column_type.push_back(column.type);
@@ -1530,11 +1530,11 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, ModuleSymbolId sy
     bool signedness{};
     std::optional<PackedIntegerValue> lower;
     std::optional<PackedIntegerValue> upper;
-    std::vector<NamedCode> named_codes;
+    ioj::FrameArray<NamedCode> named_codes;
     KeywordMask seen;
     for (auto child : forms_.children(form).subspan(2)) {
         if (forms_.head_keyword(child) == P::Code) {
-            ASSIGN_OR_RETURN(named_codes.emplace_back(), analyze_integer_code(context, child));
+            ASSIGN_OR_RETURN(named_codes.emplace(), analyze_integer_code(context, child));
             continue;
         }
 
@@ -1583,12 +1583,12 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, ModuleSymbolId sy
     auto required_maximum{maximum_value};
     std::set<PackedIntegerValue> code_values;
 
-    auto const code_count{named_codes.size()};
-    for (std::size_t index{}; index < code_count; ++index) {
+    auto const code_count{named_codes.num()};
+    for (std::uint32_t index{}; index < code_count; ++index) {
         auto const& [name, value]{named_codes[index]};
         auto const code_context{std::format("{} code '{}'", ctx, strings_.view(name))};
 
-        if (std::ranges::contains(std::span{named_codes}.first(index), name, &NamedCode::name)) {
+        if (std::ranges::contains(named_codes.view().first(index), name, &NamedCode::name)) {
             return err<Result>(diagnostics_.add<DiagnosticKind::HasDuplicateCode>(span, ctx, name));
         }
 
@@ -1645,7 +1645,7 @@ auto Interpreter::analyze_integer_scalar(EvalContext& context, ModuleSymbolId sy
     domains.base_types.push_back(base);
     domains.minimum_value.push_back(minimum_value);
     domains.maximum_value.push_back(maximum_value);
-    domains.named_codes.append(named_codes);
+    domains.named_codes.append(named_codes.view());
     domains.covers_encoding.push_back(covers_encoding);
 
     return ok<Result>(type);
@@ -1895,8 +1895,8 @@ auto Interpreter::analyze_constructor(TypeId record, FormId constructor) -> Diag
             forms_.token_span(constructor));
     }
 
-    std::vector<std::uint32_t> selected;
-    selected.reserve(arguments.size());
+    ioj::FrameArray<std::uint32_t> selected;
+    selected.reserve(static_cast<std::uint32_t>(arguments.size()));
     auto member{members.start()};
     auto const end{members.end()};
     for (auto const form : arguments) {
@@ -1912,11 +1912,11 @@ auto Interpreter::analyze_constructor(TypeId record, FormId constructor) -> Diag
                 forms_.token_span(form), graph.name(record), *name);
         }
 
-        selected.push_back(member);
+        selected.add(member);
         ++member;
     }
 
-    records.constructor_subset.append(selected);
+    records.constructor_subset.append(selected.view());
     return {};
 }
 
