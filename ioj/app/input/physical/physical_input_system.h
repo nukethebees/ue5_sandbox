@@ -9,7 +9,6 @@
 #include <SDL3/SDL_gamepad.h>
 
 #include <cstdint>
-#include <memory_resource>
 
 struct SDL_Window;
 
@@ -18,8 +17,7 @@ enum class WindowInputMode : std::uint8_t { Pointer, RelativeMouse, TextEntry };
 
 class PhysicalInputSystem {
   public:
-    explicit PhysicalInputSystem(
-        SDL_Window& window, std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
+    explicit PhysicalInputSystem(SDL_Window& window);
     ~PhysicalInputSystem();
     PhysicalInputSystem(PhysicalInputSystem const&) = delete;
     auto operator=(PhysicalInputSystem const&) -> PhysicalInputSystem& = delete;

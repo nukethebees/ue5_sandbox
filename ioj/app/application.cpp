@@ -123,7 +123,7 @@ Application::Application(ApplicationErrors& errors,
     , sources_{std::move(sources)}
     , settings_{std::move(settings)}
     , profiles_{std::move(profiles)}
-    , devices_{*window_.sdl_window(), memory_}
+    , devices_{*window_.sdl_window()}
     , input_{settings_.applied().controls, settings_.application().observer, memory_}
     , scripts_directory_{files_.register_path(scripts_directory)}
     , settings_path_{files_.register_path(settings_path)}

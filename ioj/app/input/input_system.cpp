@@ -213,7 +213,7 @@ void InputSystem::refresh_bindings(PhysicalInputSystem& devices) {
 
     auto& physical{devices.state()};
     if (route_.context == InputContext::Gameplay && physical.focus == WindowFocus::Gained) {
-        for (auto key : physical.held) {
+        for (auto key : physical.held()) {
             flight_.axis(state_, key, 1.f, controls_);
         }
         for (std::size_t i{}; i < game_input_tables::gamepad_axes.size(); ++i) {
@@ -530,12 +530,12 @@ void InputSystem::apply_disconnect(PhysicalInputSystem& devices) {
             apply_axis(devices, game_input_tables::gamepad_axes[i].axis, 0.f);
         }
     }
-    for (auto key : physical.held) {
+    for (auto key : physical.held()) {
         if (physical.focus == WindowFocus::Gained && is_gamepad_control(key)) {
             button(devices, key, ButtonState::Released);
         }
     }
-    std::erase_if(physical.held, [](PhysicalKey key) { return is_gamepad_control(key); });
+    physical.release_gamepad();
 }
 void InputSystem::apply_focus(PhysicalInputSystem& devices, WindowFocus focus) {
     auto& physical{devices.state()};

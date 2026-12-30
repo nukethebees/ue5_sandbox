@@ -1,13 +1,14 @@
 #pragma once
 
+#include <ioj/index_span.h>
 #include <ioj/input/physical/event_kind.h>
 #include <ioj/input/physical/physical_input_tables.h>
+#include <ioj/virtual_array.h>
 
 #include <cstddef>
 #include <cstdint>
-#include <memory_resource>
-#include <string>
-#include <vector>
+#include <span>
+#include <string_view>
 
 namespace ioj {
 struct PhysicalInputBatch {
@@ -16,11 +17,12 @@ struct PhysicalInputBatch {
         std::size_t row;
     };
 
-    explicit PhysicalInputBatch(
-        std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
-        : order{&memory}
-        , text{&memory} {}
-
+    void text_input(std::string_view value) {
+        auto const first{text_bytes.size()};
+        text_bytes.push_back(std::span{value});
+        order.push_back({PhysicalEventKind::Text, text.size()});
+        text.push_back(IndexSpan::from_half_open(first, text_bytes.size()));
+    }
     void
         button(PhysicalKey key, host::Modifiers modifiers, ButtonState state, bool repeat = false) {
         buttons.reserve(buttons.size() + 1);
@@ -65,6 +67,7 @@ struct PhysicalInputBatch {
     void clear() {
         order.clear();
         text.clear();
+        text_bytes.clear();
         buttons.reset();
         pointer_buttons.reset();
         axes.reset();
@@ -72,8 +75,9 @@ struct PhysicalInputBatch {
         wheels.reset();
     }
 
-    std::pmr::vector<Entry> order;
-    std::pmr::vector<std::string> text;
+    VirtualArray<Entry> order;
+    VirtualArray<IndexSpan> text;
+    VirtualArray<char> text_bytes;
     PhysicalButtonsRows buttons;
     PhysicalPointerButtonsRows pointer_buttons;
     PhysicalAxesRows axes;

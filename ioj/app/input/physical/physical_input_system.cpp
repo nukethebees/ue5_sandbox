@@ -94,10 +94,8 @@ constexpr std::array<PhysicalKey, SDL_GAMEPAD_AXIS_COUNT> axis_keys{
 
 }
 
-PhysicalInputSystem::PhysicalInputSystem(SDL_Window& window, std::pmr::memory_resource& memory)
-    : window_{window}
-    , events_{memory}
-    , state_{memory} {
+PhysicalInputSystem::PhysicalInputSystem(SDL_Window& window)
+    : window_{window} {
     state_.focus = focused() ? WindowFocus::Gained : WindowFocus::Lost;
     refresh_keyboard_layout(layout_);
 }
@@ -211,8 +209,7 @@ void PhysicalInputSystem::collect(SDL_Event const& event) {
             break;
         }
         case SDL_EVENT_TEXT_INPUT:
-            events_.order.push_back({PhysicalEventKind::Text, events_.text.size()});
-            events_.text.emplace_back(event.text.text);
+            events_.text_input(event.text.text);
             return;
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
         case SDL_EVENT_MOUSE_BUTTON_UP: {
