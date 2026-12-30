@@ -19,7 +19,7 @@ namespace ioj::sim {
 /* **************************************** */
 void LevelEventManager::add_spawn_group(EntityType const type,
                                         std::int32_t offset,
-                                        std::int32_t count) {
+                                        std::int32_t count) noexcept {
     assert(offset >= 0 && count >= 0);
 
     constexpr auto max_count{std::numeric_limits<LevelEventCount::value_type>::max()};
@@ -38,17 +38,17 @@ void LevelEventManager::add_spawn_group(EntityType const type,
         count -= added;
     }
 }
-auto LevelEventManager::add_spawn_event(IndexSpan const groups) -> EventHandle {
+auto LevelEventManager::add_spawn_event(IndexSpan const groups) noexcept -> EventHandle {
     auto const index{spawn_events_.size()};
     spawn_events_.push_back(groups);
     return EventHandle::make_spawn(index);
 }
-auto LevelEventManager::add_start_timer_event(StartTimerEvent const event) -> EventHandle {
+auto LevelEventManager::add_start_timer_event(StartTimerEvent const event) noexcept -> EventHandle {
     auto const index{start_timer_events_.size()};
     start_timer_events_.push_back(event);
     return EventHandle::make_start_timer(index);
 }
-auto LevelEventManager::add_change_points_event(levels::ChangePointsEffect const effect)
+auto LevelEventManager::add_change_points_event(levels::ChangePointsEffect const effect) noexcept
     -> EventHandle {
     require(EventHandle::is_valid_change_points(change_points_events_.size()),
             "Change points event index exceeds handle range");
@@ -60,7 +60,7 @@ auto LevelEventManager::add_change_points_event(levels::ChangePointsEffect const
     return EventHandle::make_change_points(index);
 }
 void LevelEventManager::add_trigger(ExprHandle const condition,
-                                    std::span<EventHandle const> const events) {
+                                    std::span<EventHandle const> const events) noexcept {
     auto const first{trigger_events_.size()};
     trigger_events_.push_back(events);
     active_triggers_.push_back(triggers_.size());
@@ -89,7 +89,7 @@ void LevelEventManager::collect_ready(ConditionManager const& conditions) {
     // Registrations appended during dispatch become eligible on the next collection.
     active_triggers_.remove_suffix(count - retained);
 }
-void LevelEventManager::enqueue(EventHandle const event) {
+void LevelEventManager::enqueue(EventHandle const event) noexcept {
     if (is_tick_end(event.kind())) {
         tick_end_events_.push_back(event);
     } else {
@@ -98,7 +98,7 @@ void LevelEventManager::enqueue(EventHandle const event) {
     }
 }
 
-auto LevelEventManager::consume_preparation_event() -> std::optional<EventHandle> {
+auto LevelEventManager::consume_preparation_event() noexcept -> std::optional<EventHandle> {
     if (preparation_read_cursor_ == preparation_events_.size()) {
         return std::nullopt;
     }
