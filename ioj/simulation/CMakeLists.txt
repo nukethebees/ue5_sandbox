@@ -24,6 +24,7 @@ set(simulation_sources
   src/levels/level_spawn_manager.cpp
   src/player/sim.cpp
   src/expressions/timers.cpp
+  src/levels/simulation_settings.cpp
 )
 set(simulation_exception_sources
   src/entities/entity_tables.cpp
@@ -32,7 +33,6 @@ set(simulation_exception_sources
   src/collision/spatial_query_manager.cpp
   src/lasers/sim.cpp
   src/levels/level_compilation.cpp
-  src/levels/simulation_settings.cpp
   src/levels/level_simulation_builder.cpp
   src/turrets/sim.cpp
 )
