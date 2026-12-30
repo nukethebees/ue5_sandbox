@@ -365,7 +365,7 @@ def make_ioj_benchmark_document() -> dict[str, Any]:
             "ioj-soa", BENCHMARK_CONFIGURATION,
             "ioj-soa-tests", "ioj-soa-benchmarks", "lispb-tests", "lispb-generated-cpp-tests",
         ),
-        build("ioj-headless", BENCHMARK_CONFIGURATION, "ioj-headless", "benchmark-tools-host"),
+        build("ioj-headless", BENCHMARK_CONFIGURATION, "ioj-headless"),
     ]
     document["testPresets"] = [
         test("ioj-soa", BENCHMARK_CONFIGURATION, {"name": "^(ioj-soa|lispb-tests$|lispb-generated-cpp-tests$)"}),

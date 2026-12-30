@@ -32,8 +32,7 @@
       "name": "ioj-headless",
       "configurePreset": "ioj-benchmark",
       "targets": [
-        "ioj-headless",
-        "benchmark-tools-host"
+        "ioj-headless"
       ]
     }
   ],
