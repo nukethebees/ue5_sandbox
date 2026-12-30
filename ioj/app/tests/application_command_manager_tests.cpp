@@ -9,6 +9,7 @@
 #include <ioj/settings/game_setting.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/string_encoding.h>
+#include <ioj/strings.h>
 
 #include <gtest/gtest.h>
 
@@ -17,7 +18,8 @@
 namespace ioj::tests {
 
 TEST(ApplicationErrors, FatalChecksPreserveDiagnosticHistory) {
-    ApplicationErrors errors;
+    Strings strings;
+    ApplicationErrors errors{strings};
     testing::internal::CaptureStderr();
     EXPECT_FALSE(errors.has_fatal());
 
