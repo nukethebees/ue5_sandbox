@@ -22,7 +22,7 @@ auto make_simulation_data(SimulationFixture const& fixture) -> LevelSimInitData 
     data.lasers = fixture.data.lasers;
     data.collision.overlap_response = fixture.data.collision.overlap_response;
     data.capital_ships = fixture.data.capital_ships;
-    data.fighter_launch_points = fixture.data.fighter_launch_points;
+    data.fighter_launch_points.push_back(fixture.data.fighter_launch_points);
     data.column_launch_count = fixture.data.column_launch_count;
     data.fighters = fixture.data.fighters;
     data.fighter_fire_point_distance = fixture.data.fighter_fire_point_distance;

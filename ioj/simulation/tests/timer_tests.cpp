@@ -2,10 +2,13 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
+
 namespace ioj::sim::timer_tests {
 TEST(Timers, RemainsStoppedUntilExplicitStartAndExpiresAtDuration) {
     Timers timers;
-    auto const handles{timers.add(2, *std::pmr::get_default_resource())};
+    std::array<TimerHandle, 2> handles;
+    timers.add(handles);
     auto const zero{handles[0]};
     auto const delayed{handles[1]};
     timers.tick(100);
