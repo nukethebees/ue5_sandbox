@@ -1,12 +1,13 @@
 #include "ioj/ui/chart_layout.h"
 #include "ioj/ui/histogram.h"
 #include "ioj/ui/settings_slider.h"
+#include <ioj/frame_array.h>
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <limits>
-#include <vector>
 
 TEST(SettingsSlider, ConvertsClampsAndStepsConfiguredRange) {
     using namespace ioj::ui::settings_slider;
@@ -44,8 +45,9 @@ TEST(ChartLayout, ReservesPaddingAxisAndLabelArea) {
 
 TEST(Histogram, AssignsSamplesToFixedDomainBins) {
     std::array const samples{0.0f, 0.99f, 1.0f, 2.0f, 3.0f, 4.0f};
-    EXPECT_EQ(ioj::ui::histogram::build_bins(samples, 0.0f, 4.0f, 4),
-              (std::vector<std::int32_t>{2, 1, 1, 2}));
+    ioj::FrameArray<std::int32_t> bins;
+    ioj::ui::histogram::build_bins(samples, 0.0f, 4.0f, 4, bins);
+    EXPECT_TRUE(std::ranges::equal(bins.view(), std::array{2, 1, 1, 2}));
 }
 
 TEST(Histogram, IgnoresOutOfDomainAndNonFiniteSamples) {
@@ -56,26 +58,33 @@ TEST(Histogram, IgnoresOutOfDomainAndNonFiniteSamples) {
                              std::numeric_limits<float>::quiet_NaN(),
                              std::numeric_limits<float>::infinity(),
                              -std::numeric_limits<float>::infinity()};
-    EXPECT_EQ(ioj::ui::histogram::build_bins(samples, 0.0f, 1.0f, 2),
-              (std::vector<std::int32_t>{1, 1}));
+    ioj::FrameArray<std::int32_t> bins;
+    ioj::ui::histogram::build_bins(samples, 0.0f, 1.0f, 2, bins);
+    EXPECT_TRUE(std::ranges::equal(bins.view(), std::array{1, 1}));
 }
 
 TEST(Histogram, HandlesEmptyAndInvalidConfigurations) {
     using namespace ioj::ui::histogram;
-    auto const empty{build_bins({}, 0.0f, 1.0f, 4)};
-    EXPECT_EQ(empty.size(), 4);
-    EXPECT_EQ(maximum_bin_count(empty), 0);
-    EXPECT_TRUE(build_bins({}, 1.0f, 0.0f, 4).empty());
-    EXPECT_TRUE(build_bins({}, 1.0f, 1.0f, 4).empty());
-    EXPECT_TRUE(build_bins({}, 0.0f, 1.0f, 0).empty());
-    EXPECT_TRUE(build_bins({}, 0.0f, std::numeric_limits<float>::infinity(), 4).empty());
+    ioj::FrameArray<std::int32_t> bins;
+    build_bins({}, 0.0f, 1.0f, 4, bins);
+    EXPECT_EQ(bins.num(), 4);
+    EXPECT_EQ(maximum_bin_count(bins), 0);
+    build_bins({}, 1.0f, 0.0f, 4, bins);
+    EXPECT_TRUE(bins.is_empty());
+    build_bins({}, 1.0f, 1.0f, 4, bins);
+    EXPECT_TRUE(bins.is_empty());
+    build_bins({}, 0.0f, 1.0f, 0, bins);
+    EXPECT_TRUE(bins.is_empty());
+    build_bins({}, 0.0f, std::numeric_limits<float>::infinity(), 4, bins);
+    EXPECT_TRUE(bins.is_empty());
 }
 
 TEST(Histogram, BuildsProportionalBarsAndStableEmptyGeometry) {
     using namespace ioj::ui::histogram;
     std::array const bins{2, 4, 0};
-    auto const geometry{build_geometry(bins, {120.0f, 100.0f}, 4.0f)};
-    ASSERT_EQ(geometry.bars.size(), 2);
+    Geometry geometry;
+    build_geometry(bins, {120.0f, 100.0f}, 4.0f, geometry);
+    ASSERT_EQ(geometry.bars.num(), 2);
     EXPECT_EQ(geometry.maximum_count, 4);
     EXPECT_FLOAT_EQ(geometry.slot_width, 40.0f);
     EXPECT_FLOAT_EQ(geometry.bar_width, 36.0f);
@@ -87,9 +96,9 @@ TEST(Histogram, BuildsProportionalBarsAndStableEmptyGeometry) {
     EXPECT_FLOAT_EQ(geometry.bars[1].position.y(), 0.0f);
 
     std::array const zero_bins{0, 0};
-    auto const zero{build_geometry(zero_bins, {100.0f, 100.0f}, 2.0f)};
-    EXPECT_TRUE(zero.bars.empty());
-    EXPECT_FLOAT_EQ(zero.slot_width, 50.0f);
+    build_geometry(zero_bins, {100.0f, 100.0f}, 2.0f, geometry);
+    EXPECT_TRUE(geometry.bars.is_empty());
+    EXPECT_FLOAT_EQ(geometry.slot_width, 50.0f);
 }
 
 TEST(Histogram, HitTestsBinsDeterministically) {
@@ -108,13 +117,17 @@ TEST(Histogram, HitTestsBinsDeterministically) {
 TEST(Histogram, OwnsRebinsRejectsAndClearsSamples) {
     ioj::ui::histogram::Data data;
     ASSERT_TRUE(data.set_configuration(0.0f, 4.0f, 4));
-    std::vector<float> samples{0.5f, 1.5f};
+    std::array samples{0.5f, 1.5f};
     data.set_samples(samples);
     samples[0] = 3.5f;
     EXPECT_FLOAT_EQ(data.samples()[0], 0.5f);
     EXPECT_EQ(data.bins()[0], 1);
 
-    data.set_samples({2.5f, 2.75f});
+    data.set_samples(data.samples().subspan(1));
+    ASSERT_EQ(data.samples().size(), 1);
+    EXPECT_FLOAT_EQ(data.samples()[0], 1.5f);
+
+    data.set_samples(std::array{2.5f, 2.75f});
     EXPECT_EQ(data.bins()[2], 2);
     ASSERT_TRUE(data.set_configuration(2.0f, 3.0f, 2));
     EXPECT_EQ(data.bins()[1], 2);
