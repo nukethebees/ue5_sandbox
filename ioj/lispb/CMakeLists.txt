@@ -175,6 +175,7 @@ set(sandbox_code
   ${schema}/ioj-rotators.lispb
   ${schema}/level-definition.lispb
   ${schema}/batch-game.lispb
+  ${schema}/simulation-storage.lispb
   ${schema}/sandbox-ismc.lispb
   ${schema}/settings.lispb
 )

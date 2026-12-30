@@ -1,0 +1,31 @@
+(import task-handles task-id instruction-handle)
+(import expression-types expr-kind)
+(import expression-handles expr-handle leaf-data-handle)
+(import level-events level-entity-ref)
+(import index-span index-span)
+(import ioj-vectors vectors3f)
+
+(table entity-executors
+  (column pending-tasks task-id)
+  (column current-instructions instruction-handle))
+
+(table composite-expressions
+  (column child-ranges index-span)
+  (column results u8)
+  (column kinds expr-kind))
+
+(table expression-leaves (column results u8) (column data-handles leaf-data-handle))
+
+(table reached-position-conditions
+  (column reached-entities level-entity-ref)
+  (column positions vectors3f)
+  (column radius-squared f64))
+
+(table kill-conditions (column kill-sources index-span) (column kill-targets u32))
+
+(export-cpp
+  (header "ioj/simulation/include/ioj/sim/tasks/entity_executors.h"
+    (namespace "ioj::sim::tasks" entity-executors))
+  (header "ioj/simulation/include/ioj/sim/expressions/expression_tables.h"
+    (namespace "ioj::sim" composite-expressions expression-leaves reached-position-conditions
+      kill-conditions)))
