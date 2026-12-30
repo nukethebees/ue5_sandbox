@@ -37,7 +37,7 @@ fn fixture() -> TempDir {
 
 fn format(repo: &TempDir, args: &[&str]) -> Output {
     support::coj(repo.path())
-        .args(["format-files", "unused-lispb"])
+        .arg("format")
         .args(args)
         .output()
         .unwrap()
@@ -63,14 +63,7 @@ fn changed_formats_modified_staged_and_untracked_files_from_nested_directory() {
     git(&repo, &["add", "src/staged.cpp"]);
     let output = support::coj(repo.path())
         .current_dir(repo.path().join("src"))
-        .args([
-            "format-files",
-            "unused-lispb",
-            "--changed",
-            "--jobs",
-            "2",
-            "--verbose",
-        ])
+        .args(["format", "--changed", "--jobs", "2", "--verbose"])
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
@@ -154,7 +147,7 @@ fn repository_root_policy_handles_changed_files_and_extension_case() {
 }
 
 #[test]
-fn format_files_runs_lispb_after_clang() {
+fn format_runs_clang_before_requesting_worktree_lispb() {
     let repo = fixture();
     fs::write(
         repo.path().join(".code-format.json"),
@@ -163,24 +156,18 @@ fn format_files_runs_lispb_after_clang() {
     .unwrap();
     let source = repo.path().join("src/embedded.cpp");
     fs::write(&source, "auto   value=R\"lispb(( x ))lispb\";\n").unwrap();
-    fs::write(repo.path().join("src/input.lispb"), "( x )\n").unwrap();
 
-    // Record the bytes received by the second stage, including clang's changes.
-    git(
-        &repo,
-        &[
-            "config",
-            "alias.fmt",
-            r#"!f() { cat "$2" >> seen.txt; }; f"#,
-        ],
-    );
-    let output = support::coj(repo.path())
-        .arg("format-files")
-        .arg("git")
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "{output:?}");
-    let received = fs::read_to_string(repo.path().join("seen.txt")).unwrap();
-    assert!(received.contains("auto value = R\"lispb("), "{received}");
-    assert!(received.contains("( x )\n"));
+    let expect_missing_lispb = || {
+        let output = format(&repo, &[]);
+        assert!(!output.status.success(), "{output:?}");
+        let error = String::from_utf8_lossy(&output.stderr).replace('\\', "/");
+        assert!(error.contains("/out/host-tools/bin/lispb.exe"), "{error}");
+    };
+    expect_missing_lispb();
+    let formatted = fs::read_to_string(&source).unwrap();
+    assert!(formatted.contains("auto value = R\"lispb("), "{formatted}");
+
+    fs::remove_file(source).unwrap();
+    fs::write(repo.path().join("src/input.lispb"), "( x )\n").unwrap();
+    expect_missing_lispb();
 }
