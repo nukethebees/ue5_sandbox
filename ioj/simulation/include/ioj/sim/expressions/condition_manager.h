@@ -1,12 +1,13 @@
 #pragma once
+#include <ioj/constrained_numbers.h>
 #include <ioj/sim/expressions/expr_leaves.h>
 #include <ioj/sim/expressions/expr_operators.h>
 #include <ioj/sim/expressions/latch_memory.h>
+#include <ioj/virtual_array.h>
 
 #include <cstddef>
-#include <memory_resource>
+#include <cstdint>
 #include <span>
-#include <vector>
 
 namespace ioj::levels {
 struct ExpressionRef;
@@ -25,12 +26,6 @@ struct LatchInput {
 // Own Boolean expressions and persistent latch state.
 class ConditionManager {
   public:
-    explicit ConditionManager(
-        std::pmr::memory_resource& memory = *std::pmr::get_default_resource()) noexcept
-        : latch_inputs_{&memory}
-        , latch_states_{&memory}
-        , active_latches_{&memory} {}
-
     /* **************************************** */
     // Compilation
     /* **************************************** */
@@ -77,8 +72,11 @@ class ConditionManager {
     ExprOperators composites_;
     ExprLeaves leaves_;
 
-    std::pmr::vector<LatchInput> latch_inputs_;
-    std::pmr::vector<LatchMemory> latch_states_;
-    std::pmr::vector<LatchHandle> active_latches_;
+    VirtualArray<LatchInput> latch_inputs_{
+        Positive<std::uint32_t>::make(LatchHandle::invalid_value)};
+    VirtualArray<LatchMemory> latch_states_{
+        Positive<std::uint32_t>::make(LatchHandle::invalid_value)};
+    VirtualArray<LatchHandle> active_latches_{
+        Positive<std::uint32_t>::make(LatchHandle::invalid_value)};
 };
 }

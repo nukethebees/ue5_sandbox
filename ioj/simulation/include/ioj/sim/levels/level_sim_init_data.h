@@ -16,7 +16,6 @@
 #include <ioj/team_array.h>
 
 #include <cstdint>
-#include <memory_resource>
 #include <optional>
 #include <vector>
 
@@ -27,8 +26,6 @@ namespace ioj::sim {
 #endif
 struct LevelSimInitData {
     LevelSimInitData() = default;
-    explicit LevelSimInitData(std::pmr::memory_resource& memory)
-        : conditions{memory} {}
 
     settings::TickSettings clock_settings{};
 

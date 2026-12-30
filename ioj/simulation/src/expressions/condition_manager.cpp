@@ -414,7 +414,7 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
 auto ConditionManager::add_latch(LatchInput const input) -> LatchHandle {
     assert(input.when.is_valid() && input.value.is_valid());
     assert(latch_states_.size() < LatchHandle::invalid_value);
-    LatchHandle const handle{static_cast<std::uint32_t>(latch_states_.size())};
+    LatchHandle const handle{latch_states_.size()};
 
     latch_inputs_.push_back(input);
     latch_states_.emplace_back();
@@ -439,8 +439,8 @@ void ConditionManager::commit_latches() noexcept {
         auto const pending{state.pending()};
         if (pending != LatchState::Unset) {
             state.set_cached(pending);
-            active_latches_[index] = active_latches_.back();
-            active_latches_.pop_back();
+            active_latches_[index] = active_latches_[active_latches_.size() - 1];
+            active_latches_.remove_suffix(1);
         }
     }
 }

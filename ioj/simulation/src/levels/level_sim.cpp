@@ -51,7 +51,7 @@ LevelSim::LevelSim(LevelSimInitData&& data,
     , player_ship_simulation_{data.player.value_or(player::PlayerSpawnData{}),
                               clock_,
                               data.missiles.fire_cooldown}
-    , conditions_{memory}
+    , conditions_{std::move(data.conditions)}
     , timers_{std::move(data.timers)}
     , level_metadata_{std::move(data.level_metadata)}
     , event_manager_{std::move(data.level_events)}
@@ -62,8 +62,6 @@ LevelSim::LevelSim(LevelSimInitData&& data,
           data.participating_team_count,
           data.fighters.avoidance_clearance_buffer,
       } {
-    conditions_ = std::move(data.conditions);
-
     initialise_subsystems(data);
 
     auto const player_id{player_ship_simulation_.entity_id()};
