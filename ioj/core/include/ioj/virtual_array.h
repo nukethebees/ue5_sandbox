@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -51,6 +52,12 @@ class VirtualArray {
     auto& operator[](this auto& self, size_type const index) noexcept {
         assert(index < self.size_);
         return self.data()[index];
+    }
+
+    auto operator==(VirtualArray const& other) const -> bool
+        requires std::equality_comparable<T>
+    {
+        return std::ranges::equal(*this, other);
     }
 
     auto size() const noexcept -> size_type { return size_; }
