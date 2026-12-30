@@ -3,6 +3,7 @@
 #include <ioj/levels/campaign_validation.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <format>
 #include <span>
 
@@ -22,7 +23,7 @@ auto validate_campaign(CampaignDefinition const& definition) -> std::expected<vo
     }
 
     auto const count{definition.level_ids.size()};
-    for (std::size_t index{}; index < count; ++index) {
+    for (std::uint32_t index{}; index < count; ++index) {
         auto const& id{definition.level_ids[index]};
         if (id.empty() || std::ranges::contains(std::span{definition.level_ids}.first(index), id)) {
             diagnostics.add(id.empty() ? DiagnosticCode::MissingLevelId

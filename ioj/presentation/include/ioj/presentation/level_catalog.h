@@ -1,6 +1,5 @@
 #pragma once
 
-#include <ioj/levels/campaign_definition.h>
 #include <ioj/levels/level_catalog_category.h>
 #include <ioj/levels/level_metadata.h>
 #include <ioj/profiles/completion_indicator_state.h>
@@ -36,6 +35,5 @@ struct LevelListing {
 struct LevelCatalog {
     std::string error;
     VirtualArray<LevelListing> levels;
-    VirtualArray<levels::CampaignDefinition> campaigns;
 };
 }

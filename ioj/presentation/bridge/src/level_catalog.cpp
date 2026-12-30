@@ -41,9 +41,7 @@ auto make_catalog_rows(levels::authoring::DefinitionCatalog const& catalog,
         row.unlocked = row.prerequisites.unlocked(unlock_all);
     }
     for (auto const& entry : catalog.campaigns.entries) {
-        if (entry.succeeded()) {
-            rows.campaigns.push_back(catalog.campaigns.definitions[entry.index]);
-        } else {
+        if (!entry.succeeded()) {
             append_error(levels::format_diagnostics(catalog.campaigns.diagnostics[entry.index]));
         }
     }

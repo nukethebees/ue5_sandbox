@@ -998,7 +998,12 @@ void Application::publish_catalog() {
     auto& levels{loaded->levels};
     auto const level_count{levels.entries.size()};
     assert(rows.levels.size() == level_count);
-    for (auto const& campaign : rows.campaigns) {
+    for (auto const& entry : loaded->campaigns.entries) {
+        if (!entry.succeeded()) {
+            continue;
+        }
+
+        auto const& campaign{loaded->campaigns.definitions[entry.index]};
         for (auto const& id : campaign.level_ids) {
             auto const it{std::ranges::find_if(rows.levels, [&](auto const& row) {
                 return row.metadata && row.metadata->id == id;
