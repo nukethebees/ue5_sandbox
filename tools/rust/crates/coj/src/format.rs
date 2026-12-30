@@ -86,23 +86,6 @@ fn filenames(root: &Path, args: &[&str], paths: &mut BTreeSet<PathBuf>) -> Resul
 }
 
 pub fn run(args: Arguments) -> Result<i32, String> {
-    let status = Command::new("cmake")
-        .args(["--workflow", "--preset", "format"])
-        .current_dir(crate::worktree_root()?)
-        .env("COJ_FORMAT_CHANGED", if args.changed { "1" } else { "0" })
-        .env("COJ_FORMAT_VERBOSE", if args.verbose { "1" } else { "0" })
-        .env("COJ_FORMAT_JOBS", args.jobs.to_string())
-        .status()
-        .map_err(|e| e.to_string())?;
-    Ok(status.code().unwrap_or(1))
-}
-
-pub fn files(mut args: Arguments, lispb: &Path) -> Result<i32, String> {
-    args.changed |= std::env::var("COJ_FORMAT_CHANGED").as_deref() == Ok("1");
-    args.verbose |= std::env::var("COJ_FORMAT_VERBOSE").as_deref() == Ok("1");
-    if let Ok(jobs) = std::env::var("COJ_FORMAT_JOBS") {
-        args.jobs = jobs.parse::<u32>().map_err(|e| e.to_string())?.max(1);
-    }
     let root = crate::worktree_root()?
         .canonicalize()
         .map_err(|e| e.to_string())?;
@@ -178,6 +161,8 @@ pub fn files(mut args: Arguments, lispb: &Path) -> Result<i32, String> {
     if failed {
         return Ok(1);
     }
+
+    let lispb = root.join("out/host-tools/bin/lispb.exe");
     for path in &files {
         if !is_lispb(path) {
             if !is_cpp(path) {
@@ -191,12 +176,12 @@ pub fn files(mut args: Arguments, lispb: &Path) -> Result<i32, String> {
                 continue;
             }
         }
-        let status = Command::new(lispb)
+        let status = Command::new(&lispb)
             .current_dir(&root)
             .args(["fmt", "all"])
             .arg(path)
             .status()
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| format!("{}: {e}", lispb.display()))?;
         if !status.success() {
             return Ok(status.code().unwrap_or(1));
         }

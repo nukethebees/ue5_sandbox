@@ -12,12 +12,6 @@ mod unreal_build;
 enum Cli {
     /// Format project sources (default: all).
     Format(format::Arguments),
-    #[command(hide = true)]
-    FormatFiles {
-        lispb: PathBuf,
-        #[command(flatten)]
-        options: format::Arguments,
-    },
     #[command(flatten)]
     Audit(tidy::Audit),
     /// Run project asset commandlets.
@@ -47,7 +41,6 @@ fn worktree_root() -> Result<PathBuf, String> {
 fn main() -> ExitCode {
     let result = match Cli::parse() {
         Cli::Format(args) => format::run(args),
-        Cli::FormatFiles { lispb, options } => format::files(options, &lispb),
         Cli::Audit(args) => tidy::run(args),
         Cli::Unreal(args) => unreal::run(args),
         Cli::UnrealBuild(args) => unreal_build::run(args),
