@@ -247,9 +247,9 @@ TEST(Compiler, EmitsEvaluatedDefaultsAndSplicedMembers) {
     auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
     ASSERT_TRUE(result);
     ASSERT_EQ(result->paths.size(), 1u);
-    EXPECT_EQ(result->files.path(result->paths.front()), "Values.h");
+    EXPECT_EQ(result->files.path(result->paths[0]), "Values.h");
 
-    test_support::expect_contains_all(result->contents.front(),
+    test_support::expect_contains_all(result->contents[0],
                                       {
                                           "std::int32_t decimal_count{10};",
                                           "std::int32_t binary_count{-10};",
@@ -472,7 +472,7 @@ TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
             return {};
         }
 
-        return result->contents[static_cast<std::size_t>(file - result->paths.begin())];
+        return result->contents[static_cast<std::uint32_t>(file - result->paths.begin())];
     };
 
     auto const records{output("Records.h")};
