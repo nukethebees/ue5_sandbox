@@ -18,7 +18,7 @@
 namespace ioj::sim {
 class TeamTable;
 
-// Record lifetime identities. Accumulate combat history.
+// Callers limit spawns to remaining lifetime capacity and use issued IDs for history access.
 class EntityLedger {
   public:
     void record_spawns(EntityType type, std::span<EntityId> ids);
@@ -53,7 +53,6 @@ class EntityLedger {
                             EntityType type,
                             Teams initial_teams,
                             std::span<EntityId> ids);
-    void require_issued(EntityId id) const;
     void append_history(EntityType type, std::uint32_t count) noexcept;
 
     // Each type retains one row per issued ordinal, including retired entities.

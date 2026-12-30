@@ -1,22 +1,13 @@
 #include <ioj/sim/entities/entity_ledger.h>
 
 #include <ioj/diagnostics.h>
-#include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/team_table.h>
 
 #include <algorithm>
 #include <cassert>
-#include <format>
 #include <type_traits>
 
 namespace ioj::sim {
-void EntityLedger::require_issued(EntityId const id) const {
-    if (!is_valid_unique_id(id)) {
-        fatal_error(
-            std::format("Combat accounting references unknown entity ID {}", id.raw_value()));
-    }
-}
-
 void EntityLedger::append_history(EntityType type, std::uint32_t count) noexcept {
     auto& history{history_[type]};
     assert(history.size() == issued_counts_[type]);
@@ -32,9 +23,6 @@ void EntityLedger::append_history(EntityType type, std::uint32_t count) noexcept
 void EntityLedger::record_spawns(EntityType type, std::span<EntityId> ids) {
     assert(!is_team_agent(type));
     auto& issued{issued_counts_[type]};
-    if (ids.size() > entity_lifetime_capacities[type] - issued) {
-        fatal_error("Entity lifetime capacity exhausted");
-    }
 
     append_history(type, static_cast<std::uint32_t>(ids.size()));
     for (auto& id : ids) {
@@ -56,12 +44,6 @@ void EntityLedger::record_spawns_impl(TeamTable& teams,
 
     assert(is_team_agent(type));
     auto& issued{issued_counts_[type]};
-    auto const capacity{entity_lifetime_capacities[type]};
-    if (count > capacity - issued) {
-        fatal_error(std::format("Entity type {} exhausted its level lifetime ID budget ({})",
-                                static_cast<unsigned>(type),
-                                capacity));
-    }
 
     assert(teams.size(type) == issued);
     if constexpr (std::is_same_v<Teams, Team>) {
@@ -102,11 +84,6 @@ void EntityLedger::record_death(TeamTable const& teams,
                                 Vector3f const location,
                                 SimTick const tick,
                                 EntityDeathInfo& deaths) {
-    require_issued(victim);
-    if (killer.is_valid()) {
-        require_issued(killer);
-    }
-
     deaths.reserve(deaths.size() + 1);
 
     auto const row{victim.index()};
@@ -138,12 +115,10 @@ void EntityLedger::record_death(TeamTable const& teams,
 }
 
 auto EntityLedger::life_state(EntityId const id) const -> LifeState {
-    require_issued(id);
     return history_[id.entity_type()].life_state()[id.index()];
 }
 
 auto EntityLedger::kills(EntityId const id) const -> KillCount {
-    require_issued(id);
     return history_[id.entity_type()].kills()[id.index()];
 }
 }
