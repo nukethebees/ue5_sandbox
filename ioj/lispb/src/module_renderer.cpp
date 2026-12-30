@@ -10,7 +10,6 @@
 #include <lispb/output_files.h>
 #include <lispb/path_utils.h>
 
-#include <filesystem>
 #include <span>
 #include <string>
 #include <utility>
@@ -31,16 +30,18 @@ auto ModuleRenderer::render_files(std::span<CppFileDefinition const> files)
     CppRenderer renderer{ir, diagnostics};
 
     for (auto const& file : files) {
-        auto path{std::filesystem::path{ir.strings.view(file.path)}.lexically_normal()};
-        if (!paths.insert(output_path_key(path))) {
+        auto const path{ir.strings.view(file.path)};
+        auto key{output_path_key(diagnostics, path)};
+        RETURN_IF_ERROR(key);
+        if (!paths.insert(std::move(*key))) {
             return err<Result>(
-                diagnostics.add<DiagnosticKind::DuplicateGeneratedOutputPath>({}, path.string()));
+                diagnostics.add<DiagnosticKind::DuplicateGeneratedOutputPath>({}, path));
         }
 
         auto render_result{renderer.render(file)};
         RETURN_IF_ERROR(render_result);
 
-        result.paths.push_back(std::move(path));
+        result.paths.push_back(result.files.register_path(path));
         result.contents.push_back(std::move(*render_result));
     }
 

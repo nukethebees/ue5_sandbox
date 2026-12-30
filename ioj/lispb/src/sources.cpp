@@ -1,6 +1,8 @@
 #include <lispb/sources.h>
 
-#include "read_contents.h"
+#include <ioj/ascii.h>
+#include <ioj/file_manager.h>
+#include <ioj/frame_array.h>
 #include <ioj/index_span.h>
 #include <ioj/strings.h>
 
@@ -13,19 +15,57 @@
 
 #include <algorithm>
 #include <cassert>
-#include <cerrno>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
-#include <fstream>
-#include <ios>
+#include <format>
 #include <limits>
 #include <span>
-#include <string>
 #include <string_view>
-#include <system_error>
 
 namespace lispb {
+namespace {
+auto next_component(std::string_view& path) noexcept -> std::string_view {
+    auto const separator{path.find_first_of("/\\")};
+    auto const component{path.substr(0, separator)};
+    path.remove_prefix(separator == std::string_view::npos ? path.size() : separator + 1);
+    return component;
+}
+
+auto source_label(std::string_view path,
+                  std::string_view base,
+                  ioj::FrameArray<char>& buffer) noexcept -> std::string_view {
+    auto const absolute{path};
+    if (!base.empty() && ioj::equals_ignore_case(next_component(path), next_component(base))) {
+        while (!base.empty() && !path.empty()) {
+            auto remaining{path};
+            auto parent{base};
+            if (!ioj::equals_ignore_case(next_component(remaining), next_component(parent))) {
+                break;
+            }
+            path = remaining;
+            base = parent;
+        }
+
+        while (!base.empty()) {
+            if (!next_component(base).empty()) {
+                buffer.add('.');
+                buffer.add('.');
+                buffer.add('/');
+            }
+        }
+    } else {
+        path = absolute;
+    }
+
+    for (auto const byte : path) {
+        buffer.add(byte == '\\' ? '/' : byte);
+    }
+    if (buffer.is_empty()) {
+        return ".";
+    }
+    return {buffer.data(), buffer.num()};
+}
+}
 
 Sources::Sources(ioj::Strings& strings)
     : strings_{strings} {}
@@ -57,30 +97,29 @@ auto Sources::path(SourceFileId const file) const -> std::string_view {
 }
 
 auto Sources::load(Diagnostics& diagnostics,
-                   std::filesystem::path const& path,
-                   std::string_view const display_path) -> ErrorOr<SourceFileId> {
+                   ioj::FileManager const& files,
+                   ioj::FileId id,
+                   std::string_view path_base) noexcept -> ErrorOr<SourceFileId> {
     using Result = ErrorOr<SourceFileId>;
 
-    std::error_code error;
-    auto const absolute{std::filesystem::absolute(path, error).lexically_normal()};
-    if (error) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::CannotResolvePath>({}, path.string(), error.message()));
+    ioj::FrameArray<char> label;
+    auto const path{files.path(id)};
+    auto const displayed{source_label(path, path_base, label)};
+    ioj::FrameArray<char> buffer;
+    auto const contents{files.read(id, buffer)};
+    if (!contents) {
+        auto const error{contents.error()};
+        auto const message{
+            std::format("{} failed (Windows error {})", error.operation, error.code)};
+        if (error.operation == "CreateFileA") {
+            auto const file{add(displayed, {})};
+            ioj::FrameArray<char> full;
+            return err<Result>(diagnostics.add<DiagnosticKind::CannotOpenLispbSource>(
+                {.file = file}, source_label(path, {}, full), message));
+        }
+
+        return err<Result>(diagnostics.add<DiagnosticKind::CannotReadFile>({}, path, message));
     }
-
-    auto const path_text{absolute.generic_string()};
-    auto const displayed{display_path.empty() ? path_text : display_path};
-    std::ifstream input{absolute, std::ios::binary};
-    if (!input) {
-        auto const open_error{errno};
-        auto const file{add(displayed, {})};
-
-        return err<Result>(diagnostics.add<DiagnosticKind::CannotOpenLispbSource>(
-            {.file = file}, path_text, std::generic_category().message(open_error)));
-    }
-
-    auto contents{read_contents(diagnostics, input, absolute)};
-    RETURN_IF_ERROR(contents);
 
     return ok<Result>(add(displayed, *contents));
 }

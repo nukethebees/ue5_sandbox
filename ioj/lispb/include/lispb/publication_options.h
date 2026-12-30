@@ -1,10 +1,10 @@
 #pragma once
 
-#include <filesystem>
+#include <string_view>
 
 namespace lispb {
 struct PublicationOptions {
-    std::filesystem::path path_base;
-    std::filesystem::path output_root;
+    std::string_view path_base;
+    std::string_view output_root;
 };
 } // namespace lispb

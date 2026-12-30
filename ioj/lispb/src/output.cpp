@@ -1,268 +1,132 @@
 #include <lispb/output.h>
 
-#include "read_contents.h"
+#include <ioj/ascii.h>
+#include <ioj/files.h>
 #include <ioj/linear_set.h>
+#include <ioj/paths.h>
 
 #include <lispb/diagnostics.h>
-#include <lispb/error_or.h>
-#include <lispb/output_files.h>
 #include <lispb/path_utils.h>
 #include <lispb/publication_options.h>
 
 #include <algorithm>
-#include <cerrno>
-#include <cstddef>
-#include <filesystem>
-#include <fstream>
-#include <optional>
+#include <format>
 #include <string>
-#include <string_view>
-#include <system_error>
 #include <utility>
-#include <vector>
-
-#if defined(_WIN32)
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <Windows.h>
-#endif
 
 namespace lispb {
 namespace {
+using ioj::FrameArray;
 
-auto safe_relative_output_path(Diagnostics& diagnostics,
-                               std::filesystem::path const& path,
-                               std::filesystem::path const& project_root)
-    -> ErrorOr<std::filesystem::path> {
-    using Result = ErrorOr<std::filesystem::path>;
+auto message(ioj::FileError error) -> std::string {
+    return std::format("{} failed (Windows error {})", error.operation, error.code);
+}
 
-    auto relative{path.is_absolute() ? path.lexically_relative(project_root) : path};
-    relative = relative.lexically_normal();
-    if (relative.empty() || relative == "." || relative.is_absolute() || relative.has_root_path()) {
+auto trim_directory(std::string_view path) noexcept -> std::string_view {
+    return path.ends_with('\\') || path.ends_with('/') ? ioj::paths::parent(path) : path;
+}
+
+auto relative_output(Diagnostics& diagnostics,
+                     std::string_view path,
+                     std::string_view project) noexcept -> ErrorOr<std::string> {
+    using Result = ErrorOr<std::string>;
+    auto const outside = [&] {
         return err<Result>(
-            diagnostics.add<DiagnosticKind::GeneratedOutputPathIsOutsideTheOutputRoot>(
-                {}, path.string()));
+            diagnostics.add<DiagnosticKind::GeneratedOutputPathIsOutsideTheOutputRoot>({}, path));
+    };
+    auto const drive{path.size() >= 3 && path[1] == ':' && (path[2] == '/' || path[2] == '\\')};
+    auto const network{path.starts_with("\\\\") || path.starts_with("//")};
+    if (path.empty() || path.contains('\0') || path.substr(drive ? 2 : 0).contains(':') ||
+        (!network && (path.starts_with('/') || path.starts_with('\\')))) {
+        return outside();
     }
 
-    for (auto const& component : relative) {
-        if (component == "..") {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::GeneratedOutputPathIsOutsideTheOutputRoot>(
-                    {}, path.string()));
-        }
-    }
-
-    return ok<Result>(relative);
-}
-
-auto path_is_within(std::filesystem::path const& path, std::filesystem::path const& root) -> bool {
-    auto const relative{path.lexically_relative(root)};
-    if (relative.empty() || relative.is_absolute() || relative.has_root_path()) {
-        return false;
-    }
-
-    return std::ranges::none_of(relative, [](auto const& component) { return component == ".."; });
-}
-
-auto validate_destination(Diagnostics& diagnostics,
-                          std::filesystem::path const& destination,
-                          std::filesystem::path const& output_root) -> DiagnosticId {
-    std::error_code error;
-    auto const canonical_root{std::filesystem::weakly_canonical(output_root, error)};
-    if (error) {
-        return diagnostics.add<DiagnosticKind::CannotResolveGeneratedOutputRoot>(
-            {}, output_root.string(), error.message());
-    }
-
-    auto const canonical_parent{
-        std::filesystem::weakly_canonical(destination.parent_path(), error)};
-    if (error) {
-        return diagnostics.add<DiagnosticKind::CannotResolveGeneratedOutputDirectory>(
-            {}, destination.parent_path().string(), error.message());
-    }
-
-    if (!path_is_within(canonical_parent, canonical_root) && canonical_parent != canonical_root) {
-        return diagnostics.add<DiagnosticKind::GeneratedOutputPathEscapesTheOutputRoot>(
-            {}, destination.string());
-    }
-
-    auto const destination_exists{std::filesystem::exists(destination, error)};
-    if (error) {
-        return diagnostics.add<DiagnosticKind::CannotInspectGeneratedOutputPath>(
-            {}, destination.string(), error.message());
-    }
-
-    if (destination_exists && std::filesystem::is_symlink(destination, error)) {
-        return diagnostics.add<DiagnosticKind::GeneratedOutputFileMustNotBeASymbolicLink>(
-            {}, destination.string());
-    }
-
-    if (error) {
-        return diagnostics.add<DiagnosticKind::CannotInspectGeneratedOutputPath>(
-            {}, destination.string(), error.message());
-    }
-
-    return {};
-}
-
-auto path_exists(Diagnostics& diagnostics, std::filesystem::path const& path) -> ErrorOr<bool> {
-    using Result = ErrorOr<bool>;
-
-    std::error_code ec;
-    auto exists{std::filesystem::exists(path, ec)};
-    if (ec) {
+    FrameArray<char> joined;
+    FrameArray<char> buffer;
+    auto const full{ioj::absolute_path(
+        drive || network ? path : ioj::paths::join(project, path, joined), buffer)};
+    if (!full) {
         return err<Result>(
-            diagnostics.add<DiagnosticKind::CannotInspectPath>({}, path.string(), ec.message()));
+            diagnostics.add<DiagnosticKind::CannotResolvePath>({}, path, message(full.error())));
     }
 
-    return ok<Result>(exists);
+    if (full->size() <= project.size() ||
+        !ioj::equals_ignore_case(full->substr(0, project.size()), project) ||
+        (!project.ends_with('\\') && (*full)[project.size()] != '\\') ||
+        ioj::paths::filename(*full).empty()) {
+        return outside();
+    }
+
+    std::string relative{full->substr(project.size() + (project.ends_with('\\') ? 0 : 1))};
+    std::ranges::replace(relative, '\\', '/');
+    return relative;
 }
-
-auto create_output_directory(Diagnostics& diagnostics, std::filesystem::path const& path)
-    -> DiagnosticId {
-    std::error_code ec;
-    std::filesystem::create_directories(path, ec);
-    if (ec) {
-        return diagnostics.add<DiagnosticKind::CannotCreateDirectory>(
-            {}, path.string(), ec.message());
-    }
-
-    return {};
 }
-
-auto read_file(Diagnostics& diagnostics, std::filesystem::path const& path)
-    -> ErrorOr<std::optional<std::string>> {
-    using Result = ErrorOr<std::optional<std::string>>;
-
-    std::ifstream input{path, std::ios::binary};
-    if (!input) {
-        auto const read_error{errno};
-        auto path_exists_result{path_exists(diagnostics, path)};
-        RETURN_IF_ERROR(path_exists_result);
-        if (!(*path_exists_result)) {
-            return ok<Result>(std::nullopt);
-        }
-
-        return err<Result>(diagnostics.add<DiagnosticKind::CannotReadFile>(
-            {}, path.string(), std::generic_category().message(read_error)));
-    }
-
-    return read_contents(diagnostics, input, path);
-}
-
-auto replace_file(Diagnostics& diagnostics,
-                  std::filesystem::path const& source,
-                  std::filesystem::path const& destination) -> DiagnosticId {
-#if defined(_WIN32)
-    if (!MoveFileExW(source.c_str(),
-                     destination.c_str(),
-                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        auto const ec{std::error_code{static_cast<int>(GetLastError()), std::system_category()}};
-        return diagnostics.add<DiagnosticKind::CannotReplaceGeneratedFile>(
-            {}, destination.string(), ec.message());
-    }
-#else
-    std::error_code ec;
-    std::filesystem::rename(source, destination, ec);
-    if (ec) {
-        return diagnostics.add<DiagnosticKind::CannotReplaceGeneratedFile>(
-            {}, destination.string(), ec.message());
-    }
-#endif
-    return {};
-}
-
-auto write_file_atomically(Diagnostics& diagnostics,
-                           std::filesystem::path const& destination,
-                           std::string_view const content,
-                           std::filesystem::path const& output_root) -> DiagnosticId {
-    using Result = DiagnosticId;
-
-    RETURN_IF_ERROR(create_output_directory(diagnostics, destination.parent_path()));
-
-    RETURN_IF_ERROR(validate_destination(diagnostics, destination, output_root));
-
-    auto temporary{destination};
-    temporary += ".lispb.tmp";
-    std::error_code error;
-    std::filesystem::remove(temporary, error);
-    if (error) {
-        return diagnostics.add<DiagnosticKind::CannotRemoveFile>(
-            {}, temporary.string(), error.message());
-    }
-
-    struct TemporaryOutput {
-        std::filesystem::path path;
-        ~TemporaryOutput() {
-            std::error_code ignored;
-            std::filesystem::remove(path, ignored);
-        }
-    } cleanup{temporary};
-    std::ofstream output{temporary, std::ios::binary | std::ios::trunc};
-    if (!output) {
-        return diagnostics.add<DiagnosticKind::CannotWriteGeneratedFile>(
-            {}, temporary.string(), std::generic_category().message(errno));
-    }
-
-    output.write(content.data(), static_cast<std::streamsize>(content.size()));
-    output.close();
-    if (!output) {
-        return diagnostics.add<DiagnosticKind::FailedWhileWritingGeneratedFile>(
-            {}, temporary.string(), std::generic_category().message(errno));
-    }
-
-    return replace_file(diagnostics, temporary, destination);
-}
-
-} // namespace
 
 auto compare_files(Diagnostics& diagnostics,
                    OutputFiles const& files,
-                   PublicationOptions const& options) -> ErrorOr<std::vector<OutdatedFile>> {
-    using Result = ErrorOr<std::vector<OutdatedFile>>;
+                   PublicationOptions const& options) noexcept -> ErrorOr<OutputComparison> {
+    using Result = ErrorOr<OutputComparison>;
+    FrameArray<char> project_buffer;
+    auto const project{ioj::absolute_path(options.path_base, project_buffer)};
+    if (!project) {
+        return err<Result>(diagnostics.add<DiagnosticKind::CannotResolvePath>(
+            {}, options.path_base, message(project.error())));
+    }
 
-    std::vector<OutdatedFile> outdated;
+    OutputComparison result;
     auto const count{files.paths.size()};
     ioj::LinearSet<std::string> selected;
     selected.reserve(count);
-
+    FrameArray<char> joined;
+    FrameArray<char> bytes;
     for (std::size_t index{}; index < count; ++index) {
-        auto relative{
-            safe_relative_output_path(diagnostics, files.paths[index], options.path_base)};
+        auto relative{relative_output(
+            diagnostics, files.files.path(files.paths[index]), trim_directory(*project))};
         RETURN_IF_ERROR(relative);
-
-        if (!selected.insert(output_path_key(*relative))) {
-            return err<Result>(diagnostics.add<DiagnosticKind::DuplicateGeneratedOutputPath>(
-                {}, relative->generic_string()));
+        auto const destination{ioj::paths::join(options.output_root, *relative, joined)};
+        auto key{output_path_key(diagnostics, destination)};
+        RETURN_IF_ERROR(key);
+        if (!selected.insert(std::move(*key))) {
+            return err<Result>(
+                diagnostics.add<DiagnosticKind::DuplicateGeneratedOutputPath>({}, *relative));
         }
 
-        auto const destination{options.output_root / *relative};
-        RETURN_IF_ERROR(validate_destination(diagnostics, destination, options.output_root));
-
-        auto current{read_file(diagnostics, destination)};
-        RETURN_IF_ERROR(current);
-        if (*current != files.contents[index]) {
-            outdated.push_back({index, std::move(*relative)});
+        auto const id{result.files.register_path(destination)};
+        auto const current{result.files.read(id, bytes)};
+        if (!current && !ioj::is_missing(current.error())) {
+            return err<Result>(diagnostics.add<DiagnosticKind::CannotReadFile>(
+                {}, destination, message(current.error())));
+        }
+        if (!current || *current != files.contents[index]) {
+            result.outdated.push_back({index, result.files.register_path(*relative), id});
         }
     }
-
-    return ok<Result>(std::move(outdated));
+    return result;
 }
 
-auto publish(Diagnostics& diagnostics, OutputFiles const& files, PublicationOptions const& options)
-    -> DiagnosticId {
+auto publish(Diagnostics& diagnostics,
+             OutputFiles const& files,
+             PublicationOptions const& options) noexcept -> DiagnosticId {
     using Result = DiagnosticId;
+    auto comparison{compare_files(diagnostics, files, options)};
+    RETURN_IF_ERROR(comparison);
 
-    auto outdated{compare_files(diagnostics, files, options)};
-    RETURN_IF_ERROR(outdated);
+    for (auto const& row : comparison->outdated) {
+        auto const path{comparison->files.path(row.destination)};
+        auto const parent{ioj::paths::parent(path)};
+        auto const directory{comparison->files.register_path(parent)};
+        if (auto created{comparison->files.create_directories(directory)}; !created) {
+            return diagnostics.add<DiagnosticKind::CannotCreateDirectory>(
+                {}, parent, message(created.error()));
+        }
 
-    auto const& root{options.output_root};
-    for (auto const& output : *outdated) {
-        RETURN_IF_ERROR(write_file_atomically(
-            diagnostics, root / output.relative, files.contents[output.index], root));
+        auto const written{comparison->files.write(row.destination, files.contents[row.index])};
+        if (!written) {
+            return diagnostics.add<DiagnosticKind::CannotWriteGeneratedFile>(
+                {}, path, message(written.error()));
+        }
     }
-
     return {};
 }
-
-} // namespace lispb
+}

@@ -4,7 +4,9 @@
 #include "s7_exports.h"
 #include "type_layouts.h"
 #include "validation.h"
+#include <ioj/file_manager.h>
 #include <ioj/linear_set.h>
+#include <ioj/paths.h>
 #include <ioj/strings.h>
 
 #include <lispb/compilation_modules.h>
@@ -21,6 +23,7 @@
 #include <lispb/module_lookups.h>
 #include <lispb/output_files.h>
 #include <lispb/parser.h>
+#include <lispb/path_utils.h>
 #include <lispb/sources.h>
 #include <lispb/syntax_indices.h>
 #include <lispb/tokens.h>
@@ -28,29 +31,43 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
-#include <filesystem>
+#include <format>
 #include <limits>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace lispb {
 
 auto Compiler::load_modules(std::span<StringId> module_names,
-                            std::span<std::filesystem::path const> paths,
-                            std::filesystem::path const& path_base) -> DiagnosticId {
+                            std::span<std::string_view const> paths,
+                            std::string_view path_base) -> DiagnosticId {
+    ioj::FileManager files;
+    ioj::FrameArray<char> joined;
+    ioj::FrameArray<char> resolved;
     auto const module_count{paths.size()};
     for (std::uint32_t module_index{}; module_index < module_count; ++module_index) {
-        auto const& path{paths[module_index]};
-        auto const module_name{strings_.intern(path.stem().string())};
+        auto const path{paths[module_index]};
+        auto const rooted{path.starts_with('/') || path.starts_with('\\') ||
+                          (path.size() > 1 && path[1] == ':')};
+        auto const absolute{ioj::absolute_path(
+            rooted ? path : ioj::paths::join(path_base, path, joined), resolved)};
+        if (!absolute) {
+            return diagnostics_.add<DiagnosticKind::CannotResolvePath>(
+                {}, path, std::format("Windows error {}", absolute.error().code));
+        }
+
+        auto const id{files.register_path(*absolute)};
+        auto const name{ioj::paths::filename(files.path(id))};
+        auto const module_name{
+            strings_.intern(name.substr(0, name.size() - path_extension(name).size()))};
         if (std::ranges::contains(module_names.first(module_index), module_name)) {
             return diagnostics_.add<DiagnosticKind::DuplicateModule>({},
                                                                      strings_.view(module_name));
         }
 
-        auto const full_path{(path_base / path).lexically_normal()};
-        auto file{sources_.load(
-            diagnostics_, full_path, full_path.lexically_relative(path_base).generic_string())};
+        auto file{sources_.load(diagnostics_, files, id, path_base)};
         if (!file) {
             return diagnostics_.add_context<DiagnosticKind::CannotLoadModule>(
                 {}, file.error(), strings_.view(module_name));
@@ -105,8 +122,8 @@ auto Compiler::process_imports(Forms const& forms,
     return {};
 }
 
-auto Compiler::compile(std::span<std::filesystem::path const> sources,
-                       std::filesystem::path const& path_base) -> ErrorOr<OutputFiles> {
+auto Compiler::compile(std::span<std::string_view const> sources, std::string_view path_base)
+    -> ErrorOr<OutputFiles> {
     using Result = ErrorOr<OutputFiles>;
 
     diagnostics_.clear();
@@ -171,8 +188,8 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
     auto rendered{renderer.render_files(*headers)};
     RETURN_IF_ERROR(rendered);
 
-    cpp::FileFormatter formatter{diagnostics_, path_base};
-    RETURN_IF_ERROR(formatter.format_files(*rendered));
+    cpp::FileFormatter formatter{diagnostics_};
+    RETURN_IF_ERROR(formatter.format_files(*rendered, path_base));
 
     ioj::LinearSet<StringId> tags;
     tags.reserve(interpreter.exports.types.size());
@@ -187,7 +204,8 @@ auto Compiler::compile(std::span<std::filesystem::path const> sources,
                                               tags)};
         RETURN_IF_ERROR(constructors);
 
-        rendered->paths.emplace_back(strings_.view(interpreter.exports.constructor_paths[row]));
+        auto const path{strings_.view(interpreter.exports.constructor_paths[row])};
+        rendered->paths.push_back(rendered->files.register_path(path));
         rendered->contents.push_back(std::move(*constructors));
     }
 

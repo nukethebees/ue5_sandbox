@@ -10,7 +10,7 @@
 #include <vector>
 
 namespace lispb::cpp {
-auto module_include_path(std::string_view header) -> std::string;
+auto module_include_path(std::string_view header) noexcept -> std::string;
 
 struct FileOptions {
     StringId header;

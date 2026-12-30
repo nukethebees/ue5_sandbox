@@ -1,8 +1,21 @@
 ioj_find_llvm_tool(IOJ_CLANG_FORMAT_EXECUTABLE clang-format)
 
+set(filesystem_sources
+  ../core/src/file_manager.cpp
+  ../core/src/files.cpp
+  ../core/src/paths.cpp
+  ../core/src/memory_resource.cpp
+)
+set_source_files_properties(${filesystem_sources}
+  PROPERTIES
+    COMPILE_OPTIONS "${exceptions_disabled}"
+    SKIP_PRECOMPILE_HEADERS ON
+)
+
 add_library(lispb STATIC)
 target_sources(lispb
   PRIVATE
+    ${filesystem_sources}
     ../core/src/require.cpp
     ../core/src/strings.cpp
     ../core/src/virtual_region.cpp
@@ -60,9 +73,6 @@ if(WIN32)
     PRIVATE
       onecore
   )
-  target_sources(lispb PRIVATE src/platform/windows/output_path_key.cpp)
-else()
-  target_sources(lispb PRIVATE src/platform/posix/output_path_key.cpp)
 endif()
 
 ioj_add_generated_static_checks(lispb "${CMAKE_CURRENT_SOURCE_DIR}/include/lispb")
@@ -139,6 +149,7 @@ set(sandbox_code
   ${schema}/ioj-entity-type.lispb
   ${schema}/ioj-entity-id.lispb
   ${schema}/packed-flags.lispb
+  ${schema}/file-attributes.lispb
   ${schema}/settings-records.lispb
   ${schema}/sandbox-types.lispb
   ${schema}/fighter-navigation-types.lispb

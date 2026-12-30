@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/file_manager.h>
 #include <ioj/index_span.h>
 #include <ioj/strings.h>
 
@@ -10,7 +11,6 @@
 #include <lispb/syntax_indices.h>
 
 #include <cstdint>
-#include <filesystem>
 #include <string_view>
 #include <vector>
 
@@ -22,8 +22,9 @@ class Sources {
 
     [[nodiscard]] auto add(std::string_view path, std::string_view text) -> SourceFileId;
     [[nodiscard]] auto load(Diagnostics& diagnostics,
-                            std::filesystem::path const& path,
-                            std::string_view display_path = {}) -> ErrorOr<SourceFileId>;
+                            ioj::FileManager const& files,
+                            ioj::FileId id,
+                            std::string_view path_base) noexcept -> ErrorOr<SourceFileId>;
 
     [[nodiscard]] auto path(SourceFileId file) const -> std::string_view;
     [[nodiscard]] auto text(SourceFileId file) const -> std::string_view;

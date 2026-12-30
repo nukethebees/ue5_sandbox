@@ -9,8 +9,8 @@
 #include <lispb/sources.h>
 #include <lispb/syntax_indices.h>
 
-#include <filesystem>
 #include <span>
+#include <string_view>
 
 namespace lispb {
 class ModuleLookups;
@@ -29,13 +29,13 @@ class Compiler {
     auto sources() -> Sources& { return sources_; }
     auto sources() const -> Sources const& { return sources_; }
     auto expansions() const -> MacroExpansions const& { return expansions_; }
-    auto compile(std::span<std::filesystem::path const> sources,
-                 std::filesystem::path const& path_base) -> ErrorOr<OutputFiles>;
+    auto compile(std::span<std::string_view const> sources, std::string_view path_base)
+        -> ErrorOr<OutputFiles>;
 
   private:
     auto load_modules(std::span<StringId> module_names,
-                      std::span<std::filesystem::path const> paths,
-                      std::filesystem::path const& path_base) -> DiagnosticId;
+                      std::span<std::string_view const> paths,
+                      std::string_view path_base) -> DiagnosticId;
     auto process_imports(Forms const& forms,
                          std::span<FormSpan> root_form_spans,
                          std::span<StringId const> module_names,

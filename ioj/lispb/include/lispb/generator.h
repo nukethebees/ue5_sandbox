@@ -3,8 +3,8 @@
 #include <lispb/error_or.h>
 #include <lispb/output_files.h>
 
-#include <filesystem>
 #include <span>
+#include <string_view>
 #include <vector>
 
 namespace lispb {
@@ -38,8 +38,7 @@ struct ModuleRenderer {
 
 struct FileFormatter {
     Diagnostics& diagnostics;
-    std::filesystem::path const& project_root;
 
-    auto format_files(OutputFiles& files) -> DiagnosticId;
+    auto format_files(OutputFiles& files, std::string_view project_root) -> DiagnosticId;
 };
 }

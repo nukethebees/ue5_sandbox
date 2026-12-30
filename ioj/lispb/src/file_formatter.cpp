@@ -7,7 +7,8 @@
 
 namespace lispb::cpp {
 
-auto FileFormatter::format_files(OutputFiles& files) -> DiagnosticId {
+auto FileFormatter::format_files(OutputFiles& files, std::string_view project_root)
+    -> DiagnosticId {
     using Result = DiagnosticId;
 
     ASSIGN_OR_RETURN(files.contents, detail::format_generated(diagnostics, files, project_root));

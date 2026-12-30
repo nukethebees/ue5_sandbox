@@ -8,8 +8,9 @@
 #include <lispb/cpp/include_style.h>
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/nodes.h>
+#include <lispb/path_utils.h>
 
-#include <filesystem>
+#include <algorithm>
 #include <span>
 #include <utility>
 #include <vector>
@@ -86,10 +87,11 @@ class ModuleAssembler : public CppIRBuilder {
             companion.add(include_dependencies());
             append_declarations(companion, checks);
 
-            auto path{std::filesystem::path{ctx.text(settings.header)}};
-            path.replace_extension(".generated_static_checks.h");
-            files.push_back(
-                {.path = store_text(path.generic_string()), .nodes = companion.build()});
+            auto path{ctx.text(settings.header)};
+            path.resize(path.size() - path_extension(path).size());
+            path += ".generated_static_checks.h";
+            std::ranges::replace(path, '\\', '/');
+            files.push_back({.path = store_text(path), .nodes = companion.build()});
         }
 
         return files;

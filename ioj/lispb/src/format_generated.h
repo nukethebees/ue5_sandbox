@@ -3,15 +3,14 @@
 #include <lispb/error_or.h>
 #include <lispb/output_files.h>
 
-#include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace lispb::cpp::detail {
 
 auto format_generated(Diagnostics& diagnostics,
                       OutputFiles const& files,
-                      std::filesystem::path const& project_root)
-    -> ErrorOr<std::vector<std::string>>;
+                      std::string_view project_root) -> ErrorOr<std::vector<std::string>>;
 
 }

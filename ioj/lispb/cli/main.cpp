@@ -1,3 +1,5 @@
+#include <ioj/files.h>
+
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -7,10 +9,9 @@
 #include <lispb/syntax_indices.h>
 
 #include <cstdio>
-#include <filesystem>
+#include <format>
 #include <print>
 #include <string_view>
-#include <system_error>
 #include <vector>
 
 namespace {
@@ -51,29 +52,34 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
         return ok<Result>(usage());
     }
 
-    std::error_code error;
-    auto const base{std::filesystem::current_path(error)};
-    if (error) {
-        return err<Result>(
-            diagnostics.add<DiagnosticKind::CannotResolvePath>({}, ".", error.message()));
+    ioj::FrameArray<char> base_buffer;
+    auto const base{ioj::absolute_path(".", base_buffer)};
+    if (!base) {
+        return err<Result>(diagnostics.add<DiagnosticKind::CannotResolvePath>(
+            {}, ".", std::format("Windows error {}", base.error().code)));
     }
 
-    PublicationOptions const publication{.path_base = base,
-                                         .output_root = (base / argv[2]).lexically_normal()};
+    ioj::FrameArray<char> output_buffer;
+    auto const output{ioj::absolute_path(argv[2], output_buffer)};
+    if (!output) {
+        return err<Result>(diagnostics.add<DiagnosticKind::CannotResolvePath>(
+            {}, argv[2], std::format("Windows error {}", output.error().code)));
+    }
 
-    std::vector<std::filesystem::path> sources{argv + 4, argv + argc};
-    auto compiled{compiler.compile(sources, base)};
+    PublicationOptions const publication{.path_base = *base, .output_root = *output};
+    std::vector<std::string_view> sources(argv + 4, argv + argc);
+    auto compiled{compiler.compile(sources, *base)};
     RETURN_IF_ERROR(compiled);
 
     if (action == "--check") {
-        auto outdated{compare_files(diagnostics, *compiled, publication)};
-        RETURN_IF_ERROR(outdated);
+        auto comparison{compare_files(diagnostics, *compiled, publication)};
+        RETURN_IF_ERROR(comparison);
 
-        for (auto const& file : *outdated) {
-            std::println("Stale {}", file.relative.generic_string());
+        for (auto const& file : comparison->outdated) {
+            std::println("Stale {}", comparison->files.path(file.relative));
         }
 
-        return ok<Result>(outdated->empty() ? 0 : 1);
+        return ok<Result>(comparison->outdated.empty() ? 0 : 1);
     }
 
     RETURN_IF_ERROR(publish(diagnostics, *compiled, publication));

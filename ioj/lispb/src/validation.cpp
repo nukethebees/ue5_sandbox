@@ -22,7 +22,6 @@
 
 #include <algorithm>
 #include <cassert>
-#include <filesystem>
 #include <format>
 #include <set>
 #include <string>
@@ -290,7 +289,9 @@ class Validator {
                     view(file.namespace_name), std::format("Module '{}' namespace", path)));
             }
 
-            if (!output_paths.insert(output_path_key(std::filesystem::path{path}))) {
+            auto key{output_path_key(diagnostics_, path)};
+            RETURN_IF_ERROR(key);
+            if (!output_paths.insert(std::move(*key))) {
                 return diagnostics_.add<DiagnosticKind::DuplicateGeneratedOutputPath>({}, path);
             }
 

@@ -10,13 +10,13 @@
 #include <lispb/cpp/node_list_builder.h>
 #include <lispb/cpp/standard_types.h>
 #include <lispb/indices.h>
+#include <lispb/path_utils.h>
 #include <lispb/records.h>
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
 
 #include <algorithm>
 #include <cstdint>
-#include <filesystem>
 #include <format>
 #include <optional>
 #include <span>
@@ -29,11 +29,11 @@ namespace lispb::cpp::detail {
 
 namespace {
 
-auto record_reader_header_path(std::string_view header) -> std::string {
-    auto const path{std::filesystem::path{header}};
-    return (path.parent_path() /
-            std::format("{}_reader{}", path.stem().string(), path.extension().string()))
-        .generic_string();
+auto record_reader_header_path(std::string_view header) noexcept -> std::string {
+    std::string path{header};
+    path.insert(header.size() - path_extension(header).size(), "_reader");
+    std::ranges::replace(path, '\\', '/');
+    return path;
 }
 
 auto needs_reader_header(S7Exports const& exports, std::uint32_t row) -> bool {

@@ -1,6 +1,7 @@
 #include "cpp_export.h"
 
 #include "type_layouts.h"
+#include <ioj/paths.h>
 #include <ioj/strings.h>
 
 #include <lispb/cpp/cpp_types.h>
@@ -12,10 +13,10 @@
 #include <lispb/type_graph.h>
 #include <lispb/type_id.h>
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <format>
 #include <limits>
 #include <span>
@@ -25,9 +26,9 @@
 #include <vector>
 
 namespace lispb::cpp {
-auto module_include_path(std::string_view const header) -> std::string {
-    std::filesystem::path const file{header};
-    auto const path{file.generic_string()};
+auto module_include_path(std::string_view const header) noexcept -> std::string {
+    std::string path{header};
+    std::ranges::replace(path, '\\', '/');
     constexpr std::string_view prefix{"include/"};
 
     if (path.starts_with(prefix)) {
@@ -38,7 +39,7 @@ auto module_include_path(std::string_view const header) -> std::string {
         return path.substr(root + 1 + prefix.size());
     }
 
-    return file.filename().generic_string();
+    return std::string{ioj::paths::filename(path)};
 }
 
 namespace {

@@ -23,8 +23,6 @@ target_precompile_headers(ioj_core_pch INTERFACE
 add_library(ioj_codegen_pch INTERFACE)
 add_library(ioj::codegen_pch ALIAS ioj_codegen_pch)
 target_precompile_headers(ioj_codegen_pch INTERFACE
-  <filesystem>
-  <fstream>
   <map>
   <ranges>
   <set>

@@ -1,7 +1,10 @@
 #include <lispb/source_formatter.h>
 
 #include "property.h"
-#include "read_contents.h"
+#include <ioj/ascii.h>
+#include <ioj/file_manager.h>
+#include <ioj/files.h>
+#include <ioj/frame_array.h>
 #include <ioj/strings.h>
 
 #include <lispb/diagnostics.h>
@@ -9,6 +12,7 @@
 #include <lispb/form_id.h>
 #include <lispb/forms.h>
 #include <lispb/language_keyword.h>
+#include <lispb/path_utils.h>
 #include <lispb/reader.h>
 #include <lispb/source_location.h>
 #include <lispb/source_span.h>
@@ -18,15 +22,11 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cerrno>
-#include <filesystem>
 #include <format>
-#include <fstream>
 #include <limits>
 #include <span>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -34,7 +34,6 @@ namespace lispb {
 namespace source_formatter {
 namespace {
 
-namespace fs = std::filesystem;
 using View = std::string_view;
 
 struct Config {
@@ -42,40 +41,36 @@ struct Config {
     unsigned indent{2};
 };
 
-auto read(Diagnostics& diagnostics, fs::path const& path) -> ErrorOr<std::string> {
-    using Result = ErrorOr<std::string>;
-
-    std::ifstream input{path, std::ios::binary};
-    if (!input) {
-        return err<Result>(diagnostics.add<DiagnosticKind::CannotOpen>(
-            {}, path.string(), std::generic_category().message(errno)));
+auto read_error(Diagnostics& diagnostics, View path, ioj::FileError error) noexcept -> FailureId {
+    auto const message{std::format("{} failed (Windows error {})", error.operation, error.code)};
+    if (error.operation == "CreateFileA") {
+        return diagnostics.add<DiagnosticKind::CannotOpen>({}, path, message);
     }
 
-    return read_contents(diagnostics, input, path);
+    return diagnostics.add<DiagnosticKind::CannotReadFile>({}, path, message);
 }
 
-auto configuration(Diagnostics& diagnostics, ioj::Strings& strings, Sources& sources)
-    -> ErrorOr<Config> {
+auto configuration(Diagnostics& diagnostics,
+                   ioj::Strings& strings,
+                   Sources& sources,
+                   ioj::FileManager& files) noexcept -> ErrorOr<Config> {
     using Result = ErrorOr<Config>;
 
     Config config;
-    fs::path const path{".lispb-format"};
-    std::error_code ec;
-    if (!fs::exists(path, ec)) {
-        if (ec) {
-            return err<Result>(diagnostics.add<DiagnosticKind::CannotInspectPath>(
-                {}, path.string(), ec.message()));
+    constexpr View path{".lispb-format"};
+    ioj::FrameArray<char> buffer;
+    auto const read_result{files.read(files.register_path(path), buffer)};
+    if (!read_result) {
+        if (ioj::is_missing(read_result.error())) {
+            return ok<Result>(config);
         }
 
-        return ok<Result>(config);
+        return err<Result>(read_error(diagnostics, path, read_result.error()));
     }
-
-    auto read_result{read(diagnostics, path)};
-    RETURN_IF_ERROR(read_result);
 
     Tokens tokens;
     Forms forms{tokens};
-    auto const file{sources.add(path.string(), *read_result)};
+    auto const file{sources.add(path, *read_result)};
     auto const parsed{read_forms(diagnostics, strings, sources, tokens, forms, file)};
     RETURN_IF_ERROR(parsed);
 
@@ -596,55 +591,69 @@ auto cpp(Diagnostics& diagnostics,
 auto format_source_file(Diagnostics& diagnostics,
                         ioj::Strings& strings,
                         Sources& sources,
-                        std::filesystem::path const& file) -> DiagnosticId {
+                        std::string_view file) noexcept -> DiagnosticId {
     using Result = DiagnosticId;
 
-    auto config_result{source_formatter::configuration(diagnostics, strings, sources)};
+    ioj::FileManager files;
+    auto config_result{source_formatter::configuration(diagnostics, strings, sources, files)};
     RETURN_IF_ERROR(config_result);
     auto const config{*config_result};
 
-    auto ext{file.extension().string()};
-    std::ranges::transform(
-        ext, ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-
-    std::error_code ec;
-    auto const regular{std::filesystem::is_regular_file(file, ec)};
-    if (ec && ec != std::errc::no_such_file_or_directory) {
-        return diagnostics.add<DiagnosticKind::CannotInspectPath>({}, file.string(), ec.message());
+    auto const ext{path_extension(file)};
+    auto const lispb_file{ioj::equals_ignore_case(ext, ".lispb")};
+    constexpr std::string_view cpp_extensions[]{
+        ".cpp", ".h", ".hpp", ".cc", ".cxx", ".hh", ".hxx", ".inl"};
+    if (!lispb_file && std::ranges::none_of(cpp_extensions, [ext](auto candidate) {
+            return ioj::equals_ignore_case(ext, candidate);
+        })) {
+        return diagnostics.add<DiagnosticKind::MissingOrUnsupportedInput>({}, file);
     }
 
-    if (!regular ||
-        (ext != ".lispb" && ext != ".cpp" && ext != ".h" && ext != ".hpp" && ext != ".cc" &&
-         ext != ".cxx" && ext != ".hh" && ext != ".hxx" && ext != ".inl")) {
-        return diagnostics.add<DiagnosticKind::MissingOrUnsupportedInput>({}, file.string());
+    ioj::FrameArray<char> buffer;
+    auto const id{files.register_path(file)};
+    auto const source_result{files.read(id, buffer)};
+    if (!source_result) {
+        auto const error{source_result.error()};
+        if (ioj::is_missing(error)) {
+            return diagnostics.add<DiagnosticKind::MissingOrUnsupportedInput>({}, file);
+        }
+        if (error.operation == "CreateFileA") {
+            auto const attributes{files.attributes(id)};
+            if (!attributes) {
+                auto const inspection{attributes.error()};
+                return diagnostics.add<DiagnosticKind::CannotInspectPath>(
+                    {},
+                    file,
+                    std::format(
+                        "{} failed (Windows error {})", inspection.operation, inspection.code));
+            }
+            if (attributes->directory()) {
+                return diagnostics.add<DiagnosticKind::MissingOrUnsupportedInput>({}, file);
+            }
+        }
+        return source_formatter::read_error(diagnostics, file, error);
     }
 
-    auto source_result{source_formatter::read(diagnostics, file)};
-    RETURN_IF_ERROR(source_result);
-    auto const source{std::move(*source_result)};
+    auto const source{*source_result};
     std::string output;
 
-    if (ext == ".lispb") {
-        ASSIGN_OR_RETURN(
-            output,
-            source_formatter::render(
-                diagnostics, strings, sources, file.string(), source, config, 0, 0, "\n"));
+    if (lispb_file) {
+        ASSIGN_OR_RETURN(output,
+                         source_formatter::render(
+                             diagnostics, strings, sources, file, source, config, 0, 0, "\n"));
         if (!output.empty()) {
             output += '\n';
         }
     } else {
         ASSIGN_OR_RETURN(
-            output,
-            source_formatter::cpp(diagnostics, strings, sources, file.string(), source, config));
+            output, source_formatter::cpp(diagnostics, strings, sources, file, source, config));
     }
 
     if (source != output) {
-        std::ofstream stream{file, std::ios::binary};
-        stream << output;
-        stream.close();
-        if (!stream) {
+        if (auto written{files.write(id, output)}; !written) {
+            auto const error{written.error()};
             return diagnostics.add<DiagnosticKind::CannotWrite>(
-                {}, file.string(), std::generic_category().message(errno));
+                {}, file, std::format("{} failed (Windows error {})", error.operation, error.code));
         }
     }
 
