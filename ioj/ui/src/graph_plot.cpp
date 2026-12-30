@@ -1,9 +1,13 @@
 #include "ioj/ui/graph_plot.h"
 
+#include <ioj/frame_array.h>
+#include <ioj/require.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <utility>
 
 namespace ioj::ui::graph {
 namespace {
@@ -145,7 +149,8 @@ auto nearest_x(std::span<SeriesView const> const series, double const x) noexcep
 auto build_ticks(Range const range,
                  float const extent,
                  std::int32_t const target_count,
-                 bool const invert) -> std::vector<Tick> {
+                 bool const invert,
+                 std::span<Tick, maximum_ticks> storage) -> std::span<Tick const> {
     if (extent <= 0.0f || target_count <= 0 || range.max <= range.min) {
         return {};
     }
@@ -162,9 +167,8 @@ auto build_ticks(Range const range,
     auto const first{std::ceil(range.min / step) * step};
     auto const span{range.max - range.min};
 
-    std::vector<Tick> result;
-    result.reserve(static_cast<std::size_t>(target_count + 2));
-    for (std::int32_t index{}; index < 64; ++index) {
+    std::size_t index{};
+    for (; index < maximum_ticks; ++index) {
         auto value{first + static_cast<double>(index) * step};
         if (value > range.max + step * 1e-6) {
             break;
@@ -177,9 +181,9 @@ auto build_ticks(Range const range,
         if (invert) {
             alpha = 1.0f - alpha;
         }
-        result.push_back({value, alpha * extent});
+        storage[index] = {value, alpha * extent};
     }
-    return result;
+    return storage.first(index);
 }
 
 auto resolve_x_range(std::span<SeriesView const> const series,
@@ -239,11 +243,13 @@ auto resolve_y_range(std::span<SeriesView const> const series,
     return expanded_auto_range(min_y, max_y);
 }
 
-auto build_data_points(SeriesView const series, Range const x_range, float const plot_width)
-    -> std::vector<Point2f> {
-    std::vector<Point2f> result;
+void build_data_points(SeriesView const series,
+                       Range const x_range,
+                       float const plot_width,
+                       FrameArray<Point2f>& result) {
+    result.clear();
     if (series.y.empty()) {
-        return result;
+        return;
     }
 
     auto const first_inside{lower_bound_x(series, x_range.min)};
@@ -257,19 +263,20 @@ auto build_data_points(SeriesView const series, Range const x_range, float const
         if (index == last_sample_index || index >= series.y.size()) {
             return;
         }
-        result.push_back({sample_x(series, index), static_cast<double>(series.y[index])});
+        result.add({sample_x(series, index), static_cast<double>(series.y[index])});
         last_sample_index = index;
     }};
 
+    auto const capacity{std::min(candidate_count, bucket_count * 2 + 2)};
+    require(std::in_range<std::uint32_t>(capacity), "Too many graph points");
+    result.reserve(static_cast<std::uint32_t>(capacity));
     if (candidate_count <= bucket_count * 2) {
-        result.reserve(candidate_count);
         for (auto i{candidate_begin}; i < candidate_end; ++i) {
             append_sample(i);
         }
-        return result;
+        return;
     }
 
-    result.reserve(bucket_count * 2 + 2);
     if (first_inside > 0) {
         append_sample(first_inside - 1);
     }
@@ -322,21 +329,22 @@ auto build_data_points(SeriesView const series, Range const x_range, float const
     if (after_inside < series.y.size()) {
         append_sample(after_inside);
     }
-    return result;
 }
 
-auto transform_points(std::span<Point2f const> const points,
+void transform_points(std::span<Point2f const> const points,
                       Range const x_range,
                       Range const y_range,
                       float const plot_width,
                       float const plot_height,
-                      Interpolation const interpolation) -> std::vector<Point2f> {
+                      Interpolation const interpolation,
+                      FrameArray<Point2f>& result) {
     auto const point_count{points.size()};
     auto const render_count{interpolation == Interpolation::StepAfter && point_count > 1
                                 ? point_count * 2 - 1
                                 : point_count};
-    std::vector<Point2f> result;
-    result.reserve(render_count);
+    require(std::in_range<std::uint32_t>(render_count), "Too many graph vertices");
+    result.clear();
+    result.reserve(static_cast<std::uint32_t>(render_count));
 
     auto const x_span{x_range.max - x_range.min};
     auto const y_span{y_range.max - y_range.min};
@@ -348,17 +356,16 @@ auto transform_points(std::span<Point2f const> const points,
     }};
 
     if (interpolation == Interpolation::StepAfter && point_count > 1) {
-        result.push_back(transform(points[0]));
+        result.add(transform(points[0]));
         for (std::size_t i{1}; i < point_count; ++i) {
-            result.push_back(transform({points[i].x(), points[i - 1].y()}));
-            result.push_back(transform(points[i]));
+            result.add(transform({points[i].x(), points[i - 1].y()}));
+            result.add(transform(points[i]));
         }
-        return result;
+        return;
     }
 
     for (auto const point : points) {
-        result.push_back(transform(point));
+        result.add(transform(point));
     }
-    return result;
 }
 }

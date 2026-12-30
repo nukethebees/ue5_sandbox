@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/frame_array.h>
 #include <ioj/min_max.h>
 #include <ioj/vector_value_math.h>
 
@@ -7,7 +8,6 @@
 #include <cstdint>
 #include <optional>
 #include <span>
-#include <vector>
 
 namespace ioj::ui::graph {
 enum class RangeMode : std::uint8_t {
@@ -55,6 +55,7 @@ struct Tick {
     double value{};
     float position{};
 };
+inline constexpr std::size_t maximum_ticks{64};
 
 [[nodiscard]] auto is_valid_fixed_range(AxisSettings axis) noexcept -> bool;
 [[nodiscard]] auto is_valid_series(SeriesView series) noexcept -> bool;
@@ -64,8 +65,11 @@ struct Tick {
     -> std::optional<std::size_t>;
 [[nodiscard]] auto nearest_x(std::span<SeriesView const> series, double x) noexcept
     -> std::optional<double>;
-[[nodiscard]] auto build_ticks(Range range, float extent, std::int32_t target_count, bool invert)
-    -> std::vector<Tick>;
+[[nodiscard]] auto build_ticks(Range range,
+                               float extent,
+                               std::int32_t target_count,
+                               bool invert,
+                               std::span<Tick, maximum_ticks> storage) -> std::span<Tick const>;
 [[nodiscard]] auto resolve_x_range(std::span<SeriesView const> series,
                                    std::span<std::uint8_t const> valid_series,
                                    AxisSettings axis) noexcept -> Range;
@@ -73,12 +77,16 @@ struct Tick {
                                    std::span<std::uint8_t const> valid_series,
                                    AxisSettings axis,
                                    Range x_range) noexcept -> Range;
-[[nodiscard]] auto build_data_points(SeriesView series, Range x_range, float plot_width)
-    -> std::vector<Point2f>;
-[[nodiscard]] auto transform_points(std::span<Point2f const> points,
-                                    Range x_range,
-                                    Range y_range,
-                                    float plot_width,
-                                    float plot_height,
-                                    Interpolation interpolation) -> std::vector<Point2f>;
+void build_data_points(SeriesView series,
+                       Range x_range,
+                       float plot_width,
+                       FrameArray<Point2f>& result);
+// Input points must not alias the output buffer.
+void transform_points(std::span<Point2f const> points,
+                      Range x_range,
+                      Range y_range,
+                      float plot_width,
+                      float plot_height,
+                      Interpolation interpolation,
+                      FrameArray<Point2f>& result);
 }
