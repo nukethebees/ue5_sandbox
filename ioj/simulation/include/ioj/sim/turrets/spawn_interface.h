@@ -11,7 +11,7 @@
 namespace ioj::sim::turrets {
 class SpawnInterface {
   private:
-    SpawnInterface(Sim& new_target)
+    SpawnInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     std::span<ioj::sim::EntityId const> register_turrets(LevelTurretSpawnEvents const& spawns,

@@ -188,7 +188,7 @@ void Sim::think(ThinkingInputs const inputs) {
     perform_search(inputs.tables, inputs.spatial_query_manager);
     refresh_target_data(inputs);
 }
-void Sim::refresh_target_data(ThinkingInputs const inputs) {
+void Sim::refresh_target_data(ThinkingInputs const inputs) noexcept {
     auto* const scratch_resource{&inputs.scratch_resource};
 
     auto const count{entities_.size()};
@@ -455,7 +455,7 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
         laser_sources[candidate] = {teams[ids[element].index()], EntityType::Turret};
     }
 }
-auto Sim::disengage_radius() const -> float {
+auto Sim::disengage_radius() const noexcept -> float {
     return config_.detection_radius * 1.2f;
 }
 

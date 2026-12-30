@@ -8,7 +8,7 @@
 namespace ioj::sim::turrets {
 class InitialisationInterface {
   private:
-    InitialisationInterface(Sim& new_target)
+    InitialisationInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     void initialise(TurretSimConfig const& config,
@@ -23,7 +23,7 @@ class InitialisationInterface {
 
 class PreparationInterface {
   private:
-    PreparationInterface(Sim& new_target)
+    PreparationInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     void prepare_tick() { simulation_.prepare_tick(); }
@@ -34,7 +34,7 @@ class PreparationInterface {
 
 class ThinkingInterface {
   private:
-    ThinkingInterface(Sim& new_target)
+    ThinkingInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     void think(ThinkingInputs const inputs) { simulation_.think(inputs); }
@@ -49,7 +49,7 @@ class ThinkingInterface {
 
 class ResolutionCommitInterface {
   private:
-    ResolutionCommitInterface(Sim& new_target)
+    ResolutionCommitInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     void remove_entities(ResolutionCommitInputs const inputs) {

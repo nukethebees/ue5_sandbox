@@ -36,7 +36,7 @@ struct Sim {
     /* **************************************** */
     // Configuration
     /* **************************************** */
-    auto get_entities() const -> EntityStorage const& { return entities_; }
+    auto get_entities() const noexcept -> EntityStorage const& { return entities_; }
 
     /* **************************************** */
     // Accessors
@@ -69,7 +69,7 @@ struct Sim {
     // Searching
     /* **************************************** */
     void perform_search(EntityTables const& tables, SpatialQueryManager const& spatial_queries);
-    void refresh_target_data(ThinkingInputs inputs);
+    void refresh_target_data(ThinkingInputs inputs) noexcept;
     void perform_search_on_slice(std::uint32_t begin,
                                  std::uint32_t end,
                                  float radius,
@@ -80,7 +80,7 @@ struct Sim {
     // Attacking
     /* **************************************** */
     void fire_at_enemies(ThinkingInputs inputs);
-    auto disengage_radius() const -> float;
+    auto disengage_radius() const noexcept -> float;
 
     /* **************************************** */
     // Death handling
