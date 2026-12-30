@@ -18,7 +18,7 @@
 namespace ioj::sim {
 void HealthManager::add_change(EntityId const recipient,
                                Health::value_type const delta,
-                               EntityId const instigator) {
+                               EntityId const instigator) noexcept {
     auto const first{changes_.size()};
     changes_.resize_uninitialised(first + 1);
     changes_.recipients()[first] = recipient;
@@ -26,7 +26,8 @@ void HealthManager::add_change(EntityId const recipient,
     changes_.instigators()[first] = instigator;
 }
 
-auto HealthManager::append_uninitialised(HealthChangeCount const count) -> HealthChangeBatch {
+auto HealthManager::append_uninitialised(HealthChangeCount const count) noexcept
+    -> HealthChangeBatch {
     auto const first{changes_.size()};
     assert(count <= std::numeric_limits<HealthChangeCount>::max() - first);
     changes_.resize_uninitialised(first + count);

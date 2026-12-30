@@ -17,7 +17,7 @@ void EntityLedger::require_issued(EntityId const id) const {
     }
 }
 
-void EntityLedger::append_history(EntityType type, std::uint32_t count) {
+void EntityLedger::append_history(EntityType type, std::uint32_t count) noexcept {
     auto& history{history_[type]};
     assert(history.size() == issued_counts_[type]);
     history.reserve(history.size() + count);

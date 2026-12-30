@@ -28,9 +28,9 @@ class HealthManager {
   public:
     using Removals = EnumArray<FrameArray<EntityId>, EntityType>;
 
-    void add_change(EntityId recipient, Health::value_type delta, EntityId instigator);
+    void add_change(EntityId recipient, Health::value_type delta, EntityId instigator) noexcept;
     // Finish populating and trimming the batch before the next insertion or resolution.
-    auto append_uninitialised(HealthChangeCount count) -> HealthChangeBatch;
+    auto append_uninitialised(HealthChangeCount count) noexcept -> HealthChangeBatch;
     void resolve_changes(EntityTables& tables,
                          EntityLedger& ledger,
                          Missiles const& missiles,

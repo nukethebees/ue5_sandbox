@@ -54,7 +54,7 @@ class EntityLedger {
                             Teams initial_teams,
                             std::span<EntityId> ids);
     void require_issued(EntityId id) const;
-    void append_history(EntityType type, std::uint32_t count);
+    void append_history(EntityType type, std::uint32_t count) noexcept;
 
     // Each type retains one row per issued ordinal, including retired entities.
     EnumArray<EntityHistory, EntityType> history_;
