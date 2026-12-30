@@ -2,6 +2,7 @@
 
 #include <ioj/ascii.h>
 #include <ioj/index_span.h>
+#include <ioj/string_encoding.h>
 #include <ioj/strings.h>
 
 #include <lispb/diagnostics.h>
@@ -45,40 +46,39 @@ class Lexer {
   public:
     Lexer(Diagnostics& diagnostics,
           ioj::Strings& strings,
-          Sources const& sources,
+          StringId source,
           Tokens& tokens,
           SourceFileId const file)
         : diagnostics_{diagnostics}
         , strings_{strings}
         , tokens_{tokens}
         , file_{file}
-        , source_{sources.text_id(file)}
-        , length_{static_cast<std::uint32_t>(sources.text(file).size())} {}
+        , source_{source} {}
 
-    auto lex() -> ErrorOr<TokenSpan> {
+    auto lex(std::string_view source) -> ErrorOr<TokenSpan> {
         using Result = ErrorOr<TokenSpan>;
 
         auto const first{tokens_.count()};
 
         while (true) {
-            skip_trivia();
+            skip_trivia(source);
             auto const begin{index_};
 
-            if (at_end()) {
+            if (at_end(source)) {
                 emit(TokenKind::End, {}, begin);
                 return ok<Result>(TokenSpan::from_half_open(first, tokens_.count()));
             }
 
-            auto lex_raw_literal_result{lex_raw_literal()};
+            auto lex_raw_literal_result{lex_raw_literal(source)};
             RETURN_IF_ERROR(lex_raw_literal_result);
             if (*lex_raw_literal_result) {
                 continue;
             }
 
-            auto const character{peek()};
+            auto const character{peek(source)};
             if (character == '\'' || character == '`' || character == ',') {
                 ++index_;
-                if (character == ',' && !at_end() && peek() == '@') {
+                if (character == ',' && peek(source) == '@') {
                     ++index_;
                     emit_prefix(LanguageKeyword::UnquoteSplicing, begin);
                     continue;
@@ -97,29 +97,31 @@ class Lexer {
                 ++index_;
                 emit(kind, slice(begin, index_), begin);
             } else if (character == '"') {
-                RETURN_IF_ERROR(lex_string());
+                RETURN_IF_ERROR(lex_string(source));
 
-            } else if (character == ':' && peek_next() != ':') {
+            } else if (character == ':' && peek_next(source) != ':') {
                 ++index_;
-                RETURN_IF_ERROR(lex_atom(TokenKind::PropertyPrefix, begin));
+                RETURN_IF_ERROR(lex_atom(source, TokenKind::PropertyPrefix, begin));
 
             } else {
-                RETURN_IF_ERROR(lex_atom(TokenKind::Symbol, begin));
+                RETURN_IF_ERROR(lex_atom(source, TokenKind::Symbol, begin));
             }
         }
     }
 
   private:
-    [[nodiscard]] auto source() const -> std::string_view { return strings_.view(source_); }
-
     [[nodiscard]] auto span(std::uint32_t const begin) const -> SourceSpan {
         return {file_, begin, index_, {}};
     }
 
-    [[nodiscard]] auto at_end() const -> bool { return index_ == length_; }
-    [[nodiscard]] auto peek() const -> char { return at_end() ? '\0' : source()[index_]; }
-    [[nodiscard]] auto peek_next() const -> char {
-        return index_ + 1 >= length_ ? '\0' : source()[index_ + 1];
+    [[nodiscard]] auto at_end(std::string_view source) const -> bool {
+        return index_ == source.size();
+    }
+    [[nodiscard]] auto peek(std::string_view source) const -> char {
+        return at_end(source) ? '\0' : source[index_];
+    }
+    [[nodiscard]] auto peek_next(std::string_view source) const -> char {
+        return index_ + 1 >= source.size() ? '\0' : source[index_ + 1];
     }
 
     [[nodiscard]] auto slice(std::uint32_t const begin, std::uint32_t const end)
@@ -151,51 +153,53 @@ class Lexer {
 
     static auto is_tag_start(char const value) -> bool { return value >= 'a' && value <= 'z'; }
 
-    auto lex_raw_literal() -> ErrorOr<bool> {
+    auto lex_raw_literal(std::string_view source) -> ErrorOr<bool> {
         using Result = ErrorOr<bool>;
 
-        if (peek() != '#' || index_ + 1 >= length_ || !is_tag_start(peek_next())) {
+        if (peek(source) != '#' || !is_tag_start(peek_next(source))) {
             return ok<Result>(false);
         }
 
         auto tag_end{index_ + 2};
 
-        while (tag_end < length_ && ioj::is_lowercase_symbol_character(source()[tag_end])) {
+        while (tag_end < source.size() && ioj::is_lowercase_symbol_character(source[tag_end])) {
             ++tag_end;
         }
 
-        if (tag_end >= length_ || source()[tag_end] != '{') {
+        if (tag_end >= source.size() || source[tag_end] != '{') {
             return ok<Result>(false);
         }
 
         auto const begin{index_};
         auto const tag{slice(begin + 1, tag_end)};
-        auto const closing{std::format("}}{}#", strings_.view(tag))};
+        ioj::StringDecodeBuffer tag_buffer;
+        auto const tag_text{strings_.view(tag, tag_buffer)};
+        auto const closing{std::format("}}{}#", tag_text)};
 
         index_ = tag_end + 1;
         auto const payload_start{index_};
-        auto const closing_start{source().find(closing, payload_start)};
+        auto const closing_start{source.find(closing, payload_start)};
         if (closing_start == std::string_view::npos) {
             return err<Result>(diagnostics_.add<DiagnosticKind::UnterminatedRawLiteralExpected>(
-                span(begin), strings_.view(tag), closing));
+                span(begin), tag, closing));
         }
 
         auto const text{slice(payload_start, static_cast<std::uint32_t>(closing_start))};
         index_ = static_cast<std::uint32_t>(closing_start + closing.size());
-        auto const word{classify_word(strings_.view(tag))};
+        auto const word{classify_word(tag_text)};
         static_cast<void>(tokens_.add(
             strings_, TokenKind::RawLiteral, text, span(begin), tag, word.keyword_payload));
 
         return ok<Result>(true);
     }
 
-    void skip_trivia() {
-        while (!at_end()) {
-            auto const character{peek()};
+    void skip_trivia(std::string_view source) {
+        while (!at_end(source)) {
+            auto const character{peek(source)};
             if (std::isspace(static_cast<unsigned char>(character)) != 0) {
                 ++index_;
             } else if (character == ';') {
-                while (!at_end() && peek() != '\n') {
+                while (!at_end(source) && peek(source) != '\n') {
                     ++index_;
                 }
             } else {
@@ -205,7 +209,8 @@ class Lexer {
     }
 
     auto emit_word(StringId text, std::uint32_t begin) -> DiagnosticId {
-        auto const spelling{strings_.view(text)};
+        ioj::StringDecodeBuffer buffer;
+        auto const spelling{strings_.view(text, buffer)};
         auto digits{spelling};
         auto const negative{digits.starts_with('-')};
         if (negative || digits.starts_with('+')) {
@@ -345,15 +350,17 @@ class Lexer {
         return {};
     }
 
-    auto lex_atom(TokenKind const kind, std::uint32_t const begin) -> DiagnosticId {
+    auto lex_atom(std::string_view source, TokenKind const kind, std::uint32_t const begin)
+        -> DiagnosticId {
         auto const text_begin{index_};
 
-        while (!is_delimiter(peek())) {
+        while (!is_delimiter(peek(source))) {
             ++index_;
         }
 
         if (index_ == text_begin) {
-            return diagnostics_.add<DiagnosticKind::UnexpectedCharacter>(span(text_begin), peek());
+            return diagnostics_.add<DiagnosticKind::UnexpectedCharacter>(span(text_begin),
+                                                                         peek(source));
         }
 
         auto const text{slice(text_begin, index_)};
@@ -366,15 +373,15 @@ class Lexer {
         return {};
     }
 
-    auto lex_string() -> DiagnosticId {
+    auto lex_string(std::string_view source) -> DiagnosticId {
         auto const begin{index_++};
         auto const text_begin{index_};
         auto chunk_begin{index_};
         std::string decoded;
         bool escaped{};
 
-        while (!at_end() && peek() != '"') {
-            auto value{source()[index_++]};
+        while (!at_end(source) && peek(source) != '"') {
+            auto value{source[index_++]};
             if (value == '\n') {
                 return diagnostics_.add<DiagnosticKind::UnterminatedTextLiteral>(span(begin));
             }
@@ -384,13 +391,13 @@ class Lexer {
             }
 
             escaped = true;
-            decoded.append(source().substr(chunk_begin, index_ - chunk_begin - 1));
+            decoded.append(source.substr(chunk_begin, index_ - chunk_begin - 1));
 
-            if (at_end()) {
+            if (at_end(source)) {
                 return diagnostics_.add<DiagnosticKind::UnterminatedTextLiteral>(span(begin));
             }
 
-            value = source()[index_++];
+            value = source[index_++];
 
             switch (value) {
                 case '\\':
@@ -413,13 +420,13 @@ class Lexer {
             chunk_begin = index_;
         }
 
-        if (at_end()) {
+        if (at_end(source)) {
             return diagnostics_.add<DiagnosticKind::UnterminatedTextLiteral>(span(begin));
         }
 
         lispb::StringId text;
         if (escaped) {
-            decoded.append(source().substr(chunk_begin, index_ - chunk_begin));
+            decoded.append(source.substr(chunk_begin, index_ - chunk_begin));
             text = strings_.intern(decoded);
         } else {
             text = slice(text_begin, index_);
@@ -436,7 +443,6 @@ class Lexer {
     Tokens& tokens_;
     SourceFileId file_;
     lispb::StringId source_;
-    std::uint32_t length_{};
     std::uint32_t index_{};
 };
 
@@ -447,7 +453,9 @@ auto lex(Diagnostics& diagnostics,
          Sources const& sources,
          Tokens& tokens,
          SourceFileId const file) -> ErrorOr<TokenSpan> {
-    return Lexer{diagnostics, strings, sources, tokens, file}.lex();
+    ioj::StringDecodeBuffer buffer;
+    auto const source{sources.text(file, buffer)};
+    return Lexer{diagnostics, strings, sources.text_id(file), tokens, file}.lex(source);
 }
 
 } // namespace lispb

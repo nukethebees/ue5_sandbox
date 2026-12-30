@@ -1,5 +1,6 @@
 #include <lispb/tokens.h>
 
+#include <ioj/string_encoding.h>
 #include <ioj/strings.h>
 
 #include <lispb/lexer.h>
@@ -28,7 +29,8 @@ auto Tokens::add(ioj::Strings const& strings,
 
     if (kind == TokenKind::String ||
         (kind == TokenKind::Symbol && !spelling.logical_identifier() && !payload)) {
-        auto const word{classify_word(strings.view(text))};
+        ioj::StringDecodeBuffer buffer;
+        auto const word{classify_word(strings.view(text, buffer))};
         spelling = word.spelling;
         payload = word.keyword_payload;
     }
@@ -52,12 +54,8 @@ auto Tokens::text_id(TokenId const id) const -> StringId {
     return texts_[id.value];
 }
 
-auto Tokens::text(ioj::Strings const& strings, TokenId const id) const -> std::string_view {
-    return strings.view(text_id(id));
-}
-
-auto Tokens::tag(ioj::Strings const& strings, TokenId const id) const -> std::string_view {
-    return strings.view(tags_[id.value]);
+auto Tokens::tag_id(TokenId const id) const -> StringId {
+    return tags_[id.value];
 }
 
 auto Tokens::keyword(TokenId const id) const -> std::optional<LanguageKeyword> {

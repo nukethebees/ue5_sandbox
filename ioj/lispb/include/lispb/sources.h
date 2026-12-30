@@ -2,6 +2,7 @@
 
 #include <ioj/file_manager.h>
 #include <ioj/index_span.h>
+#include <ioj/string_encoding.h>
 #include <ioj/strings.h>
 
 #include <lispb/error_or.h>
@@ -26,10 +27,14 @@ class Sources {
                             ioj::FileId id,
                             std::string_view path_base) noexcept -> ErrorOr<SourceFileId>;
 
-    [[nodiscard]] auto path(SourceFileId file) const -> std::string_view;
-    [[nodiscard]] auto text(SourceFileId file) const -> std::string_view;
+    [[nodiscard]] auto path(SourceFileId file, ioj::StringDecodeBuffer& buffer) const
+        -> std::string_view;
+    [[nodiscard]] auto text(SourceFileId file, ioj::StringDecodeBuffer& buffer) const
+        -> std::string_view;
     [[nodiscard]] auto text_id(SourceFileId file) const -> StringId;
-    [[nodiscard]] auto location(SourceSpan span) const -> SourceLocation;
+    // The returned path may borrow buffer.
+    [[nodiscard]] auto location(SourceSpan span, ioj::StringDecodeBuffer& buffer) const
+        -> SourceLocation;
 
     void clear();
 

@@ -14,7 +14,6 @@
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace lispb {
@@ -35,8 +34,7 @@ class Tokens {
 
     [[nodiscard]] auto kind(TokenId id) const -> TokenKind;
     [[nodiscard]] auto text_id(TokenId id) const -> StringId;
-    [[nodiscard]] auto text(ioj::Strings const& strings, TokenId id) const -> std::string_view;
-    [[nodiscard]] auto tag(ioj::Strings const& strings, TokenId id) const -> std::string_view;
+    [[nodiscard]] auto tag_id(TokenId id) const -> StringId;
     [[nodiscard]] auto span(TokenId id) const -> SourceSpan { return spans_[id.value]; }
     [[nodiscard]] auto keyword(TokenId id) const -> std::optional<LanguageKeyword>;
     [[nodiscard]] auto spelling(TokenId id) const -> WordSpelling { return spellings_[id.value]; }
