@@ -62,7 +62,8 @@ struct ApplicationError : PackedValueBase<ApplicationError, PackedStorage<std::u
     static constexpr PackedField<storage_type, ApplicationErrorKind, 0, 5> kind_layout{};
     static constexpr PackedField<storage_type, ApplicationErrorSeverity, 5, 1> severity_layout{};
     static constexpr PackedField<storage_type, storage_type, 6, 32> message_layout{};
-    static constexpr PackedField<storage_type, std::uint32_t, 6, 32> message_value_layout{};
+    static constexpr PackedField<storage_type, std::uint32_t, 6, 30> message_payload_layout{};
+    static constexpr PackedField<storage_type, StringIdKind, 36, 2> message_kind_layout{};
     constexpr ApplicationError() noexcept = default;
     constexpr explicit ApplicationError(ApplicationErrorKind const kind_value,
                                         ApplicationErrorSeverity const severity_value,
@@ -106,15 +107,32 @@ struct ApplicationError : PackedValueBase<ApplicationError, PackedStorage<std::u
         assert((value.is_valid()));
         insert<decltype(message_layout)>(static_cast<storage_type>(value.raw_value()));
     }
-    [[nodiscard]] constexpr std::uint32_t message_value() const noexcept {
-        return extract<decltype(message_value_layout)>();
+    [[nodiscard]] static constexpr bool
+        is_valid_message_payload(std::uint32_t const value) noexcept {
+        return value <= message_payload_layout.value_mask;
     }
-    constexpr void set_message_value(std::uint32_t const value) noexcept {
-        insert<decltype(message_value_layout)>(value);
+    [[nodiscard]] constexpr std::uint32_t message_payload() const noexcept {
+        return extract<decltype(message_payload_layout)>();
+    }
+    constexpr void set_message_payload(std::uint32_t const value) noexcept {
+        assert((is_valid_message_payload(value)));
+        insert<decltype(message_payload_layout)>(value);
+    }
+    [[nodiscard]] static constexpr bool is_valid_message_kind(StringIdKind const value) noexcept {
+        return value <= message_kind_layout.range.max;
+    }
+    [[nodiscard]] constexpr StringIdKind message_kind() const noexcept {
+        return extract<decltype(message_kind_layout)>();
+    }
+    constexpr void set_message_kind(StringIdKind const value) noexcept {
+        assert((is_valid_message_kind(value)));
+        insert<decltype(message_kind_layout)>(value);
     }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return Base::is_valid() && (is_valid_kind(extract<decltype(kind_layout)>()) &&
-                                    is_valid_severity(extract<decltype(severity_layout)>()));
+        return Base::is_valid() &&
+               (is_valid_kind(extract<decltype(kind_layout)>()) &&
+                is_valid_severity(extract<decltype(severity_layout)>()) &&
+                is_valid_message_kind(extract<decltype(message_kind_layout)>()));
     }
 };
 struct ErrorHandle : PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 32>{}> {

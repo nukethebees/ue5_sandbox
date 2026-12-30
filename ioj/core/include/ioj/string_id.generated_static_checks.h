@@ -7,4 +7,5 @@
 #include "ioj/string_id.h"
 namespace ioj {
 static_assert(valid_packed_value_layout<StringId>());
+static_assert(valid_packed_value_layout<ShortStringPayload>());
 } // namespace ioj

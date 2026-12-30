@@ -3,25 +3,124 @@
 
 #pragma once
 
+#include "ioj/enum_traits.h"
+#include "ioj/min_max.h"
 #include "ioj/packed_value.h"
 
+#include <cassert>
 #include <compare>
 #include <cstdint>
+namespace ioj {
+// Logical bit width: 2.
+enum class StringIdKind : std::uint8_t {
+    External = 0,
+    Identifier = 1,
+    ShortString = 2,
+};
+} // namespace ioj
+namespace ioj {
+template <>
+inline constexpr MinMax<StringIdKind> enum_range<StringIdKind>{StringIdKind::External,
+                                                               StringIdKind::ShortString};
+} // namespace ioj
 namespace ioj {
 struct StringId : PackedValueBase<StringId, PackedStorage<std::uint32_t, 32>{}> {
   public:
     using Base = PackedValueBase<StringId, PackedStorage<std::uint32_t, 32>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    static constexpr PackedField<storage_type, std::uint32_t, 0, 32> value_layout{};
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 30> payload_layout{};
+    static constexpr PackedField<storage_type, StringIdKind, 30, 2> kind_layout{};
     constexpr StringId() noexcept = default;
-    constexpr explicit StringId(std::uint32_t const value_value) noexcept
-        : Base{packed_pack<decltype(value_layout)>(value_value)} {}
-    [[nodiscard]] constexpr auto operator<=>(StringId const&) const noexcept = default;
-    [[nodiscard]] constexpr std::uint32_t value() const noexcept {
-        return extract<decltype(value_layout)>();
+    constexpr explicit StringId(std::uint32_t const payload_value,
+                                StringIdKind const kind_value) noexcept
+        : Base{static_cast<storage_type>(packed_pack<decltype(payload_layout)>(payload_value) |
+                                         packed_pack<decltype(kind_layout)>(kind_value))} {
+        assert((is_valid_payload(payload_value)));
+        assert((is_valid_kind(kind_value)));
     }
-    constexpr void set_value(std::uint32_t const value) noexcept {
-        insert<decltype(value_layout)>(value);
+    [[nodiscard]] constexpr auto operator<=>(StringId const&) const noexcept = default;
+    [[nodiscard]] static constexpr bool is_valid_payload(std::uint32_t const value) noexcept {
+        return value <= payload_layout.value_mask;
+    }
+    [[nodiscard]] constexpr std::uint32_t payload() const noexcept {
+        return extract<decltype(payload_layout)>();
+    }
+    constexpr void set_payload(std::uint32_t const value) noexcept {
+        assert((is_valid_payload(value)));
+        insert<decltype(payload_layout)>(value);
+    }
+    [[nodiscard]] static constexpr bool is_valid_kind(StringIdKind const value) noexcept {
+        return value <= kind_layout.range.max;
+    }
+    [[nodiscard]] constexpr StringIdKind kind() const noexcept {
+        return extract<decltype(kind_layout)>();
+    }
+    constexpr void set_kind(StringIdKind const value) noexcept {
+        assert((is_valid_kind(value)));
+        insert<decltype(kind_layout)>(value);
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
+    }
+};
+// Logical bit width: 2.
+enum class ShortStringKind : std::uint8_t {
+    Bytes = 0,
+    Ascii = 1,
+};
+} // namespace ioj
+namespace ioj {
+template <>
+inline constexpr MinMax<ShortStringKind> enum_range<ShortStringKind>{ShortStringKind::Bytes,
+                                                                     ShortStringKind::Ascii};
+} // namespace ioj
+namespace ioj {
+struct ShortStringPayload
+    : PackedValueBase<ShortStringPayload, PackedStorage<std::uint32_t, 30>{}> {
+  public:
+    using Base = PackedValueBase<ShortStringPayload, PackedStorage<std::uint32_t, 30>{}>;
+    using packed_integer_tag = packed::IntegerTag;
+    static constexpr PackedField<storage_type, ShortStringKind, 28, 2> kind_layout{};
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 28> bytes_layout{};
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 28> ascii_layout{};
+    constexpr ShortStringPayload() noexcept = delete;
+    [[nodiscard]] constexpr auto operator<=>(ShortStringPayload const&) const noexcept = default;
+    [[nodiscard]] static constexpr bool is_valid_kind(ShortStringKind const value) noexcept {
+        return value <= kind_layout.range.max;
+    }
+    [[nodiscard]] constexpr ShortStringKind kind() const noexcept {
+        return extract<decltype(kind_layout)>();
+    }
+    [[nodiscard]] static constexpr bool is_valid_bytes(std::uint32_t const value) noexcept {
+        return value <= bytes_layout.value_mask;
+    }
+    [[nodiscard]] constexpr std::uint32_t bytes() const noexcept {
+        assert((extract<decltype(kind_layout)>() == ShortStringKind::Bytes));
+        return extract<decltype(bytes_layout)>();
+    }
+    [[nodiscard]] static constexpr bool is_valid_ascii(std::uint32_t const value) noexcept {
+        return value <= ascii_layout.value_mask;
+    }
+    [[nodiscard]] constexpr std::uint32_t ascii() const noexcept {
+        assert((extract<decltype(kind_layout)>() == ShortStringKind::Ascii));
+        return extract<decltype(ascii_layout)>();
+    }
+    [[nodiscard]] constexpr bool is_valid() const noexcept {
+        return Base::is_valid() && extract<decltype(kind_layout)>() <= ShortStringKind::Ascii;
+    }
+    [[nodiscard]] static constexpr ShortStringPayload
+        make_bytes(std::uint32_t const bytes_value) noexcept {
+        assert((is_valid_bytes(bytes_value)));
+        return from_raw(
+            static_cast<storage_type>(packed_pack<decltype(kind_layout)>(ShortStringKind::Bytes) |
+                                      packed_pack<decltype(bytes_layout)>(bytes_value)));
+    }
+    [[nodiscard]] static constexpr ShortStringPayload
+        make_ascii(std::uint32_t const ascii_value) noexcept {
+        assert((is_valid_ascii(ascii_value)));
+        return from_raw(
+            static_cast<storage_type>(packed_pack<decltype(kind_layout)>(ShortStringKind::Ascii) |
+                                      packed_pack<decltype(ascii_layout)>(ascii_value)));
     }
 };
 } // namespace ioj
