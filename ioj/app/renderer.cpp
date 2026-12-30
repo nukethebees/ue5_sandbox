@@ -973,23 +973,28 @@ struct Renderer::State {
             return;
         }
 
-        auto const address{cube.blas->GetGPUVirtualAddress()};
-        auto add_cuboid =
-            [&](Vector3f centre, Quaternion4f orientation, Vector3f size, Vector<float, 4> colour) {
-                auto const x{rotate_vector(orientation, {size.x(), 0.f, 0.f})};
-                auto const y{rotate_vector(orientation, {0.f, size.y(), 0.f})};
-                auto const z{rotate_vector(orientation, {0.f, 0.f, size.z()})};
-                auto& instance{instances.emplace_back()};
-                for (int row{}; row < 3; ++row) {
-                    instance.Transform[row][0] = x[row];
-                    instance.Transform[row][1] = y[row];
-                    instance.Transform[row][2] = z[row];
-                    instance.Transform[row][3] = centre[row];
-                }
-                instance.InstanceMask = 0xff;
-                instance.AccelerationStructure = address;
-                colours.push_back(colour);
-            };
+        auto const cube_address{cube.blas->GetGPUVirtualAddress()};
+        auto add_instance = [&](D3D12_GPU_VIRTUAL_ADDRESS address,
+                                UINT normal_base,
+                                Vector3f centre,
+                                Quaternion4f orientation,
+                                Vector3f size,
+                                Vector<float, 4> colour) {
+            auto const x{rotate_vector(orientation, {size.x(), 0.f, 0.f})};
+            auto const y{rotate_vector(orientation, {0.f, size.y(), 0.f})};
+            auto const z{rotate_vector(orientation, {0.f, 0.f, size.z()})};
+            auto& instance{instances.emplace_back()};
+            for (int row{}; row < 3; ++row) {
+                instance.Transform[row][0] = x[row];
+                instance.Transform[row][1] = y[row];
+                instance.Transform[row][2] = z[row];
+                instance.Transform[row][3] = centre[row];
+            }
+            instance.InstanceID = normal_base;
+            instance.InstanceMask = 0xff;
+            instance.AccelerationStructure = address;
+            colours.push_back(colour);
+        };
 
         using enum sim::EntityType;
         auto const& tables{simulation->entity_tables()};
@@ -1008,10 +1013,12 @@ struct Renderer::State {
                     world = simulation->player_ship_simulation()->body_transform() * world;
                 }
 
-                add_cuboid(world.location + world.transform_vector(centre),
-                           world.rotation,
-                           size,
-                           team_colour(teams[ids[row]]) * brightness);
+                add_instance(cube_address,
+                             cube.normal_base,
+                             world.location + world.transform_vector(centre),
+                             world.rotation,
+                             size,
+                             team_colour(teams[ids[row]]) * brightness);
             }
         };
         {
@@ -1020,7 +1027,19 @@ struct Renderer::State {
         }
         {
             SANDBOX_PROFILE_SCOPE("Extract Fighters");
-            add_ships(Fighter, 0.8f);
+            auto const address{fighter.blas->GetGPUVirtualAddress()};
+            auto const ids{tables.ids(Fighter)};
+            auto const positions{tables.locations(Fighter)};
+            auto const rotations{tables.orientations(Fighter)};
+            auto const count{positions.size()};
+            for (std::uint32_t row{}; row < count; ++row) {
+                add_instance(address,
+                             fighter.normal_base,
+                             positions[row],
+                             rotations[row],
+                             {1.f, 1.f, 1.f},
+                             team_colour(teams[ids[row]]) * 0.8f);
+            }
         }
         {
             SANDBOX_PROFILE_SCOPE("Extract Capital ships");
@@ -1040,10 +1059,12 @@ struct Renderer::State {
             auto const missile_count{missiles.size()};
             for (std::uint32_t row{}; row < missile_count; ++row) {
                 auto const rotation{headings[row]};
-                add_cuboid(missiles[row] + rotate_vector(rotation, missile_centre),
-                           rotation,
-                           missile_size,
-                           {1.f, 0.32f, 0.04f, 0});
+                add_instance(cube_address,
+                             cube.normal_base,
+                             missiles[row] + rotate_vector(rotation, missile_centre),
+                             rotation,
+                             missile_size,
+                             {1.f, 0.32f, 0.04f, 0});
             }
         }
 
@@ -1054,7 +1075,12 @@ struct Renderer::State {
             auto const mine_size{bounds.half_extents(Mine) * 2.f};
             auto const mine_count{mines.size()};
             for (std::uint32_t row{}; row < mine_count; ++row) {
-                add_cuboid(mines[row] + mine_centre, {}, mine_size, {1.f, 0.9f, 0.05f, 0});
+                add_instance(cube_address,
+                             cube.normal_base,
+                             mines[row] + mine_centre,
+                             {},
+                             mine_size,
+                             {1.f, 0.9f, 0.05f, 0});
             }
         }
 
@@ -1068,7 +1094,12 @@ struct Renderer::State {
             for (std::uint32_t row{}; row < laser_count; ++row) {
                 auto colour{team_colour(teams[instigators[row]])};
                 colour.w() = 1.f;
-                add_cuboid(positions[row], rotations[row], {240.f, 10.f, 10.f}, colour);
+                add_instance(cube_address,
+                             cube.normal_base,
+                             positions[row],
+                             rotations[row],
+                             {240.f, 10.f, 10.f},
+                             colour);
             }
         }
     }
