@@ -2,16 +2,14 @@
 
 #include <ioj/sim/entities/entity_identity_layout.h>
 #include <ioj/sim/entities/entity_table_operations.h>
+#include <ioj/sim/tasks/entity_executors.h>
 #include <ioj/sim/tasks/instruction_handle.h>
 #include <ioj/sim/tasks/task_id.h>
 #include <ioj/subspan.h>
 
 #include <cstddef>
-#include <cstdint>
-#include <memory_resource>
 #include <span>
 #include <utility>
-#include <vector>
 
 namespace ioj::sim::tasks {
 struct ExecutorConstView {
@@ -31,7 +29,7 @@ struct ExecutorTable : EntityTableOperations {
     using view_type = ExecutorView;
     using const_view_type = ExecutorConstView;
 
-    explicit ExecutorTable(std::pmr::memory_resource& resource = *std::pmr::new_delete_resource());
+    ExecutorTable() noexcept;
 
     void initialise_entities(EntityType type, std::span<EntityId const> ids) noexcept;
 
@@ -45,11 +43,13 @@ struct ExecutorTable : EntityTableOperations {
 
     template <typename Self, typename Func>
     decltype(auto) with_columns(this Self& self, EntityType const type, Func&& func) noexcept(
-        noexcept(std::forward<Func>(func)(Subspan{}(self.pending_tasks),
-                                          Subspan{}(self.current_instructions)))) {
+        noexcept(std::forward<Func>(func)(std::span{self.columns_.pending_tasks(), Subspan{}.count},
+                                          std::span{self.columns_.current_instructions(),
+                                                    Subspan{}.count}))) {
         auto const subspan{subspan_for(type)};
-        return std::forward<Func>(func)(subspan(self.pending_tasks),
-                                        subspan(self.current_instructions));
+        return std::forward<Func>(func)(
+            std::span{self.columns_.pending_tasks() + subspan.offset, subspan.count},
+            std::span{self.columns_.current_instructions() + subspan.offset, subspan.count});
     }
 
     [[nodiscard]] static constexpr auto is_supported_type(EntityType const type) noexcept -> bool {
@@ -58,9 +58,7 @@ struct ExecutorTable : EntityTableOperations {
 
     [[nodiscard]] static auto subspan_for(EntityType type) noexcept -> Subspan;
 
-  public:
     // Keep lifetime slots allocated; index each type's view with EntityId::index().
-    std::pmr::vector<TaskId> pending_tasks;
-    std::pmr::vector<InstructionHandle> current_instructions;
+    EntityExecutors columns_;
 };
 }

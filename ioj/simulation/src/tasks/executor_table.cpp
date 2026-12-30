@@ -3,12 +3,15 @@
 #include <ioj/sim/tasks/task_manager.h>
 #include <ioj/subspan.h>
 
+#include <algorithm>
 #include <cassert>
 
 namespace ioj::sim::tasks {
-ExecutorTable::ExecutorTable(std::pmr::memory_resource& resource)
-    : pending_tasks(entity_identity_capacity, &resource)
-    , current_instructions(entity_identity_capacity, &resource) {}
+ExecutorTable::ExecutorTable() noexcept {
+    columns_.resize_uninitialised(entity_identity_capacity);
+    std::fill_n(columns_.pending_tasks(), entity_identity_capacity, TaskId{});
+    std::fill_n(columns_.current_instructions(), entity_identity_capacity, InstructionHandle{});
+}
 
 auto ExecutorTable::subspan_for(EntityType const type) noexcept -> Subspan {
     return Subspan{entity_identity_offsets[type], entity_lifetime_capacities[type]};

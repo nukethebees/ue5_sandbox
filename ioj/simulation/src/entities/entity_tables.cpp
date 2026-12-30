@@ -12,8 +12,7 @@
 
 namespace ioj::sim {
 EntityTables::EntityTables(std::pmr::memory_resource& memory)
-    : executors_{memory}
-    , ids_to_dense_row_indices_(entity_identity_capacity, missing_row, &memory) {}
+    : ids_to_dense_row_indices_(entity_identity_capacity, missing_row, &memory) {}
 
 auto EntityTables::available(EntityType type, EntityLedger const& ledger) const noexcept
     -> std::uint32_t {
