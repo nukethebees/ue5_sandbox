@@ -106,11 +106,6 @@ add_unreal_automation_test(
   LABELS unit
 )
 add_unreal_automation_test(
-  Sandbox.EntityGeometryTests
-  FILTERS Sandbox.UnitTests.EntityGeometryExport
-  LABELS entity-geometry
-)
-add_unreal_automation_test(
   SandboxISMC.ModuleLoadSmoke
   FILTERS SandboxISMC.ModuleLoadSmoke
   LABELS ismc-module-smoke

@@ -11,7 +11,6 @@ public class SandboxEditorTests : ModuleRules
 
         PrivateDependencyModuleNames.AddRange(new string[]
         {
-            "SandboxEditor",
             "Ioj",
             "SpaceGameRendering",
             "Core",
