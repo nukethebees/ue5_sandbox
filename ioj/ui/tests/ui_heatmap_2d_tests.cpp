@@ -1,5 +1,6 @@
 #include "ioj/ui/chart_layout.h"
 #include "ioj/ui/heatmap_2d.h"
+#include <ioj/frame_array.h>
 
 #include <gtest/gtest.h>
 
@@ -7,15 +8,16 @@
 #include <vector>
 
 namespace {
-auto build_cells(ioj::ui::heatmap_2d::GridData grid,
+void build_cells(ioj::ui::heatmap_2d::GridData grid,
                  ioj::MinMax<float> range,
                  std::span<ioj::ui::Color4f const> colors,
-                 ioj::ui::Vector2f size) {
+                 ioj::ui::Vector2f size,
+                 ioj::FrameArray<ioj::ui::heatmap_2d::CellGeometry>& cells) {
     using namespace ioj::ui::heatmap_2d;
     Data data;
     data.set_grid(Grid::make(std::move(grid)));
     data.set_value_range(ValidRange::make(range));
-    return build_cell_geometry(data, colors, size);
+    build_cell_geometry(data, colors, size, cells);
 }
 auto grayscale_stops() -> std::vector<ioj::ui::heatmap_2d::ColorStop> {
     return {{.position = 0.0f, .color = {0.0f, 0.0f, 0.0f, 1.0f}},
@@ -38,7 +40,9 @@ TEST(Heatmap2D, ValidatesGridsRangesDomainsAndColorStops) {
 }
 
 TEST(Heatmap2D, BuildsColorLookupTable) {
-    auto const lut{ioj::ui::heatmap_2d::build_color_lut(grayscale_stops(), 5)};
+    ioj::FrameArray<ioj::ui::Color4f> storage;
+    ioj::ui::heatmap_2d::build_color_lut(grayscale_stops(), storage, 5);
+    auto const lut{storage.view()};
     ASSERT_EQ(lut.size(), 5);
     EXPECT_EQ(lut.front(), (ioj::ui::Color4f{0.0f, 0.0f, 0.0f, 1.0f}));
     EXPECT_EQ(lut[2], (ioj::ui::Color4f{0.5f, 0.5f, 0.5f, 1.0f}));
@@ -48,20 +52,21 @@ TEST(Heatmap2D, BuildsColorLookupTable) {
 TEST(Heatmap2D, BuildsBottomUpVisibleCellGeometry) {
     using namespace ioj::ui::heatmap_2d;
     GridData const grid{2, 2, {1.0f, 2.0f, 3.0f, 4.0f}};
-    auto const cells{
-        build_cells(grid, {0.0f, 4.0f}, build_color_lut(grayscale_stops(), 5), {100.0f, 80.0f})};
-    ASSERT_EQ(cells.size(), 4);
+    ioj::FrameArray<ioj::ui::Color4f> lut;
+    build_color_lut(grayscale_stops(), lut, 5);
+    ioj::FrameArray<CellGeometry> cells;
+    build_cells(grid, {0.0f, 4.0f}, lut, {100.0f, 80.0f}, cells);
+    ASSERT_EQ(cells.num(), 4);
     EXPECT_EQ(cells[0].size, (ioj::ui::Vector2f{50.0f, 40.0f}));
     EXPECT_FLOAT_EQ(cells[0].position.y(), 40.0f);
     EXPECT_FLOAT_EQ(cells[2].position.y(), 0.0f);
     EXPECT_EQ(cells[3].color, (ioj::ui::Color4f{1.0f, 1.0f, 1.0f, 1.0f}));
 
     GridData const sparse{3, 1, {0.0f, std::numeric_limits<float>::quiet_NaN(), 2.0f}};
-    auto const visible{
-        build_cells(sparse, {0.0f, 1.0f}, build_color_lut(grayscale_stops(), 5), {90.0f, 30.0f})};
-    ASSERT_EQ(visible.size(), 1);
-    EXPECT_EQ(visible[0].position, (ioj::ui::Vector2f{60.0f, 0.0f}));
-    EXPECT_EQ(visible[0].color, (ioj::ui::Color4f{1.0f, 1.0f, 1.0f, 1.0f}));
+    build_cells(sparse, {0.0f, 1.0f}, lut, {90.0f, 30.0f}, cells);
+    ASSERT_EQ(cells.num(), 1);
+    EXPECT_EQ(cells[0].position, (ioj::ui::Vector2f{60.0f, 0.0f}));
+    EXPECT_EQ(cells[0].color, (ioj::ui::Color4f{1.0f, 1.0f, 1.0f, 1.0f}));
 }
 
 TEST(Heatmap2D, RestartsIndicesForTheFirstCellAfterAMaximumSizeBatch) {
