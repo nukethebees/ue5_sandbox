@@ -664,7 +664,7 @@ class PackedEmitter : public CppIRBuilder {
             auto const predicates{enum_group_predicates(
                 context_.ir,
                 tag,
-                group_members.view(),
+                std::span<std::uint32_t const>{group_members.view()},
                 [&](auto id) { return tag_code(enumeration, id); },
                 [&](auto left, auto right) { return consecutive(code(left), code(right)); },
                 [&](auto id) { return code(id).magnitude == 0; })};
