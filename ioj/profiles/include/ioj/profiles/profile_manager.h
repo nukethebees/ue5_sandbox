@@ -1,13 +1,14 @@
 #pragma once
+#include <ioj/file_manager.h>
 #include <ioj/profiles/create_profile_response.h>
 #include <ioj/profiles/profile_class.h>
 #include <ioj/profiles/score_record.h>
 
 #include <cstdint>
 #include <expected>
-#include <filesystem>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -16,7 +17,7 @@ class ProfileManager {
   public:
     static constexpr std::int32_t max_profile_name_length{32};
 
-    static auto open(std::filesystem::path const& root, std::filesystem::path const& script_root)
+    static auto open(std::string_view root, std::string_view script_root)
         -> std::expected<ProfileManager, std::string>;
     auto refresh() -> std::expected<void, std::string>;
     auto profile_ids() const -> std::span<std::string const> { return profile_ids_; }
@@ -26,28 +27,31 @@ class ProfileManager {
 
     auto create_profile(std::string display_name) -> CreateProfileResponse;
     auto activate_profile(std::string const& id) -> std::expected<void, std::string>;
-    auto load_profile(std::string const& id) const -> std::expected<ProfileClass, std::string>;
+    auto load_profile(std::string const& id) -> std::expected<ProfileClass, std::string>;
     // A successful append reports whether this run set a new best completion time.
     auto append_score_record(ScoreRecord const& record) -> std::expected<bool, std::string>;
     auto reset_test_profile(std::span<ScoreRecord const> records)
         -> std::expected<void, std::string>;
   private:
-    ProfileManager(std::filesystem::path root,
-                   std::filesystem::path script_root,
+    ProfileManager(FileManager files,
+                   FileId root,
+                   FileId script_root,
                    std::vector<std::string> profile_ids,
                    ProfileClass active)
-        : root_{std::move(root)}
-        , script_root_{std::move(script_root)}
+        : files_{std::move(files)}
+        , root_{root}
+        , script_root_{script_root}
         , profile_ids_{std::move(profile_ids)}
         , active_{std::move(active)} {}
-    auto save(ProfileClass const& profile) const -> std::expected<void, std::string>;
-    auto select(std::string const& id) const -> std::expected<void, std::string>;
-    auto save_and_select(ProfileClass const& profile) const -> std::expected<void, std::string>;
+    auto save(ProfileClass const& profile) -> std::expected<void, std::string>;
+    auto select(std::string const& id) -> std::expected<void, std::string>;
+    auto save_and_select(ProfileClass const& profile) -> std::expected<void, std::string>;
     auto create_and_select(ProfileClass profile) -> std::expected<void, std::string>;
     void publish(ProfileClass profile);
 
-    std::filesystem::path root_;
-    std::filesystem::path script_root_;
+    FileManager files_;
+    FileId root_;
+    FileId script_root_;
     std::vector<std::string> profile_ids_;
     ProfileClass active_;
 };

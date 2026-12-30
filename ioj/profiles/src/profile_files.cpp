@@ -1,6 +1,7 @@
 #include <ioj/ascii.h>
 #include <ioj/constrained_strings.h>
 #include <ioj/enum_traits.h>
+#include <ioj/file_manager.h>
 #include <ioj/files.h>
 #include <ioj/paths.h>
 #include <ioj/profiles/profile_class.h>
@@ -26,20 +27,13 @@
 #include <concepts>
 #include <cstdint>
 #include <format>
-#include <fstream>
-#include <limits>
 #include <optional>
 #include <utility>
 #include <vector>
-#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <Windows.h>
-#else
-#include <fcntl.h>
-#include <unistd.h>
-#endif
 
 namespace ioj {
 auto valid_profile_file_id(std::string_view value) -> bool {
@@ -72,25 +66,21 @@ auto valid_profile_file_id(std::string_view value) -> bool {
          base.back() >= '1' && base.back() <= '9')) {
         return false;
     }
-#ifdef _WIN32
-    return MultiByteToWideChar(CP_UTF8,
-                               MB_ERR_INVALID_CHARS,
-                               value.data(),
-                               static_cast<int>(value.size()),
-                               nullptr,
-                               0) > 0;
-#else
     return true;
-#endif
 }
 namespace profile_files {
-inline constexpr std::uintmax_t maximum_file_size{64 * 1024 * 1024};
+inline constexpr std::uint32_t maximum_file_size{64 * 1024 * 1024};
 
-auto with_suffix(std::filesystem::path const& path, std::string_view suffix)
-    -> std::filesystem::path {
-    auto result{path};
-    result += suffix;
-    return result;
+auto profile_file(FileManager& files, FileId root, std::string_view id) noexcept -> FileId {
+    FrameArray<char> buffer;
+    FrameArray<char> name;
+    return files.register_path(
+        paths::join(files.path(root), paths::concat(id, ".bsave", name), buffer));
+}
+
+auto backup_file(FileManager& files, FileId primary) noexcept -> FileId {
+    FrameArray<char> name;
+    return files.register_path(paths::concat(files.path(primary), ".bak", name));
 }
 
 auto checksum(std::string_view bytes) -> std::uint32_t {
@@ -103,68 +93,22 @@ auto checksum(std::string_view bytes) -> std::uint32_t {
     }
     return ~crc;
 }
-auto write_and_flush(std::filesystem::path const& path, std::string_view const bytes, bool& created)
-    -> bool {
-#ifdef _WIN32
-    auto const file{CreateFileW(
-        path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr)};
-    if (file == INVALID_HANDLE_VALUE) {
-        return false;
-    }
-    created = true;
-    DWORD written{};
-    auto const succeeded{
-        bytes.size() <= std::numeric_limits<DWORD>::max() &&
-        WriteFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &written, nullptr) &&
-        written == bytes.size() && FlushFileBuffers(file)};
-    CloseHandle(file);
-    return succeeded;
-#else
-    auto const file{::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600)};
-    if (file < 0) {
-        return false;
-    }
-    created = true;
-    std::size_t offset{};
-    while (offset < bytes.size()) {
-        auto const written{::write(file, bytes.data() + offset, bytes.size() - offset)};
-        if (written <= 0) {
-            ::close(file);
-            return false;
-        }
-        offset += static_cast<std::size_t>(written);
-    }
-    auto const succeeded{::fsync(file) == 0};
-    ::close(file);
-    return succeeded;
-#endif
+auto failure(std::string_view path, std::string_view operation) -> std::unexpected<std::string> {
+    return std::unexpected{std::format("{}: {}", path, operation)};
 }
-auto replace_file(std::filesystem::path const& path, std::filesystem::path const& temporary)
-    -> bool {
-#ifdef _WIN32
-    return MoveFileExW(temporary.c_str(),
-                       path.c_str(),
-                       MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
-#else
-    std::error_code error;
-    std::filesystem::rename(temporary, path, error);
-    if (error) {
-        return false;
-    }
-    auto const directory{::open(path.parent_path().c_str(), O_RDONLY | O_DIRECTORY)};
-    if (directory < 0) {
-        return false;
-    }
-    auto const flushed{::fsync(directory) == 0};
-    ::close(directory);
-    return flushed;
-#endif
+auto failure(std::string_view path, FileError error) -> std::unexpected<std::string> {
+    return failure(path, std::format("{} failed (Windows error {})", error.operation, error.code));
 }
 
-auto failure(std::filesystem::path const& path, std::string_view operation)
-    -> std::unexpected<std::string> {
-    return std::unexpected{std::format("{}: {}", path_to_utf8(path), operation)};
+auto resolve_root(std::string_view input, FrameArray<char>& buffer) noexcept
+    -> std::expected<std::string_view, FileError> {
+    auto path{absolute_path(input, buffer)};
+    if (path && (path->ends_with('/') || path->ends_with('\\'))) {
+        *path = paths::parent(*path);
+    }
+    return path;
 }
+
 auto data_error(s7::AstDiagnostics const& errors) -> std::string {
     auto const& first{errors.front()};
     return std::format("{}: {}", first.node_path, first.message);
@@ -180,42 +124,25 @@ auto validate_score_enums(ProfileClass const& profile) -> std::expected<void, st
     return {};
 }
 
-auto read_bytes(std::filesystem::path const& path)
-    -> std::expected<std::optional<std::string>, std::string> {
-    std::error_code ec;
-    auto size{std::filesystem::file_size(path, ec)};
-    if (ec == std::errc::no_such_file_or_directory) {
-        return std::nullopt;
-    }
-    if (ec) {
-        return failure(path, ec.message());
-    }
-    if (size > maximum_file_size) {
-        return failure(path, "Save exceeds file size limit");
-    }
-    std::ifstream in{path, std::ios::binary};
-    std::string bytes(static_cast<std::size_t>(size), '\0');
-    if (!in.read(bytes.data(), static_cast<std::streamsize>(size)) ||
-        in.peek() != std::char_traits<char>::eof()) {
-        return failure(path, "Could not read complete save");
-    }
-    return bytes;
-}
-
 template <typename T>
-auto read_generation(std::filesystem::path const& script_root,
-                     std::filesystem::path const& path,
+auto read_generation(FileManager const& files,
+                     FileId script_root,
+                     FileId file,
                      std::string_view id,
-                     std::string* original = nullptr)
-    -> std::expected<std::optional<T>, std::string> {
-    auto bytes{read_bytes(path)};
+                     FrameArray<char>& buffer) -> std::expected<std::optional<T>, std::string> {
+    auto const path{files.path(file)};
+    auto bytes{files.read(file, buffer, maximum_file_size)};
     if (!bytes) {
-        return std::unexpected{std::move(bytes.error())};
+        if (is_missing(bytes.error())) {
+            return std::nullopt;
+        }
+        if (bytes.error().code == ERROR_FILE_TOO_LARGE) {
+            return failure(path, "Save exceeds file size limit");
+        }
+        return failure(path, bytes.error());
     }
-    if (!*bytes) {
-        return std::nullopt;
-    }
-    std::string_view text{**bytes};
+
+    auto text{*bytes};
     constexpr std::string_view prefix{"; crc32 "};
     constexpr auto header_size{prefix.size() + 9};
     if (text.size() < header_size || !text.starts_with(prefix) || text[header_size - 1] != '\n') {
@@ -228,14 +155,12 @@ auto read_generation(std::filesystem::path const& script_root,
     if (ec != std::errc{} || end != last || expected != checksum(text)) {
         return failure(path, "Checksum mismatch");
     }
-    s7::Interpreter interpreter{{.script_library_root_utf8 = path_to_utf8(script_root),
-                                 .max_loaded_file_bytes = maximum_file_size,
-                                 .max_total_loaded_bytes = maximum_file_size}};
+    s7::Interpreter interpreter{{.script_library_root_utf8 = files.path(script_root)}};
     constexpr char const* export_name{std::same_as<T, ProfileClass> ? "profile" : "selection"};
     s7::S7Sources sources;
     auto ast{interpreter.import_source_ast(sources,
                                            text,
-                                           path_to_utf8(path),
+                                           path,
                                            export_name,
                                            {.max_nodes = maximum_file_size,
                                             .max_child_indices = maximum_file_size,
@@ -257,21 +182,18 @@ auto read_generation(std::filesystem::path const& script_root,
     } else if (!valid_profile_file_id(value->active_profile_id.ref())) {
         return failure(path, "Invalid selected profile ID");
     }
-    if (original != nullptr) {
-        *original = std::move(**bytes);
-    }
     return std::move(*value);
 }
 
 template <typename T>
-auto load_data(std::filesystem::path const& script_root,
-               std::filesystem::path const& path,
-               std::string_view id = {}) -> std::expected<std::optional<T>, std::string> {
-    auto primary{read_generation<T>(script_root, path, id)};
+auto load_data(FileManager& files, FileId script_root, FileId file, std::string_view id = {})
+    -> std::expected<std::optional<T>, std::string> {
+    FrameArray<char> buffer;
+    auto primary{read_generation<T>(files, script_root, file, id, buffer)};
     if (primary && *primary) {
         return primary;
     }
-    auto backup{read_generation<T>(script_root, paths::profile_backup(path), id)};
+    auto backup{read_generation<T>(files, script_root, backup_file(files, file), id, buffer)};
     if (backup && *backup) {
         return backup;
     }
@@ -283,25 +205,12 @@ auto load_data(std::filesystem::path const& script_root,
     }
     return backup;
 }
-auto publish_bytes(std::filesystem::path const& path, std::string_view bytes)
-    -> std::expected<void, std::string> {
-    auto temporary{with_suffix(path, ".tmp." + make_profile_id())};
-    bool created{};
-    if (write_and_flush(temporary, bytes, created) && replace_file(path, temporary)) {
-        return {};
-    }
-    std::error_code ec;
-    if (created) {
-        std::filesystem::remove(temporary, ec);
-    }
-    return failure(path,
-                   ec ? "Publish failed; temporary cleanup failed: " + ec.message()
-                      : "Could not flush or replace file");
-}
 
 template <typename T>
-auto save_data(std::filesystem::path const& script_root,
-               std::filesystem::path const& path,
+auto save_data(FileManager& files,
+               FileId script_root,
+               FileId root,
+               FileId file,
                T const& value,
                std::string_view id = {}) -> std::expected<void, std::string> {
     constexpr char const* export_name{std::same_as<T, ProfileClass> ? "profile" : "selection"};
@@ -316,41 +225,52 @@ auto save_data(std::filesystem::path const& script_root,
                     export_name,
                     lispb::SExprRenderer{ir}.render(form))};
     auto const bytes{std::format("; crc32 {:08x}\n{}", checksum(data), data)};
+    auto const path{files.path(file)};
     if (bytes.size() > maximum_file_size) {
         return failure(path, "Save exceeds file size limit");
     }
-    std::error_code ec;
-    std::filesystem::create_directories(path.parent_path(), ec);
-    if (ec) {
-        return failure(path, ec.message());
+    if (auto created{files.create_directories(root)}; !created) {
+        return failure(path, created.error());
     }
-    std::string original;
-    auto current{read_generation<T>(script_root, path, id, &original)};
+
+    FrameArray<char> original;
+    auto const backup_id{backup_file(files, file)};
+    auto current{read_generation<T>(files, script_root, file, id, original)};
     if (current && *current) {
-        auto backed_up{publish_bytes(paths::profile_backup(path), original)};
+        auto backed_up{files.write(backup_id, {original.data(), original.num()})};
         if (!backed_up) {
-            return backed_up;
+            return failure(files.path(backup_id), backed_up.error());
         }
     } else if (!current) {
-        auto backup{read_generation<T>(script_root, paths::profile_backup(path), id)};
+        auto backup{read_generation<T>(files, script_root, backup_id, id, original)};
         if (!backup || !*backup) {
             return std::unexpected{std::move(current.error())};
         }
     }
-    return publish_bytes(path, bytes);
+    if (auto written{files.write(file, bytes)}; !written) {
+        return failure(path, written.error());
+    }
+    return {};
 }
 
-auto discover_profiles(std::filesystem::path const& root)
+auto discover_profiles(FileManager& files, FileId root)
     -> std::expected<std::vector<std::string>, std::string> {
+    DirectoryEntries entries;
     std::vector<std::string> ids;
-    std::error_code ec;
-    std::filesystem::directory_iterator it{root, ec};
-    if (ec == std::errc::no_such_file_or_directory) {
-        return std::vector<std::string>{};
+    if (auto result{files.enumerate(root, entries)}; !result) {
+        if (is_missing(result.error())) {
+            return ids;
+        }
+        return failure(files.path(root), result.error());
     }
-    for (; !ec && it != std::filesystem::directory_iterator{}; it.increment(ec)) {
-        auto const name{path_to_utf8(it->path().filename())};
-        std::string_view id{name};
+
+    auto const count{entries.ids.num()};
+    for (std::uint32_t i{}; i < count; ++i) {
+        if (entries.attributes[i].directory()) {
+            continue;
+        }
+
+        auto id{paths::filename(files.path(entries.ids[i]))};
         if (id.ends_with(".bak")) {
             id.remove_suffix(4);
         }
@@ -361,68 +281,53 @@ auto discover_profiles(std::filesystem::path const& root)
         if (!valid_profile_file_id(id)) {
             continue;
         }
-        if (!it->is_regular_file(ec)) {
-            if (ec) {
-                return failure(it->path(), ec.message());
-            }
-            continue;
-        }
         ids.emplace_back(id);
     }
-    if (ec) {
-        return failure(root, ec.message());
-    }
+
     std::ranges::sort(ids);
     ids.erase(std::ranges::unique(ids).begin(), ids.end());
     return ids;
 }
 
-auto read_profile(std::filesystem::path const& root,
-                  std::filesystem::path const& script_root,
-                  std::string const& id) -> std::expected<ProfileClass, std::string> {
-    if (!valid_profile_file_id(id)) {
-        return failure(root, "Invalid profile ID");
-    }
-
-    auto path{paths::profile(root, id)};
-    auto data{load_data<ProfileClass>(script_root, path, id)};
+auto read_profile(FileManager& files, FileId root, FileId script_root, std::string const& id)
+    -> std::expected<ProfileClass, std::string> {
+    auto const file{profile_file(files, root, id)};
+    auto data{load_data<ProfileClass>(files, script_root, file, id)};
     if (!data) {
         return std::unexpected{std::move(data.error())};
     }
     if (!*data) {
-        return failure(path, "Profile does not exist");
+        return failure(files.path(file), "Profile does not exist");
     }
     return std::move(**data);
 }
 }
 
-auto ProfileManager::open(std::filesystem::path const& root,
-                          std::filesystem::path const& script_root)
+auto ProfileManager::open(std::string_view root, std::string_view script_root)
     -> std::expected<ProfileManager, std::string> {
     IOJ_PROFILE_SCOPE("ProfileManager::open");
-    std::error_code ec;
-    auto path{std::filesystem::absolute(root, ec)};
-    if (ec) {
-        return profile_files::failure(root, ec.message());
+    FrameArray<char> saves_buffer;
+    auto const path{profile_files::resolve_root(root, saves_buffer)};
+    if (!path) {
+        return profile_files::failure(root, path.error());
     }
 
-    path = path.lexically_normal();
-    if (path.filename().empty() && path.has_relative_path()) {
-        path = path.parent_path();
+    FrameArray<char> scripts_buffer;
+    auto const scripts{profile_files::resolve_root(script_root, scripts_buffer)};
+    if (!scripts) {
+        return profile_files::failure(script_root, scripts.error());
     }
 
-    auto scripts{std::filesystem::absolute(script_root, ec)};
-    if (ec) {
-        return profile_files::failure(script_root, ec.message());
-    }
-
-    auto selection{
-        profile_files::load_data<ProfileSelection>(scripts, paths::profile_selection(path))};
+    FileManager files;
+    auto const saves_id{files.register_path(*path)};
+    auto const scripts_id{files.register_path(*scripts)};
+    auto const selection_id{profile_files::profile_file(files, saves_id, "selection")};
+    auto selection{profile_files::load_data<ProfileSelection>(files, scripts_id, selection_id)};
     if (!selection) {
         return std::unexpected{std::move(selection.error())};
     }
 
-    auto ids{profile_files::discover_profiles(path)};
+    auto ids{profile_files::discover_profiles(files, saves_id)};
     if (!ids) {
         return std::unexpected{std::move(ids.error())};
     }
@@ -433,7 +338,7 @@ auto ProfileManager::open(std::filesystem::path const& root,
                              .display_name = NonEmptyString::make(default_id),
                              .created_at = current_timestamp()};
         ProfileManager manager{
-            std::move(path), std::move(scripts), {default_id}, std::move(initial)};
+            std::move(files), saves_id, scripts_id, {default_id}, std::move(initial)};
         if (auto saved{manager.save_and_select(manager.active_)}; !saved) {
             return std::unexpected{std::move(saved.error())};
         }
@@ -445,23 +350,23 @@ auto ProfileManager::open(std::filesystem::path const& root,
     if (*selection) {
         id = (**selection).active_profile_id.get();
         if (!std::ranges::contains(*ids, id)) {
-            return std::unexpected{
-                std::format("Missing selected profile {} in {}", id, path_to_utf8(root))};
+            return std::unexpected{std::format("Missing selected profile {} in {}", id, root)};
         }
     } else {
         id = std::ranges::contains(*ids, default_id) ? default_id : ids->front();
     }
 
-    auto active{profile_files::read_profile(path, scripts, id)};
+    auto active{profile_files::read_profile(files, saves_id, scripts_id, id)};
     if (!active) {
         return std::unexpected{std::move(active.error())};
     }
 
-    return ProfileManager{std::move(path), std::move(scripts), std::move(*ids), std::move(*active)};
+    return ProfileManager{
+        std::move(files), saves_id, scripts_id, std::move(*ids), std::move(*active)};
 }
 
 auto ProfileManager::refresh() -> std::expected<void, std::string> {
-    auto ids{profile_files::discover_profiles(root_)};
+    auto ids{profile_files::discover_profiles(files_, root_)};
     if (!ids) {
         return std::unexpected{std::move(ids.error())};
     }
@@ -470,37 +375,41 @@ auto ProfileManager::refresh() -> std::expected<void, std::string> {
     return {};
 }
 
-auto ProfileManager::load_profile(std::string const& id) const
+auto ProfileManager::load_profile(std::string const& id)
     -> std::expected<ProfileClass, std::string> {
     if (id == active_profile_id()) {
         return active_;
     }
 
-    return profile_files::read_profile(root_, script_root_, id);
+    if (!valid_profile_file_id(id)) {
+        return profile_files::failure(files_.path(root_), "Invalid profile ID");
+    }
+    return profile_files::read_profile(files_, root_, script_root_, id);
 }
 
-auto ProfileManager::save(ProfileClass const& profile) const -> std::expected<void, std::string> {
+auto ProfileManager::save(ProfileClass const& profile) -> std::expected<void, std::string> {
     auto const& id{profile.profile_id.ref()};
-    if (!valid_profile_file_id(id) || profile.version != ProfileClass::current_version) {
-        return profile_files::failure(root_, "Invalid profile ID or version");
+    if (profile.version != ProfileClass::current_version) {
+        return profile_files::failure(files_.path(root_), "Invalid profile version");
     }
     if (auto valid{profile_files::validate_score_enums(profile)}; !valid) {
-        return profile_files::failure(root_, valid.error());
+        return profile_files::failure(files_.path(root_), valid.error());
     }
-    return profile_files::save_data(script_root_, paths::profile(root_, id), profile, id);
+    auto const file{profile_files::profile_file(files_, root_, id)};
+    return profile_files::save_data(files_, script_root_, root_, file, profile, id);
 }
 
-auto ProfileManager::select(std::string const& id) const -> std::expected<void, std::string> {
-    if (!valid_profile_file_id(id)) {
-        return profile_files::failure(root_, "Invalid profile ID");
-    }
+auto ProfileManager::select(std::string const& id) -> std::expected<void, std::string> {
+    auto const file{profile_files::profile_file(files_, root_, "selection")};
     return profile_files::save_data(
+        files_,
         script_root_,
-        paths::profile_selection(root_),
+        root_,
+        file,
         ProfileSelection{.active_profile_id = NonEmptyString::make(id)});
 }
 
-auto ProfileManager::save_and_select(ProfileClass const& profile) const
+auto ProfileManager::save_and_select(ProfileClass const& profile)
     -> std::expected<void, std::string> {
     if (auto saved{save(profile)}; !saved) {
         return saved;
@@ -508,11 +417,12 @@ auto ProfileManager::save_and_select(ProfileClass const& profile) const
     auto const& id{profile.profile_id.ref()};
     auto selected{select(id)};
     if (!selected) {
-        auto path{paths::profile(root_, id)};
-        std::error_code ec;
-        std::filesystem::remove(path, ec);
-        if (ec) {
-            selected.error() += std::format("; {}: {}", path_to_utf8(path), ec.message());
+        auto const file{profile_files::profile_file(files_, root_, id)};
+        if (auto removed{files_.remove_file(file)}; !removed) {
+            selected.error() += std::format("; {}: {} failed ({})",
+                                            files_.path(file),
+                                            removed.error().operation,
+                                            removed.error().code);
         }
     }
     return selected;

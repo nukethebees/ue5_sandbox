@@ -14,8 +14,7 @@ namespace ioj {
 void SaveGameBrowser::invalidate() {
     loaded_report_.reset();
 }
-auto SaveGameBrowser::load_profile_report(ProfileManager const& manager,
-                                          std::string const& profile_id)
+auto SaveGameBrowser::load_profile_report(ProfileManager& manager, std::string const& profile_id)
     -> std::expected<void, std::string> {
     if (loaded_report_ && loaded_report_->profile_id.ref() == profile_id) {
         return {};

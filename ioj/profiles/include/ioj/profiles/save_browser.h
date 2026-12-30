@@ -17,7 +17,7 @@ class ProfileManager;
 class SaveGameBrowser {
   public:
     void invalidate();
-    auto load_profile_report(ProfileManager const& manager, std::string const& profile_id)
+    auto load_profile_report(ProfileManager& manager, std::string const& profile_id)
         -> std::expected<void, std::string>;
     auto loaded_profile_report() const -> ProfileReport const*;
   private:
