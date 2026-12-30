@@ -413,8 +413,8 @@ void Application::run_level_session(LaunchRequest request,
     };
 
     // Build the level simulation.
-    auto built{sim::make_level_simulation_init_data(
-        definition, sim::LevelSimInitData{memory_}, timing, memory_)};
+    auto built{
+        sim::make_level_simulation_init_data(definition, sim::LevelSimInitData{}, timing, memory_)};
     if (!built) {
         report_errors(built.error());
         return;
@@ -423,7 +423,7 @@ void Application::run_level_session(LaunchRequest request,
     capture_exceptions(errors_, [&] {
         std::optional<sim::LevelResult> level_result;
         bridge::LevelFrameStorage frame_storage;
-        sim::LevelSim simulation{std::move(*built), memory_, level_result};
+        sim::LevelSim simulation{std::move(*built), level_result};
         presentation::LevelPresentationSystems presentation{memory_};
         std::chrono::steady_clock::time_point previous_frame{};
 

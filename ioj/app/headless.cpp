@@ -47,14 +47,14 @@ auto run_headless(BenchmarkArgs const& args) -> std::expected<void, std::string>
 
     auto& memory{*std::pmr::new_delete_resource()};
     sim::LevelRunTiming const timing{.time_scale = PositiveFinite<double>::make(args.game_speed)};
-    auto built{sim::make_level_simulation_init_data(
-        *definition, sim::LevelSimInitData{memory}, timing, memory)};
+    auto built{
+        sim::make_level_simulation_init_data(*definition, sim::LevelSimInitData{}, timing, memory)};
     if (!built) {
         return std::unexpected{compilation_error(built.error())};
     }
 
     std::optional<sim::LevelResult> result;
-    sim::LevelSim simulation{std::move(*built), memory, result};
+    sim::LevelSim simulation{std::move(*built), result};
     if (result) {
         return {};
     }

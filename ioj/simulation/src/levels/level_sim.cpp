@@ -24,7 +24,6 @@
 #include <array>
 #include <cassert>
 #include <cstdint>
-#include <memory_resource>
 #include <optional>
 #include <utility>
 
@@ -33,13 +32,10 @@ namespace ioj::sim {
 /* **************************************** */
 // Construction and lifecycle
 /* **************************************** */
-LevelSim::LevelSim(LevelSimInitData data,
-                   std::pmr::memory_resource& memory,
-                   std::optional<LevelResult>& tick_zero_end_result)
-    : LevelSim{std::move(data), memory, tick_zero_end_result, parallel_worker_count()} {}
+LevelSim::LevelSim(LevelSimInitData data, std::optional<LevelResult>& tick_zero_end_result)
+    : LevelSim{std::move(data), tick_zero_end_result, parallel_worker_count()} {}
 
 LevelSim::LevelSim(LevelSimInitData&& data,
-                   std::pmr::memory_resource& memory,
                    std::optional<LevelResult>& tick_zero_end_result,
                    std::uint32_t const worker_count)
     : clock_{data.clock_settings}

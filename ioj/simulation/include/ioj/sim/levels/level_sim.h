@@ -30,7 +30,6 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
-#include <memory_resource>
 #include <optional>
 #include <span>
 
@@ -44,9 +43,7 @@ struct LevelSim {
     /* **************************************** */
     // Construction and lifecycle
     /* **************************************** */
-    explicit LevelSim(LevelSimInitData data,
-                      std::pmr::memory_resource& memory,
-                      std::optional<LevelResult>& tick_zero_end_result);
+    explicit LevelSim(LevelSimInitData data, std::optional<LevelResult>& tick_zero_end_result);
 
     LevelSim(LevelSim const&) = delete;
     LevelSim(LevelSim&&) = delete;
@@ -117,7 +114,6 @@ struct LevelSim {
     // Subsystem setup
     /* **************************************** */
     LevelSim(LevelSimInitData&& data,
-             std::pmr::memory_resource& memory,
              std::optional<LevelResult>& tick_zero_end_result,
              std::uint32_t worker_count);
 
