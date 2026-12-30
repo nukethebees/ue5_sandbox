@@ -13,13 +13,12 @@
 #include <ioj/sim/entities/turning_orientations_columns.h>
 #include <ioj/sim/tasks/executor_table.h>
 #include <ioj/sim/vector_projections.h>
+#include <ioj/virtual_array.h>
 
 #include <cassert>
 #include <cstdint>
 #include <limits>
-#include <memory_resource>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 class EntityLedger;
@@ -27,7 +26,7 @@ class EntityLedger;
 struct EntityTables {
     static constexpr auto missing_row{std::numeric_limits<std::uint32_t>::max()};
 
-    explicit EntityTables(std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
+    EntityTables() noexcept;
 
     auto available(EntityType type, EntityLedger const& ledger) const noexcept -> std::uint32_t;
 
@@ -96,7 +95,7 @@ struct EntityTables {
 
     // Lifetime ID slots.
     tasks::ExecutorTable executors_;
-    std::pmr::vector<std::uint32_t> ids_to_dense_row_indices_;
+    VirtualArray<std::uint32_t> ids_to_dense_row_indices_;
 
     // Health and team membership grow by lifetime ordinal per type and survive removal.
     HealthTable healths_;

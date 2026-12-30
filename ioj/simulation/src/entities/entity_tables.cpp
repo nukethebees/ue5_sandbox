@@ -1,18 +1,23 @@
 #include <ioj/sim/entities/entity_tables.h>
 
+#include <ioj/constrained_numbers.h>
 #include <ioj/parallel_for.h>
 #include <ioj/quaternion.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/vector_projections.h>
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <span>
 
 namespace ioj::sim {
-EntityTables::EntityTables(std::pmr::memory_resource& memory)
-    : ids_to_dense_row_indices_(entity_identity_capacity, missing_row, &memory) {}
+EntityTables::EntityTables() noexcept
+    : ids_to_dense_row_indices_{Positive<std::uint32_t>::make(entity_identity_capacity)} {
+    std::ranges::fill(ids_to_dense_row_indices_.add_uninitialised(entity_identity_capacity),
+                      missing_row);
+}
 
 auto EntityTables::available(EntityType type, EntityLedger const& ledger) const noexcept
     -> std::uint32_t {
