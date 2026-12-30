@@ -182,20 +182,21 @@ auto StringLookup::operator=(StringLookup&& other) noexcept -> StringLookup& {
     return *this;
 }
 
+auto StringLookup::find_generic(std::string_view text, Strings const& strings) const noexcept
+    -> std::optional<StringId> {
+    for (auto const id : generic_) {
+        if (strings.view_external(id) == text) {
+            return id;
+        }
+    }
+
+    return std::nullopt;
+}
+
 auto StringLookup::find(std::string_view text, Strings const& strings) const noexcept
     -> std::optional<StringId> {
-    auto const find_generic{[&]() noexcept -> std::optional<StringId> {
-        for (auto const id : generic_) {
-            if (strings.view_external(id) == text) {
-                return id;
-            }
-        }
-
-        return std::nullopt;
-    }};
-
     if (text.size() > string_lookup::max_bucket_length) {
-        return find_generic();
+        return find_generic(text, strings);
     }
 
     return string_lookup::with_bucket(
@@ -216,7 +217,7 @@ auto StringLookup::find(std::string_view text, Strings const& strings) const noe
             }
 
             if (count == string_lookup::capacity(N * sizeof(Lane))) {
-                return find_generic();
+                return find_generic(text, strings);
             }
             return std::nullopt;
         });

@@ -28,6 +28,9 @@ class StringLookup {
     void insert(std::string_view text, StringId id) noexcept;
 
   private:
+    [[nodiscard]] auto find_generic(std::string_view text, Strings const& strings) const noexcept
+        -> std::optional<StringId>;
+
     std::byte* buckets_;
     VirtualArray<std::uint32_t> counts_;
     VirtualArray<StringId> generic_;
