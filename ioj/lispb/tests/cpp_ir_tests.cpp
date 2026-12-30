@@ -134,9 +134,12 @@ TEST_F(CppIRTest, RendersSizeAndAlignmentWithDependencies) {
     EXPECT_EQ(types.intern("auto"), types.intern("auto", {}));
 
     std::string const long_header(4096, 'a');
-    auto const extended{types.named(types.spelling(packet),
-                                    {long_header, strings.view(packet_header), long_header})};
-    EXPECT_EQ(types.spelling(extended), "net::Packet");
+    ioj::StringDecodeBuffer type_buffer;
+    ioj::StringDecodeBuffer header_buffer;
+    auto const extended{
+        types.named(types.spelling(packet, type_buffer),
+                    {long_header, strings.view(packet_header, header_buffer), long_header})};
+    EXPECT_EQ(types.spelling(extended, type_buffer), "net::Packet");
     auto const headers{types.dependencies(extended)};
     ASSERT_EQ(headers.size(), 3u);
     EXPECT_EQ(headers[0], strings.intern(long_header));
@@ -159,6 +162,19 @@ TEST_F(CppIRTest, RendersSizeAndAlignmentWithDependencies) {
                                           "sizeof(net::Packet) + alignof(io::Buffer);",
                                       });
     EXPECT_FALSE(output->contains("#include <cstddef>"));
+}
+
+TEST_F(CppIRTest, SortsAndDeduplicatesEmbeddedIncludesByGroup) {
+    auto const first{ir.name("first", {"z.h", "set", "a.h", "map"})};
+    auto const second{ir.name("second", {"a.h", "map", "z.h", "set"})};
+    auto const output{render_expressions({ir.call(first), ir.call(second)})};
+    ASSERT_TRUE(output);
+
+    auto const begin{output->find("#include")};
+    ASSERT_NE(begin, std::string::npos);
+    auto const end{output->find('\n', output->rfind("#include"))};
+    EXPECT_EQ(output->substr(begin, end - begin),
+              "#include \"a.h\"\n#include \"z.h\"\n\n#include <map>\n#include <set>");
 }
 
 TEST_F(CppIRTest, RendersAndTraversesIfElseBranches) {

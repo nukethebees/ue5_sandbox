@@ -79,12 +79,14 @@ TEST(Diagnostics, RendersCausesOnceAlongsideIndependentErrors) {
     auto context{diagnostics.add_context<Kind::CannotLoadModule>({}, cause, "data")};
     diagnostics.add_context<Kind::CannotLoadModule>({}, context, "entry");
     diagnostics.add<Kind::ExpectedExpression>({});
+    diagnostics.add<Kind::CannotOpenLispbSource>({}, "a.lb", "busy");
     auto messages{diagnostics.render(sources, MacroExpansions{})};
-    ASSERT_EQ(messages.size(), 4u);
+    ASSERT_EQ(messages.size(), 5u);
     EXPECT_TRUE(messages[0].contains("entry"));
     EXPECT_TRUE(messages[1].contains("data"));
     EXPECT_TRUE(messages[2].contains("missing"));
     EXPECT_TRUE(messages[3].contains("expected an expression"));
+    EXPECT_EQ(messages[4], "error: Cannot open LispB source: a.lb (busy)");
 }
 }
 }

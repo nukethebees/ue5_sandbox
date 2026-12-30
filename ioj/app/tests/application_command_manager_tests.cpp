@@ -8,6 +8,7 @@
 #include <ioj/menu/menu_destination.h>
 #include <ioj/settings/game_setting.h>
 #include <ioj/settings/player_settings.h>
+#include <ioj/string_encoding.h>
 
 #include <gtest/gtest.h>
 
@@ -29,6 +30,7 @@ TEST(ApplicationErrors, FatalChecksPreserveDiagnosticHistory) {
     EXPECT_TRUE(errors.has_fatal());
     EXPECT_TRUE(errors.has_fatal());
 
+    auto const brief{errors.warn(ApplicationErrorKind::SaveProfile, "Busy")};
     auto const latest{errors.warn(ApplicationErrorKind::SaveProfile, "Profile not saved")};
     EXPECT_TRUE(errors.has_fatal());
     EXPECT_TRUE(testing::internal::GetCapturedStderr().empty());
@@ -38,13 +40,15 @@ TEST(ApplicationErrors, FatalChecksPreserveDiagnosticHistory) {
         errors.report();
         auto output{testing::internal::GetCapturedStderr()};
         std::erase(output, '\r');
-        EXPECT_EQ(output, "Missing level\n[LoadLevel] Missing level\nProfile not saved\n");
+        EXPECT_EQ(output, "Missing level\n[LoadLevel] Missing level\nBusy\nProfile not saved\n");
         EXPECT_TRUE(errors.has_fatal());
     }
 
-    EXPECT_EQ(errors.message(warning), "Missing level");
-    EXPECT_EQ(errors.message(fatal), "Missing level");
-    EXPECT_EQ(errors.message(latest), "Profile not saved");
+    StringDecodeBuffer buffer;
+    EXPECT_EQ(errors.message(warning, buffer), "Missing level");
+    EXPECT_EQ(errors.message(fatal, buffer), "Missing level");
+    EXPECT_EQ(errors.message(brief, buffer), "Busy");
+    EXPECT_EQ(errors.message(latest, buffer), "Profile not saved");
 }
 
 TEST(ApplicationCommandManager, PreservesLaunchOrderAndPayloadsAcrossChildBoundaries) {

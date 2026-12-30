@@ -14,6 +14,7 @@
 #include <lispb/output.h>
 #include <lispb/publication_options.h>
 #include <lispb/reader.h>
+#include <lispb/source_location.h>
 #include <lispb/source_span.h>
 #include <lispb/sources.h>
 #include <lispb/syntax_indices.h>
@@ -170,13 +171,30 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
     }
 
     EXPECT_EQ(tokens.kind(forms.token(roots[0])), TokenKind::LeftParenthesis);
-    EXPECT_EQ(tokens.text(strings, forms.token(children[0])), "name");
+    EXPECT_EQ(tokens.text_id(forms.token(children[0])), strings.intern("name"));
     auto const list_span{forms.span(roots[0])};
     auto const leaf_span{forms.span(children[0])};
     EXPECT_EQ(list_span.offset, 0u);
     EXPECT_EQ(list_span.end_offset, 2u);
     EXPECT_EQ(leaf_span.offset, 4u);
     EXPECT_EQ(leaf_span.end_offset, 8u);
+}
+
+TEST(Forms, ReadsEmbeddedSourceAndFormatsItsPath) {
+    ioj::Strings strings;
+    Diagnostics diagnostics{strings};
+    Sources sources{strings};
+    Tokens tokens;
+    Forms forms{tokens};
+    auto const file{sources.add("a.lb", "x\n y")};
+    auto const parsed{read_forms(diagnostics, strings, sources, tokens, forms, file)};
+    ASSERT_TRUE(parsed);
+
+    auto const roots{forms.ids(*parsed)};
+    ASSERT_EQ(roots.size(), 2u);
+    EXPECT_EQ(tokens.text_id(forms.token(roots[0])), strings.intern("x"));
+    EXPECT_EQ(tokens.text_id(forms.token(roots[1])), strings.intern("y"));
+    EXPECT_EQ(format_location(sources, forms.span(roots[1])), "a.lb:2:2");
 }
 
 TEST(Forms, PreservesExpansionProvenanceForSharedTokens) {
