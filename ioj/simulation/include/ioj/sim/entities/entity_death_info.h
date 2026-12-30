@@ -125,7 +125,7 @@ struct EntityDeathInfo {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         reasons_ = std::launder(reinterpret_cast<DeathReason*>(base_));
         victims_ = std::launder(reinterpret_cast<EntityId*>(base_ + column_stride + 64ULL));
@@ -158,7 +158,7 @@ struct EntityDeathInfo {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            memory::commit_bytes(start_1, additional_1);
+            memory::commit_bytes_64k(start_1, additional_1);
         }
 
         auto const next_4{(required * 4ULL + 128ULL + commitment_unit - 1) / commitment_unit *
@@ -167,8 +167,8 @@ struct EntityDeathInfo {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4 + column_stride, additional_4);
-            memory::commit_bytes(start_4 + 2ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 2ULL * column_stride, additional_4);
         }
 
         auto const next_12{(required * 12ULL + 192ULL + commitment_unit - 1) / commitment_unit *
@@ -177,7 +177,7 @@ struct EntityDeathInfo {
         if (additional_12 > 0) {
             auto* const start_12{base + previous_12};
 
-            memory::commit_bytes(start_12 + 3ULL * column_stride, additional_12);
+            memory::commit_bytes_64k(start_12 + 3ULL * column_stride, additional_12);
         }
 
         capacity_ = static_cast<std::uint32_t>(

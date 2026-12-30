@@ -405,7 +405,7 @@ struct FighterEntityData {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         entity_ids_ = std::launder(reinterpret_cast<EntityId*>(base_));
         integral_biases_ =
@@ -502,32 +502,32 @@ struct FighterEntityData {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4, additional_4);
-            memory::commit_bytes(start_4 + column_stride, additional_4);
-            memory::commit_bytes(start_4 + 2ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 3ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 4ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 5ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 6ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 7ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 8ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 9ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 10ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 11ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 12ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 15ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 16ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 17ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 23ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 24ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 25ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 26ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 27ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 28ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 29ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 30ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 31ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 32ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4, additional_4);
+            memory::commit_bytes_64k(start_4 + column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 2ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 3ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 4ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 5ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 6ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 7ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 8ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 9ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 10ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 11ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 12ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 15ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 16ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 17ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 23ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 24ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 25ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 26ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 27ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 28ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 29ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 30ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 31ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 32ULL * column_stride, additional_4);
         }
 
         auto const next_2{(required * 2ULL + 1408ULL + commitment_unit - 1) / commitment_unit *
@@ -536,9 +536,9 @@ struct FighterEntityData {
         if (additional_2 > 0) {
             auto* const start_2{base + previous_2};
 
-            memory::commit_bytes(start_2 + 13ULL * column_stride, additional_2);
-            memory::commit_bytes(start_2 + 14ULL * column_stride, additional_2);
-            memory::commit_bytes(start_2 + 22ULL * column_stride, additional_2);
+            memory::commit_bytes_64k(start_2 + 13ULL * column_stride, additional_2);
+            memory::commit_bytes_64k(start_2 + 14ULL * column_stride, additional_2);
+            memory::commit_bytes_64k(start_2 + 22ULL * column_stride, additional_2);
         }
 
         auto const next_1{(static_cast<std::size_t>(required) + 2112ULL + commitment_unit - 1) /
@@ -547,11 +547,11 @@ struct FighterEntityData {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            memory::commit_bytes(start_1 + 18ULL * column_stride, additional_1);
-            memory::commit_bytes(start_1 + 19ULL * column_stride, additional_1);
-            memory::commit_bytes(start_1 + 20ULL * column_stride, additional_1);
-            memory::commit_bytes(start_1 + 21ULL * column_stride, additional_1);
-            memory::commit_bytes(start_1 + 33ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + 18ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + 19ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + 20ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + 21ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + 33ULL * column_stride, additional_1);
         }
 
         capacity_ = static_cast<std::uint32_t>(

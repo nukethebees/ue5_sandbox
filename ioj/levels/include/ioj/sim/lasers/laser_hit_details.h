@@ -147,7 +147,7 @@ struct LaserHitDetails {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         locations_xs_ = std::launder(reinterpret_cast<float*>(base_));
         locations_ys_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
@@ -184,12 +184,12 @@ struct LaserHitDetails {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4, additional_4);
-            memory::commit_bytes(start_4 + column_stride, additional_4);
-            memory::commit_bytes(start_4 + 2ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 3ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 4ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 5ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4, additional_4);
+            memory::commit_bytes_64k(start_4 + column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 2ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 3ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 4ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 5ULL * column_stride, additional_4);
         }
 
         auto const next_2{(required * 2ULL + 384ULL + commitment_unit - 1) / commitment_unit *
@@ -198,7 +198,7 @@ struct LaserHitDetails {
         if (additional_2 > 0) {
             auto* const start_2{base + previous_2};
 
-            memory::commit_bytes(start_2 + 6ULL * column_stride, additional_2);
+            memory::commit_bytes_64k(start_2 + 6ULL * column_stride, additional_2);
         }
 
         capacity_ = static_cast<std::uint32_t>(

@@ -125,7 +125,7 @@ struct EntityHistory {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         kills_ = std::launder(reinterpret_cast<std::uint32_t*>(base_));
         life_state_ = std::launder(reinterpret_cast<LifeState*>(base_ + column_stride + 64ULL));
@@ -162,7 +162,7 @@ struct EntityHistory {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4, additional_4);
+            memory::commit_bytes_64k(start_4, additional_4);
         }
 
         auto const next_1{(static_cast<std::size_t>(required) + 64ULL + commitment_unit - 1) /
@@ -171,7 +171,7 @@ struct EntityHistory {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            memory::commit_bytes(start_1 + column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + column_stride, additional_1);
         }
 
         auto const next_8{(required * 8ULL + 128ULL + commitment_unit - 1) / commitment_unit *
@@ -180,7 +180,7 @@ struct EntityHistory {
         if (additional_8 > 0) {
             auto* const start_8{base + previous_8};
 
-            memory::commit_bytes(start_8 + 2ULL * column_stride, additional_8);
+            memory::commit_bytes_64k(start_8 + 2ULL * column_stride, additional_8);
         }
 
         auto const next_12{(required * 12ULL + 192ULL + commitment_unit - 1) / commitment_unit *
@@ -189,7 +189,7 @@ struct EntityHistory {
         if (additional_12 > 0) {
             auto* const start_12{base + previous_12};
 
-            memory::commit_bytes(start_12 + 3ULL * column_stride, additional_12);
+            memory::commit_bytes_64k(start_12 + 3ULL * column_stride, additional_12);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min(

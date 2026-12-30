@@ -156,7 +156,7 @@ struct FighterSpawnQueue {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         entity_indices_ = std::launder(reinterpret_cast<LevelEntityRef*>(base_));
         locations_xs_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
@@ -194,13 +194,13 @@ struct FighterSpawnQueue {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4, additional_4);
-            memory::commit_bytes(start_4 + column_stride, additional_4);
-            memory::commit_bytes(start_4 + 2ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 3ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 4ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 5ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 6ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4, additional_4);
+            memory::commit_bytes_64k(start_4 + column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 2ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 3ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 4ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 5ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 6ULL * column_stride, additional_4);
         }
 
         auto const next_1{(static_cast<std::size_t>(required) + 448ULL + commitment_unit - 1) /
@@ -209,7 +209,7 @@ struct FighterSpawnQueue {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            memory::commit_bytes(start_1 + 7ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + 7ULL * column_stride, additional_1);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min((next_4 - 384ULL) / 4ULL, next_1 - 448ULL));

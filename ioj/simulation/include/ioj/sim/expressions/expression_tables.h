@@ -118,7 +118,7 @@ struct CompositeExpressions {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         child_ranges_ = std::launder(reinterpret_cast<IndexSpan*>(base_));
         results_ = std::launder(reinterpret_cast<std::uint8_t*>(base_ + column_stride + 64ULL));
@@ -146,7 +146,7 @@ struct CompositeExpressions {
         if (additional_8 > 0) {
             auto* const start_8{base + previous_8};
 
-            memory::commit_bytes(start_8, additional_8);
+            memory::commit_bytes_64k(start_8, additional_8);
         }
 
         auto const next_1{(static_cast<std::size_t>(required) + 128ULL + commitment_unit - 1) /
@@ -155,8 +155,8 @@ struct CompositeExpressions {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            memory::commit_bytes(start_1 + column_stride, additional_1);
-            memory::commit_bytes(start_1 + 2ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + 2ULL * column_stride, additional_1);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min(next_8 / 8ULL, next_1 - 128ULL));
@@ -263,7 +263,7 @@ struct ExpressionLeaves {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         results_ = std::launder(reinterpret_cast<std::uint8_t*>(base_));
         data_handles_ =
@@ -291,7 +291,7 @@ struct ExpressionLeaves {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            memory::commit_bytes(start_1, additional_1);
+            memory::commit_bytes_64k(start_1, additional_1);
         }
 
         auto const next_4{(required * 4ULL + 64ULL + commitment_unit - 1) / commitment_unit *
@@ -300,7 +300,7 @@ struct ExpressionLeaves {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4 + column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + column_stride, additional_4);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min(next_1, (next_4 - 64ULL) / 4ULL));
@@ -430,7 +430,7 @@ struct ReachedPositionConditions {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         reached_entities_ = std::launder(reinterpret_cast<LevelEntityRef*>(base_));
         positions_xs_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
@@ -463,10 +463,10 @@ struct ReachedPositionConditions {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4, additional_4);
-            memory::commit_bytes(start_4 + column_stride, additional_4);
-            memory::commit_bytes(start_4 + 2ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 3ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4, additional_4);
+            memory::commit_bytes_64k(start_4 + column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 2ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 3ULL * column_stride, additional_4);
         }
 
         auto const next_8{(required * 8ULL + 256ULL + commitment_unit - 1) / commitment_unit *
@@ -475,7 +475,7 @@ struct ReachedPositionConditions {
         if (additional_8 > 0) {
             auto* const start_8{base + previous_8};
 
-            memory::commit_bytes(start_8 + 4ULL * column_stride, additional_8);
+            memory::commit_bytes_64k(start_8 + 4ULL * column_stride, additional_8);
         }
 
         capacity_ = static_cast<std::uint32_t>(
@@ -585,7 +585,7 @@ struct KillConditions {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         kill_sources_ = std::launder(reinterpret_cast<IndexSpan*>(base_));
         kill_targets_ =
@@ -613,7 +613,7 @@ struct KillConditions {
         if (additional_8 > 0) {
             auto* const start_8{base + previous_8};
 
-            memory::commit_bytes(start_8, additional_8);
+            memory::commit_bytes_64k(start_8, additional_8);
         }
 
         auto const next_4{(required * 4ULL + 64ULL + commitment_unit - 1) / commitment_unit *
@@ -622,7 +622,7 @@ struct KillConditions {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4 + column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + column_stride, additional_4);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min(next_8 / 8ULL, (next_4 - 64ULL) / 4ULL));

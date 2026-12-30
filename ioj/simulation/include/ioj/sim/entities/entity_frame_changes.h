@@ -135,7 +135,7 @@ struct EntityFrameChanges {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         kinds_ = std::launder(reinterpret_cast<EntityFrameChangeKind*>(base_));
         locations_ = std::launder(reinterpret_cast<Vector3f*>(base_ + column_stride + 64ULL));
@@ -172,8 +172,8 @@ struct EntityFrameChanges {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            memory::commit_bytes(start_1, additional_1);
-            memory::commit_bytes(start_1 + 3ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1, additional_1);
+            memory::commit_bytes_64k(start_1 + 3ULL * column_stride, additional_1);
         }
 
         auto const next_12{(required * 12ULL + 64ULL + commitment_unit - 1) / commitment_unit *
@@ -182,7 +182,7 @@ struct EntityFrameChanges {
         if (additional_12 > 0) {
             auto* const start_12{base + previous_12};
 
-            memory::commit_bytes(start_12 + column_stride, additional_12);
+            memory::commit_bytes_64k(start_12 + column_stride, additional_12);
         }
 
         auto const next_16{(required * 16ULL + 128ULL + commitment_unit - 1) / commitment_unit *
@@ -191,7 +191,7 @@ struct EntityFrameChanges {
         if (additional_16 > 0) {
             auto* const start_16{base + previous_16};
 
-            memory::commit_bytes(start_16 + 2ULL * column_stride, additional_16);
+            memory::commit_bytes_64k(start_16 + 2ULL * column_stride, additional_16);
         }
 
         auto const next_4{(required * 4ULL + 256ULL + commitment_unit - 1) / commitment_unit *
@@ -200,7 +200,7 @@ struct EntityFrameChanges {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4 + 4ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 4ULL * column_stride, additional_4);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min({next_1 - 192ULL,

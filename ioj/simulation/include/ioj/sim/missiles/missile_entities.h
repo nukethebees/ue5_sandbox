@@ -116,7 +116,7 @@ struct MissileEntities {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         entity_ids_ = std::launder(reinterpret_cast<EntityId*>(base_));
         remaining_ticks_ =
@@ -146,8 +146,8 @@ struct MissileEntities {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4, additional_4);
-            memory::commit_bytes(start_4 + 2ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4, additional_4);
+            memory::commit_bytes_64k(start_4 + 2ULL * column_stride, additional_4);
         }
 
         auto const next_8{(required * 8ULL + 64ULL + commitment_unit - 1) / commitment_unit *
@@ -156,7 +156,7 @@ struct MissileEntities {
         if (additional_8 > 0) {
             auto* const start_8{base + previous_8};
 
-            memory::commit_bytes(start_8 + column_stride, additional_8);
+            memory::commit_bytes_64k(start_8 + column_stride, additional_8);
         }
 
         capacity_ =

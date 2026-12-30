@@ -117,7 +117,7 @@ struct CompilationModules {
     }
 
     void initialise_storage() noexcept {
-        base_ = ioj::memory::reserve_bytes(reservation_size);
+        base_ = ioj::memory::reserve_bytes_64k(reservation_size);
 
         module_names_ = std::launder(reinterpret_cast<StringId*>(base_));
         token_spans_ = std::launder(reinterpret_cast<TokenSpan*>(base_ + column_stride + 64ULL));
@@ -146,7 +146,7 @@ struct CompilationModules {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            ioj::memory::commit_bytes(start_4, additional_4);
+            ioj::memory::commit_bytes_64k(start_4, additional_4);
         }
 
         auto const next_8{(required * 8ULL + 128ULL + commitment_unit - 1) / commitment_unit *
@@ -155,8 +155,8 @@ struct CompilationModules {
         if (additional_8 > 0) {
             auto* const start_8{base + previous_8};
 
-            ioj::memory::commit_bytes(start_8 + column_stride, additional_8);
-            ioj::memory::commit_bytes(start_8 + 2ULL * column_stride, additional_8);
+            ioj::memory::commit_bytes_64k(start_8 + column_stride, additional_8);
+            ioj::memory::commit_bytes_64k(start_8 + 2ULL * column_stride, additional_8);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min(next_4 / 4ULL, (next_8 - 128ULL) / 8ULL));

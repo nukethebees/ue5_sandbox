@@ -109,7 +109,7 @@ struct EntityExecutors {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         pending_tasks_ = std::launder(reinterpret_cast<TaskId*>(base_));
         current_instructions_ =
@@ -132,8 +132,8 @@ struct EntityExecutors {
         auto const additional{next - previous};
         auto* const start{base + previous};
 
-        memory::commit_bytes(start, additional);
-        memory::commit_bytes(start + column_stride, additional);
+        memory::commit_bytes_64k(start, additional);
+        memory::commit_bytes_64k(start + column_stride, additional);
 
         capacity_ = static_cast<std::uint32_t>((next - 64ULL) / 4ULL);
     }

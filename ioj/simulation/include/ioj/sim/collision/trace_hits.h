@@ -122,7 +122,7 @@ struct TraceHits {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         locations_xs_ = std::launder(reinterpret_cast<float*>(base_));
         locations_ys_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
@@ -148,10 +148,10 @@ struct TraceHits {
         auto const additional{next - previous};
         auto* const start{base + previous};
 
-        memory::commit_bytes(start, additional);
-        memory::commit_bytes(start + column_stride, additional);
-        memory::commit_bytes(start + 2ULL * column_stride, additional);
-        memory::commit_bytes(start + 3ULL * column_stride, additional);
+        memory::commit_bytes_64k(start, additional);
+        memory::commit_bytes_64k(start + column_stride, additional);
+        memory::commit_bytes_64k(start + 2ULL * column_stride, additional);
+        memory::commit_bytes_64k(start + 3ULL * column_stride, additional);
 
         capacity_ = static_cast<std::uint32_t>((next - 192ULL) / 4ULL);
     }

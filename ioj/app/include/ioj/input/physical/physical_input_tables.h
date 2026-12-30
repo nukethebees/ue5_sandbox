@@ -126,7 +126,7 @@ struct PhysicalButtonsRows {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         keys_ = std::launder(reinterpret_cast<PhysicalKey*>(base_));
         modifiers_ =
@@ -157,8 +157,8 @@ struct PhysicalButtonsRows {
         if (additional_2 > 0) {
             auto* const start_2{base + previous_2};
 
-            memory::commit_bytes(start_2, additional_2);
-            memory::commit_bytes(start_2 + column_stride, additional_2);
+            memory::commit_bytes_64k(start_2, additional_2);
+            memory::commit_bytes_64k(start_2 + column_stride, additional_2);
         }
 
         auto const next_1{(static_cast<std::size_t>(required) + 192ULL + commitment_unit - 1) /
@@ -167,8 +167,8 @@ struct PhysicalButtonsRows {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            memory::commit_bytes(start_1 + 2ULL * column_stride, additional_1);
-            memory::commit_bytes(start_1 + 3ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + 2ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + 3ULL * column_stride, additional_1);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min((next_2 - 64ULL) / 2ULL, next_1 - 192ULL));
@@ -292,7 +292,7 @@ struct PhysicalPointerButtonsRows {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         positions_ = std::launder(reinterpret_cast<Vector2f*>(base_));
         keys_ = std::launder(reinterpret_cast<PhysicalKey*>(base_ + column_stride + 64ULL));
@@ -326,7 +326,7 @@ struct PhysicalPointerButtonsRows {
         if (additional_8 > 0) {
             auto* const start_8{base + previous_8};
 
-            memory::commit_bytes(start_8, additional_8);
+            memory::commit_bytes_64k(start_8, additional_8);
         }
 
         auto const next_2{(required * 2ULL + 64ULL + commitment_unit - 1) / commitment_unit *
@@ -335,7 +335,7 @@ struct PhysicalPointerButtonsRows {
         if (additional_2 > 0) {
             auto* const start_2{base + previous_2};
 
-            memory::commit_bytes(start_2 + column_stride, additional_2);
+            memory::commit_bytes_64k(start_2 + column_stride, additional_2);
         }
 
         auto const next_1{(static_cast<std::size_t>(required) + 192ULL + commitment_unit - 1) /
@@ -344,8 +344,8 @@ struct PhysicalPointerButtonsRows {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            memory::commit_bytes(start_1 + 2ULL * column_stride, additional_1);
-            memory::commit_bytes(start_1 + 3ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + 2ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + 3ULL * column_stride, additional_1);
         }
 
         capacity_ = static_cast<std::uint32_t>(
@@ -454,7 +454,7 @@ struct PhysicalAxesRows {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         keys_ = std::launder(reinterpret_cast<PhysicalKey*>(base_));
         positions_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
@@ -481,7 +481,7 @@ struct PhysicalAxesRows {
         if (additional_2 > 0) {
             auto* const start_2{base + previous_2};
 
-            memory::commit_bytes(start_2, additional_2);
+            memory::commit_bytes_64k(start_2, additional_2);
         }
 
         auto const next_4{(required * 4ULL + 64ULL + commitment_unit - 1) / commitment_unit *
@@ -490,7 +490,7 @@ struct PhysicalAxesRows {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4 + column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + column_stride, additional_4);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min(next_2 / 2ULL, (next_4 - 64ULL) / 4ULL));
@@ -596,7 +596,7 @@ struct PhysicalMotionsRows {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         positions_ = std::launder(reinterpret_cast<Vector2f*>(base_));
         deltas_ = std::launder(reinterpret_cast<Vector2f*>(base_ + column_stride + 64ULL));
@@ -618,8 +618,8 @@ struct PhysicalMotionsRows {
         auto const additional{next - previous};
         auto* const start{base + previous};
 
-        memory::commit_bytes(start, additional);
-        memory::commit_bytes(start + column_stride, additional);
+        memory::commit_bytes_64k(start, additional);
+        memory::commit_bytes_64k(start + column_stride, additional);
 
         capacity_ = static_cast<std::uint32_t>((next - 64ULL) / 8ULL);
     }
@@ -724,7 +724,7 @@ struct PhysicalWheelsRows {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         positions_ = std::launder(reinterpret_cast<Vector2f*>(base_));
         steps_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
@@ -751,7 +751,7 @@ struct PhysicalWheelsRows {
         if (additional_8 > 0) {
             auto* const start_8{base + previous_8};
 
-            memory::commit_bytes(start_8, additional_8);
+            memory::commit_bytes_64k(start_8, additional_8);
         }
 
         auto const next_4{(required * 4ULL + 64ULL + commitment_unit - 1) / commitment_unit *
@@ -760,7 +760,7 @@ struct PhysicalWheelsRows {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4 + column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + column_stride, additional_4);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min(next_8 / 8ULL, (next_4 - 64ULL) / 4ULL));

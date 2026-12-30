@@ -107,7 +107,7 @@ struct ChangePointsEvents {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         deltas_ = std::launder(reinterpret_cast<std::int16_t*>(base_));
         teams_ = std::launder(reinterpret_cast<Team*>(base_ + column_stride + 64ULL));
@@ -134,7 +134,7 @@ struct ChangePointsEvents {
         if (additional_2 > 0) {
             auto* const start_2{base + previous_2};
 
-            memory::commit_bytes(start_2, additional_2);
+            memory::commit_bytes_64k(start_2, additional_2);
         }
 
         auto const next_1{(static_cast<std::size_t>(required) + 64ULL + commitment_unit - 1) /
@@ -143,7 +143,7 @@ struct ChangePointsEvents {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            memory::commit_bytes(start_1 + column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + column_stride, additional_1);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min(next_2 / 2ULL, next_1 - 64ULL));

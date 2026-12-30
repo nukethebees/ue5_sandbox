@@ -220,7 +220,7 @@ struct LaserInstances {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         sources_ = std::launder(reinterpret_cast<LaserSource*>(base_));
         locations_xs_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
@@ -275,7 +275,7 @@ struct LaserInstances {
         if (additional_2 > 0) {
             auto* const start_2{base + previous_2};
 
-            memory::commit_bytes(start_2, additional_2);
+            memory::commit_bytes_64k(start_2, additional_2);
         }
 
         auto const next_4{(required * 4ULL + 960ULL + commitment_unit - 1) / commitment_unit *
@@ -284,21 +284,21 @@ struct LaserInstances {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4 + column_stride, additional_4);
-            memory::commit_bytes(start_4 + 2ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 3ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 4ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 5ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 6ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 7ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 8ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 9ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 10ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 11ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 12ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 13ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 14ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 15ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 2ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 3ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 4ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 5ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 6ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 7ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 8ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 9ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 10ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 11ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 12ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 13ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 14ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 15ULL * column_stride, additional_4);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min(next_2 / 2ULL, (next_4 - 960ULL) / 4ULL));

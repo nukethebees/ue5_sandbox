@@ -120,7 +120,7 @@ struct LevelSpawnGroups {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         types_ = std::launder(reinterpret_cast<EntityType*>(base_));
         offsets_ = std::launder(reinterpret_cast<std::int32_t*>(base_ + column_stride + 64ULL));
@@ -149,8 +149,8 @@ struct LevelSpawnGroups {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            memory::commit_bytes(start_1, additional_1);
-            memory::commit_bytes(start_1 + 2ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1, additional_1);
+            memory::commit_bytes_64k(start_1 + 2ULL * column_stride, additional_1);
         }
 
         auto const next_4{(required * 4ULL + 64ULL + commitment_unit - 1) / commitment_unit *
@@ -159,7 +159,7 @@ struct LevelSpawnGroups {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4 + column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + column_stride, additional_4);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min(next_1 - 128ULL, (next_4 - 64ULL) / 4ULL));
@@ -354,7 +354,7 @@ struct LevelCapitalSpawnEvents {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         entity_indices_ = std::launder(reinterpret_cast<LevelEntityRef*>(base_));
         locations_xs_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
@@ -400,17 +400,17 @@ struct LevelCapitalSpawnEvents {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4, additional_4);
-            memory::commit_bytes(start_4 + column_stride, additional_4);
-            memory::commit_bytes(start_4 + 2ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 3ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 4ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 5ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 6ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 7ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 9ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 10ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 11ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4, additional_4);
+            memory::commit_bytes_64k(start_4 + column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 2ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 3ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 4ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 5ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 6ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 7ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 9ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 10ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 11ULL * column_stride, additional_4);
         }
 
         auto const next_1{(static_cast<std::size_t>(required) + 512ULL + commitment_unit - 1) /
@@ -419,7 +419,7 @@ struct LevelCapitalSpawnEvents {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            memory::commit_bytes(start_1 + 8ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + 8ULL * column_stride, additional_1);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min((next_4 - 704ULL) / 4ULL, next_1 - 512ULL));
@@ -609,7 +609,7 @@ struct LevelTurretSpawnEvents {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         entity_indices_ = std::launder(reinterpret_cast<LevelEntityRef*>(base_));
         locations_xs_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
@@ -652,16 +652,16 @@ struct LevelTurretSpawnEvents {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4, additional_4);
-            memory::commit_bytes(start_4 + column_stride, additional_4);
-            memory::commit_bytes(start_4 + 2ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 3ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 4ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 5ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 6ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 7ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 9ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 10ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4, additional_4);
+            memory::commit_bytes_64k(start_4 + column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 2ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 3ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 4ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 5ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 6ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 7ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 9ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 10ULL * column_stride, additional_4);
         }
 
         auto const next_1{(static_cast<std::size_t>(required) + 512ULL + commitment_unit - 1) /
@@ -670,7 +670,7 @@ struct LevelTurretSpawnEvents {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            memory::commit_bytes(start_1 + 8ULL * column_stride, additional_1);
+            memory::commit_bytes_64k(start_1 + 8ULL * column_stride, additional_1);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min((next_4 - 640ULL) / 4ULL, next_1 - 512ULL));

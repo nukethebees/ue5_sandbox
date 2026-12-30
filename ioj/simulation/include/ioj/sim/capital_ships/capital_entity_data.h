@@ -98,7 +98,7 @@ struct CapitalEntityData {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         entity_ids_ = std::launder(reinterpret_cast<EntityId*>(base_));
     }
@@ -119,7 +119,7 @@ struct CapitalEntityData {
         auto const additional{next - previous};
         auto* const start{base + previous};
 
-        memory::commit_bytes(start, additional);
+        memory::commit_bytes_64k(start, additional);
 
         capacity_ = static_cast<std::uint32_t>(next / 4ULL);
     }

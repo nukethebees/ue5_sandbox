@@ -118,7 +118,7 @@ struct ModuleDeclarations {
     }
 
     void initialise_storage() noexcept {
-        base_ = ioj::memory::reserve_bytes(reservation_size);
+        base_ = ioj::memory::reserve_bytes_64k(reservation_size);
 
         names_ = std::launder(reinterpret_cast<StringId*>(base_));
         forms_ = std::launder(reinterpret_cast<FormId*>(base_ + column_stride + 64ULL));
@@ -147,8 +147,8 @@ struct ModuleDeclarations {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            ioj::memory::commit_bytes(start_4, additional_4);
-            ioj::memory::commit_bytes(start_4 + column_stride, additional_4);
+            ioj::memory::commit_bytes_64k(start_4, additional_4);
+            ioj::memory::commit_bytes_64k(start_4 + column_stride, additional_4);
         }
 
         auto const next_1{(static_cast<std::size_t>(required) + 128ULL + commitment_unit - 1) /
@@ -157,7 +157,7 @@ struct ModuleDeclarations {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            ioj::memory::commit_bytes(start_1 + 2ULL * column_stride, additional_1);
+            ioj::memory::commit_bytes_64k(start_1 + 2ULL * column_stride, additional_1);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min((next_4 - 64ULL) / 4ULL, next_1 - 128ULL));

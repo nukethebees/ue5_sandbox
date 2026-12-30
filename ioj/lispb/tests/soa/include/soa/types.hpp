@@ -103,7 +103,7 @@ struct Counts {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         count_ = std::launder(reinterpret_cast<std::uint32_t*>(base_));
     }
@@ -124,7 +124,7 @@ struct Counts {
         auto const additional{next - previous};
         auto* const start{base + previous};
 
-        memory::commit_bytes(start, additional);
+        memory::commit_bytes_64k(start, additional);
 
         capacity_ = static_cast<std::uint32_t>(next / 4ULL);
     }
@@ -288,7 +288,7 @@ struct PairRows {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         pairs_ = std::launder(reinterpret_cast<Pair*>(base_));
         envelopes_ = std::launder(reinterpret_cast<Envelope*>(base_ + column_stride + 64ULL));
@@ -326,7 +326,7 @@ struct PairRows {
         if (additional_8 > 0) {
             auto* const start_8{base + previous_8};
 
-            memory::commit_bytes(start_8, additional_8);
+            memory::commit_bytes_64k(start_8, additional_8);
         }
 
         auto const next_96{(required * 96ULL + 64ULL + commitment_unit - 1) / commitment_unit *
@@ -335,7 +335,7 @@ struct PairRows {
         if (additional_96 > 0) {
             auto* const start_96{base + previous_96};
 
-            memory::commit_bytes(start_96 + column_stride, additional_96);
+            memory::commit_bytes_64k(start_96 + column_stride, additional_96);
         }
 
         auto const next_2{(required * 2ULL + 128ULL + commitment_unit - 1) / commitment_unit *
@@ -344,7 +344,7 @@ struct PairRows {
         if (additional_2 > 0) {
             auto* const start_2{base + previous_2};
 
-            memory::commit_bytes(start_2 + 2ULL * column_stride, additional_2);
+            memory::commit_bytes_64k(start_2 + 2ULL * column_stride, additional_2);
         }
 
         auto const next_4{(required * 4ULL + 256ULL + commitment_unit - 1) / commitment_unit *
@@ -353,8 +353,8 @@ struct PairRows {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4 + 3ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 4ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 3ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 4ULL * column_stride, additional_4);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min({next_8 / 8ULL,
@@ -474,7 +474,7 @@ struct Vectors {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         xs_ = std::launder(reinterpret_cast<float*>(base_));
         ys_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
@@ -497,9 +497,9 @@ struct Vectors {
         auto const additional{next - previous};
         auto* const start{base + previous};
 
-        memory::commit_bytes(start, additional);
-        memory::commit_bytes(start + column_stride, additional);
-        memory::commit_bytes(start + 2ULL * column_stride, additional);
+        memory::commit_bytes_64k(start, additional);
+        memory::commit_bytes_64k(start + column_stride, additional);
+        memory::commit_bytes_64k(start + 2ULL * column_stride, additional);
 
         capacity_ = static_cast<std::uint32_t>((next - 128ULL) / 4ULL);
     }
@@ -637,7 +637,7 @@ struct VectorGroups {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         starts_xs_ = std::launder(reinterpret_cast<float*>(base_));
         starts_ys_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
@@ -663,12 +663,12 @@ struct VectorGroups {
         auto const additional{next - previous};
         auto* const start{base + previous};
 
-        memory::commit_bytes(start, additional);
-        memory::commit_bytes(start + column_stride, additional);
-        memory::commit_bytes(start + 2ULL * column_stride, additional);
-        memory::commit_bytes(start + 3ULL * column_stride, additional);
-        memory::commit_bytes(start + 4ULL * column_stride, additional);
-        memory::commit_bytes(start + 5ULL * column_stride, additional);
+        memory::commit_bytes_64k(start, additional);
+        memory::commit_bytes_64k(start + column_stride, additional);
+        memory::commit_bytes_64k(start + 2ULL * column_stride, additional);
+        memory::commit_bytes_64k(start + 3ULL * column_stride, additional);
+        memory::commit_bytes_64k(start + 4ULL * column_stride, additional);
+        memory::commit_bytes_64k(start + 5ULL * column_stride, additional);
 
         capacity_ = static_cast<std::uint32_t>((next - 320ULL) / 4ULL);
     }
@@ -817,7 +817,7 @@ struct SingleRows {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         values_ = std::launder(reinterpret_cast<std::int32_t*>(base_));
         positions_xs_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
@@ -849,13 +849,13 @@ struct SingleRows {
         auto const additional{next - previous};
         auto* const start{base + previous};
 
-        memory::commit_bytes(start, additional);
-        memory::commit_bytes(start + column_stride, additional);
-        memory::commit_bytes(start + 2ULL * column_stride, additional);
-        memory::commit_bytes(start + 3ULL * column_stride, additional);
-        memory::commit_bytes(start + 4ULL * column_stride, additional);
-        memory::commit_bytes(start + 5ULL * column_stride, additional);
-        memory::commit_bytes(start + 6ULL * column_stride, additional);
+        memory::commit_bytes_64k(start, additional);
+        memory::commit_bytes_64k(start + column_stride, additional);
+        memory::commit_bytes_64k(start + 2ULL * column_stride, additional);
+        memory::commit_bytes_64k(start + 3ULL * column_stride, additional);
+        memory::commit_bytes_64k(start + 4ULL * column_stride, additional);
+        memory::commit_bytes_64k(start + 5ULL * column_stride, additional);
+        memory::commit_bytes_64k(start + 6ULL * column_stride, additional);
 
         capacity_ = static_cast<std::uint32_t>((next - 384ULL) / 4ULL);
     }
@@ -1037,7 +1037,7 @@ struct SingleAlignmentRows {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         bytes_ = std::launder(reinterpret_cast<std::uint8_t*>(base_));
         odd_first_ = std::launder(reinterpret_cast<OddBytes*>(base_ + column_stride + 64ULL));
@@ -1091,7 +1091,7 @@ struct SingleAlignmentRows {
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
-            memory::commit_bytes(start_1, additional_1);
+            memory::commit_bytes_64k(start_1, additional_1);
         }
 
         auto const next_3{(required * 3ULL + 128ULL + commitment_unit - 1) / commitment_unit *
@@ -1100,8 +1100,8 @@ struct SingleAlignmentRows {
         if (additional_3 > 0) {
             auto* const start_3{base + previous_3};
 
-            memory::commit_bytes(start_3 + column_stride, additional_3);
-            memory::commit_bytes(start_3 + 2ULL * column_stride, additional_3);
+            memory::commit_bytes_64k(start_3 + column_stride, additional_3);
+            memory::commit_bytes_64k(start_3 + 2ULL * column_stride, additional_3);
         }
 
         auto const next_32{(required * 32ULL + 192ULL + commitment_unit - 1) / commitment_unit *
@@ -1110,7 +1110,7 @@ struct SingleAlignmentRows {
         if (additional_32 > 0) {
             auto* const start_32{base + previous_32};
 
-            memory::commit_bytes(start_32 + 3ULL * column_stride, additional_32);
+            memory::commit_bytes_64k(start_32 + 3ULL * column_stride, additional_32);
         }
 
         auto const next_4{(required * 4ULL + 576ULL + commitment_unit - 1) / commitment_unit *
@@ -1119,12 +1119,12 @@ struct SingleAlignmentRows {
         if (additional_4 > 0) {
             auto* const start_4{base + previous_4};
 
-            memory::commit_bytes(start_4 + 4ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 5ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 6ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 7ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 8ULL * column_stride, additional_4);
-            memory::commit_bytes(start_4 + 9ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 4ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 5ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 6ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 7ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 8ULL * column_stride, additional_4);
+            memory::commit_bytes_64k(start_4 + 9ULL * column_stride, additional_4);
         }
 
         auto const next_64{(required * 64ULL + 640ULL + commitment_unit - 1) / commitment_unit *
@@ -1133,7 +1133,7 @@ struct SingleAlignmentRows {
         if (additional_64 > 0) {
             auto* const start_64{base + previous_64};
 
-            memory::commit_bytes(start_64 + 10ULL * column_stride, additional_64);
+            memory::commit_bytes_64k(start_64 + 10ULL * column_stride, additional_64);
         }
 
         capacity_ = static_cast<std::uint32_t>(std::min({next_1,

@@ -114,7 +114,7 @@ struct HealthChanges {
     }
 
     void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes(reservation_size);
+        base_ = memory::reserve_bytes_64k(reservation_size);
 
         recipients_ = std::launder(reinterpret_cast<EntityId*>(base_));
         deltas_ = std::launder(reinterpret_cast<std::int32_t*>(base_ + column_stride + 64ULL));
@@ -138,9 +138,9 @@ struct HealthChanges {
         auto const additional{next - previous};
         auto* const start{base + previous};
 
-        memory::commit_bytes(start, additional);
-        memory::commit_bytes(start + column_stride, additional);
-        memory::commit_bytes(start + 2ULL * column_stride, additional);
+        memory::commit_bytes_64k(start, additional);
+        memory::commit_bytes_64k(start + column_stride, additional);
+        memory::commit_bytes_64k(start + 2ULL * column_stride, additional);
 
         capacity_ = static_cast<std::uint32_t>((next - 128ULL) / 4ULL);
     }
