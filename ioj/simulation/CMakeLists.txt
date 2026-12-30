@@ -8,17 +8,18 @@ set(simulation_sources
   src/fighters/runtime_config.cpp
   src/damped_step_response.cpp
   src/time/sim_time.cpp
+  src/batch_operations.cpp
+  src/combat_statistics.cpp
+  src/explosions/explosion_system.cpp
+  src/types_check.cpp
 )
 set(simulation_exception_sources
   src/entities/entity_ledger.cpp
   src/entities/entity_tables.cpp
   src/health_manager.cpp
-  src/batch_operations.cpp
-  src/combat_statistics.cpp
   src/levels/level_sim.cpp
   src/expressions/condition_manager.cpp
   src/expressions/timers.cpp
-  src/explosions/explosion_system.cpp
   src/missiles/missiles.cpp
   src/mines/mines.cpp
   src/collision/spatial_query_manager.cpp
@@ -34,7 +35,6 @@ set(simulation_exception_sources
   src/levels/level_simulation_builder.cpp
   src/player/sim.cpp
   src/turrets/sim.cpp
-  src/types_check.cpp
 )
 target_sources(ioj
   PRIVATE
