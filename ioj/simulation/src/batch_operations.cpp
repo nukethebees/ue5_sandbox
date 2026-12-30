@@ -15,7 +15,7 @@ void gather_run(EntityTables const& tables,
                 EntityTypeRun const& run,
                 Vec3fView<false> output,
                 Vec3fView<false> speeds,
-                std::span<std::uint8_t> found) {
+                std::span<std::uint8_t> found) noexcept {
     auto const positions{tables.locations(run.type)};
     auto const velocities{is_moving(run.type) && speeds.size() != 0
                               ? sim::velocities(tables.motion(run.type))
@@ -42,7 +42,7 @@ void gather_motion(EntityTables const& tables,
                    EntityRuns const& batch,
                    Vec3fView<false> positions,
                    Vec3fView<false> velocities,
-                   std::span<std::uint8_t> found) {
+                   std::span<std::uint8_t> found) noexcept {
     auto const count{positions.size()};
     assert(count == batch.ids.size() && (velocities.size() == 0 || velocities.size() == count));
     assert(found.empty() || found.size() == count);

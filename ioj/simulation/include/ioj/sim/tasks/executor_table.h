@@ -33,10 +33,10 @@ struct ExecutorTable : EntityTableOperations {
 
     explicit ExecutorTable(std::pmr::memory_resource& resource = *std::pmr::new_delete_resource());
 
-    void initialise_entities(EntityType type, std::span<EntityId const> ids);
+    void initialise_entities(EntityType type, std::span<EntityId const> ids) noexcept;
 
     template <EntityType Type>
-    void initialise_entities(std::span<EntityId const> const ids) {
+    void initialise_entities(std::span<EntityId const> const ids) noexcept {
         initialise_entities(Type, ids);
     }
 
@@ -44,7 +44,9 @@ struct ExecutorTable : EntityTableOperations {
     friend ioj::sim::EntityTableOperations;
 
     template <typename Self, typename Func>
-    decltype(auto) with_columns(this Self& self, EntityType const type, Func&& func) {
+    decltype(auto) with_columns(this Self& self, EntityType const type, Func&& func) noexcept(
+        noexcept(std::forward<Func>(func)(Subspan{}(self.pending_tasks),
+                                          Subspan{}(self.current_instructions)))) {
         auto const subspan{subspan_for(type)};
         return std::forward<Func>(func)(subspan(self.pending_tasks),
                                         subspan(self.current_instructions));
@@ -54,7 +56,7 @@ struct ExecutorTable : EntityTableOperations {
         return static_cast<std::size_t>(type) < EntityTypeSizes::size();
     }
 
-    [[nodiscard]] static auto subspan_for(EntityType type) -> Subspan;
+    [[nodiscard]] static auto subspan_for(EntityType type) noexcept -> Subspan;
 
   public:
     // Keep lifetime slots allocated; index each type's view with EntityId::index().

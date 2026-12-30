@@ -20,12 +20,12 @@ class HealthTable {
 
     auto values(this auto& self, EntityType type) noexcept { return std::span{self.arrays_[type]}; }
 
-    void append(EntityType type, std::span<Health const> values) {
+    void append(EntityType type, std::span<Health const> values) noexcept {
         assert(std::ranges::all_of(values, &Health::is_alive));
         arrays_[type].push_back(values);
     }
 
-    void append(EntityType type, std::uint32_t count, Health value) {
+    void append(EntityType type, std::uint32_t count, Health value) noexcept {
         assert(count == 0 || value.is_alive());
 
         auto& array{arrays_[type]};

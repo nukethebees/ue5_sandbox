@@ -6,7 +6,8 @@
 namespace ioj {
 struct Subspan {
     template <typename Range>
-    [[nodiscard]] constexpr auto operator()(Range& values) const {
+    [[nodiscard]] constexpr auto operator()(Range& values) const
+        noexcept(noexcept(std::span{values}.subspan(offset, count))) {
         return std::span{values}.subspan(offset, count);
     }
 

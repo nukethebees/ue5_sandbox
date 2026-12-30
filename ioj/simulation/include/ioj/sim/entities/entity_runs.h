@@ -14,9 +14,9 @@
 namespace ioj::sim {
 struct EntityRuns {
     static constexpr auto capacity{enum_count<EntityType>()};
-    auto populated() const { return std::span{runs_}.first(size_); }
+    auto populated() const noexcept { return std::span{runs_}.first(size_); }
     explicit EntityRuns(std::span<EntityId const> sorted,
-                        std::span<std::uint32_t const> permutation = {})
+                        std::span<std::uint32_t const> permutation = {}) noexcept
         : ids{sorted}
         , order{permutation} {
         assert(order.empty() || order.size() == ids.size());
@@ -35,7 +35,7 @@ struct EntityRuns {
         }
     }
 
-    auto output_row(std::uint32_t index) const -> std::uint32_t {
+    auto output_row(std::uint32_t index) const noexcept -> std::uint32_t {
         return order.empty() ? index : order[index];
     }
     std::span<EntityId const> ids;
@@ -47,14 +47,15 @@ struct EntityRuns {
 
 inline auto group_entity_ids(std::span<EntityId const> ids,
                              std::span<EntityId> sorted,
-                             std::span<std::uint32_t> order) -> EntityRuns {
+                             std::span<std::uint32_t> order) noexcept -> EntityRuns {
     assert(order.size() >= ids.size() && sorted.size() >= ids.size());
     order = order.first(ids.size());
     sorted = sorted.first(ids.size());
     std::iota(order.begin(), order.end(), 0u);
-    std::ranges::sort(order,
-                      [ids](auto a, auto b) { return ids[a] == ids[b] ? a < b : ids[a] < ids[b]; });
-    std::ranges::transform(order, sorted.begin(), [ids](auto row) { return ids[row]; });
+    std::ranges::sort(order, [ids](auto a, auto b) noexcept {
+        return ids[a] == ids[b] ? a < b : ids[a] < ids[b];
+    });
+    std::ranges::transform(order, sorted.begin(), [ids](auto row) noexcept { return ids[row]; });
     return EntityRuns{sorted, order};
 }
 } // namespace ioj::sim

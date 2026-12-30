@@ -9,7 +9,7 @@
 
 namespace ioj::sim {
 
-inline auto contains_entity(std::span<std::uint32_t const> rows, EntityId id) -> bool {
+inline auto contains_entity(std::span<std::uint32_t const> rows, EntityId id) noexcept -> bool {
     if (!is_entity_identity_offset(id)) {
         return false;
     }
@@ -21,5 +21,5 @@ void gather_motion(EntityTables const& tables,
                    EntityRuns const& batch,
                    Vec3fView<false> locations,
                    Vec3fView<false> velocities = {},
-                   std::span<std::uint8_t> found = {});
+                   std::span<std::uint8_t> found = {}) noexcept;
 } // namespace ioj::sim

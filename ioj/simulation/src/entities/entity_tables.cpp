@@ -15,18 +15,20 @@ EntityTables::EntityTables(std::pmr::memory_resource& memory)
     : executors_{memory}
     , ids_to_dense_row_indices_(entity_identity_capacity, missing_row, &memory) {}
 
-auto EntityTables::available(EntityType type, EntityLedger const& ledger) const -> std::uint32_t {
+auto EntityTables::available(EntityType type, EntityLedger const& ledger) const noexcept
+    -> std::uint32_t {
     return entity_lifetime_capacities[type] - ledger.issued_counts()[type];
 }
 
-void EntityTables::append(EntityType type, std::uint32_t first_index, std::uint32_t count) {
+void
+    EntityTables::append(EntityType type, std::uint32_t first_index, std::uint32_t count) noexcept {
     assert(!is_health_bearing(type));
     append_spatial(type, first_index, count);
 }
 
 void EntityTables::append(EntityType type,
                           std::uint32_t first_index,
-                          std::span<Health const> healths) {
+                          std::span<Health const> healths) noexcept {
     assert(healths_.size(type) == first_index);
     healths_.append(type, healths);
     append_spatial(type, first_index, static_cast<std::uint32_t>(healths.size()));
@@ -35,13 +37,15 @@ void EntityTables::append(EntityType type,
 void EntityTables::append(EntityType type,
                           std::uint32_t first_index,
                           std::uint32_t count,
-                          Health health) {
+                          Health health) noexcept {
     assert(healths_.size(type) == first_index);
     healths_.append(type, count, health);
     append_spatial(type, first_index, count);
 }
 
-void EntityTables::append_spatial(EntityType type, std::uint32_t first_index, std::uint32_t count) {
+void EntityTables::append_spatial(EntityType type,
+                                  std::uint32_t first_index,
+                                  std::uint32_t count) noexcept {
     assert(count > 0);
     assert(first_index < entity_lifetime_capacities[type]);
     assert(count <= entity_lifetime_capacities[type] - first_index);
@@ -49,7 +53,7 @@ void EntityTables::append_spatial(EntityType type, std::uint32_t first_index, st
     auto& ids{ids_by_row_[type]};
     auto const size{ids.size()};
     auto const required{size + count};
-    auto const append_uninitialised{[=](auto& columns) {
+    auto const append_uninitialised{[=](auto& columns) noexcept {
         assert(columns.size() == size);
         columns.reserve(required);
         columns.unchecked_add_uninitialised(count);
@@ -79,7 +83,7 @@ void EntityTables::append_spatial(EntityType type, std::uint32_t first_index, st
     }
 }
 
-void EntityTables::remove(std::span<EntityId const> victims) {
+void EntityTables::remove(std::span<EntityId const> victims) noexcept {
     if (victims.empty()) {
         return;
     }
@@ -134,7 +138,7 @@ void EntityTables::update_orientations() {
     auto const desired{sim::desired(rows)};
     auto const fractions{rows.fractions()};
 
-    parallel_for(rows.size(), [=](std::uint32_t first, std::uint32_t end) {
+    parallel_for(rows.size(), [=](std::uint32_t first, std::uint32_t end) noexcept {
         for (auto i{first}; i < end; ++i) {
             auto const a{current[i]};
             auto const b{desired[i]};
@@ -162,7 +166,7 @@ void EntityTables::update_orientations() {
     });
 }
 
-void EntityTables::integrate_motion(float dt) {
+void EntityTables::integrate_motion(float dt) noexcept {
     for (auto const type : {EntityType::Fighter, EntityType::Missile}) {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -183,7 +187,7 @@ void EntityTables::integrate_motion(float dt) {
 #pragma clang diagnostic pop
 #endif
         auto const count{rows.size()};
-        auto const advance{[=](auto p, auto v) {
+        auto const advance{[=](auto p, auto v) noexcept {
             for (std::uint32_t i{}; i < count; ++i) {
                 p[i] += v[i] * dt;
             }

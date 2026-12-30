@@ -15,7 +15,7 @@ struct EntityQueryScratch {
     explicit EntityQueryScratch(memory::MemoryResource* memory) noexcept
         : sorted{memory}
         , order{memory} {}
-    auto prepare(std::span<EntityId const> ids) -> EntityRuns {
+    auto prepare(std::span<EntityId const> ids) noexcept -> EntityRuns {
         assert(std::in_range<std::uint32_t>(ids.size()));
         if (std::ranges::is_sorted(ids)) {
             return EntityRuns{ids};

@@ -12,7 +12,7 @@ struct EntityTypeRun {
     std::uint32_t offset{};
     std::span<std::uint32_t const> order{};
 
-    auto caller_index(std::uint32_t i) const -> std::uint32_t {
+    auto caller_index(std::uint32_t i) const noexcept -> std::uint32_t {
         return order.empty() ? offset + i : order[offset + i];
     }
 };

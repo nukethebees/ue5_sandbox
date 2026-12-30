@@ -19,9 +19,11 @@ class TeamTable {
 
     auto values(this auto& self, EntityType type) noexcept { return std::span{self.arrays_[type]}; }
 
-    void append(EntityType type, std::span<Team const> values) { arrays_[type].push_back(values); }
+    void append(EntityType type, std::span<Team const> values) noexcept {
+        arrays_[type].push_back(values);
+    }
 
-    void append(EntityType type, std::uint32_t count, Team value) {
+    void append(EntityType type, std::uint32_t count, Team value) noexcept {
         auto& array{arrays_[type]};
         require(count <= array.max_size() - array.size(), "Team storage exhausted");
         array.reserve(array.size() + count);

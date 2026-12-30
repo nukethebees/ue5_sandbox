@@ -11,7 +11,7 @@
 namespace ioj::sim {
 class EntityRowLookup {
   public:
-    void append(std::span<EntityId const> ids, std::uint32_t first_row) {
+    void append(std::span<EntityId const> ids, std::uint32_t first_row) noexcept {
         if (ids.empty()) {
             return;
         }
@@ -24,13 +24,13 @@ class EntityRowLookup {
         }
     }
 
-    auto operator[](EntityId id) const -> std::uint32_t {
+    auto operator[](EntityId id) const noexcept -> std::uint32_t {
         auto const row{rows_[id.index()]};
         assert(row != missing_row);
         return row;
     }
 
-    auto remove(EntityId id, EntityId tail) -> std::uint32_t {
+    auto remove(EntityId id, EntityId tail) noexcept -> std::uint32_t {
         auto const row{(*this)[id]};
         rows_[tail.index()] = row;
         rows_[id.index()] = missing_row;
