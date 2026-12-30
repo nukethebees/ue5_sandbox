@@ -3,6 +3,7 @@
 #include <ioj/frame_array.h>
 #include <ioj/kill_count.h>
 #include <ioj/levels/logic_payload_store.h>
+#include <ioj/memory/memory_resource.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/sim/entities/entity_access.h>
 #include <ioj/sim/entities/entity_ledger.h>
@@ -18,9 +19,8 @@
 
 #include <algorithm>
 #include <cassert>
-#include <memory_resource>
+#include <cstdint>
 #include <utility>
-#include <vector>
 
 namespace ioj::sim {
 namespace expr_compilation_detail {
@@ -43,14 +43,16 @@ struct ExpressionVisit {
     std::size_t next_child{};
 };
 
-auto expression_order(levels::LogicPayloadStore const& payloads,
-                      std::span<levels::ExpressionRef const> const expressions,
-                      std::pmr::memory_resource& scratch) -> std::pmr::vector<levels::ExprIndex> {
-    auto const count{expressions.size()};
-    std::pmr::vector<levels::ExprIndex> order{&scratch};
+void build_expression_order(levels::LogicPayloadStore const& payloads,
+                            std::span<levels::ExpressionRef const> const expressions,
+                            memory::MemoryResource& scratch,
+                            FrameArray<levels::ExprIndex>& order) noexcept {
+    assert(std::in_range<levels::ExprIndex>(expressions.size()));
+    auto const count{static_cast<levels::ExprIndex>(expressions.size())};
     order.reserve(count);
-    std::pmr::vector<bool> visited(count, false, &scratch);
-    std::pmr::vector<ExpressionVisit> stack{&scratch};
+    FrameArray<bool> visited{&scratch};
+    visited.set_num(count);
+    FrameArray<ExpressionVisit> stack{&scratch};
 
     for (levels::ExprIndex index{}; index < count; ++index) {
         if (visited[index]) {
@@ -58,10 +60,11 @@ auto expression_order(levels::LogicPayloadStore const& payloads,
         }
 
         visited[index] = true;
-        stack.emplace_back(index, 0);
+        stack.add({index});
 
-        while (!stack.empty()) {
-            auto& [node, next_child]{stack.back()};
+        while (!stack.is_empty()) {
+            auto const last{stack.num() - 1};
+            auto& [node, next_child]{stack[last]};
             // select the current traversal node.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -72,19 +75,17 @@ auto expression_order(levels::LogicPayloadStore const& payloads,
 #pragma clang diagnostic pop
 #endif
             if (next_child == children.size()) {
-                order.push_back(node);
-                stack.pop_back();
+                order.add(node);
+                stack.remove_at_swap(last);
             } else {
                 auto const child{children[next_child++]};
                 if (!visited[child]) {
                     visited[child] = true;
-                    stack.emplace_back(child, 0);
+                    stack.add({child});
                 }
             }
         }
     }
-
-    return order;
 }
 }
 
@@ -102,7 +103,8 @@ void ConditionManager::append(levels::LogicPayloadStore const& payloads,
     auto size = [](auto const& values) noexcept {
         return static_cast<std::uint32_t>(values.size());
     };
-    auto const order{expr_compilation_detail::expression_order(payloads, expressions, ctx.scratch)};
+    FrameArray<levels::ExprIndex> order{&ctx.scratch};
+    expr_compilation_detail::build_expression_order(payloads, expressions, ctx.scratch, order);
 
     for (auto const index : order) {
         auto const expression{expressions[index]};

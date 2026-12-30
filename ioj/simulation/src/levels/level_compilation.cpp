@@ -215,7 +215,7 @@ auto compile_level(LevelDefinition const& level,
     }
     std::pmr::vector<sim::ExprHandle> expressions(logic.expressions.size(), &scratch);
     output.conditions.append(
-        logic.payloads, logic.expressions, {entities, timers.view(), scratch}, expressions);
+        logic.payloads, logic.expressions, {entities, timers.view()}, expressions);
 
     for (auto const& latch : logic.latches) {
         output.conditions.add_latch({expressions[latch.when], expressions[latch.value]});
