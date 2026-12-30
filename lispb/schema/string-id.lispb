@@ -8,6 +8,9 @@
   (case bytes short-string-bits)
   (case ascii short-string-bits))
 
+(table string-slices (column offsets u32) (column counts u32))
+
 (export-cpp
+  (header "ioj/core/include/ioj/string_slices.h" (namespace "ioj" string-slices))
   (header "ioj/core/include/ioj/string_id.h"
     (namespace "ioj" string-id-kind string-id short-string-payload)))
