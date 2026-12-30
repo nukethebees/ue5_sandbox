@@ -1,20 +1,38 @@
 #pragma once
 
+#include <ioj/file_manager.h>
+#include <ioj/paths.h>
 #include <ioj/profiles/profile_id.h>
+#include <ioj/require.h>
 
-#include <filesystem>
+#include <string_view>
 
 namespace ioj {
-struct ProfileDirectory {
-    ProfileDirectory()
-        : path{std::filesystem::temp_directory_path() / ("ioj-profiles-" + make_profile_id())} {
-        std::filesystem::create_directories(path);
+class ProfileDirectory {
+  public:
+    ProfileDirectory() {
+        FrameArray<char> temporary;
+        auto const base{temporary_directory(temporary)};
+        require(base.has_value(), "Cannot resolve temporary directory");
+
+        FrameArray<char> buffer;
+        auto const path{paths::join(*base, "ioj-profiles-" + make_profile_id(), buffer)};
+        directory_ = files_.register_path(path);
+        require(files_.create_directory(directory_).has_value(),
+                "Cannot create temporary profile directory");
+        saves_ = files_.register_path(paths::join(files_.path(directory_), "profiles", buffer));
     }
-    ~ProfileDirectory() {
-        std::error_code ignored;
-        std::filesystem::remove_all(path, ignored);
+    ~ProfileDirectory() { (void)files_.remove_tree(directory_); }
+
+    auto root() const noexcept -> std::string_view { return files_.path(saves_); }
+    auto files() noexcept -> FileManager& { return files_; }
+    auto file(std::string_view name) noexcept -> FileId {
+        FrameArray<char> buffer;
+        return files_.register_path(paths::join(root(), name, buffer));
     }
-    std::filesystem::path path;
-    std::filesystem::path root{path / "profiles"};
+  private:
+    FileManager files_;
+    FileId directory_;
+    FileId saves_;
 };
 }

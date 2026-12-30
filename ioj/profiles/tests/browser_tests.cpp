@@ -14,7 +14,7 @@ namespace ioj {
 
 TEST(SaveGameBrowser, LoadsSelectedMetadataFromTheActiveProfile) {
     ProfileDirectory directory;
-    auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
+    auto manager{ProfileManager::open(directory.root(), IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager);
     SaveGameBrowser browser;
 
@@ -33,7 +33,7 @@ TEST(SaveGameBrowser, LoadsSelectedMetadataFromTheActiveProfile) {
 
 TEST(SaveGameBrowser, ReportsAreLoadedLazilyAndInvalidationClearsTheCache) {
     ProfileDirectory directory;
-    auto manager{ProfileManager::open(directory.root, IOJ_LEVEL_SCRIPTS)};
+    auto manager{ProfileManager::open(directory.root(), IOJ_LEVEL_SCRIPTS)};
     ASSERT_TRUE(manager);
     auto const first_profile{manager->active_profile_id()};
     ASSERT_TRUE(
