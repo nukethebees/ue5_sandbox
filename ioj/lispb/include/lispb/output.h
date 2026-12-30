@@ -1,25 +1,25 @@
 #pragma once
 
 #include <ioj/file_manager.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/error_or.h>
 #include <lispb/output_files.h>
 
-#include <cstddef>
-#include <vector>
+#include <cstdint>
 
 namespace lispb {
 struct PublicationOptions;
 
 struct OutdatedFile {
-    std::size_t index;
+    std::uint32_t index;
     ioj::FileId relative;
     ioj::FileId destination;
 };
 
 struct OutputComparison {
     ioj::FileManager files;
-    std::vector<OutdatedFile> outdated;
+    ioj::VirtualArray<OutdatedFile> outdated;
 };
 
 [[nodiscard]] auto compare_files(Diagnostics& diagnostics,

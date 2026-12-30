@@ -2,7 +2,9 @@
 
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
+#include <ioj/frame_array.h>
 #include <ioj/paths.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
@@ -12,11 +14,11 @@
 #include <atomic>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -31,14 +33,14 @@ auto describe_file_error(ioj::FileError error) -> std::string {
 
 struct FormatTemporaries {
     ~FormatTemporaries() {
-        for (auto const directory : directories) {
+        for (auto const directory : directories.view()) {
             (void)files.remove_tree(directory);
         }
     }
 
     ioj::FileManager files;
-    std::vector<ioj::FileId> directories;
-    std::vector<ioj::FileId> paths;
+    ioj::FrameArray<ioj::FileId> directories;
+    ioj::FrameArray<ioj::FileId> paths;
 };
 
 auto create_temporary(Diagnostics& diagnostics,
@@ -62,10 +64,10 @@ auto create_temporary(Diagnostics& diagnostics,
                 {}, directory, describe_file_error(created.error())));
         }
 
-        batch.directories.push_back(id);
+        batch.directories.add(id);
         auto const file{
             batch.files.register_path(ioj::paths::join(batch.files.path(id), filename, buffer))};
-        batch.paths.push_back(file);
+        batch.paths.add(file);
         return file;
     }
 }
@@ -202,8 +204,8 @@ auto run_formatter(Diagnostics& diagnostics,
 
 auto format_generated(Diagnostics& diagnostics,
                       OutputFiles const& files,
-                      std::string_view project_root) -> ErrorOr<std::vector<std::string>> {
-    using Result = ErrorOr<std::vector<std::string>>;
+                      std::string_view project_root) -> ErrorOr<ioj::VirtualArray<std::string>> {
+    using Result = ErrorOr<ioj::VirtualArray<std::string>>;
 
     auto const file_count{files.paths.size()};
     if (file_count == 0) {
@@ -220,17 +222,17 @@ auto format_generated(Diagnostics& diagnostics,
     FormatTemporaries batch;
     batch.paths.reserve(file_count * 2);
     batch.directories.reserve(file_count * 2);
-    std::vector<ioj::FileId> styles;
+    ioj::FrameArray<ioj::FileId> styles;
     styles.reserve(file_count);
     ioj::FrameArray<char> joined;
-    for (std::size_t index{}; index < file_count; ++index) {
+    for (std::uint32_t index{}; index < file_count; ++index) {
         auto const path{files.files.path(files.paths[index])};
         auto const rooted{path.starts_with('/') || path.starts_with('\\') ||
                           (path.size() >= 2 && path[1] == ':')};
         auto const destination{rooted ? path : ioj::paths::join(project_root, path, joined)};
         auto const style{style_path(diagnostics, batch.files, destination)};
         RETURN_IF_ERROR(style);
-        styles.push_back(*style);
+        styles.add(*style);
 
         // Preserve the basename so clang-format recognizes the source's matching header.
         auto const input{
@@ -243,15 +245,20 @@ auto format_generated(Diagnostics& diagnostics,
         }
     }
 
-    auto groups{styles};
+    ioj::FrameArray<ioj::FileId> group_storage;
+    group_storage.reserve(file_count);
+    for (auto const style : styles.view()) {
+        group_storage.add(style);
+    }
+    auto groups{group_storage.view()};
     std::ranges::sort(groups, {}, [&](ioj::FileId id) { return batch.files.path(id); });
-    groups.erase(std::ranges::unique(groups).begin(), groups.end());
+    groups = groups.first(groups.size() - std::ranges::unique(groups).size());
     for (auto const style : groups) {
         auto const list{create_temporary(diagnostics, batch, *root, "files.txt")};
         RETURN_IF_ERROR(list);
 
         std::string contents;
-        for (std::size_t index{}; index < file_count; ++index) {
+        for (std::uint32_t index{}; index < file_count; ++index) {
             if (styles[index] == style) {
                 contents += batch.files.path(batch.paths[index]);
                 contents += '\n';
@@ -268,10 +275,10 @@ auto format_generated(Diagnostics& diagnostics,
         RETURN_IF_ERROR(run_formatter(diagnostics, batch.files, *list, style));
     }
 
-    std::vector<std::string> formatted;
+    ioj::VirtualArray<std::string> formatted;
     formatted.reserve(file_count);
     ioj::FrameArray<char> buffer;
-    for (std::size_t index{}; index < file_count; ++index) {
+    for (std::uint32_t index{}; index < file_count; ++index) {
         auto const input{batch.paths[index]};
         auto const content{batch.files.read(input, buffer)};
         if (!content) {

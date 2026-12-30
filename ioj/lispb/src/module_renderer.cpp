@@ -1,4 +1,5 @@
 #include <ioj/linear_set.h>
+#include <ioj/require.h>
 #include <ioj/strings.h>
 
 #include <lispb/cpp/cpp_file_definition.h>
@@ -10,6 +11,7 @@
 #include <lispb/output_files.h>
 #include <lispb/path_utils.h>
 
+#include <cstdint>
 #include <span>
 #include <string>
 #include <utility>
@@ -21,8 +23,12 @@ auto ModuleRenderer::render_files(std::span<CppFileDefinition const> files)
     using Result = ErrorOr<OutputFiles>;
 
     OutputFiles result;
-    result.paths.reserve(files.size());
-    result.contents.reserve(files.size());
+    ioj::require(files.size() <= result.contents.max_size() &&
+                     files.size() <= result.paths.max_size(),
+                 "Too many generated files");
+    auto const count{static_cast<std::uint32_t>(files.size())};
+    result.paths.reserve(count);
+    result.contents.reserve(count);
 
     ioj::LinearSet<std::string> paths;
     paths.reserve(files.size());

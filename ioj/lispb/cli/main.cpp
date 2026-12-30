@@ -1,4 +1,5 @@
 #include <ioj/files.h>
+#include <ioj/frame_array.h>
 
 #include <lispb/compiler.h>
 #include <lispb/diagnostics.h>
@@ -8,11 +9,11 @@
 #include <lispb/source_formatter.h>
 #include <lispb/syntax_indices.h>
 
+#include <cstdint>
 #include <cstdio>
 #include <format>
 #include <print>
 #include <string_view>
-#include <vector>
 
 namespace {
 using namespace lispb;
@@ -67,8 +68,12 @@ auto execute(Compiler& compiler, int argc, char const* const* argv, bool format)
     }
 
     PublicationOptions const publication{.path_base = *base, .output_root = *output};
-    std::vector<std::string_view> sources(argv + 4, argv + argc);
-    auto compiled{compiler.compile(sources, *base)};
+    ioj::FrameArray<std::string_view> sources;
+    sources.reserve(static_cast<std::uint32_t>(argc - 4));
+    for (int index{4}; index < argc; ++index) {
+        sources.add(argv[index]);
+    }
+    auto compiled{compiler.compile(sources.view(), *base)};
     RETURN_IF_ERROR(compiled);
 
     if (action == "--check") {

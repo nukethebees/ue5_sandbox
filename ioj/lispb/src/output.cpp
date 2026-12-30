@@ -10,6 +10,7 @@
 #include <lispb/publication_options.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <format>
 #include <string>
 #include <utility>
@@ -80,7 +81,7 @@ auto compare_files(Diagnostics& diagnostics,
     selected.reserve(count);
     FrameArray<char> joined;
     FrameArray<char> bytes;
-    for (std::size_t index{}; index < count; ++index) {
+    for (std::uint32_t index{}; index < count; ++index) {
         auto relative{relative_output(
             diagnostics, files.files.path(files.paths[index]), trim_directory(*project))};
         RETURN_IF_ERROR(relative);
