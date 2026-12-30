@@ -11,6 +11,7 @@
 #include <ioj/s7/record_schema.h>
 #include <ioj/try_numeric_cast.h>
 #include <ioj/vector.h>
+#include <ioj/virtual_array.h>
 
 #include <algorithm>
 #include <array>
@@ -213,18 +214,21 @@ struct TypeReader<ConstrainedValue<T, Policy>> {
     }
 };
 
-template <typename T, typename ReadElement>
+template <typename T, typename Storage = std::vector<T>, typename ReadElement>
 auto read_vector(
     Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode, ReadElement read_element)
-    -> ReadResult<std::vector<T>> {
+    -> ReadResult<Storage> {
     auto children{read_list(ast, node, path)};
     if (!children) {
-        return err<ReadResult<std::vector<T>>>(std::move(children.error()));
+        return err<ReadResult<Storage>>(std::move(children.error()));
     }
-    std::vector<T> result;
+    Storage result;
     AstDiagnostics errors;
     auto const count{children->size()};
-    result.reserve(count);
+    if (count > result.max_size()) {
+        return read_error(AstErrorCode::LimitExceeded, path, "Too many list elements");
+    }
+    result.reserve(static_cast<typename Storage::size_type>(count));
     for (std::size_t i{}; i < count; ++i) {
         auto value{read_element(ast, (*children)[i], std::format("{}[{}]", path, i), mode)};
         if (value) {
@@ -234,7 +238,7 @@ auto read_vector(
         }
     }
     if (!errors.empty()) {
-        return err<ReadResult<std::vector<T>>>(std::move(errors));
+        return err<ReadResult<Storage>>(std::move(errors));
     }
     return result;
 }
@@ -244,6 +248,14 @@ struct TypeReader<std::vector<T>> {
     static auto read(Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode)
         -> ReadResult<std::vector<T>> {
         return read_vector<T>(ast, node, path, mode, s7::read<T>);
+    }
+};
+
+template <typename T>
+struct TypeReader<VirtualArray<T>> {
+    static auto read(Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode)
+        -> ReadResult<VirtualArray<T>> {
+        return read_vector<T, VirtualArray<T>>(ast, node, path, mode, s7::read<T>);
     }
 };
 

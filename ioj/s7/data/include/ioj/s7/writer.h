@@ -9,6 +9,7 @@
 #include <ioj/s7/record_schema.h>
 #include <ioj/s7/source_format.h>
 #include <ioj/vector.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/form_builder.h>
 #include <lispb/sexpr_renderer.h>
@@ -96,6 +97,11 @@ auto write_list(SExprIR& ir, auto const& values) -> Expr;
 
 template <typename T>
 auto write(SExprIR& ir, std::vector<T> const& values) -> Expr {
+    return write_list(ir, values);
+}
+
+template <typename T>
+auto write(SExprIR& ir, VirtualArray<T> const& values) -> Expr {
     return write_list(ir, values);
 }
 
