@@ -51,7 +51,7 @@ TEST(WorldlessSpaceGameSimulation, TurretsSearchRequiresLineOfSight) {
     auto& bounds{data.runtime.collision.entity_bounds};
     bounds.set_centre(EntityType::Mine, {});
     bounds.set_half_extents(EntityType::Mine, {100.f, 300.f, 3000.f});
-    data.runtime.mine_positions = {{0.f, 0.f, 0.f}};
+    data.runtime.mine_positions.push_back({0.f, 0.f, 0.f});
 
     tests::WorldlessSimulationTest harness{std::move(data).compile()};
 

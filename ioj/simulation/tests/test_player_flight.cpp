@@ -62,7 +62,8 @@ using namespace player_flight_tests;
 
 TEST(Mines, InitialContactsAndBlastsTriggerOncePerMineOnSuccessiveTicks) {
     auto data{make_data().compile()};
-    data.mine_positions = {{10000, 0, 0}, {10005, 0, 0}, {14000, 0, 0}, {18000, 0, 0}};
+    data.mine_positions.push_back(
+        std::array<Vector3f, 4>{{{10000, 0, 0}, {10005, 0, 0}, {14000, 0, 0}, {18000, 0, 0}}});
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{std::move(data), simulation_tick_zero_result};
     EXPECT_EQ(simulation.entity_ledger().count_alive(), 1);
@@ -90,7 +91,7 @@ TEST(Mines, InitialContactsAndBlastsTriggerOncePerMineOnSuccessiveTicks) {
 TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
     auto data{make_data().compile()};
     // The two overlapping mines retire before the first missile moves.
-    data.mine_positions = {{300, 0, 0}, {305, 0, 0}, {833, 0, 0}};
+    data.mine_positions.push_back(std::array<Vector3f, 3>{{{300, 0, 0}, {305, 0, 0}, {833, 0, 0}}});
     data.mines.explosion.radius = PositiveFinite<float>{20.f};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{std::move(data), simulation_tick_zero_result};
@@ -117,7 +118,7 @@ TEST(Mines, MissileAndMineDetonateOnConsecutiveTicks) {
 
 TEST(Mines, LaserShotTriggersNeutralMine) {
     auto data{make_data().compile()};
-    data.mine_positions = {{1500, 0, 0}};
+    data.mine_positions.push_back({1500, 0, 0});
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{std::move(data), simulation_tick_zero_result};
     auto const player_id{player_sim(simulation).entity_id()};
@@ -149,7 +150,7 @@ TEST(Mines, ShipOverlapKeepsContactDamageAndSchedulesBlast) {
     auto scenario{make_data()};
     add_capital_spawn(scenario, {10000, 0, 0}, Team::Red, 999.f);
     auto inputs{std::move(scenario).compile()};
-    inputs.mine_positions = {{10000, 0, 0}};
+    inputs.mine_positions.push_back({10000, 0, 0});
     auto const contact{inputs.collision.overlap_response.damage_per_overlap_detection.get()};
     auto const blast{inputs.mines.explosion.damage};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
