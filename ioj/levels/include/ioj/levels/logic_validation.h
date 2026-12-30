@@ -5,6 +5,7 @@
 
 #include <span>
 namespace ioj::levels {
-auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinition const> entities)
-    -> Diagnostics;
+void validate_logic(LogicDefinition const& logic,
+                    std::span<EntitySpawnDefinition const> entities,
+                    Diagnostics& diagnostics);
 }

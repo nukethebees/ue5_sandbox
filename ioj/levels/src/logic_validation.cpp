@@ -4,15 +4,17 @@
 #include <array>
 #include <format>
 #include <span>
+#include <string>
+#include <string_view>
 #include <unordered_set>
-#include <utility>
+#include <vector>
 namespace ioj::levels {
-auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinition const> entities)
-    -> Diagnostics {
-    Diagnostics errors;
-    auto error{[&](std::string path, std::string message) {
-        errors.emplace_back(
-            DiagnosticCode::InvalidLogicStructure, std::move(path), std::move(message));
+void validate_logic(LogicDefinition const& logic,
+                    std::span<EntitySpawnDefinition const> entities,
+                    Diagnostics& diagnostics) {
+    auto const initial_count{diagnostics.errors.size()};
+    auto error{[&](std::string_view path, std::string_view message) {
+        diagnostics.add(DiagnosticCode::InvalidLogicStructure, path, message);
     }};
     auto entity{[&](EntityId const& id) {
         return std::ranges::find(entities, id, &EntitySpawnDefinition::id);
@@ -164,8 +166,8 @@ auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
                 break;
         }
     }
-    if (!errors.empty()) {
-        return errors;
+    if (diagnostics.errors.size() != initial_count) {
+        return;
     }
     struct Visit {
         ExprIndex node;
@@ -202,7 +204,7 @@ auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
                     std::format("Logic cycle to expressions[{}]: combinational cycles and authored "
                                 "latch feedback are not supported",
                                 child));
-                return errors;
+                return;
             }
             if (!states[child]) {
                 states[child] = 1;
@@ -210,6 +212,5 @@ auto validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
             }
         }
     }
-    return errors;
 }
 }
