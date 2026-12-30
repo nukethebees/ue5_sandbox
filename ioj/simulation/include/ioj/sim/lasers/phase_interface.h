@@ -7,7 +7,7 @@
 namespace ioj::sim::lasers {
 class InitialisationInterface {
   private:
-    InitialisationInterface(Sim& new_target)
+    InitialisationInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     void initialise(LaserSimConfig const& config) { simulation_.initialise(config); }
@@ -18,7 +18,7 @@ class InitialisationInterface {
 
 class PreparationInterface {
   private:
-    PreparationInterface(Sim& new_target)
+    PreparationInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     void commit_spawns(PreparationInputs const inputs) { simulation_.commit_spawns(inputs); }
@@ -29,7 +29,7 @@ class PreparationInterface {
 
 class ActionInterface {
   private:
-    ActionInterface(Sim& new_target)
+    ActionInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     void simulate(ActionInputs const inputs) { simulation_.simulate(inputs); }
@@ -40,7 +40,7 @@ class ActionInterface {
 
 class ResolutionCommitInterface {
   private:
-    ResolutionCommitInterface(Sim& new_target)
+    ResolutionCommitInterface(Sim& new_target) noexcept
         : simulation_{new_target} {}
 
     void cleanup_instances(ResolutionCommitInputs const inputs) {
