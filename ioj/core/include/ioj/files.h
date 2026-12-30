@@ -1,27 +1,44 @@
 #pragma once
 
+#include <ioj/file_attributes.h>
+#include <ioj/frame_array.h>
+
+#include <array>
 #include <cstdint>
 #include <expected>
-#include <filesystem>
-#include <string>
+#include <memory>
 #include <string_view>
-#include <system_error>
 
 namespace ioj {
-enum class FileReadErrorCode : std::uint8_t { OpenFailed, ReadFailed };
-struct FileReadError {
-    FileReadErrorCode code{};
-    std::filesystem::path source_path{};
-    std::error_code system_error{};
+struct FileError {
+    std::string_view operation;
+    std::uint32_t code;
 };
 
-using FileReadResult = std::expected<std::string, FileReadError>;
+[[nodiscard]] auto is_missing(FileError error) noexcept -> bool;
 
-// Read all bytes without newline or encoding conversion. An empty file succeeds.
-[[nodiscard]] auto read_file(std::filesystem::path const& path) -> FileReadResult;
-[[nodiscard]] auto write_text_file_atomically(std::filesystem::path const& path,
-                                              std::string_view text)
-    -> std::expected<void, std::string>;
-// Convert the native filesystem encoding explicitly; never use the Windows ANSI code page.
-[[nodiscard]] auto path_to_utf8(std::filesystem::path const& path) -> std::string;
+struct FileHandleCloser {
+    void operator()(void* handle) const noexcept;
+};
+using FileHandle = std::unique_ptr<void, FileHandleCloser>;
+
+struct FileIdentity {
+    std::uint64_t volume;
+    std::array<std::uint8_t, 16> id;
+    auto operator==(FileIdentity const&) const -> bool = default;
+};
+
+enum class ReadSharing { ReadWrite, ReadDelete };
+
+[[nodiscard]] auto file_identity(FileHandle const& handle) noexcept
+    -> std::expected<FileIdentity, FileError>;
+
+// Returned views borrow output. Paths are NUL-terminated. File bytes have no terminator.
+[[nodiscard]] auto absolute_path(std::string_view path, FrameArray<char>& output) noexcept
+    -> std::expected<std::string_view, FileError>;
+[[nodiscard]] auto temporary_directory(FrameArray<char>& output) noexcept
+    -> std::expected<std::string_view, FileError>;
+[[nodiscard]] auto final_path(FileHandle const& handle, FrameArray<char>& output) noexcept
+    -> std::expected<std::string_view, FileError>;
+
 }
