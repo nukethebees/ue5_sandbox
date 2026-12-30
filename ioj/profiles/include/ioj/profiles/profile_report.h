@@ -4,8 +4,7 @@
 #include <ioj/kill_count.h>
 #include <ioj/profiles/level_outcome_summary.h>
 #include <ioj/profiles/timestamp.h>
-
-#include <vector>
+#include <ioj/virtual_array.h>
 
 namespace ioj {
 struct ProfileReport {
@@ -15,6 +14,6 @@ struct ProfileReport {
     Timestamp last_played_at{};
     double total_simulation_duration_seconds{};
     KillCount total_kills{};
-    std::vector<LevelOutcomeSummary> outcomes{};
+    VirtualArray<LevelOutcomeSummary> outcomes{};
 };
 }

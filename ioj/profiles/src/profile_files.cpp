@@ -18,6 +18,7 @@
 #include <ioj/s7/record_reader.h>
 #include <ioj/s7/sources.h>
 #include <ioj/s7/writer.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/sexpr_renderer.h>
 
@@ -29,7 +30,6 @@
 #include <format>
 #include <optional>
 #include <utility>
-#include <vector>
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -254,9 +254,9 @@ auto save_data(FileManager& files,
 }
 
 auto discover_profiles(FileManager& files, FileId root)
-    -> std::expected<std::vector<std::string>, std::string> {
+    -> std::expected<VirtualArray<std::string>, std::string> {
     DirectoryEntries entries;
-    std::vector<std::string> ids;
+    VirtualArray<std::string> ids;
     if (auto result{files.enumerate(root, entries)}; !result) {
         if (is_missing(result.error())) {
             return ids;
@@ -285,7 +285,8 @@ auto discover_profiles(FileManager& files, FileId root)
     }
 
     std::ranges::sort(ids);
-    ids.erase(std::ranges::unique(ids).begin(), ids.end());
+    auto const duplicates{std::ranges::unique(ids)};
+    ids.remove_suffix(static_cast<std::uint32_t>(duplicates.size()));
     return ids;
 }
 
@@ -337,8 +338,9 @@ auto ProfileManager::open(std::string_view root, std::string_view script_root)
         ProfileClass initial{.profile_id = NonEmptyString::make(default_id),
                              .display_name = NonEmptyString::make(default_id),
                              .created_at = current_timestamp()};
+        ids->push_back(default_id);
         ProfileManager manager{
-            std::move(files), saves_id, scripts_id, {default_id}, std::move(initial)};
+            std::move(files), saves_id, scripts_id, std::move(*ids), std::move(initial)};
         if (auto saved{manager.save_and_select(manager.active_)}; !saved) {
             return std::unexpected{std::move(saved.error())};
         }
@@ -353,7 +355,7 @@ auto ProfileManager::open(std::string_view root, std::string_view script_root)
             return std::unexpected{std::format("Missing selected profile {} in {}", id, root)};
         }
     } else {
-        id = std::ranges::contains(*ids, default_id) ? default_id : ids->front();
+        id = std::ranges::contains(*ids, default_id) ? default_id : (*ids)[0];
     }
 
     auto active{profile_files::read_profile(files, saves_id, scripts_id, id)};

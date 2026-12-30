@@ -3,6 +3,7 @@
 #include <ioj/profiles/create_profile_response.h>
 #include <ioj/profiles/profile_class.h>
 #include <ioj/profiles/score_record.h>
+#include <ioj/virtual_array.h>
 
 #include <cstdint>
 #include <expected>
@@ -10,7 +11,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace ioj {
 class ProfileManager {
@@ -36,7 +36,7 @@ class ProfileManager {
     ProfileManager(FileManager files,
                    FileId root,
                    FileId script_root,
-                   std::vector<std::string> profile_ids,
+                   VirtualArray<std::string> profile_ids,
                    ProfileClass active)
         : files_{std::move(files)}
         , root_{root}
@@ -52,7 +52,7 @@ class ProfileManager {
     FileManager files_;
     FileId root_;
     FileId script_root_;
-    std::vector<std::string> profile_ids_;
+    VirtualArray<std::string> profile_ids_;
     ProfileClass active_;
 };
 }

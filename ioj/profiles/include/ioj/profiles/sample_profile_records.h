@@ -2,8 +2,8 @@
 
 #include <ioj/profiles/score_record.h>
 
-#include <vector>
+#include <array>
 
 namespace ioj {
-auto sample_profile_records() -> std::vector<ScoreRecord>;
+auto sample_profile_records() -> std::array<ScoreRecord, 4>;
 }
