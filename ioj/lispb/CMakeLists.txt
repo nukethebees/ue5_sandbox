@@ -1,12 +1,15 @@
 ioj_find_llvm_tool(IOJ_CLANG_FORMAT_EXECUTABLE clang-format)
 
-set(filesystem_sources
+set(independent_core_sources
   ../core/src/file_manager.cpp
   ../core/src/files.cpp
-  ../core/src/paths.cpp
+  ../core/src/linear_search_vectorised.cpp
   ../core/src/memory_resource.cpp
+  ../core/src/paths.cpp
+  ../core/src/string_lookup.cpp
+  ../core/src/strings.cpp
 )
-set_source_files_properties(${filesystem_sources}
+set_source_files_properties(${independent_core_sources}
   PROPERTIES
     COMPILE_OPTIONS "${exceptions_disabled}"
     SKIP_PRECOMPILE_HEADERS ON
@@ -15,9 +18,8 @@ set_source_files_properties(${filesystem_sources}
 add_library(lispb STATIC)
 target_sources(lispb
   PRIVATE
-    ${filesystem_sources}
+    ${independent_core_sources}
     ../core/src/require.cpp
-    ../core/src/strings.cpp
     ../core/src/virtual_region.cpp
     src/cpp_declaration_id.cpp
     src/cpp_ir.cpp
@@ -89,6 +91,7 @@ target_link_libraries(lispb
     ioj::defaults
     ioj::core_headers
   PRIVATE
+    hwy
     ioj::codegen_pch
     ioj::warnings
     ioj::codegen_warnings
