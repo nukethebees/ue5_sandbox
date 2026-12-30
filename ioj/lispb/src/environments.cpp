@@ -24,7 +24,7 @@ void Environments::clear() {
     bindings_complete_.push_back(true);
 }
 
-auto Environments::index(EnvironmentId environment) const -> std::size_t {
+auto Environments::index(EnvironmentId environment) const -> std::uint32_t {
     assert(!environment.is_null() && environment.value < parents_.size());
     return environment.value;
 }

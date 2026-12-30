@@ -8,6 +8,7 @@
 #include <ioj/index_span.h>
 #include <ioj/linear_map.h>
 #include <ioj/strings.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/builtin_function.h>
 #include <lispb/constant_id.h>
@@ -233,13 +234,13 @@ class Interpreter {
     ioj::EnumArray<StringId, BuiltinFunction> builtin_names_;
     ioj::LinearMap<StringId, TypeId> builtin_types_;
     Constants constants_;
-    std::vector<std::vector<StringId>> export_lines_;
-    std::vector<CppNamespace> cpp_namespaces_;
-    std::vector<cpp::HeaderRequest> cpp_headers_;
-    std::vector<CppMap> cpp_maps_;
-    std::vector<CppPost> cpp_posts_;
-    std::vector<S7ExportFlags> s7_forms_;
-    std::vector<S7Type> s7_types_;
-    std::vector<S7Group> s7_groups_;
+    ioj::VirtualArray<std::vector<StringId>> export_lines_;
+    ioj::VirtualArray<CppNamespace> cpp_namespaces_;
+    ioj::VirtualArray<cpp::HeaderRequest> cpp_headers_;
+    ioj::VirtualArray<CppMap> cpp_maps_;
+    ioj::VirtualArray<CppPost> cpp_posts_;
+    ioj::VirtualArray<S7ExportFlags> s7_forms_;
+    ioj::VirtualArray<S7Type> s7_types_;
+    ioj::VirtualArray<S7Group> s7_groups_;
 };
 }

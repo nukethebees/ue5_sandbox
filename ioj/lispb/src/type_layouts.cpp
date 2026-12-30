@@ -36,7 +36,7 @@ auto align_size(std::size_t& size, std::size_t alignment) -> bool {
 }
 }
 
-auto TypeLayouts::row_for(TypeId id) -> std::size_t {
+auto TypeLayouts::row_for(TypeId id) -> std::uint32_t {
     auto const [it, inserted]{rows_.try_emplace(id, sizes_.size())};
     if (inserted) {
         sizes_.push_back(0);

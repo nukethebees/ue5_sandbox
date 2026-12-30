@@ -262,8 +262,8 @@ class Printer {
         }
 
         auto const index{id.index()};
-        if (index >= list_widths_.size()) {
-            list_widths_.resize(index + 1);
+        if (index >= list_widths_.num()) {
+            list_widths_.set_num(index + 1);
         }
 
         list_widths_[index] = width;
@@ -358,7 +358,7 @@ class Printer {
     View newline_;
     std::string out_;
     size_t column_{};
-    std::vector<size_t> list_widths_;
+    ioj::FrameArray<size_t> list_widths_;
 };
 
 auto render(Diagnostics& diagnostics,

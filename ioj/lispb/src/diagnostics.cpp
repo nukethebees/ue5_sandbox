@@ -1,5 +1,6 @@
 #include <lispb/diagnostics.h>
 
+#include <ioj/frame_array.h>
 #include <ioj/require.h>
 #include <ioj/strings.h>
 
@@ -13,7 +14,7 @@
 #include <utility>
 namespace lispb {
 
-auto Diagnostics::index(DiagnosticId id) const -> std::size_t {
+auto Diagnostics::index(DiagnosticId id) const -> std::uint32_t {
     assert(id.value < size());
     return id.value;
 }
@@ -27,10 +28,10 @@ auto Diagnostics::append(DiagnosticKind kind, SourceSpan span, DiagnosticId caus
     ioj::require(size() < std::numeric_limits<std::uint32_t>::max(),
                  "Diagnostic ID capacity exhausted");
 
-    auto const id{DiagnosticId{static_cast<std::uint32_t>(size())}};
-    kinds_.push_back(kind);
-    spans_.push_back(span);
-    causes_.push_back(cause);
+    auto const id{DiagnosticId{size()}};
+    kinds_.add(kind);
+    spans_.add(span);
+    causes_.add(cause);
 
     return FailureId::make(id);
 }
@@ -53,8 +54,10 @@ void Diagnostics::clear() {
 auto Diagnostics::render(Sources const& sources, MacroExpansions const& expansions) const
     -> std::vector<std::string> {
     DiagnosticReader reader{*this};
-    std::vector<std::string> messages;
-    std::vector<unsigned char> linked(size());
+    ioj::FrameArray<std::string> messages;
+    messages.reserve(size());
+    ioj::FrameArray<unsigned char> linked;
+    linked.set_num(size());
     auto const count{size()};
 
     for (std::uint32_t i{}; i < count; ++i) {
@@ -63,8 +66,8 @@ auto Diagnostics::render(Sources const& sources, MacroExpansions const& expansio
         auto const prefix{location.file != SourceFileId{}
                               ? format_location(sources, location) + ": "
                               : std::string{}};
-        messages.push_back(prefix + "error: " + reader.next_message() +
-                           expansions.text(store_, sources, location.expansion));
+        messages.add(prefix + "error: " + reader.next_message() +
+                     expansions.text(store_, sources, location.expansion));
 
         if (auto const parent{cause(id)}; parent != DiagnosticId{}) {
             linked[parent.value] = 1;

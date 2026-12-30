@@ -34,7 +34,7 @@ class DiagnosticReader {
     auto take() -> T {
         auto const& values{Diagnostics::stream<T>(diagnostics_)};
         auto& cursor{Diagnostics::stream<T>(*this)};
-        assert(cursor < values.size());
+        assert(cursor < values.num());
 
         return values[cursor++];
     }
@@ -69,15 +69,15 @@ class DiagnosticReader {
     Diagnostics const& diagnostics_;
     std::uint32_t position_{};
 
-    std::size_t strings_{};
-    std::size_t keywords_{};
-    std::size_t int32s_{};
-    std::size_t uint32s_{};
-    std::size_t uint64s_{};
-    std::size_t floats_{};
-    std::size_t doubles_{};
-    std::size_t magnitudes_{};
-    std::size_t characters_{};
+    std::uint32_t strings_{};
+    std::uint32_t keywords_{};
+    std::uint32_t int32s_{};
+    std::uint32_t uint32s_{};
+    std::uint32_t uint64s_{};
+    std::uint32_t floats_{};
+    std::uint32_t doubles_{};
+    std::uint32_t magnitudes_{};
+    std::uint32_t characters_{};
 };
 
 }

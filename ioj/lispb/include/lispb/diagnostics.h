@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/frame_array.h>
 #include <ioj/strings.h>
 
 #include <lispb/diagnostic_kind.h>
@@ -10,7 +11,6 @@
 
 #include <algorithm>
 #include <concepts>
-#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -76,7 +76,7 @@ class Diagnostics {
         return record<kind>(span, cause.get(), diagnostic_detail::signature<kind>(), args...);
     }
 
-    auto size() const -> std::size_t { return kinds_.size(); }
+    auto size() const -> std::uint32_t { return kinds_.num(); }
     auto kind(DiagnosticId id) const -> DiagnosticKind { return kinds_[index(id)]; }
     auto span(DiagnosticId id) const -> SourceSpan { return spans_[index(id)]; }
     auto cause(DiagnosticId id) const -> DiagnosticId { return causes_[index(id)]; }
@@ -97,7 +97,7 @@ class Diagnostics {
 
   private:
     friend class DiagnosticReader;
-    auto index(DiagnosticId id) const -> std::size_t;
+    auto index(DiagnosticId id) const -> std::uint32_t;
     auto append(DiagnosticKind kind, SourceSpan span, DiagnosticId cause) -> FailureId;
     auto intern(std::string_view text) -> StringId;
     template <typename T, typename Self>
@@ -127,9 +127,9 @@ class Diagnostics {
     void push(Arg const& arg) {
         auto& values{stream<T>(*this)};
         if constexpr (std::same_as<T, StringId> && !std::same_as<Arg, StringId>) {
-            values.push_back(intern(arg));
+            values.add(intern(arg));
         } else {
-            values.push_back(T{arg});
+            values.add(T{arg});
         }
     }
 
@@ -145,18 +145,18 @@ class Diagnostics {
     }
 
     ioj::Strings& store_;
-    std::vector<DiagnosticKind> kinds_;
-    std::vector<SourceSpan> spans_;
-    std::vector<DiagnosticId> causes_;
+    ioj::FrameArray<DiagnosticKind> kinds_;
+    ioj::FrameArray<SourceSpan> spans_;
+    ioj::FrameArray<DiagnosticId> causes_;
 
-    std::vector<StringId> strings_;
-    std::vector<LanguageKeyword> keywords_;
-    std::vector<std::int32_t> int32s_;
-    std::vector<std::uint32_t> uint32s_;
-    std::vector<std::uint64_t> uint64s_;
-    std::vector<float> floats_;
-    std::vector<double> doubles_;
-    std::vector<SignedMagnitude> magnitudes_;
-    std::vector<char> characters_;
+    ioj::FrameArray<StringId> strings_;
+    ioj::FrameArray<LanguageKeyword> keywords_;
+    ioj::FrameArray<std::int32_t> int32s_;
+    ioj::FrameArray<std::uint32_t> uint32s_;
+    ioj::FrameArray<std::uint64_t> uint64s_;
+    ioj::FrameArray<float> floats_;
+    ioj::FrameArray<double> doubles_;
+    ioj::FrameArray<SignedMagnitude> magnitudes_;
+    ioj::FrameArray<char> characters_;
 };
 }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ioj/virtual_array.h>
+
 #include <lispb/cpp/environment_id.h>
 #include <lispb/cpp/environment_kind.h>
 #include <lispb/cpp/symbol_binding.h>
@@ -11,7 +13,6 @@
 #include <cstdint>
 #include <span>
 #include <unordered_map>
-#include <vector>
 
 namespace lispb::cpp {
 
@@ -25,7 +26,7 @@ class Environments {
     auto size() const -> std::size_t { return parents_.size(); }
 
     // Require valid parent/row IDs. Only the global environment has a null parent.
-    // Throw length_error when the 16-bit environment ID space is exhausted.
+    // Report a diagnostic when the 16-bit environment ID space is exhausted.
     auto append(Diagnostics& diagnostics, EnvironmentId parent, EnvironmentKind kind)
         -> ErrorOr<EnvironmentId>;
     auto parent(EnvironmentId environment) const -> EnvironmentId;
@@ -58,13 +59,13 @@ class Environments {
                    std::span<StringId const> name) -> ErrorOr<SymbolBinding>;
 
   private:
-    auto index(EnvironmentId environment) const -> std::size_t;
+    auto index(EnvironmentId environment) const -> std::uint32_t;
     auto find_local(EnvironmentId environment, StringId name) const -> SymbolBinding;
 
-    std::vector<EnvironmentId> parents_;
-    std::vector<EnvironmentKind> kinds_;
-    std::vector<SymbolTable> symbols_;
-    std::vector<bool> bindings_complete_;
+    ioj::VirtualArray<EnvironmentId> parents_;
+    ioj::VirtualArray<EnvironmentKind> kinds_;
+    ioj::VirtualArray<SymbolTable> symbols_;
+    ioj::VirtualArray<bool> bindings_complete_;
     std::uint32_t external_declaration_count_{};
 };
 

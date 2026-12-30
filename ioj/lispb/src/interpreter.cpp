@@ -10,6 +10,7 @@
 #include <ioj/min_max.h>
 #include <ioj/require.h>
 #include <ioj/strings.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/builtin_function.h>
 #include <lispb/constant_id.h>
@@ -2004,15 +2005,15 @@ auto Interpreter::resolve_width(TypeId type) -> DiagnosticId {
 /* **************************************** */
 namespace {
 template <typename T>
-auto append_config(std::vector<T>& column, T value) -> ioj::Index<T> {
+auto append_config(ioj::VirtualArray<T>& column, T value) -> ioj::Index<T> {
     auto const row{column.size()};
-    assert(std::in_range<std::uint32_t>(row));
     column.push_back(std::move(value));
-    return ioj::Index<T>{static_cast<std::uint32_t>(row)};
+    return ioj::Index<T>{row};
 }
 
 template <typename T>
-auto store_config(Exprs& exprs, FormId form, BuiltinFunction op, std::vector<T>& column, T value)
+auto store_config(
+    Exprs& exprs, FormId form, BuiltinFunction op, ioj::VirtualArray<T>& column, T value)
     -> ExprId {
     auto const index{append_config(column, std::move(value))};
     return exprs.add_export_config(form, {op, index.value});

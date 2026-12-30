@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/strings.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/error_or.h>
 #include <lispb/indices.h>
@@ -10,7 +11,6 @@
 #include <cstdint>
 #include <map>
 #include <string_view>
-#include <vector>
 
 namespace lispb {
 class TypeGraph;
@@ -37,11 +37,11 @@ class TypeLayouts {
                  std::string_view context) -> ErrorOr<TypeLayout>;
 
   private:
-    auto row_for(TypeId id) -> std::size_t;
+    auto row_for(TypeId id) -> std::uint32_t;
 
-    std::map<TypeId, std::size_t> rows_;
-    std::vector<std::size_t> sizes_;
-    std::vector<std::size_t> alignments_;
-    std::vector<AlignmentKind> alignment_kinds_;
+    std::map<TypeId, std::uint32_t> rows_;
+    ioj::VirtualArray<std::size_t> sizes_;
+    ioj::VirtualArray<std::size_t> alignments_;
+    ioj::VirtualArray<AlignmentKind> alignment_kinds_;
 };
 }
