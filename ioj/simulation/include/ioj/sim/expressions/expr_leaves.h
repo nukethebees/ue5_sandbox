@@ -21,7 +21,7 @@ namespace ioj::sim {
 struct ExprLeaves {
     using LeafRun = std::pmr::vector<LeafIndex>;
 
-    explicit ExprLeaves(std::pmr::memory_resource& memory)
+    explicit ExprLeaves(std::pmr::memory_resource& memory) noexcept
         : results{&memory}
         , data_handles{&memory}
         , leaves_by_kind{std::array{LeafRun{&memory},

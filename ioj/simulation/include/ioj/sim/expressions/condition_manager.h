@@ -25,7 +25,8 @@ struct LatchInput {
 // Own Boolean expressions and persistent latch state.
 class ConditionManager {
   public:
-    explicit ConditionManager(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+    explicit ConditionManager(
+        std::pmr::memory_resource& memory = *std::pmr::get_default_resource()) noexcept
         : composites_{memory}
         , leaves_{memory}
         , latch_inputs_{&memory}

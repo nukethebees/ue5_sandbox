@@ -10,7 +10,8 @@
 
 namespace ioj::sim {
 struct ExprOperators {
-    explicit ExprOperators(std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+    explicit ExprOperators(
+        std::pmr::memory_resource& memory = *std::pmr::get_default_resource()) noexcept
         : results{&memory}
         , kinds{&memory}
         , child_ranges{&memory}
