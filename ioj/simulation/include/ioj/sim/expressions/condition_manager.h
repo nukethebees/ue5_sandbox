@@ -27,8 +27,7 @@ class ConditionManager {
   public:
     explicit ConditionManager(
         std::pmr::memory_resource& memory = *std::pmr::get_default_resource()) noexcept
-        : composites_{memory}
-        , leaves_{memory}
+        : leaves_{memory}
         , latch_inputs_{&memory}
         , latch_states_{&memory}
         , active_latches_{&memory} {}
@@ -55,7 +54,7 @@ class ConditionManager {
     // Inspection
     /* **************************************** */
     auto num_expressions() const noexcept -> std::size_t {
-        return composites_.results.size() + leaves_.num_leaves();
+        return composites_.rows.size() + leaves_.num_leaves();
     }
     auto result(ExprHandle expression) const noexcept -> bool;
     auto children(ExprHandle expression) const noexcept -> std::span<ExprHandle const>;

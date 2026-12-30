@@ -91,10 +91,12 @@ void ConditionManager::append(levels::LogicPayloadStore const& payloads,
         auto const expression{expressions[index]};
         auto const kind{expression.kind()};
         if (is_composite(kind)) {
-            auto const composite{size(composites.results)};
+            auto& rows{composites.rows};
+            rows.reserve(rows.size() + 1);
+            auto const composite{rows.unchecked_add_uninitialised(1)};
             references[index] = ExprHandle{composite, kind};
-            composites.results.push_back(false);
-            composites.kinds.push_back(kind);
+            rows.results()[composite] = 0;
+            rows.kinds()[composite] = kind;
 
             // select this expression's children.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -105,7 +107,7 @@ void ConditionManager::append(levels::LogicPayloadStore const& payloads,
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-            composites.child_ranges.push_back({size(composites.children), size(children)});
+            rows.child_ranges()[composite] = {composites.children.size(), size(children)};
             for (auto const child : children) {
                 composites.children.push_back(references[child]);
             }
@@ -204,12 +206,13 @@ void ConditionManager::evaluate(ExprEvaluationContext const& inputs) {
 // Inspection
 /* **************************************** */
 auto ConditionManager::result(ExprHandle const expression) const noexcept -> bool {
-    auto const& results{is_composite(expression.kind()) ? composites_.results : leaves_.results};
+    auto const results{is_composite(expression.kind()) ? composites_.rows.results()
+                                                       : leaves_.results.data()};
     return results[expression.index()];
 }
 auto ConditionManager::children(ExprHandle const expression) const noexcept
     -> std::span<ExprHandle const> {
-    auto const range{composites_.child_ranges[expression.index()]};
+    auto const range{composites_.rows.child_ranges()[expression.index()]};
     return std::span{composites_.children}.subspan(range.offset, range.count);
 }
 auto ConditionManager::destroyed_entity(ExprHandle const expression) const noexcept
@@ -228,10 +231,13 @@ auto ConditionManager::latched_true_value(ExprHandle const expression) const noe
 // Composite evaluation
 /* **************************************** */
 void ConditionManager::evaluate_composites() noexcept {
-    auto const count{composites_.results.size()};
-    for (std::size_t index{}; index < count; ++index) {
-        auto const kind{composites_.kinds[index]};
-        auto const range{composites_.child_ranges[index]};
+    auto const count{composites_.rows.size()};
+    auto const kinds{composites_.rows.kinds()};
+    auto const ranges{composites_.rows.child_ranges()};
+    auto const results{composites_.rows.results()};
+    for (std::uint32_t index{}; index < count; ++index) {
+        auto const kind{kinds[index]};
+        auto const range{ranges[index]};
         bool value{kind == ExprKind::All};
         if (kind == ExprKind::Not) {
             value = !result(composites_.children[range.offset]);
@@ -255,7 +261,7 @@ void ConditionManager::evaluate_composites() noexcept {
             }
         }
 
-        composites_.results[index] = value;
+        results[index] = value;
     }
 }
 void ConditionManager::evaluate_leaves(ExprEvaluationContext const& inputs) {
