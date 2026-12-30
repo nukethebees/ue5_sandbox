@@ -1,12 +1,10 @@
 #include <ioj/levels/diagnostics.h>
 
-#include <ioj/files.h>
-
 #include <format>
 #include <iterator>
 
 namespace ioj::levels {
-void attach_source_path(Diagnostics& diagnostics, std::filesystem::path const& path) {
+void attach_source_path(Diagnostics& diagnostics, std::string_view path) noexcept {
     if (path.empty()) {
         return;
     }
@@ -18,7 +16,7 @@ void attach_source_path(Diagnostics& diagnostics, std::filesystem::path const& p
         }
 
         if (source_path.is_empty()) {
-            source_path = diagnostics.strings.append(ioj::path_to_utf8(path));
+            source_path = diagnostics.strings.append(path);
         }
 
         error.source_path = source_path;

@@ -88,9 +88,8 @@ int main(int argc, char** argv) {
 
     auto const start{Clock::now()};
     s7::S7Sources sources;
-    s7::InterpreterOptions options;
-    options.script_library_root_utf8 = argv[1];
-    auto interpreter{std::make_unique<s7::Interpreter>(std::move(options))};
+    auto interpreter{std::make_unique<s7::Interpreter>(
+        s7::InterpreterOptions{.script_library_root_utf8 = argv[1]})};
     auto const ready{interpreter->import_ast(
         sources, argv[1], "FighterSwarmBenchmark/load-phases.scm", "ready")};
     if (!ready) {

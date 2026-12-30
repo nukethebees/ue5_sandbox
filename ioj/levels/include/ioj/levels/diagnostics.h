@@ -6,7 +6,6 @@
 #include <ioj/virtual_array.h>
 
 #include <expected>
-#include <filesystem>
 #include <string>
 #include <string_view>
 
@@ -27,10 +26,10 @@ struct Diagnostics {
     VirtualArray<Diagnostic> errors;
 };
 
-void attach_source_path(Diagnostics& diagnostics, std::filesystem::path const& path);
+void attach_source_path(Diagnostics& diagnostics, std::string_view path) noexcept;
 
 template <typename Result>
-auto with_source_path(Result result, std::filesystem::path const& path) -> Result {
+auto with_source_path(Result result, std::string_view path) noexcept -> Result {
     if (!result) {
         attach_source_path(result.error(), path);
     }

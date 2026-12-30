@@ -1,11 +1,11 @@
 #include <ioj/levels/authoring/definition_catalog.h>
 
 #include <ioj/ascii.h>
-#include <ioj/files.h>
 #include <ioj/levels/level_catalog_category.h>
 
 #include <algorithm>
 #include <cstdint>
+#include <format>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -70,11 +70,10 @@ void validate_levels(s7::S7Sources const& sources, DefinitionStorage<LevelDefini
         auto const& id{definition(index).metadata().id};
         auto const [found, inserted]{indices.emplace(id, index)};
         if (!inserted) {
-            auto const message{
-                std::format("Level id '{}' is declared in '{}' and '{}'",
-                            id.value,
-                            path_to_utf8(sources.path(entries[found->second].source)),
-                            path_to_utf8(sources.path(entries[index].source)))};
+            auto const message{std::format("Level id '{}' is declared in '{}' and '{}'",
+                                           id.value,
+                                           sources.path(entries[found->second].source),
+                                           sources.path(entries[index].source))};
             add_issue(states[index], DiagnosticCode::DuplicateLevelId, message);
             add_issue(states[found->second], DiagnosticCode::DuplicateLevelId, message);
         }

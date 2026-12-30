@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/file_manager.h>
 #include <ioj/settings/application_settings.h>
 #include <ioj/settings/game_settings_state.h>
 #include <ioj/settings/launch_display_mode.h>
@@ -8,8 +9,8 @@
 #include <ioj/settings/settings_result.h>
 #include <ioj/settings/window_display_settings.h>
 
-#include <filesystem>
 #include <optional>
+#include <string_view>
 
 namespace ioj::s7 {
 class S7Sources;
@@ -19,8 +20,8 @@ namespace ioj {
 class PlayerSettings {
   public:
     auto load(s7::S7Sources& sources,
-              std::filesystem::path const& scripts,
-              std::filesystem::path user_settings_path,
+              std::string_view scripts,
+              FileId user_settings_path,
               ScreenResolution desktop,
               std::optional<LaunchDisplayMode> requested_mode) -> SettingsResult;
 
@@ -29,7 +30,9 @@ class PlayerSettings {
     auto defaults() const -> GameSettingsState const& { return default_settings_; }
     auto launch_display_mode() const -> LaunchDisplayMode { return launch_display_mode_; }
     void set_running_display(WindowDisplaySettings display);
-    auto save_and_apply(GameSettingsState const& pending) -> SettingsResult;
+    auto save_and_apply(FileManager& files,
+                        FileId user_settings_path,
+                        GameSettingsState const& pending) -> SettingsResult;
 
     auto saved_display() const -> WindowDisplaySettings;
     auto view() const -> PlayerSettingsView {
@@ -37,7 +40,6 @@ class PlayerSettings {
     }
 
   private:
-    std::filesystem::path user_settings_path_;
     LaunchDisplayMode launch_display_mode_{};
 
     ApplicationSettings application_settings_{};

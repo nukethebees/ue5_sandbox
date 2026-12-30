@@ -23,31 +23,29 @@
 #include <cmath>
 #include <concepts>
 #include <expected>
-#include <filesystem>
 #include <format>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 
 namespace ioj::levels::authoring {
 namespace {
 template <class T>
 auto read_config(s7::S7Sources& sources,
-                 DefinitionReader const& reader,
-                 std::filesystem::path const& path,
+                 std::string_view script_root,
+                 std::string_view path,
                  char const* export_name) -> std::expected<T, std::string> {
     using ConfigResult = std::expected<T, std::string>;
 
-    auto ast{reader.read_script_file(sources, path, export_name)};
+    auto ast{read_script_file(sources, path, script_root, export_name)};
     if (!ast) {
         return err<ConfigResult>(format_diagnostics(ast.error()));
     }
 
     auto result{s7::read<T>(*ast, ast->root, export_name)};
     if (!result) {
-        return err<ConfigResult>(std::format(
-            "{}: {}", path_to_utf8(path), format_diagnostics(detail::diagnostics(result.error()))));
+        return err<ConfigResult>(
+            std::format("{}: {}", path, format_diagnostics(detail::diagnostics(result.error()))));
     }
 
     return ok<ConfigResult>(std::move(*result));
@@ -77,10 +75,10 @@ auto preference_field(GameSetting id) -> std::string_view {
 }
 
 auto read_preferences(s7::S7Sources& sources,
-                      DefinitionReader const& reader,
-                      std::filesystem::path const& path,
+                      std::string_view script_root,
+                      std::string_view path,
                       ScreenResolution desktop) -> std::expected<GameSettingsState, std::string> {
-    auto state{read_config<GameSettingsState>(sources, reader, path, "preferences")};
+    auto state{read_config<GameSettingsState>(sources, script_root, path, "preferences")};
     if (!state) {
         return state;
     }
@@ -90,14 +88,13 @@ auto read_preferences(s7::S7Sources& sources,
         resolution = desktop;
     } else if (resolution.width <= 0 || resolution.height <= 0) {
         return std::unexpected{std::format("{}: preferences.video.resolution.{} must be positive",
-                                           path_to_utf8(path),
+                                           path,
                                            resolution.width <= 0 ? "width" : "height")};
     }
 
     if (!NonNegativeFinite<float>::valid(state->video.frame_rate_limit)) {
-        return std::unexpected{
-            std::format("{}: preferences.video.frame-rate-limit must be finite and nonnegative",
-                        path_to_utf8(path))};
+        return std::unexpected{std::format(
+            "{}: preferences.video.frame-rate-limit must be finite and nonnegative", path)};
     }
 
     for (auto const& descriptor : game_setting_descriptors()) {
@@ -119,7 +116,7 @@ auto read_preferences(s7::S7Sources& sources,
             *state)};
         if (!valid) {
             return std::unexpected{std::format("{}: preferences.{} must be finite and in [{}, {}]",
-                                               path_to_utf8(path),
+                                               path,
                                                preference_field(descriptor.id),
                                                minimum,
                                                maximum)};
@@ -131,51 +128,56 @@ auto read_preferences(s7::S7Sources& sources,
 
 }
 
-auto read_application_settings(s7::S7Sources& sources, std::filesystem::path const& script_root)
+auto read_application_settings(s7::S7Sources& sources, std::string_view script_root)
     -> ApplicationSettingsResult {
-    auto const path{paths::application_settings(script_root)};
-    auto settings{read_config<ApplicationSettings>(
-        sources, DefinitionReader{script_root}, path, "app-settings")};
+    FrameArray<char> buffer;
+    auto const path{paths::join(script_root, "Settings/application.scm", buffer)};
+    auto settings{read_config<ApplicationSettings>(sources, script_root, path, "app-settings")};
     if (settings && settings->observer.speed_step.get() > settings->observer.max_speed.get()) {
         return err<ApplicationSettingsResult>(
-            std::format("{}: observer speed-step exceeds max-speed", path_to_utf8(path)));
+            std::format("{}: observer speed-step exceeds max-speed", path));
     }
 
     return settings;
 }
 
 auto read_user_settings(s7::S7Sources& sources,
-                        std::filesystem::path const& script_root,
-                        std::filesystem::path const& personal_file,
+                        std::string_view script_root,
+                        FileId personal_file,
                         ScreenResolution desktop) -> UserSettingsResult {
-    DefinitionReader const reader{script_root};
-    auto defaults{read_preferences(sources, reader, paths::user_defaults(script_root), desktop)};
+    FrameArray<char> buffer;
+    auto const path{paths::join(script_root, "Settings/user-defaults.scm", buffer)};
+    auto defaults{read_preferences(sources, script_root, path, desktop)};
     if (!defaults) {
         return err<UserSettingsResult>(std::move(defaults.error()));
     }
 
-    std::error_code error;
-    if (!std::filesystem::exists(personal_file, error)) {
-        if (error) {
-            return err<UserSettingsResult>(
-                std::format("{}: {}", path_to_utf8(personal_file), error.message()));
+    auto& files{sources.files()};
+    auto const personal_path{files.path(personal_file)};
+    auto applied{read_preferences(sources, script_root, personal_path, desktop)};
+    if (!applied) {
+        // An import can be missing even when the personal file exists.
+        auto const attributes{files.attributes(personal_file)};
+        if (attributes || !is_missing(attributes.error())) {
+            return err<UserSettingsResult>(std::move(applied.error()));
         }
 
-        auto created{save_user_settings(personal_file, *defaults, *defaults)};
+        auto created{save_user_settings(files, personal_file, *defaults, *defaults)};
         if (!created) {
             return err<UserSettingsResult>(std::move(created.error()));
         }
-    }
 
-    auto applied{read_preferences(sources, reader, personal_file, desktop)};
-    if (!applied) {
-        return err<UserSettingsResult>(std::move(applied.error()));
+        applied = read_preferences(sources, script_root, personal_path, desktop);
+        if (!applied) {
+            return err<UserSettingsResult>(std::move(applied.error()));
+        }
     }
 
     return ok<UserSettingsResult>(*defaults, *applied);
 }
 
-auto save_user_settings(std::filesystem::path const& personal_file,
+auto save_user_settings(FileManager& files,
+                        FileId personal_file,
                         GameSettingsState const& state,
                         GameSettingsState const& defaults) -> SavePreferencesResult {
     s7::SExprIR ir;
@@ -207,13 +209,29 @@ auto save_user_settings(std::filesystem::path const& personal_file,
         }};
     overrides(overrides, form, state, defaults);
     lispb::SExprRenderer renderer{ir};
-    return write_text_file_atomically(personal_file,
-                                      std::format(R"SCM((export preferences)
+    auto const path{files.path(personal_file)};
+    auto const parent{paths::parent(path)};
+    if (!parent.empty()) {
+        if (auto result{files.create_directories(files.register_path(parent))}; !result) {
+            return std::unexpected{std::format("{}: {} failed (Windows error {})",
+                                               parent,
+                                               result.error().operation,
+                                               result.error().code)};
+        }
+    }
+
+    return files
+        .write(personal_file,
+               std::format(R"SCM((export preferences)
 (import "Libraries/records.scm" copy-with)
 (import "Libraries/constructors.scm" screen-resolution)
 (import "Settings/user-defaults.scm" (preferences defaults))
 (define preferences {})
 )SCM",
-                                                  renderer.render(form.build())));
+                           renderer.render(form.build())))
+        .transform_error([path](FileError error) {
+            return std::format(
+                "{}: {} failed (Windows error {})", path, error.operation, error.code);
+        });
 }
 }

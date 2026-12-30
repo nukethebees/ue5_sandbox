@@ -8,14 +8,14 @@
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/window_display_settings.h>
 
-#include <filesystem>
 #include <optional>
+#include <string_view>
 #include <utility>
 
 namespace ioj {
 auto PlayerSettings::load(s7::S7Sources& sources,
-                          std::filesystem::path const& scripts,
-                          std::filesystem::path user_settings_path,
+                          std::string_view scripts,
+                          FileId user_settings_path,
                           ScreenResolution desktop,
                           std::optional<LaunchDisplayMode> requested_mode) -> SettingsResult {
     IOJ_PROFILE_SCOPE("PlayerSettings::load");
@@ -30,7 +30,6 @@ auto PlayerSettings::load(s7::S7Sources& sources,
         return ioj::err<SettingsResult>(std::move(preferences.error()));
     }
 
-    user_settings_path_ = std::move(user_settings_path);
     application_settings_ = *app;
     applied_settings_ = preferences->applied;
     saved_settings_ = preferences->applied;
@@ -51,7 +50,9 @@ void PlayerSettings::set_running_display(WindowDisplaySettings display) {
     applied_settings_.video.resolution = display.resolution;
 }
 
-auto PlayerSettings::save_and_apply(GameSettingsState const& pending) -> SettingsResult {
+auto PlayerSettings::save_and_apply(FileManager& files,
+                                    FileId user_settings_path,
+                                    GameSettingsState const& pending) -> SettingsResult {
     auto next{pending};
     if (pending.video.window_mode == applied_settings_.video.window_mode) {
         next.video.window_mode = saved_settings_.video.window_mode;
@@ -61,8 +62,8 @@ auto PlayerSettings::save_and_apply(GameSettingsState const& pending) -> Setting
     }
 
     if (next != saved_settings_) {
-        auto result{
-            levels::authoring::save_user_settings(user_settings_path_, next, default_settings_)};
+        auto result{levels::authoring::save_user_settings(
+            files, user_settings_path, next, default_settings_)};
         if (!result) {
             return result;
         }
