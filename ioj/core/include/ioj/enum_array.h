@@ -16,7 +16,8 @@ class EnumArray {
 
     constexpr EnumArray() = default;
     constexpr explicit EnumArray(T const& value) { elements_.fill(value); }
-    constexpr explicit EnumArray(std::array<T, count> elements)
+    constexpr explicit EnumArray(std::array<T, count> elements) noexcept(
+        std::is_nothrow_move_constructible_v<std::array<T, count>>)
         : elements_{std::move(elements)} {}
 
     constexpr auto& operator[](this auto& self, Enums const... keys) noexcept {
