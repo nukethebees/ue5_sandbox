@@ -1006,11 +1006,15 @@ void Application::publish_catalog() {
     for (std::size_t i{}; i < level_count; ++i) {
         auto const& row{rows.levels[i]};
         if (!row.metadata) {
-            auto const& entry{levels.entries[i]};
-            auto const& path{row.source != s7::S7FileIndex::Invalid
-                                 ? sources_.path(row.source)
-                                 : levels.diagnostics[entry.index].front().source_path};
-            entries.push_back({path_to_utf8(path), row.category, row.unlocked});
+            if (row.source != s7::S7FileIndex::Invalid) {
+                entries.push_back(
+                    {path_to_utf8(sources_.path(row.source)), row.category, row.unlocked});
+            } else {
+                auto const& entry{levels.entries[i]};
+                auto const& diagnostics{levels.diagnostics[entry.index]};
+                auto const path{diagnostics.strings.view(diagnostics.errors[0].source_path)};
+                entries.push_back({std::string{path}, row.category, row.unlocked});
+            }
         } else if (!std::ranges::contains(entries, row.metadata->id.value, &CatalogControl::id)) {
             entries.push_back({row.metadata->id.value, row.category, row.unlocked});
         }

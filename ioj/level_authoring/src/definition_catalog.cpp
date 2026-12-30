@@ -18,10 +18,10 @@ struct EntryState {
     Diagnostics issues{};
     Visit visit{Visit::Unvisited};
 };
-void add_issue(EntryState& state, DiagnosticCode const code, std::string message) {
-    if (std::ranges::none_of(state.issues,
+void add_issue(EntryState& state, DiagnosticCode const code, std::string_view message) {
+    if (std::ranges::none_of(state.issues.errors,
                              [code](Diagnostic const& issue) { return issue.code == code; })) {
-        state.issues.emplace_back(code, "catalog", std::move(message));
+        state.issues.add(code, "catalog", message);
     }
 }
 template <typename Definition>
@@ -37,14 +37,12 @@ void compact(s7::S7Sources const& sources,
             continue;
         }
 
-        auto& errors{states[i].issues};
-        if (!errors.empty()) {
-            for (auto& error : errors) {
-                error.source_path = sources.path(entry.source);
-            }
+        auto& diagnostics{states[i].issues};
+        if (!diagnostics.errors.empty()) {
+            attach_source_path(diagnostics, sources.path(entry.source));
             entry.kind = DefinitionEntryKind::Failure;
             entry.index = static_cast<std::uint32_t>(storage.diagnostics.size());
-            storage.diagnostics.push_back(std::move(errors));
+            storage.diagnostics.push_back(std::move(diagnostics));
             continue;
         }
 
@@ -90,7 +88,7 @@ void validate_levels(s7::S7Sources const& sources, DefinitionStorage<LevelDefini
     std::vector<Frame> stack;
     for (std::size_t start{}; start < count; ++start) {
         if (!entries[start].succeeded() || states[start].visit != EntryState::Visit::Unvisited ||
-            !states[start].issues.empty()) {
+            !states[start].issues.errors.empty()) {
             continue;
         }
         stack.emplace_back(start, 0);
@@ -105,7 +103,7 @@ void validate_levels(s7::S7Sources const& sources, DefinitionStorage<LevelDefini
             }
             auto const& target{dependencies[frame.next++]};
             auto const found{indices.find(target)};
-            if (found == indices.end() || !states[found->second].issues.empty()) {
+            if (found == indices.end() || !states[found->second].issues.errors.empty()) {
                 add_issue(states[frame.index],
                           DiagnosticCode::UnavailableLevel,
                           std::format("Requires unavailable level '{}'", target.value));
@@ -137,12 +135,12 @@ void validate_levels(s7::S7Sources const& sources, DefinitionStorage<LevelDefini
     while (changed) {
         changed = false;
         for (std::size_t index{}; index < count; ++index) {
-            if (!entries[index].succeeded() || !states[index].issues.empty()) {
+            if (!entries[index].succeeded() || !states[index].issues.errors.empty()) {
                 continue;
             }
             for (auto const& dependency : definition(index).unlock_level_ids()) {
                 auto const found{indices.find(dependency)};
-                if (found == indices.end() || !states[found->second].issues.empty()) {
+                if (found == indices.end() || !states[found->second].issues.errors.empty()) {
                     add_issue(states[index],
                               DiagnosticCode::UnavailableLevel,
                               std::format("Requires unavailable level '{}'", dependency.value));
