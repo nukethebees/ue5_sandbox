@@ -719,7 +719,7 @@ class PackedEmitter : public CppIRBuilder {
             graph_.enums().signedness[logical.enumeration().value()]) {
             return err<Result>(context_.diagnostics
                                    .add<DiagnosticKind::PackedEnumMembersRequireAnUnsignedEncoding>(
-                                       {}, context_.text(graph_.name(logical))));
+                                       {}, graph_.name(logical)));
         }
 
         auto const bits{graph_.bit_width(logical)};

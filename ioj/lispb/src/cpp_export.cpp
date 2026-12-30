@@ -44,8 +44,8 @@ auto module_include_path(std::string_view const header) noexcept -> std::string 
 
 namespace {
 auto native_integer(CppTypes const& types, CppTypeId type) -> IntegerType {
-    ioj::StringDecodeBuffer buffer;
-    auto const fixed{fixed_width_integer(types.spelling(type, buffer))};
+    auto const spelling{types.spelling(type)};
+    auto const fixed{fixed_width_integer(spelling.as_view())};
     return fixed ? fixed->type : types.integer_type(type);
 }
 
@@ -99,11 +99,6 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                         Requests requests,
                         CppTypes& types,
                         TypeLayouts& layouts) -> DiagnosticId {
-    auto text = [&](StringId name) {
-        ioj::StringDecodeBuffer buffer;
-        return std::string{strings.view(name, buffer)};
-    };
-
     post_targets = std::move(requests.post_targets);
     post_fragments = std::move(requests.post_fragments);
 
@@ -116,15 +111,15 @@ auto CppExport::resolve(Diagnostics& diagnostics,
                 mapping.span, graph.name(id), "only ordinary records support alignment");
         }
 
-        auto const name{text(mapping.spelling)};
+        auto const name{strings.view(mapping.spelling)};
         std::vector<StringId> includes;
         if (mapping.header != StringId{}) {
             includes.push_back(mapping.header);
         }
 
-        auto const type{types.intern(name, includes)};
+        auto const type{types.intern(name.as_view(), includes)};
         auto const integer{native_integer(types, type)};
-        if (!compatible_scalar(graph, id, name, integer)) {
+        if (!compatible_scalar(graph, id, name.as_view(), integer)) {
             return diagnostics.add<DiagnosticKind::ConflictingScalarDescriptionsForCppType>(
                 mapping.span, mapping.spelling);
         }
@@ -148,12 +143,14 @@ auto CppExport::resolve(Diagnostics& diagnostics,
         auto& header{headers.emplace_back()};
         header.file = std::move(request.file);
         header.declarations = std::move(request.declarations);
-        header.include_path = strings.intern(module_include_path(text(header.file.header)));
+        auto const path{strings.view(header.file.header)};
+        header.include_path = strings.intern(module_include_path(path.as_view()));
         auto const scope{header.file.namespace_name};
         for (auto id : header.declarations) {
-            auto name{pascal_case(text(graph.name(id)))};
+            auto const declaration{strings.view(graph.name(id))};
+            auto name{pascal_case(declaration)};
             if (scope != StringId{}) {
-                name = std::format("{}::{}", text(scope), name);
+                name = std::format("{}::{}", strings.view(scope), name);
             }
 
             representations.emplace(id, Representation{types.intern(name), group});

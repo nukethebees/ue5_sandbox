@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <span>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -87,7 +88,8 @@ class ModuleAssembler : public CppIRBuilder {
             companion.add(include_dependencies());
             append_declarations(companion, checks);
 
-            auto path{ctx.text(settings.header)};
+            auto const header_path{ctx.text(settings.header)};
+            std::string path{header_path.as_view()};
             path.resize(path.size() - path_extension(path).size());
             path += ".generated_static_checks.h";
             std::ranges::replace(path, '\\', '/');

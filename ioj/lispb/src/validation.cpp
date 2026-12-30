@@ -1,7 +1,6 @@
 #include "validation.h"
 
 #include <ioj/linear_set.h>
-#include <ioj/string_encoding.h>
 #include <ioj/strings.h>
 
 #include <lispb/cpp/cpp_types.h>
@@ -41,11 +40,6 @@ class Validator {
         , graph_{graph}
         , strings_{strings} {}
 
-    auto text(lispb::StringId id) const -> std::string {
-        ioj::StringDecodeBuffer buffer;
-        return std::string{strings_.view(id, buffer)};
-    }
-
     auto validate_soa_accessor(std::string const& name, std::string const& ctx) -> DiagnosticId {
         static constexpr std::string_view owner_members[]{
             "capacity",
@@ -82,8 +76,8 @@ class Validator {
         }
 
         for (auto const member : soas.members(table)) {
-            ioj::StringDecodeBuffer buffer;
-            auto const path{prefix + snake_case(strings_.view(soas.column_name[member], buffer))};
+            auto const column{strings_.view(soas.column_name[member])};
+            auto const path{prefix + snake_case(column)};
             auto const type{soas.column_type[member]};
             if (type.kind() == TypeKind::Table) {
                 RETURN_IF_ERROR(validate_soa_storage(type, path + "_", ctx));
@@ -160,7 +154,7 @@ class Validator {
         auto const row{record.record().value()};
         auto const& records{graph_.records()};
 
-        auto const record_context{std::format("Record '{}'", text(graph_.name(record)))};
+        auto const record_context{std::format("Record '{}'", strings_.view(graph_.name(record)))};
 
         if (records.packed[row] && records.generate_member_names[row]) {
             return diagnostics_
@@ -172,10 +166,10 @@ class Validator {
         }
 
         for (auto const member : records.members(record)) {
-            auto const member_name{text(records.member_name[member])};
+            auto const member_name{strings_.view(records.member_name[member])};
             if (!records.packed[row]) {
-                RETURN_IF_ERROR(
-                    require_representation(records.member_type[member], "member " + member_name));
+                RETURN_IF_ERROR(require_representation(records.member_type[member],
+                                                       std::format("member {}", member_name)));
             }
 
             auto const ctx{std::format("{} member '{}'", record_context, member_name)};
@@ -196,12 +190,12 @@ class Validator {
 
         auto const& settings{module.file};
         auto const namespace_name{settings.namespace_name};
-        auto const prefix{namespace_name != StringId{} ? text(namespace_name) + "::"
-                                                       : std::string{}};
+        auto const prefix{namespace_name != StringId{}
+                              ? std::format("{}::", strings_.view(namespace_name))
+                              : std::string{}};
 
         for (auto const declaration : module.declarations) {
-            ioj::StringDecodeBuffer name_buffer;
-            auto const name{strings_.view(graph_.name(declaration), name_buffer)};
+            auto const name{strings_.view(graph_.name(declaration))};
             auto const generated_name{pascal_case(name)};
             RETURN_IF_ERROR(require_identifier(generated_name, "type name"));
 
@@ -216,9 +210,8 @@ class Validator {
                 enumerators.reserve(values.size());
 
                 for (auto item : values) {
-                    ioj::StringDecodeBuffer buffer;
-                    auto enumerator{
-                        pascal_case(strings_.view(enums.enumerator_name[item], buffer))};
+                    auto const spelling{strings_.view(enums.enumerator_name[item])};
+                    auto enumerator{pascal_case(spelling)};
                     RETURN_IF_ERROR(require_identifier(enumerator, "enumerator name"));
                     if (!enumerators.insert(std::move(enumerator))) {
                         return diagnostics_.add<DiagnosticKind::GeneratedCppNameCollisionInModule>(
@@ -257,9 +250,9 @@ class Validator {
                         auto const domain{value};
                         for (auto const& code : graph_.integer_scalars()
                                                     .named_codes[domain.integer_scalar().value()]) {
-                            ioj::StringDecodeBuffer buffer;
-                            RETURN_IF_ERROR(require_identifier(
-                                snake_case(strings_.view(code.name, buffer)), "integer code"));
+                            auto const code_name{strings_.view(code.name)};
+                            RETURN_IF_ERROR(
+                                require_identifier(snake_case(code_name), "integer code"));
                         }
                         break;
                     }
@@ -288,16 +281,14 @@ class Validator {
 
         for (auto const& header : output.headers) {
             auto const& file{header.file};
-            ioj::StringDecodeBuffer path_buffer;
-            auto const path{strings_.view(file.header, path_buffer)};
+            auto const path{strings_.view(file.header)};
             if (file.namespace_name != StringId{}) {
-                ioj::StringDecodeBuffer namespace_buffer;
+                auto const namespace_name{strings_.view(file.namespace_name)};
                 RETURN_IF_ERROR(require_qualified_identifier(
-                    strings_.view(file.namespace_name, namespace_buffer),
-                    std::format("Module '{}' namespace", path)));
+                    namespace_name.as_view(), std::format("Module '{}' namespace", path)));
             }
 
-            auto key{output_path_key(diagnostics_, path)};
+            auto key{output_path_key(diagnostics_, path.as_view())};
             RETURN_IF_ERROR(key);
             if (!output_paths.insert(std::move(*key))) {
                 return diagnostics_.add<DiagnosticKind::DuplicateGeneratedOutputPath>({},

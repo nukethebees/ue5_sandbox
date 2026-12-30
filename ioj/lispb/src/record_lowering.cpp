@@ -2,7 +2,6 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "lowering_utils.h"
-#include <ioj/strings.h>
 
 #include <lispb/constants.h>
 #include <lispb/cpp/cpp_ir.h>

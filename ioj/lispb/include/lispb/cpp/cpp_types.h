@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/index_span.h>
+#include <ioj/string_view.h>
 #include <ioj/strings.h>
 
 #include <lispb/cpp/cpp_type_part.h>
@@ -78,7 +79,7 @@ class CppTypes {
     auto with_dependencies(CppTypeId base, std::span<StringId const> dependencies) -> CppTypeId;
 
     // Expression-dependent types have no spelling until rendered in their enclosing scope.
-    auto spelling(CppTypeId type, ioj::StringDecodeBuffer& buffer) const -> std::string_view;
+    auto spelling(CppTypeId type) const -> ioj::StringView;
     auto unqualified_type(CppTypeId type) const -> CppTypeId;
     auto integer_type(CppTypeId type) const -> IntegerType;
     auto spelling_id(CppTypeId type) const -> StringId;

@@ -172,10 +172,10 @@ class SoaLowering : public CppIRBuilder {
         using Result = ErrorOr<DeclarationEmission>;
         auto const table{ctx.text(ctx.graph.name(schema))};
         std::vector<PhysicalColumn> columns;
-        RETURN_IF_ERROR(flatten(ctx, schema, table, {}, columns));
+        RETURN_IF_ERROR(flatten(ctx, schema, table.as_view(), {}, columns));
 
         std::vector<CommitmentGroup> groups;
-        auto const maximum{resolve_storage(ctx, table, columns, groups)};
+        auto const maximum{resolve_storage(ctx, table.as_view(), columns, groups)};
         RETURN_IF_ERROR(maximum);
 
         auto const owner{pascal_case(table)};

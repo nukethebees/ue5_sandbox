@@ -410,8 +410,8 @@ auto CppIR::name(std::string_view value, std::initializer_list<std::string_view>
 
 auto CppIR::name(StringId value, std::span<StringId const> dependencies) -> Syntax {
 #ifndef NDEBUG
-    ioj::StringDecodeBuffer buffer;
-    assert(!strings.view(value, buffer).contains("::"));
+    auto const spelling{strings.view(value)};
+    assert(!spelling.as_view().contains("::"));
 #endif
 
     auto const index{static_cast<std::uint32_t>(named_exprs_.spelling.size())};
@@ -521,12 +521,11 @@ auto CppIR::string_literal(StringId value) -> Expr {
     auto const result{expr_detail::handle(ExprKind::StringLiteral, string_literal_exprs_.size())};
     string_literal_exprs_.push_back(value);
 
-    ioj::StringDecodeBuffer buffer;
     return finish_expression(
         result,
         types.decorate(types.std.char_,
                        "",
-                       std::format(" const[{}]", strings.view(value, buffer).size() + 1)));
+                       std::format(" const[{}]", strings.view(value).size() + std::size_t{1})));
 }
 
 auto CppIR::call(Syntax callee, std::span<Syntax const> arguments) -> Expr {

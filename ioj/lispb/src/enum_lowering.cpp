@@ -3,7 +3,6 @@
 #include "lowering.h"
 #include "lowering_context.h"
 #include "string_enum_parser.h"
-#include <ioj/strings.h>
 
 #include <lispb/cpp/binary_operator.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -132,8 +131,9 @@ class EnumLowering : public CppIRBuilder {
         auto const& enums{ctx.graph.enums()};
         DeclarationEmission emission;
         auto const qualified{ctx.spelling(schema)};
-        auto const enum_type{named_type(qualified.contains("::") ? qualified : "::" + qualified,
-                                        NameOrigin::global)};
+        auto const enum_type{qualified.as_view().contains("::")
+                                 ? named_type(qualified.as_view(), NameOrigin::global)
+                                 : named_type(std::format("::{}", qualified), NameOrigin::global)};
         auto const row{schema.enumeration().value()};
         auto const helpers{enums.helpers[row]};
 
@@ -205,7 +205,7 @@ class EnumLowering : public CppIRBuilder {
         auto const values{enums.values(schema)};
 
         auto const qualified{ctx.spelling(schema)};
-        auto const enum_type{named_type(qualified, NameOrigin::global)};
+        auto const enum_type{named_type(qualified.as_view(), NameOrigin::global)};
 
         std::vector<Syntax> sparse_keys;
 
@@ -224,9 +224,11 @@ class EnumLowering : public CppIRBuilder {
             auto const value{dense.empty() ? values[i] : dense[i]};
             auto const display{enums.enumerator_display_name[value]};
             if (category == "Serialized") {
-                names.push_back(ctx.text(enums.spelling(value)));
+                auto const spelling{ctx.text(enums.spelling(value))};
+                names.emplace_back(spelling.as_view());
             } else if (category == "Display" && display != StringId{}) {
-                names.push_back(ctx.text(display));
+                auto const display_name{ctx.text(display)};
+                names.emplace_back(display_name.as_view());
             } else {
                 names.push_back(pascal_case(ctx.text(enums.enumerator_name[value])));
             }
@@ -234,7 +236,7 @@ class EnumLowering : public CppIRBuilder {
 
         return enum_strings_specialization(ctx.ir.types.standard_types(),
                                            ctx.diagnostics,
-                                           qualified,
+                                           qualified.as_view(),
                                            category,
                                            names,
                                            sparse_keys);
@@ -399,7 +401,8 @@ class EnumLowering : public CppIRBuilder {
 
         auto const row{schema.enumeration().value()};
         if (auto const description{enums.description[row]}) {
-            decls.add(line_comment(ctx.text(*description)));
+            auto const text{ctx.text(*description)};
+            decls.add(line_comment(text.as_view()));
         }
 
         decls.add(enumeration(store_text(pascal_case(ctx.text(ctx.graph.name(schema)))),
@@ -439,9 +442,10 @@ class EnumLowering : public CppIRBuilder {
         for (auto const value : enums.values(schema)) {
             auto const code{enums.enumerator_code[value]};
             auto const value_name{pascal_case(ctx.text(enums.enumerator_name[value]))};
-            auto key{ctx.text(enums.enumerator_serialized_name[value])};
+            auto const key{ctx.text(enums.enumerator_serialized_name[value])};
             indexed = indexed && code == SignedMagnitude{entries.size()};
-            entries.push_back({std::move(key), scope_member(named_type(name), value_name)});
+            entries.push_back(
+                {std::string{key.as_view()}, scope_member(named_type(name), value_name)});
         }
 
         parsers.add(lower_string_enum_parser(
@@ -512,7 +516,8 @@ class EnumLowering : public CppIRBuilder {
     }
 
     auto enum_formatter(LoweringContext& ctx, TypeId schema) -> NodeId {
-        auto const enum_type{named_type("::" + ctx.spelling(schema), NameOrigin::global)};
+        auto const enum_type{
+            named_type(std::format("::{}", ctx.spelling(schema)), NameOrigin::global)};
         auto const formatter{add_record(
             {.name = template_id(this->name("formatter"), {type_reference(enum_type)}),
              .children = {},

@@ -35,10 +35,6 @@ auto scheme_constructors(Diagnostics& diagnostics,
                          ioj::LinearSet<StringId>& tags) -> ErrorOr<std::string> {
     using Result = ErrorOr<std::string>;
 
-    auto const text{[&](StringId id) {
-        ioj::StringDecodeBuffer buffer;
-        return std::string{strings.view(id, buffer)};
-    }};
     std::string names;
     std::string source;
     auto const& records{graph.records()};
@@ -58,33 +54,35 @@ auto scheme_constructors(Diagnostics& diagnostics,
     for (auto row{range.start()}; row < end; ++row) {
         auto const type{exports.types[row]};
         auto const name{graph.name(type)};
-        auto const tag{text(name)};
+        auto const tag{strings.view(name)};
         if (!tags.insert(name)) {
             return err<Result>(diagnostics.add<DiagnosticKind::DuplicateS7RecordTag>({}, name));
         }
 
-        if (std::ranges::contains(reserved, tag)) {
+        if (std::ranges::contains(reserved, tag.as_view())) {
             return err<Result>(
                 diagnostics.add<DiagnosticKind::DuplicateS7RecordFunction>({}, name));
         }
 
         std::string fields;
-        auto const append_key = [&](std::string const& key) {
-            std::format_to(std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", key);
+        auto const append_key = [&](StringId key) {
+            std::format_to(
+                std::back_inserter(fields), "{}:{}", fields.empty() ? "" : " ", strings.view(key));
         };
 
         if (type.kind() == TypeKind::EnumArray) {
             for (auto value :
                  graph.enums().values(graph.enum_arrays().index_type[type.enum_array().value()])) {
-                append_key(text(graph.enums().spelling(value)));
+                append_key(graph.enums().spelling(value));
             }
         } else {
             for (auto member : records.members(type)) {
-                append_key(text(records.member_name[member]));
+                append_key(records.member_name[member]);
             }
         }
 
-        names += " " + tag;
+        names += ' ';
+        names += tag.as_view();
         source += std::format("(define {} (ioj-constructor :{} #({}) {}))\n",
                               tag,
                               tag,

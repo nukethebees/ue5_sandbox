@@ -30,9 +30,8 @@ auto ModuleRenderer::render_files(std::span<CppFileDefinition const> files)
     CppRenderer renderer{ir, diagnostics};
 
     for (auto const& file : files) {
-        ioj::StringDecodeBuffer buffer;
-        auto const path{ir.strings.view(file.path, buffer)};
-        auto key{output_path_key(diagnostics, path)};
+        auto const path{ir.strings.view(file.path)};
+        auto key{output_path_key(diagnostics, path.as_view())};
         RETURN_IF_ERROR(key);
         if (!paths.insert(std::move(*key))) {
             return err<Result>(
@@ -42,7 +41,7 @@ auto ModuleRenderer::render_files(std::span<CppFileDefinition const> files)
         auto render_result{renderer.render(file)};
         RETURN_IF_ERROR(render_result);
 
-        result.paths.push_back(result.files.register_path(path));
+        result.paths.push_back(result.files.register_path(path.as_view()));
         result.contents.push_back(std::move(*render_result));
     }
 

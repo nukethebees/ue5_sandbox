@@ -72,7 +72,8 @@ class RecordReaderLowering : public CppIRBuilder {
             reader.add(namespace_node("ioj::s7", nodes));
         }
 
-        auto const path{record_reader_header_path(ctx.text(module.file.header))};
+        auto const header_path{ctx.text(module.file.header)};
+        auto const path{record_reader_header_path(header_path.as_view())};
         return CppFileDefinition{.path = store_text(path), .nodes = reader.build()};
     }
 
@@ -85,7 +86,8 @@ class RecordReaderLowering : public CppIRBuilder {
         auto const type{exports.types[row]};
         auto const& records{ctx.graph.records()};
         auto const& standard{ctx.ir.types.standard_types()};
-        auto const value_type{named_type(ctx.spelling(type), NameOrigin::global)};
+        auto const spelling{ctx.spelling(type)};
+        auto const value_type{named_type(spelling.as_view(), NameOrigin::global)};
         auto const tag{ctx.graph.name(type)};
         NodeListBuilder schema;
         schema.add(constexpr_member(standard.string_view, "tag", string_literal(tag)));
@@ -179,8 +181,8 @@ class RecordReaderLowering : public CppIRBuilder {
 
             auto const provider{ctx.output.owner(type)};
             if (provider != ctx.header && needs_reader_header(exports, *row)) {
-                add(store_text(record_reader_header_path(
-                    ctx.text(ctx.output.headers[provider.value].include_path))));
+                auto const path{ctx.text(ctx.output.headers[provider.value].include_path)};
+                add(store_text(record_reader_header_path(path.as_view())));
                 return;
             }
 

@@ -2,6 +2,7 @@
 
 #include <ioj/index_span.h>
 #include <ioj/is_any.h>
+#include <ioj/string_view.h>
 #include <ioj/strings.h>
 
 #include <lispb/cpp/binary_operator.h>
@@ -139,9 +140,8 @@ auto CppRenderer::render(CppFileDefinition const& file) -> ErrorOr<std::string> 
     std::vector<std::string> system;
 
     for (auto const dependency : dependencies) {
-        ioj::StringDecodeBuffer buffer;
-        auto const path{ir_.strings.view(dependency, buffer)};
-        (include_is_system(path) ? system : quoted).emplace_back(path);
+        auto const path{ir_.strings.view(dependency)};
+        (include_is_system(path.as_view()) ? system : quoted).emplace_back(path.as_view());
     }
 
     if (!quoted.empty()) {
@@ -189,9 +189,9 @@ auto CppRenderer::append_type(std::string& output, CppTypeId const type, RenderC
 
     auto const shape{ir_.types.shapes_[type.value]};
 
-    ioj::StringDecodeBuffer buffer;
     if (shape.form == CppTypeForm::raw) {
-        output += ir_.types.spelling(type, buffer);
+        auto const spelling{ir_.types.spelling(type)};
+        output += spelling.as_view();
     } else if (shape.form == CppTypeForm::named) {
         std::vector<StringId> components;
 
@@ -214,7 +214,8 @@ auto CppRenderer::append_type(std::string& output, CppTypeId const type, RenderC
         RETURN_IF_ERROR(append_type(output, shape.owner, ctx));
 
         output += "::";
-        output += ir_.strings.view(shape.member, buffer);
+        auto const member{ir_.strings.view(shape.member)};
+        output += member.as_view();
     } else {
         for (auto const part :
              std::span{ir_.types.parts_}.subspan(shape.parts.offset, shape.parts.count)) {
@@ -222,7 +223,8 @@ auto CppRenderer::append_type(std::string& output, CppTypeId const type, RenderC
                 RETURN_IF_ERROR(append_type(output, part.type, ctx));
 
             } else {
-                output += ir_.strings.view(part.text, buffer);
+                auto const text{ir_.strings.view(part.text)};
+                output += text.as_view();
             }
         }
     }
@@ -312,14 +314,14 @@ auto CppRenderer::append_name(std::string& output,
     using Result = DiagnosticId;
 
     std::string canonical;
-    ioj::StringDecodeBuffer buffer;
 
     for (auto const component : components) {
         if (!canonical.empty()) {
             canonical += "::";
         }
 
-        canonical += ir_.strings.view(component, buffer);
+        auto const text{ir_.strings.view(component)};
+        canonical += text.as_view();
     }
 
     auto target_result{resolve_name(components, origin, state_.current)};
@@ -345,7 +347,8 @@ auto CppRenderer::append_name(std::string& output,
                     output += "::";
                 }
 
-                output += ir_.strings.view(components[component], buffer);
+                auto const text{ir_.strings.view(components[component])};
+                output += text.as_view();
             }
 
             return {};
@@ -376,8 +379,8 @@ auto CppRenderer::declaration_name(Syntax syntax) -> StringId {
         return {};
     }
 
-    ioj::StringDecodeBuffer buffer;
-    auto const text{ir_.strings.view(ir_.named_exprs_.spelling[syntax.index()], buffer)};
+    auto const spelling{ir_.strings.view(ir_.named_exprs_.spelling[syntax.index()])};
+    auto const text{spelling.as_view()};
     return ir_.strings.intern(text.substr(0, text.find_first_of("<:")));
 }
 
@@ -404,8 +407,8 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
     for (auto const node : children) {
         auto const i{node.index()};
         auto add_name = [&](auto name, CppDeclarationId declaration) {
-            ioj::StringDecodeBuffer buffer;
-            auto const text{ir_.strings.view(name, buffer)};
+            auto const spelling{ir_.strings.view(name)};
+            auto const text{spelling.as_view()};
             if (!text.empty()) {
                 environments.declare(environment,
                                      ir_.strings.intern(text.substr(0, text.find_first_of("<:"))),
@@ -419,10 +422,10 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
 
         switch (node.kind()) {
             case NodeKind::Namespace: {
-                ioj::StringDecodeBuffer buffer;
-                auto const name{ir_.strings.view(ir_.namespace_nodes_.name[i], buffer)};
+                auto const name{ir_.strings.view(ir_.namespace_nodes_.name[i])};
                 auto nested{environment};
-                for (auto const component : environment_detail::components(ir_.strings, name)) {
+                for (auto const component :
+                     environment_detail::components(ir_.strings, name.as_view())) {
                     ASSIGN_OR_RETURN(
                         nested,
                         environments.named(
@@ -538,11 +541,10 @@ auto CppRenderer::collect_environment(EnvironmentId environment,
             case NodeKind::Raw:
             case NodeKind::RawLines:
                 if (!bindings_known && !has_bindings) {
-                    ioj::StringDecodeBuffer buffer;
                     auto const text{node.kind() == NodeKind::Raw
-                                        ? ir_.strings.view(ir_.raw_nodes_.text[i], buffer)
-                                        : std::string_view{}};
-                    if ((!text.empty() && !text.starts_with("#include ")) ||
+                                        ? ir_.strings.view(ir_.raw_nodes_.text[i])
+                                        : ioj::StringView{}};
+                    if ((!text.empty() && !text.as_view().starts_with("#include ")) ||
                         node.kind() == NodeKind::RawLines) {
                         environments.mark_unknown(environment);
                     }
@@ -857,10 +859,10 @@ auto CppRenderer::append_integer_constant(std::string& output,
     if (conversion) {
         auto brace_integer_type_result{brace_integer_type(destination.type, destination.scope)};
         RETURN_IF_ERROR(brace_integer_type_result);
-        ioj::StringDecodeBuffer buffer;
-        braces = integer_contains(*brace_integer_type_result, value.number) &&
-                 ir_.types.spelling(destination.type, buffer).find_first_of(" \t\r\n*&") ==
-                     std::string_view::npos;
+        if (integer_contains(*brace_integer_type_result, value.number)) {
+            auto const spelling{ir_.types.spelling(destination.type)};
+            braces = spelling.as_view().find_first_of(" \t\r\n*&") == std::string_view::npos;
+        }
     }
 
     if (conversion) {
@@ -1170,7 +1172,6 @@ auto CppRenderer::append_expr(std::string& output,
         output += '(';
     }
 
-    ioj::StringDecodeBuffer buffer;
     switch (expr.kind()) {
         case ExprKind::Parenthesized:
             output += '(';
@@ -1178,9 +1179,11 @@ auto CppRenderer::append_expr(std::string& output,
 
             output += ')';
             break;
-        case ExprKind::Literal:
-            output += ir_.strings.view(ir_.literal_exprs_.spelling[index], buffer);
+        case ExprKind::Literal: {
+            auto const spelling{ir_.strings.view(ir_.literal_exprs_.spelling[index])};
+            output += spelling.as_view();
             break;
+        }
         case ExprKind::BooleanLiteral:
             output += index != 0 ? "true" : "false";
             break;
@@ -1204,12 +1207,13 @@ auto CppRenderer::append_expr(std::string& output,
         case ExprKind::F64Literal:
             expr_detail::append_floating_literal(output, ir_.numeric_literal_exprs_.f64[index]);
             break;
-        case ExprKind::StringLiteral:
+        case ExprKind::StringLiteral: {
+            auto const text{ir_.strings.view(ir_.string_literal_exprs_[index])};
             output += '"';
-            append_escaped_cpp_string(output,
-                                      ir_.strings.view(ir_.string_literal_exprs_[index], buffer));
+            append_escaped_cpp_string(output, text.as_view());
             output += '"';
             break;
+        }
         case ExprKind::Call: {
             RETURN_IF_ERROR(append_expr(output, ir_.call_exprs_.callee[index], ctx, 12));
 
@@ -1235,12 +1239,14 @@ auto CppRenderer::append_expr(std::string& output,
             output += ')';
             break;
         }
-        case ExprKind::MemberAccess:
+        case ExprKind::MemberAccess: {
             RETURN_IF_ERROR(append_expr(output, ir_.member_exprs_.object[index], ctx, 12));
 
+            auto const member{ir_.strings.view(ir_.member_exprs_.member[index])};
             output += '.';
-            output += ir_.strings.view(ir_.member_exprs_.member[index], buffer);
+            output += member.as_view();
             break;
+        }
         case ExprKind::Subscript:
             RETURN_IF_ERROR(append_expr(output, ir_.subscript_exprs_.object[index], ctx, 12));
 
@@ -1354,9 +1360,9 @@ auto CppRenderer::append_parameters(std::string& output,
 
         auto const name{view.name};
         if (name != StringId{}) {
-            ioj::StringDecodeBuffer buffer;
+            auto const spelling{ir_.strings.view(name)};
             output += ' ';
-            output += ir_.strings.view(name, buffer);
+            output += spelling.as_view();
             state_.environments.declare(state_.current, name, CppDeclarationId{parameter});
         }
     }
@@ -1440,10 +1446,10 @@ auto CppRenderer::signature(std::uint32_t index,
         auto const count{members.size()};
 
         for (std::size_t m{}; m < count; ++m) {
-            ioj::StringDecodeBuffer buffer;
             auto const name{members[m]};
+            auto const spelling{ir_.strings.view(name)};
             output += m == 0 ? " : " : ", ";
-            output += ir_.strings.view(name, buffer);
+            output += spelling.as_view();
             auto const member{state.environments.lookup_local(enclosing, name)};
             TypeDestination type{};
             if (member.status == LookupStatus::found) {
@@ -1479,8 +1485,8 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
 
     auto type = [&](CppTypeId id) -> DiagnosticId { return append_type(output, id, ctx); };
     auto text = [&](StringId id) {
-        ioj::StringDecodeBuffer buffer;
-        output += ir_.strings.view(id, buffer);
+        auto const value{ir_.strings.view(id)};
+        output += value.as_view();
     };
     auto expr = [&](Syntax id) -> DiagnosticId { return append_expr(output, id, ctx); };
     auto scoped_nodes = [&](ioj::IndexSpan children) -> DiagnosticId {
@@ -1651,9 +1657,8 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             break;
         }
         case NodeKind::Include: {
-            ioj::StringDecodeBuffer buffer;
-            auto const path{ir_.strings.view(ir_.include_nodes_.path[i], buffer)};
-            include(path, include_is_system(path, ir_.include_nodes_.style[i]));
+            auto const path{ir_.strings.view(ir_.include_nodes_.path[i])};
+            include(path.as_view(), include_is_system(path.as_view(), ir_.include_nodes_.style[i]));
             break;
         }
         case NodeKind::IncludeDependencies: {
@@ -1811,17 +1816,16 @@ auto CppRenderer::append_node(std::string& output, NodeId node, RenderContext co
             break;
         }
         case NodeKind::Namespace: {
-            ioj::StringDecodeBuffer buffer;
-            auto const name{ir_.strings.view(ir_.namespace_nodes_.name[i], buffer)};
+            auto const name{ir_.strings.view(ir_.namespace_nodes_.name[i])};
             output += "namespace ";
-            output += name;
+            output += name.as_view();
             output += " {\n";
             state.current = state.node_environments.at(RenderState::node_key(node, enclosing));
             RETURN_IF_ERROR(append_nodes(output, ir_.nodes(ir_.namespace_nodes_.children[i]), ctx));
 
             close("} // namespace");
             output += ' ';
-            output += name;
+            output += name.as_view();
             break;
         }
         case NodeKind::Invalid:
@@ -1868,15 +1872,16 @@ auto CppRenderer::append_expr(std::string& output,
 
     auto const index{syntax.index()};
 
-    ioj::StringDecodeBuffer buffer;
     switch (syntax.kind()) {
         case SyntaxKind::expression:
             RETURN_IF_ERROR(append_expr(output, syntax.expression(), ctx, minimum, equal));
 
             break;
-        case SyntaxKind::name:
-            output += ir_.strings.view(ir_.named_exprs_.spelling[index], buffer);
+        case SyntaxKind::name: {
+            auto const spelling{ir_.strings.view(ir_.named_exprs_.spelling[index])};
+            output += spelling.as_view();
             break;
+        }
         case SyntaxKind::type_reference:
             RETURN_IF_ERROR(append_type(output, CppTypeId{index}, ctx));
 
@@ -1898,30 +1903,36 @@ auto CppRenderer::append_expr(std::string& output,
 
             output += '>';
             break;
-        case SyntaxKind::member_name:
+        case SyntaxKind::member_name: {
             RETURN_IF_ERROR(append_expr(output, ir_.member_exprs_.object[index], ctx, 12));
 
+            auto const member{ir_.strings.view(ir_.member_exprs_.member[index])};
             output += '.';
-            output += ir_.strings.view(ir_.member_exprs_.member[index], buffer);
+            output += member.as_view();
             break;
-        case SyntaxKind::scope_name:
+        }
+        case SyntaxKind::scope_name: {
             RETURN_IF_ERROR(append_type(output, ir_.scope_name_owners_[index], ctx));
 
+            auto const member{ir_.strings.view(ir_.scope_name_members_[index])};
             output += "::";
-            output += ir_.strings.view(ir_.scope_name_members_[index], buffer);
+            output += member.as_view();
             break;
+        }
         case SyntaxKind::initializer_list:
             RETURN_IF_ERROR(
                 append_initializer_list(output, ir_.initializer_exprs_.elements[index], {}, ctx));
 
             break;
-        case SyntaxKind::designated_initializer:
+        case SyntaxKind::designated_initializer: {
+            auto const member{ir_.strings.view(ir_.designated_members_[index])};
             output += '.';
-            output += ir_.strings.view(ir_.designated_members_[index], buffer);
+            output += member.as_view();
             output += " = ";
             RETURN_IF_ERROR(append_expr(output, ir_.designated_values_[index], ctx, 1));
 
             break;
+        }
         case SyntaxKind::invalid:
             std::unreachable();
     }

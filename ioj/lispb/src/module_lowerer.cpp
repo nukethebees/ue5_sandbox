@@ -111,8 +111,9 @@ auto ModuleLowerer::lower_modules(CppExport output,
     for (auto type : graph.types()) {
         if (type.kind() == TypeKind::Record &&
             ctx.layouts.alignment_kind(type) == AlignmentKind::Explicit) {
+            auto const spelling{ctx.spelling(type)};
             RETURN_IF_ERROR(
-                ctx.layouts.resolve(diagnostics, ir.strings, graph, type, ctx.spelling(type)));
+                ctx.layouts.resolve(diagnostics, ir.strings, graph, type, spelling.as_view()));
         }
     }
 
