@@ -50,6 +50,7 @@
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/time/sim_clock.h>
+#include <ioj/virtual_array.h>
 
 #include <algorithm>
 #include <cassert>
@@ -63,7 +64,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace ioj {
 namespace {
@@ -994,7 +994,7 @@ void Application::publish_catalog() {
                      "Too many unlocked levels (maximum 65535).");
         return;
     }
-    std::vector<CatalogControl> entries;
+    VirtualArray<CatalogControl> entries;
     auto& levels{loaded->levels};
     auto const level_count{levels.entries.size()};
     assert(rows.levels.size() == level_count);
@@ -1065,7 +1065,7 @@ auto Application::resolve_level(LevelHandle handle) const -> LevelIndex {
 void Application::publish_profiles() {
     auto const profile_ids{profiles_.profile_ids()};
     auto const& active_profile_id{profiles_.active_profile_id()};
-    menu_.replace_profiles(std::vector(std::from_range, profile_ids), active_profile_id);
+    menu_.replace_profiles(profile_ids, active_profile_id);
     auto const& selected_profile_id{menu_.selected_profile_id()};
     if (!selected_profile_id.empty()) {
         if (auto report{profile_browser_.load_profile_report(profiles_, selected_profile_id)};
@@ -1073,7 +1073,7 @@ void Application::publish_profiles() {
             errors_.warn(ApplicationErrorKind::OpenProfiles, report.error());
         }
     }
-    std::vector<std::string> outcome_ids;
+    VirtualArray<std::string> outcome_ids;
     if (auto const* report{profile_browser_.loaded_profile_report()};
         report && report->profile_id.ref() == selected_profile_id) {
         for (auto const& row : report->outcomes) {

@@ -92,7 +92,7 @@ auto MainMenu::navigation_blocked() const -> bool {
     return draft_.binding_edit().prompt != BindingPrompt::Closed ||
            profile_page_ == ProfilePage::Create;
 }
-void MainMenu::replace_catalog(std::vector<CatalogControl> entries,
+void MainMenu::replace_catalog(VirtualArray<CatalogControl> entries,
                                PlayerSettingsView const& settings) {
     levels_ = std::move(entries);
     auto const visible{[this](auto const& row) { return row.visible_in(category_); }};
@@ -105,17 +105,18 @@ void MainMenu::replace_catalog(std::vector<CatalogControl> entries,
         }
     }
 }
-void MainMenu::replace_profiles(std::vector<std::string> ids, std::string_view active_id) {
-    profile_ids_ = std::move(ids);
+void MainMenu::replace_profiles(std::span<std::string const> ids, std::string_view active_id) {
+    profile_ids_.clear();
+    profile_ids_.push_back(ids);
     active_profile_id_ = active_id;
     if (!std::ranges::contains(profile_ids_, selected_profile_id_)) {
         selected_profile_id_ = active_profile_id_;
     }
 }
-void MainMenu::replace_outcomes(std::vector<std::string> ids) {
+void MainMenu::replace_outcomes(VirtualArray<std::string> ids) {
     outcome_ids_ = std::move(ids);
     if (!std::ranges::contains(outcome_ids_, selected_outcome_)) {
-        selected_outcome_ = outcome_ids_.empty() ? std::string{} : outcome_ids_.front();
+        selected_outcome_ = outcome_ids_.empty() ? std::string{} : outcome_ids_[0];
     }
 }
 auto MainMenu::pause_item() const -> host::PauseMenuItem {

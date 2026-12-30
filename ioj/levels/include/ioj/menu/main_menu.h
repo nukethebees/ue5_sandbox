@@ -9,9 +9,11 @@
 #include <ioj/levels/level_catalog_category.h>
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/player_settings_view.h>
+#include <ioj/virtual_array.h>
 
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -128,9 +130,9 @@ class MainMenu {
     void remember_level(std::string id) { selected_level_ = std::move(id); }
     void select_profile(std::string_view id) { selected_profile_id_ = id; }
     void clear_catalog() { levels_.clear(); }
-    void replace_catalog(std::vector<CatalogControl> entries, PlayerSettingsView const& settings);
-    void replace_profiles(std::vector<std::string> ids, std::string_view active_id);
-    void replace_outcomes(std::vector<std::string> ids);
+    void replace_catalog(VirtualArray<CatalogControl> entries, PlayerSettingsView const& settings);
+    void replace_profiles(std::span<std::string const> ids, std::string_view active_id);
+    void replace_outcomes(VirtualArray<std::string> ids);
 
     auto pause_item() const -> host::PauseMenuItem;
     auto select_pause_item(host::PauseMenuItem item) -> bool;
@@ -178,9 +180,9 @@ class MainMenu {
     std::string duration_;
     levels::PresentationMode presentation_mode_{levels::PresentationMode::Visual};
 
-    std::vector<CatalogControl> levels_;
-    std::vector<std::string> profile_ids_;
-    std::vector<std::string> outcome_ids_;
+    VirtualArray<CatalogControl> levels_;
+    VirtualArray<std::string> profile_ids_;
+    VirtualArray<std::string> outcome_ids_;
     std::string active_profile_id_;
     std::string profile_display_name_;
 };
