@@ -31,7 +31,6 @@
 #include <cstddef>
 #include <format>
 #include <limits>
-#include <memory_resource>
 #include <span>
 #include <utility>
 
@@ -291,7 +290,7 @@ auto get_entity_radius(EntityAABBs const& bounds, EntityType const type) noexcep
 auto SpatialQueryManager::cell_entities(CellCoord const cell_coord) const noexcept
     -> std::span<EntityId const> {
     assert(is_cell_coord_in_bounds(spec_, cell_coord));
-    auto const element{static_cast<std::size_t>(to_index(spec_, cell_coord).value())};
+    auto const element{to_index(spec_, cell_coord).value()};
     auto const count{cell_counts_[element]};
     if (count == 0) {
         return {};
@@ -375,14 +374,17 @@ auto SpatialQueryManager::collect_entities_in_range(EntityTables const& tables,
 // Construction and setup
 /* **************************************** */
 SpatialQueryManager::SpatialQueryManager(ValidCollisionGridSpec const spec,
-                                         EntityAABBs const& entity_bounds,
-                                         std::pmr::memory_resource& memory)
+                                         EntityAABBs const& entity_bounds)
     : spec_{spec}
     , entity_aabbs_{entity_bounds}
-    , cell_offsets_{num_cells(spec).value(), &memory}
-    , cell_counts_{num_cells(spec).value(), &memory}
+    , cell_offsets_{Positive<std::uint32_t>::make(num_cells(spec).value())}
+    , cell_counts_{Positive<std::uint32_t>::make(num_cells(spec).value())}
     , non_empty_cell_indices_{Positive<std::uint32_t>::make(num_cells(spec).value())}
     , entities_{Positive<std::uint32_t>{WorldAabbs::max_size()}} {
+    auto const cell_count{num_cells(spec).value()};
+    cell_offsets_.add_defaulted(cell_count);
+    cell_counts_.add_defaulted(cell_count);
+
     for (auto const type : EnumTraits<EntityType>::values) {
         entity_radii_[type] = get_entity_radius(entity_bounds, type);
     }
@@ -477,8 +479,7 @@ void SpatialQueryManager::trace_aabbs_impl(Vec3fView<true> const start_locations
         auto nearest_t{no_trace_hit};
         EntityId nearest_entity;
 
-        auto const trace_cell{[&](CellIndex::value_type const cell_index) noexcept {
-            auto const element{static_cast<std::size_t>(cell_index)};
+        auto const trace_cell{[&](CellIndex::value_type const element) noexcept {
             auto const count{cell_counts_[element]};
             auto const entity_count{static_cast<std::uint32_t>(count)};
             if (entity_count > 0) {
@@ -636,8 +637,7 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
         IOJ_PROFILE_SCOPE("SpatialQueryManager::begin_entity_grid");
 
         for (auto const encoded_cell_index : non_empty_cell_indices_) {
-            auto const cell_index{encoded_cell_index.value()};
-            cell_counts_[static_cast<std::size_t>(cell_index)] = 0;
+            cell_counts_[encoded_cell_index.value()] = 0;
         }
 
         non_empty_cell_indices_.clear();
@@ -683,8 +683,7 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
 
         CellEntryOffset entry_count{};
         for (auto const encoded_cell_index : non_empty_cell_indices_) {
-            auto const cell_index{encoded_cell_index.value()};
-            auto const element{static_cast<std::size_t>(cell_index)};
+            auto const element{encoded_cell_index.value()};
             entry_count += cell_counts_[element];
             cell_offsets_[element] = entry_count;
         }
@@ -733,7 +732,7 @@ void SpatialQueryManager::refresh_spatial_index(EntityTables const& tables) {
                     auto cell_index{row_index};
                     for (auto x{min_cell.x()}; x <= max_x; ++x, ++cell_index) {
                         auto const destination{
-                            --cell_offsets_[static_cast<std::size_t>(cell_index)]};
+                            --cell_offsets_[static_cast<std::uint32_t>(cell_index)]};
                         entities_[destination] = entity_ids[entity_index];
                         output_min_points.set(destination, min_point);
                         output_max_points.set(destination, max_point);
@@ -781,7 +780,7 @@ void SpatialQueryManager::write_entity_bounds(EntityId const id, WorldAabb const
         for (auto y{min_coord.y()}; y <= max_y; ++y) {
             auto cell_index{row_index};
             for (auto x{min_coord.x()}; x <= max_x; ++x, ++cell_index) {
-                auto& count{cell_counts_[static_cast<std::size_t>(cell_index)]};
+                auto& count{cell_counts_[static_cast<std::uint32_t>(cell_index)]};
                 if (count == 0) {
                     non_empty_cell_indices_.emplace_back(
                         static_cast<CellIndex::value_type>(cell_index));
@@ -818,7 +817,7 @@ auto SpatialQueryManager::count_overlaps(WorldAabb const& query_bounds,
         for (auto y{min_coord.y()}; y <= max_y; ++y) {
             auto cell_index{row_index};
             for (auto x{min_coord.x()}; x <= max_x; ++x, ++cell_index) {
-                auto const element{static_cast<std::size_t>(cell_index)};
+                auto const element{static_cast<std::uint32_t>(cell_index)};
                 auto const begin{cell_offsets_[element]};
                 auto const end{begin + cell_counts_[element]};
                 for (auto row{begin}; row < end; ++row) {

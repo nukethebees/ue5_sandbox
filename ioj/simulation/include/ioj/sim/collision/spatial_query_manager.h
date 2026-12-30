@@ -16,11 +16,8 @@
 #include <ioj/virtual_array.h>
 #include <ioj/world_aabb.h>
 
-#include <cstddef>
 #include <cstdint>
-#include <memory_resource>
 #include <span>
-#include <vector>
 
 namespace ioj::sim {
 using OverlapEntryCount = std::uint32_t;
@@ -51,9 +48,7 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Construction and setup
     /* **************************************** */
-    SpatialQueryManager(ValidCollisionGridSpec spec,
-                        EntityAABBs const& entity_bounds,
-                        std::pmr::memory_resource& memory = *std::pmr::get_default_resource());
+    SpatialQueryManager(ValidCollisionGridSpec spec, EntityAABBs const& entity_bounds);
     SpatialQueryManager(SpatialQueryManager const&) = delete;
     SpatialQueryManager(SpatialQueryManager&&) = delete;
     auto operator=(SpatialQueryManager const&) -> SpatialQueryManager& = delete;
@@ -113,7 +108,7 @@ struct SpatialQueryManager {
         for (auto z{first.z()}; z <= max_z; ++z) {
             for (auto y{first.y()}; y <= max_y; ++y) {
                 for (auto x{first.x()}; x <= max_x; ++x) {
-                    auto const cell{static_cast<std::size_t>(x + y * stride + z * plane)};
+                    auto const cell{static_cast<std::uint32_t>(x + y * stride + z * plane)};
                     auto const begin{cell_offsets_[cell]};
                     auto const end{begin + cell_counts_[cell]};
                     for (auto row{begin}; row < end; ++row) {
@@ -192,8 +187,8 @@ struct SpatialQueryManager {
     /* **************************************** */
     // Entity grid
     /* **************************************** */
-    std::pmr::vector<CellEntryOffset> cell_offsets_;
-    std::pmr::vector<CellEntryCount> cell_counts_;
+    VirtualArray<CellEntryOffset> cell_offsets_;
+    VirtualArray<CellEntryCount> cell_counts_;
     VirtualArray<CellIndex> non_empty_cell_indices_;
 
     VirtualArray<EntityId> entities_;
