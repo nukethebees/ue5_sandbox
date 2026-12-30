@@ -29,7 +29,6 @@
 #include <cassert>
 #include <cmath>
 #include <cstddef>
-#include <format>
 #include <limits>
 #include <span>
 #include <utility>
@@ -749,18 +748,9 @@ void SpatialQueryManager::write_entity_bounds(EntityId const id, WorldAabb const
     auto const spec{grid_spec()};
     auto const row_stride{spec.dimensions.x()};
     auto const plane_stride{row_stride * spec.dimensions.y()};
-    auto const entity_type{id.entity_type()};
     auto const [min_coord, max_coord]{to_cell_coord_bounds(spec, bounds.min, bounds.max)};
     if (!is_cell_coord_in_bounds(spec, min_coord) || !is_cell_coord_in_bounds(spec, max_coord)) {
-        fatal_error(std::format("Collision-grid entity ID {} type {} has world AABB {} through {}, "
-                                "cell AABB {} through {}, outside grid dimensions {}",
-                                id.raw_value(),
-                                std::to_underlying(entity_type),
-                                bounds.min,
-                                bounds.max,
-                                min_coord,
-                                max_coord,
-                                spec.dimensions));
+        fatal_error("Entity AABB outside of grid");
     }
 
     entity_cell_data_.reserve(entity_cell_data_.size() + 1);
