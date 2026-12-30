@@ -1,6 +1,7 @@
 #include <ioj/sim/levels/level_compilation.h>
 
 #include <ioj/expected.h>
+#include <ioj/frame_array.h>
 #include <ioj/index_span.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/expressions/expr_compilation_context.h>
@@ -204,14 +205,17 @@ auto compile_level(LevelDefinition const& level,
         spawn_effects.push_back(definitions.add_spawn_event(
             IndexSpan::from_half_open(first_group, spawn_groups.size())));
     }
-    auto const timers{output.timers.add(logic.timer_count, scratch)};
+    FrameArray<sim::TimerHandle> timers;
+    timers.set_num(logic.timer_count);
+    output.timers.add(timers.view());
+
     std::unordered_map<EntityId, sim::LevelEntityRef> entities;
     for (std::uint32_t i{}; i < entity_count; ++i) {
         entities.emplace(level_entities[i].id, sim::LevelEntityRef{i});
     }
     std::pmr::vector<sim::ExprHandle> expressions(logic.expressions.size(), &scratch);
     output.conditions.append(
-        logic.payloads, logic.expressions, {entities, timers, scratch}, expressions);
+        logic.payloads, logic.expressions, {entities, timers.view(), scratch}, expressions);
 
     for (auto const& latch : logic.latches) {
         output.conditions.add_latch({expressions[latch.when], expressions[latch.value]});

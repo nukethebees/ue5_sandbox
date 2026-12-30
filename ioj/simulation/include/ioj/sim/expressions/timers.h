@@ -6,8 +6,7 @@
 #include <ioj/virtual_array.h>
 
 #include <cstdint>
-#include <memory_resource>
-#include <vector>
+#include <span>
 
 namespace ioj::sim {
 // Track level countdowns in simulation ticks.
@@ -15,8 +14,7 @@ class Timers {
   public:
     auto add() noexcept -> TimerHandle;
     auto add(TimerTicks duration) noexcept -> TimerHandle;
-    auto add(std::uint32_t count, std::pmr::memory_resource& memory)
-        -> std::pmr::vector<TimerHandle>;
+    void add(std::span<TimerHandle> handles) noexcept;
     void start(TimerHandle handle, TimerTicks duration) noexcept;
     void tick(TimerTicks ticks) noexcept;
     auto elapsed(TimerHandle handle) const noexcept -> bool;

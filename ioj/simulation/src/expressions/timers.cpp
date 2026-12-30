@@ -15,19 +15,16 @@ auto Timers::add(TimerTicks const duration) noexcept -> TimerHandle {
     start(handle, duration);
     return handle;
 }
-auto Timers::add(std::uint32_t const count, std::pmr::memory_resource& memory)
-    -> std::pmr::vector<TimerHandle> {
+void Timers::add(std::span<TimerHandle> const handles) noexcept {
     auto const first{states_.size()};
-    assert(count <= TimerHandle::invalid_value - first);
+    assert(handles.size() <= TimerHandle::invalid_value - first);
+    auto const count{static_cast<std::uint32_t>(handles.size())};
     static_assert(detail::TimerState{} == detail::TimerState::NotStarted);
     states_.add_defaulted(count);
 
-    std::pmr::vector<TimerHandle> handles{&memory};
-    handles.reserve(count);
     for (std::uint32_t index{}; index < count; ++index) {
-        handles.emplace_back(first + index);
+        handles[index] = TimerHandle{first + index};
     }
-    return handles;
 }
 void Timers::start(TimerHandle const handle, TimerTicks const duration) noexcept {
     assert(is_valid(handle));
