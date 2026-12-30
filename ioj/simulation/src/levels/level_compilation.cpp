@@ -5,15 +5,19 @@
 #include <ioj/index_span.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/expressions/expr_compilation_context.h>
+#include <ioj/sim/expressions/expr_handle.h>
 #include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/levels/level_event_manager.h>
 #include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/time/sim_time.h>
 #include <ioj/sim/vector_projections.h>
+#include <ioj/virtual_array.h>
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <memory_resource>
+#include <span>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -67,9 +71,9 @@ auto compile_level(LevelDefinition const& level,
     }
 
     auto const level_entities{definition.entities()};
-    std::pmr::vector<EventSource> sources{&scratch};
+    VirtualArray<EventSource> sources;
     auto const entity_count{static_cast<std::uint32_t>(level_entities.size())};
-    sources.reserve(static_cast<std::size_t>(entity_count));
+    sources.reserve(entity_count);
     for (std::uint32_t index{}; index < entity_count; ++index) {
         auto const& entity{level_entities[static_cast<std::size_t>(index)]};
         if (entity.archetype != EntityArchetype::PlayerFighter && !grouped.contains(entity.id)) {
@@ -152,7 +156,7 @@ auto compile_level(LevelDefinition const& level,
     };
 
     auto const source_count{sources.size()};
-    std::size_t first{};
+    std::uint32_t first{};
     while (first < source_count) {
         auto const tick{sources[first].execution_tick};
         auto const fighter_offset{static_cast<std::int32_t>(fighter_spawns.size())};
@@ -185,7 +189,9 @@ auto compile_level(LevelDefinition const& level,
         }
         first = end;
     }
-    std::pmr::vector<sim::EventHandle> spawn_effects{&scratch};
+
+    VirtualArray<sim::EventHandle> spawn_effects;
+    spawn_effects.reserve(static_cast<std::uint32_t>(logic.spawn_groups.size()));
     for (auto const& group : logic.spawn_groups) {
         auto const fighter_offset{static_cast<std::int32_t>(fighter_spawns.size())};
         auto const capital_offset{capital_end};
@@ -213,16 +219,20 @@ auto compile_level(LevelDefinition const& level,
     for (std::uint32_t i{}; i < entity_count; ++i) {
         entities.emplace(level_entities[i].id, sim::LevelEntityRef{i});
     }
-    std::pmr::vector<sim::ExprHandle> expressions(logic.expressions.size(), &scratch);
+
+    VirtualArray<sim::ExprHandle> expressions;
+    expressions.add_defaulted(static_cast<std::uint32_t>(logic.expressions.size()));
     output.conditions.append(
         logic.payloads, logic.expressions, {entities, timers.view()}, expressions);
 
     for (auto const& latch : logic.latches) {
         output.conditions.add_latch({expressions[latch.when], expressions[latch.value]});
     }
-    auto compile_effects{[&](std::span<EffectRef const> effects)
-                             -> LevelCompilationResult<std::pmr::vector<sim::EventHandle>> {
-        std::pmr::vector<sim::EventHandle> result{&scratch};
+
+    auto compile_effects{[&](std::span<EffectRef const> effects,
+                             VirtualArray<sim::EventHandle>& result) -> Result {
+        result.clear();
+        result.reserve(static_cast<std::uint32_t>(effects.size()));
         for (auto const effect : effects) {
             auto const row{effect.index()};
             switch (effect.kind()) {
@@ -245,8 +255,7 @@ auto compile_level(LevelDefinition const& level,
                     auto const& start{logic.payloads.timer_starts[row]};
                     auto duration{compile_timer_duration(Duration::make(start.seconds), tick_rate)};
                     if (!duration) {
-                        return ioj::err<LevelCompilationResult<std::pmr::vector<sim::EventHandle>>>(
-                            std::move(duration.error()));
+                        return ioj::err<Result>(std::move(duration.error()));
                     }
                     result.push_back(
                         definitions.add_start_timer_event({timers[start.timer], *duration}));
@@ -254,21 +263,24 @@ auto compile_level(LevelDefinition const& level,
                 }
             }
         }
-        return result;
+        return {};
     }};
-    auto initial{compile_effects(logic.initial_effects)};
-    if (!initial) {
-        return ioj::err<Result>(std::move(initial.error()));
+
+    VirtualArray<sim::EventHandle> effects;
+    if (auto initial{compile_effects(logic.initial_effects, effects)}; !initial) {
+        return initial;
     }
-    for (auto const event : *initial) {
+
+    for (auto const event : effects) {
         definitions.enqueue(event);
     }
+
     for (auto const& rule : logic.rules) {
-        auto effects{compile_effects(rule.effects)};
-        if (!effects) {
-            return ioj::err<Result>(std::move(effects.error()));
+        if (auto compiled{compile_effects(rule.effects, effects)}; !compiled) {
+            return compiled;
         }
-        definitions.add_trigger(expressions[rule.when], *effects);
+
+        definitions.add_trigger(expressions[rule.when], effects);
     }
     return {};
 }
