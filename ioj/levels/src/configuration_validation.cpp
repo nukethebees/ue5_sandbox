@@ -25,8 +25,7 @@ void check_number(Diagnostics& errors,
                   bool valid,
                   std::string_view message) {
     if (!valid) {
-        errors.emplace_back(
-            DiagnosticCode::InvalidNumber, field_path(path, field), std::string{message});
+        errors.add(DiagnosticCode::InvalidNumber, field_path(path, field), message);
     }
 }
 
@@ -252,19 +251,18 @@ void validate_configuration(settings::Settings const& settings,
     for (std::size_t index{}; index < count; ++index) {
         auto const& point{points[index]};
         if (!is_finite(point.position)) {
-            errors.emplace_back(
+            errors.add(
                 DiagnosticCode::InvalidNumber,
                 field_path(
                     path, std::format("entity-geometry.fighter-launch-points[{}].position", index)),
                 "Expected a finite launch position");
         }
         if (!is_finite(point.direction)) {
-            errors.emplace_back(
-                DiagnosticCode::InvalidNumber,
-                field_path(
-                    path,
-                    std::format("entity-geometry.fighter-launch-points[{}].direction", index)),
-                "Expected a finite launch direction");
+            errors.add(DiagnosticCode::InvalidNumber,
+                       field_path(path,
+                                  std::format("entity-geometry.fighter-launch-points[{}].direction",
+                                              index)),
+                       "Expected a finite launch direction");
         }
     }
 
@@ -278,9 +276,9 @@ void validate_minefield_radii(std::span<Minefield const> fields,
     auto const count{fields.size()};
     for (std::size_t index{}; index < count; ++index) {
         if (!NonNegativeFinite<float>::valid(fields[index].radius)) {
-            errors.emplace_back(DiagnosticCode::InvalidNumber,
-                                std::format("{}[{}].radius", path, index),
-                                "Expected a finite nonnegative minefield radius");
+            errors.add(DiagnosticCode::InvalidNumber,
+                       std::format("{}[{}].radius", path, index),
+                       "Expected a finite nonnegative minefield radius");
         }
     }
 }
