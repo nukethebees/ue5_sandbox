@@ -263,7 +263,7 @@ void build_data_points(SeriesView const series,
         if (index == last_sample_index || index >= series.y.size()) {
             return;
         }
-        result.add({sample_x(series, index), static_cast<double>(series.y[index])});
+        result.push_back({sample_x(series, index), static_cast<double>(series.y[index])});
         last_sample_index = index;
     }};
 
@@ -356,16 +356,16 @@ void transform_points(std::span<Point2f const> const points,
     }};
 
     if (interpolation == Interpolation::StepAfter && point_count > 1) {
-        result.add(transform(points[0]));
+        result.push_back(transform(points[0]));
         for (std::size_t i{1}; i < point_count; ++i) {
-            result.add(transform({points[i].x(), points[i - 1].y()}));
-            result.add(transform(points[i]));
+            result.push_back(transform({points[i].x(), points[i - 1].y()}));
+            result.push_back(transform(points[i]));
         }
         return;
     }
 
     for (auto const point : points) {
-        result.add(transform(point));
+        result.push_back(transform(point));
     }
 }
 }

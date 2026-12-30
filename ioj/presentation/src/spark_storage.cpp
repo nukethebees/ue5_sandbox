@@ -93,7 +93,7 @@ auto SparkStorage::append_bursts(std::span<SparkBurst const> const bursts,
                                  SparkGpuBatch& pending) -> SparkSubmissionResult {
     require(std::in_range<std::uint32_t>(bursts.size()), "Too many spark bursts");
     FrameArray<std::int32_t> counts;
-    counts.set_num_uninitialised(static_cast<std::uint32_t>(bursts.size()));
+    counts.resize_uninitialised(static_cast<std::uint32_t>(bursts.size()));
     auto const selection{spark_detail::select(bursts, capacity(), counts.view())};
     auto const count{selection.admitted};
     if (count == 0) {
@@ -110,7 +110,7 @@ auto SparkStorage::append_bursts(std::span<SparkBurst const> const bursts,
             std::max(latest_expiry_time_, effect_time + bursts[index].style.lifetime.max());
     };
     if (selection.requested <= capacity()) {
-        auto const burst_count{counts.num()};
+        auto const burst_count{counts.size()};
         for (std::uint32_t index{}; index < burst_count; ++index) {
             auto const particle_count{counts[index]};
             if (particle_count == 0) {

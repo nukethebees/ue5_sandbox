@@ -20,9 +20,9 @@ struct TracePositions {
         ys.clear();
         zs.clear();
 
-        xs.set_num_uninitialised(count);
-        ys.set_num_uninitialised(count);
-        zs.set_num_uninitialised(count);
+        xs.resize_uninitialised(count);
+        ys.resize_uninitialised(count);
+        zs.resize_uninitialised(count);
         return {count, xs.data(), ys.data(), zs.data()};
     }
 
@@ -42,7 +42,7 @@ struct TraceHitScratch {
 
     auto prepare(std::uint32_t const count) noexcept -> Vec3fView<false> {
         auto const hit_locations{locations.prepare(count)};
-        entities.set_num(count);
+        entities.resize(count);
         return hit_locations;
     }
 

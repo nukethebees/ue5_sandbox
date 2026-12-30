@@ -17,14 +17,14 @@ auto combine(std::string_view const left,
     require(left.size() <= limit && right.size() <= limit - left.size(), "Path buffer too large");
 
     output.clear();
-    output.set_num_uninitialised(static_cast<std::uint32_t>(left.size() + right.size() + extra));
+    output.resize_uninitialised(static_cast<std::uint32_t>(left.size() + right.size() + extra));
     auto* next{std::copy(left.begin(), left.end(), output.data())};
     if (separate) {
         *next++ = '\\';
     }
 
     *std::copy(right.begin(), right.end(), next) = '\0';
-    return {output.data(), output.num() - 1U};
+    return {output.data(), output.size() - 1U};
 }
 }
 

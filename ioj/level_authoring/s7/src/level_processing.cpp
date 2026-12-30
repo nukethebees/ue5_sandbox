@@ -16,10 +16,10 @@ void assign_generated_entity_ids(std::span<EntitySpawnDefinition> entities) {
     FrameArray<std::string_view> explicit_ids;
     for (auto const& entity : entities) {
         if (!entity.id.empty()) {
-            explicit_ids.add(entity.id.value);
+            explicit_ids.push_back(entity.id.value);
         }
     }
-    if (explicit_ids.num() == entities.size()) {
+    if (explicit_ids.size() == entities.size()) {
         return;
     }
     std::ranges::sort(explicit_ids);

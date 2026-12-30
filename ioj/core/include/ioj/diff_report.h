@@ -28,7 +28,7 @@ struct DiffReport {
     template <typename T>
     void diff(auto const& component, T const& expected, T const& actual);
 
-    [[nodiscard]] auto empty() const -> bool { return differences.is_empty() && omitted == 0; }
+    [[nodiscard]] auto empty() const -> bool { return differences.empty() && omitted == 0; }
     [[nodiscard]] auto message() const -> std::string;
 
     FrameArray<Difference> differences;
@@ -55,11 +55,11 @@ class DiffContext {
 
     template <typename T>
     void mismatch(T const& expected, T const& actual) {
-        if (result_.differences.num() >= result_.limit) {
+        if (result_.differences.size() >= result_.limit) {
             ++result_.omitted;
             return;
         }
-        result_.differences.add({path_, describe(expected), describe(actual)});
+        result_.differences.push_back({path_, describe(expected), describe(actual)});
     }
   private:
     struct RestorePath {

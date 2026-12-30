@@ -145,7 +145,7 @@ auto ScriptBindings::finish_load(LoadToken token) -> ActiveLoad {
     assert(active != active_loads_.end());
     auto load{std::move(*active)};
     std::move(active + 1, active_loads_.end(), active);
-    active_loads_.set_num(active_loads_.num() - 1);
+    active_loads_.pop_back();
     return load;
 }
 
@@ -367,7 +367,7 @@ auto ScriptBindings::make_resolution(std::string_view label,
 
     auto const load{next_token_};
     ++next_token_.value;
-    active_loads_.add({load, file, match});
+    active_loads_.push_back({load, file, match});
 
     GcProtection const filename{scheme_,
                                 s7_make_string_with_length(scheme_,

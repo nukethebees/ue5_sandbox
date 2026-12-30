@@ -35,7 +35,7 @@ auto query_path(FrameArray<char>& output, std::string_view const operation, Quer
     DWORD capacity{MAX_PATH + 1};
     for (;;) {
         output.clear();
-        output.set_num_uninitialised(capacity);
+        output.resize_uninitialised(capacity);
         auto const length{query(output.data(), capacity)};
         if (length == 0) {
             auto const error{last_error(operation)};
@@ -44,7 +44,7 @@ auto query_path(FrameArray<char>& output, std::string_view const operation, Quer
         }
 
         if (length < capacity) {
-            output.set_num_uninitialised(length + 1);
+            output.resize_uninitialised(length + 1);
             return std::string_view{output.data(), length};
         }
 
@@ -173,7 +173,7 @@ auto FileManager::read(FileHandle const& handle,
         return std::string_view{};
     }
 
-    output.set_num_uninitialised(length);
+    output.resize_uninitialised(length);
     DWORD count{};
     if (!ReadFile(handle.get(), output.data(), length, &count, nullptr)) {
         auto const error{last_error("ReadFile")};
@@ -283,8 +283,8 @@ auto FileManager::enumerate(FileId id, DirectoryEntries& entries) noexcept
     do {
         std::string_view const name{data.cFileName};
         if (name != "." && name != "..") {
-            entries.ids.add(register_path(paths::join(directory, name, child)));
-            entries.attributes.add(packed_attributes(data.dwFileAttributes));
+            entries.ids.push_back(register_path(paths::join(directory, name, child)));
+            entries.attributes.push_back(packed_attributes(data.dwFileAttributes));
         }
     } while (FindNextFileA(search, &data));
 
@@ -326,7 +326,7 @@ auto remove_entry(FileManager& files, FileId id, FileAttributes attributes) noex
             return result;
         }
 
-        auto const count{entries.ids.num()};
+        auto const count{entries.ids.size()};
         for (std::uint32_t i{}; i < count; ++i) {
             if (auto result{remove_entry(files, entries.ids[i], entries.attributes[i])}; !result) {
                 return result;

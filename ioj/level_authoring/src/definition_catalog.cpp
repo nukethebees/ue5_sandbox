@@ -62,7 +62,7 @@ void validate_levels(s7::S7Sources const& sources, DefinitionStorage<LevelDefini
         return levels.definitions[entries[index].index];
     }};
     FrameArray<EntryState> states;
-    states.set_num(entries.size());
+    states.resize(entries.size());
     std::unordered_map<LevelId, std::uint32_t> indices;
     auto const count{entries.size()};
     for (std::uint32_t index{}; index < count; ++index) {
@@ -92,14 +92,14 @@ void validate_levels(s7::S7Sources const& sources, DefinitionStorage<LevelDefini
             !states[start].issues.errors.empty()) {
             continue;
         }
-        stack.add({start});
+        stack.push_back({start});
         states[start].visit = EntryState::Visit::Active;
-        while (!stack.is_empty()) {
+        while (!stack.empty()) {
             auto& frame{stack.view().back()};
             auto const dependencies{definition(frame.index).unlock_level_ids()};
             if (frame.next == dependencies.size()) {
                 states[frame.index].visit = EntryState::Visit::Complete;
-                stack.set_num(stack.num() - 1);
+                stack.pop_back();
                 continue;
             }
             auto const& target{dependencies[frame.next++]};
@@ -127,7 +127,7 @@ void validate_levels(s7::S7Sources const& sources, DefinitionStorage<LevelDefini
                 }
             } else if (states[next].visit == EntryState::Visit::Unvisited) {
                 states[next].visit = EntryState::Visit::Active;
-                stack.add({next});
+                stack.push_back({next});
             }
         }
     }
@@ -160,12 +160,12 @@ void validate_campaigns(s7::S7Sources const& sources,
     FrameArray<std::string_view> available;
     available.reserve(levels.definitions.size());
     for (auto const& level : levels.definitions) {
-        available.add(level.metadata().id.value);
+        available.push_back(level.metadata().id.value);
     }
     std::ranges::sort(available);
     std::unordered_map<CampaignId, std::uint32_t> indices;
     FrameArray<EntryState> states;
-    states.set_num(campaigns.size());
+    states.resize(campaigns.size());
     auto const count{campaigns.size()};
     for (std::uint32_t index{}; index < count; ++index) {
         if (!campaigns[index].succeeded()) {

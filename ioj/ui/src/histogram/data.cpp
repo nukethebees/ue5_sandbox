@@ -10,14 +10,14 @@ namespace ioj::ui::histogram {
 void Data::set_samples(std::span<float const> samples) {
     require(std::in_range<std::uint32_t>(samples.size()), "Too many histogram samples");
     auto const count{static_cast<std::uint32_t>(samples.size())};
-    if (count > samples_.num()) {
-        samples_.set_num_uninitialised(count);
+    if (count > samples_.size()) {
+        samples_.resize_uninitialised(count);
     }
     // The source may be a slice of the previous samples.
     if (count != 0) {
         std::memmove(samples_.data(), samples.data(), samples.size_bytes());
     }
-    samples_.set_num_uninitialised(count);
+    samples_.resize_uninitialised(count);
     rebuild_bins();
 }
 

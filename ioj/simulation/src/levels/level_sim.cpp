@@ -266,9 +266,9 @@ void LevelSim::advance_tick(float const tick_period) {
                 FrameArray<float> xs{&phase_coordinator};
                 FrameArray<float> ys{&phase_coordinator};
                 FrameArray<float> zs{&phase_coordinator};
-                xs.set_num(fighter_count);
-                ys.set_num(fighter_count);
-                zs.set_num(fighter_count);
+                xs.resize(fighter_count);
+                ys.resize(fighter_count);
+                zs.resize(fighter_count);
                 Vec3fView<false> const local_locations{
                     fighter_count, xs.data(), ys.data(), zs.data()};
                 for (std::uint32_t row{}; row < fighter_count; ++row) {
@@ -369,7 +369,7 @@ void LevelSim::advance_tick(float const tick_period) {
                                                 clock_.get_completed_ticks(),
                                                 frame_events_.deaths,
                                                 removals);
-                if (!removals[EntityType::Fighter].is_empty()) {
+                if (!removals[EntityType::Fighter].empty()) {
                     task_manager_.unregister_dead_fighters(entity_ledger_);
                 }
 
@@ -442,7 +442,7 @@ void LevelSim::detect_and_handle_overlaps(memory::MemoryResource& scratch) {
     FrameArray<OverlapEntryCount> counts{&scratch};
     spatial_queries_.detect_overlaps(counts);
 
-    auto const entity_count{counts.num()};
+    auto const entity_count{counts.size()};
     if (entity_count == 0) {
         return;
     }

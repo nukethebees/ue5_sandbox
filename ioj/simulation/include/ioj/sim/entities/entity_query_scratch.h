@@ -21,8 +21,8 @@ struct EntityQueryScratch {
             return EntityRuns{ids};
         }
         auto const count{static_cast<std::uint32_t>(ids.size())};
-        sorted.set_num(count);
-        order.set_num(count);
+        sorted.resize(count);
+        order.resize(count);
         return group_entity_ids(ids, sorted, order);
     }
     FrameArray<EntityId> sorted;

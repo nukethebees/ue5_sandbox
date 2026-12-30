@@ -95,18 +95,18 @@ void collect_live_targets(ExprHandle const condition,
     pending_exprs.clear();
     visited_exprs.clear();
     targets.clear();
-    pending_exprs.add(condition);
+    pending_exprs.push_back(condition);
 
-    while (!pending_exprs.is_empty()) {
-        auto const last{pending_exprs.num() - 1};
+    while (!pending_exprs.empty()) {
+        auto const last{pending_exprs.size() - 1};
         auto const expression{pending_exprs[last]};
-        pending_exprs.remove_at_swap(last);
+        pending_exprs.pop_back();
 
         if (std::ranges::contains(visited_exprs, expression)) {
             continue;
         }
 
-        visited_exprs.add(expression);
+        visited_exprs.push_back(expression);
         auto const expr_kind{expression.kind()};
         switch (expr_kind) {
             case ExprKind::All:
@@ -122,13 +122,13 @@ void collect_live_targets(ExprHandle const condition,
 #endif
                 auto const end{children.rend()};
                 for (auto child{children.rbegin()}; child != end; ++child) {
-                    pending_exprs.add(*child);
+                    pending_exprs.push_back(*child);
                 }
 
                 break;
             }
             case ExprKind::LatchedTrue:
-                pending_exprs.add(ctx.conditions.latched_true_value(expression));
+                pending_exprs.push_back(ctx.conditions.latched_true_value(expression));
                 break;
             case ExprKind::EntityDestroyed: {
                 auto const entity{ctx.conditions.destroyed_entity(expression)};
@@ -142,7 +142,7 @@ void collect_live_targets(ExprHandle const condition,
                 }
 
                 if (!std::ranges::contains(targets, target)) {
-                    targets.add(target);
+                    targets.push_back(target);
                 }
                 break;
             }
@@ -171,21 +171,20 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     };
 
     FrameArray<RootTaskValues> roots{scratch};
-    auto const add_value{[&roots](ExprHandle const condition,
-                                  Team const team,
-                                  TaskValue const value) noexcept {
-        if (value == 0) {
-            return;
-        }
+    auto const add_value{
+        [&roots](ExprHandle const condition, Team const team, TaskValue const value) noexcept {
+            if (value == 0) {
+                return;
+            }
 
-        auto const root{std::ranges::find(roots, condition, &RootTaskValues::condition)};
-        if (root == roots.end()) {
-            roots.add(RootTaskValues{.condition = condition, .task_values = {}}).task_values[team] =
-                value;
-        } else {
-            root->task_values[team] += value;
-        }
-    }};
+            auto const root{std::ranges::find(roots, condition, &RootTaskValues::condition)};
+            if (root == roots.end()) {
+                roots.emplace_back(RootTaskValues{.condition = condition, .task_values = {}})
+                    .task_values[team] = value;
+            } else {
+                root->task_values[team] += value;
+            }
+        }};
 
     auto const active_triggers{ctx.events.active_triggers()};
     auto const triggers{ctx.events.triggers()};
@@ -227,7 +226,7 @@ void TaskManager::allocate(TaskAllocationContext const ctx) {
     FrameArray<ExprHandle> pending_exprs{scratch};
     FrameArray<ExprHandle> visited_exprs{scratch};
     FrameArray<EntityId> targets{scratch};
-    if (!roots.is_empty()) {
+    if (!roots.empty()) {
         auto const count{ctx.conditions.num_expressions()};
         assert(count < std::numeric_limits<std::uint32_t>::max());
 

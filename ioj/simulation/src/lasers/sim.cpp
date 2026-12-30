@@ -148,7 +148,7 @@ void Sim::expire_instances(float const dt, FrameArray<LaserIndex>& pending_remov
     for (auto remaining{count}; remaining > 0; --remaining) {
         auto const index{remaining - 1};
         if (lifetimes[index] <= 0.f) {
-            pending_removals.add(index);
+            pending_removals.push_back(index);
         }
     }
 }
@@ -253,7 +253,7 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     changes.unchecked_resize(first_change + output);
     impacts.unchecked_resize(first_impact + output);
 
-    auto const pending{inputs.pending_removals.num()};
+    auto const pending{inputs.pending_removals.size()};
     assert(output <= std::numeric_limits<std::uint32_t>::max() - pending);
     inputs.pending_removals.reserve(pending + output);
 }

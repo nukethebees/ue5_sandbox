@@ -455,7 +455,7 @@ void Sim::collect_navigation_updates(NavigationScratch& scratch) {
         {entities_.navigation_update_countdowns_remaining_ticks(), count},
         {entities_.navigation_update_countdowns_periods(), count}};
     scratch.ready_fighter_indices.reserve(count);
-    scratch.observed_risk_tiers.set_num(count);
+    scratch.observed_risk_tiers.resize(count);
 
     auto const move_distances{entities_.move_distances()};
     for (std::uint32_t index{}; index < count; ++index) {
@@ -468,7 +468,7 @@ void Sim::collect_navigation_updates(NavigationScratch& scratch) {
             continue;
         }
 
-        scratch.ready_fighter_indices.add(index);
+        scratch.ready_fighter_indices.push_back(index);
         scratch.observed_risk_tiers[index] = static_cast<std::uint8_t>(NavigationRiskTier::Clear);
     }
 }
@@ -597,7 +597,7 @@ void Sim::scan_preferred_navigation(NavigationScratch& scratch,
                                     ThinkingInputs const inputs) {
     IOJ_PROFILE_SCOPE("fighters::Sim::scan_preferred_navigation");
 
-    auto const count{scratch.ready_fighter_indices.num()};
+    auto const count{scratch.ready_fighter_indices.size()};
     auto const starts{scratch.line_of_sight_starts.prepare(count)};
     auto const ends{scratch.line_of_sight_ends.prepare(count)};
     scratch.trace_fighter_indices.reserve(count);
@@ -618,16 +618,16 @@ void Sim::scan_preferred_navigation(NavigationScratch& scratch,
 
         auto const distance{std::min(move_distance, scan_distance)};
         auto const start{locations[index]};
-        auto const trace_index{scratch.trace_fighter_indices.num()};
+        auto const trace_index{scratch.trace_fighter_indices.size()};
         starts.set(trace_index, start);
         ends.set(trace_index, start + direction * distance);
-        scratch.trace_fighter_indices.add(index);
+        scratch.trace_fighter_indices.push_back(index);
     }
 
     auto const clear_scan_counts{entities_.avoidance_clear_scan_counts()};
     auto const choices{entities_.avoidance_choice_indices()};
 
-    auto const n_direct_traces{scratch.trace_fighter_indices.num()};
+    auto const n_direct_traces{scratch.trace_fighter_indices.size()};
     if (n_direct_traces > 0) {
         execute_navigation_sweeps(scratch, n_direct_traces, clearance, inputs);
         auto const hit_entities{scratch.trace_hits.entities.view()};
@@ -637,7 +637,7 @@ void Sim::scan_preferred_navigation(NavigationScratch& scratch,
             auto const element{static_cast<std::size_t>(fighter_index)};
             if (scratch.line_of_sight_results[index].value() == 0 ||
                 hit_entities[index].is_valid()) {
-                scratch.blocked_fighter_indices.add(fighter_index);
+                scratch.blocked_fighter_indices.push_back(fighter_index);
                 clear_scan_counts[element] = NavigationScanCount{};
                 continue;
             }
@@ -666,7 +666,7 @@ void Sim::scan_alternative_navigation(NavigationScratch& scratch,
     scratch.trace_choice_indices.clear();
     scratch.line_of_sight_results.clear();
 
-    auto const count{scratch.blocked_fighter_indices.num() * n_avoidance_choices_};
+    auto const count{scratch.blocked_fighter_indices.size() * n_avoidance_choices_};
     auto const starts{scratch.line_of_sight_starts.prepare(count)};
     auto const ends{scratch.line_of_sight_ends.prepare(count)};
     scratch.trace_choice_indices.reserve(count);
@@ -691,10 +691,10 @@ void Sim::scan_alternative_navigation(NavigationScratch& scratch,
 
         for (auto const choice : order) {
             auto const direction{directions[static_cast<std::size_t>(choice)]};
-            auto const trace_index{scratch.trace_choice_indices.num()};
+            auto const trace_index{scratch.trace_choice_indices.size()};
             starts.set(trace_index, start);
             ends.set(trace_index, start + direction * lookahead_distance);
-            scratch.trace_choice_indices.add(choice);
+            scratch.trace_choice_indices.push_back(choice);
         }
     }
 
@@ -712,7 +712,7 @@ void Sim::execute_navigation_sweeps(NavigationScratch& scratch,
 
     auto const starts{scratch.line_of_sight_starts.view(trace_count)};
     auto const ends{scratch.line_of_sight_ends.view(trace_count)};
-    scratch.line_of_sight_results.set_num(trace_count);
+    scratch.line_of_sight_results.resize(trace_count);
     inputs.spatial_query_manager.are_spheres_in_bounds(
         ends, clearance, scratch.line_of_sight_results.view());
 
@@ -727,9 +727,9 @@ void Sim::select_navigation_alternatives(NavigationScratch& scratch,
                                          Vec3fView<true> locations) {
     IOJ_PROFILE_SCOPE("fighters::Sim::select_navigation_alternatives");
 
-    auto const n_blocked_fighters{scratch.blocked_fighter_indices.num()};
+    auto const n_blocked_fighters{scratch.blocked_fighter_indices.size()};
     auto const choices{entities_.avoidance_choice_indices()};
-    auto const hit_locations{scratch.trace_hits.locations.view(scratch.trace_hits.entities.num())};
+    auto const hit_locations{scratch.trace_hits.locations.view(scratch.trace_hits.entities.size())};
     auto const hit_entities{scratch.trace_hits.entities.view()};
 
     for (std::uint32_t blocked_index{}; blocked_index < n_blocked_fighters; ++blocked_index) {
@@ -828,7 +828,7 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) {
     auto const target_ids{entities_.target_ids()};
     auto const target_radii{entities_.target_radii()};
     FrameArray<std::uint8_t> targets{scratch_resource};
-    targets.set_num(count);
+    targets.resize(count);
     EntityQueryScratch query{scratch_resource};
     gather_motion(inputs.entity_tables,
                   query.prepare({target_ids, count}),
@@ -913,10 +913,10 @@ void Sim::handle_firing(ThinkingInputs const inputs) {
             continue;
         }
 
-        can_fire.add(index);
+        can_fire.push_back(index);
     }
 
-    auto const firing_count{can_fire.num()};
+    auto const firing_count{can_fire.size()};
     if (firing_count == 0) {
         return;
     }
@@ -954,12 +954,12 @@ void Sim::handle_firing(ThinkingInputs const inputs) {
         }
     }
 
-    auto const n_can_fire{can_fire.num()};
+    auto const n_can_fire{can_fire.size()};
     auto& pending_fire_ids{inputs.pending_fire_ids};
     pending_fire_ids.reserve(n_can_fire);
     for (std::uint32_t i{0}; i < n_can_fire; ++i) {
         auto const ship_index{can_fire[i]};
-        pending_fire_ids.add(entity_ids[ship_index]);
+        pending_fire_ids.push_back(entity_ids[ship_index]);
         attack_cooldowns[ship_index] = config_.fire_cooldown_ticks;
     }
 }

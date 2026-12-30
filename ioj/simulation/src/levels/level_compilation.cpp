@@ -212,7 +212,7 @@ auto compile_level(LevelDefinition const& level,
             IndexSpan::from_half_open(first_group, spawn_groups.size())));
     }
     FrameArray<sim::TimerHandle> timers;
-    timers.set_num(logic.timer_count);
+    timers.resize(logic.timer_count);
     output.timers.add(timers.view());
 
     std::unordered_map<EntityId, sim::LevelEntityRef> entities;

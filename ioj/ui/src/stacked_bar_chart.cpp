@@ -57,10 +57,10 @@ void build_geometry(std::span<Bar const> const bars,
                 continue;
             }
             auto const segment_top{std::max(segment_bottom - value * pixels_per_value, 0.0f)};
-            result.segments.add({.bar_index = static_cast<std::uint32_t>(bar_index),
-                                 .segment_index = static_cast<std::uint32_t>(segment_index),
-                                 .position = {x, segment_top},
-                                 .size = {result.bar_width, segment_bottom - segment_top}});
+            result.segments.push_back({.bar_index = static_cast<std::uint32_t>(bar_index),
+                                       .segment_index = static_cast<std::uint32_t>(segment_index),
+                                       .position = {x, segment_top},
+                                       .size = {result.bar_width, segment_bottom - segment_top}});
             segment_bottom = segment_top;
         }
     }

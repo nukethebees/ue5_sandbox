@@ -178,15 +178,15 @@ void validate_logic(LogicDefinition const& logic,
         std::size_t next{};
     };
     FrameArray<std::uint8_t> states;
-    states.set_num(count);
+    states.resize(count);
     FrameArray<Visit> stack;
     for (ExprIndex index{}; index < count; ++index) {
         if (states[index]) {
             continue;
         }
         states[index] = 1;
-        stack.add({index});
-        while (!stack.is_empty()) {
+        stack.push_back({index});
+        while (!stack.empty()) {
             auto& visit{stack.view().back()};
             auto const expression{logic.expressions[visit.node]};
             auto children{payloads.children(expression)};
@@ -199,7 +199,7 @@ void validate_logic(LogicDefinition const& logic,
             }
             if (visit.next == children.size()) {
                 states[visit.node] = 2;
-                stack.set_num(stack.num() - 1);
+                stack.pop_back();
                 continue;
             }
             auto const child{children[visit.next++]};
@@ -213,7 +213,7 @@ void validate_logic(LogicDefinition const& logic,
             }
             if (!states[child]) {
                 states[child] = 1;
-                stack.add({child});
+                stack.push_back({child});
             }
         }
     }

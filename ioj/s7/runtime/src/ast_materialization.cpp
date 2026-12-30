@@ -67,8 +67,8 @@ class Materializer {
         auto const index{ast_.nodes.size()};
         auto& node{ast_.nodes.emplace_back()};
         if (s7_is_null(&scheme_, value) || s7_is_pair(value)) {
-            auto const first_child{children_.num()};
-            auto const first_pair{spine_.num()};
+            auto const first_child{children_.size()};
+            auto const first_pair{spine_.size()};
             auto tail{value};
             while (s7_is_pair(tail)) {
                 if (!active_.insert(tail).second) {
@@ -79,14 +79,14 @@ class Materializer {
                         AstErrorCode::LimitExceeded, path, "AST child index limit exceeded");
                 }
                 ++edge_count_;
-                spine_.add(tail);
+                spine_.push_back(tail);
                 auto const child{copy(s7_car(tail),
                                       depth + 1,
-                                      std::format("{}[{}]", path, children_.num() - first_child))};
+                                      std::format("{}[{}]", path, children_.size() - first_child))};
                 if (!child) {
                     return child;
                 }
-                children_.add(*child);
+                children_.push_back(*child);
                 tail = s7_cdr(tail);
             }
             if (!s7_is_null(&scheme_, tail)) {
@@ -95,12 +95,12 @@ class Materializer {
             for (auto const pair : spine_.view().subspan(first_pair)) {
                 active_.erase(pair);
             }
-            spine_.set_num(first_pair);
+            spine_.resize(first_pair);
 
             node.offset = ast_.child_indices.size();
-            node.count = children_.num() - first_child;
+            node.count = children_.size() - first_child;
             ast_.child_indices.push_back(children_.view().subspan(first_child));
-            children_.set_num(first_child);
+            children_.resize(first_child);
         } else if (s7_is_vector(value)) {
             if (s7_vector_rank(value) != 1) {
                 return fail(

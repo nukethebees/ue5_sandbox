@@ -181,7 +181,7 @@ void LevelPresentationSystems::initialize_camera(levels::LevelDefinition const& 
     FrameArray<Vector3f> positions;
     positions.reserve(camera->target_entity_ids.size());
     for (auto const& id : camera->target_entity_ids) {
-        positions.add(definition.entity(id).position);
+        positions.push_back(definition.entity(id).position);
     }
     auto const pose{make_observer_camera_transform(
         positions.view(), camera->offset_direction, camera->distance)};

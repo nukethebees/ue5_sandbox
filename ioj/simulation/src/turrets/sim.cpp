@@ -194,7 +194,7 @@ void Sim::refresh_target_data(ThinkingInputs const inputs) noexcept {
     auto const count{entities_.size()};
     auto const target_ids{entities_.target_ids()};
     FrameArray<std::uint8_t> targets{scratch_resource};
-    targets.set_num(count);
+    targets.resize(count);
     EntityQueryScratch query{scratch_resource};
     gather_motion(inputs.tables,
                   query.prepare({target_ids, count}),
@@ -396,14 +396,14 @@ void Sim::fire_at_enemies(ThinkingInputs const inputs) {
             continue;
         }
 
-        auto const candidate{candidate_indices.num()};
+        auto const candidate{candidate_indices.size()};
         start_locations.set(candidate, fire_point_locations[index]);
         end_locations.set(candidate, target_locations[index]);
-        candidate_indices.add(index);
+        candidate_indices.push_back(index);
         cooldowns.restart_counter(element);
     }
 
-    auto const candidate_count{candidate_indices.num()};
+    auto const candidate_count{candidate_indices.size()};
     if (candidate_count == 0) {
         return;
     }

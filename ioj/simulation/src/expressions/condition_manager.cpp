@@ -51,7 +51,7 @@ void build_expression_order(levels::LogicPayloadStore const& payloads,
     auto const count{static_cast<levels::ExprIndex>(expressions.size())};
     order.reserve(count);
     FrameArray<bool> visited{&scratch};
-    visited.set_num(count);
+    visited.resize(count);
     FrameArray<ExpressionVisit> stack{&scratch};
 
     for (levels::ExprIndex index{}; index < count; ++index) {
@@ -60,10 +60,10 @@ void build_expression_order(levels::LogicPayloadStore const& payloads,
         }
 
         visited[index] = true;
-        stack.add({index});
+        stack.push_back({index});
 
-        while (!stack.is_empty()) {
-            auto const last{stack.num() - 1};
+        while (!stack.empty()) {
+            auto const last{stack.size() - 1};
             auto& [node, next_child]{stack[last]};
             // select the current traversal node.
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -75,13 +75,13 @@ void build_expression_order(levels::LogicPayloadStore const& payloads,
 #pragma clang diagnostic pop
 #endif
             if (next_child == children.size()) {
-                order.add(node);
-                stack.remove_at_swap(last);
+                order.push_back(node);
+                stack.pop_back();
             } else {
                 auto const child{children[next_child++]};
                 if (!visited[child]) {
                     visited[child] = true;
-                    stack.add({child});
+                    stack.push_back({child});
                 }
             }
         }
@@ -371,8 +371,8 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
     FrameArray<EntityId> ids{&inputs.scratch};
     FrameArray<LeafIndex> live_leaves{&inputs.scratch};
     auto const count{static_cast<std::uint32_t>(run.size())};
-    ids.set_num(count);
-    live_leaves.set_num(count);
+    ids.resize(count);
+    live_leaves.resize(count);
     std::uint32_t live_count{};
 
     for (auto const leaf : run) {
@@ -391,9 +391,9 @@ void ConditionManager::evaluate_reached_position(std::span<LeafIndex const> cons
     FrameArray<float> xs{&inputs.scratch};
     FrameArray<float> ys{&inputs.scratch};
     FrameArray<float> zs{&inputs.scratch};
-    xs.set_num(live_count);
-    ys.set_num(live_count);
-    zs.set_num(live_count);
+    xs.resize(live_count);
+    ys.resize(live_count);
+    zs.resize(live_count);
     Vec3fView<false> const output{live_count, xs.data(), ys.data(), zs.data()};
 
     EntityQueryScratch query{&inputs.scratch};

@@ -48,14 +48,14 @@ auto local_app_data(FrameArray<char>& output) noexcept -> FilesystemPathResult {
     }
 
     output.clear();
-    output.set_num_uninitialised(static_cast<std::uint32_t>(size));
+    output.resize_uninitialised(static_cast<std::uint32_t>(size));
     if (!WideCharToMultiByte(
             CP_UTF8, 0, directory.get(), -1, output.data(), size, nullptr, nullptr)) {
         return ioj::err<FilesystemPathResult>(
             system_error_message("WideCharToMultiByte(LocalAppData)", GetLastError()));
     }
 
-    return std::string_view{output.data(), output.num() - 1U};
+    return std::string_view{output.data(), output.size() - 1U};
 }
 
 }

@@ -837,7 +837,7 @@ void SpatialQueryManager::detect_overlaps(FrameArray<OverlapEntryCount>& counts)
 
     auto const& bounds{entity_collision_bounds()};
     auto const entity_count{bounds.size()};
-    counts.set_num(entity_count);
+    counts.resize(entity_count);
 
     auto const ids{bounds.entity_ids()};
     auto const min_points{sim::min_points(bounds)};

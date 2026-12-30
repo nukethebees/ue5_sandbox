@@ -237,7 +237,7 @@ auto save_data(FileManager& files,
     auto const backup_id{backup_file(files, file)};
     auto current{read_generation<T>(files, script_root, file, id, original)};
     if (current && *current) {
-        auto backed_up{files.write(backup_id, {original.data(), original.num()})};
+        auto backed_up{files.write(backup_id, {original.data(), original.size()})};
         if (!backed_up) {
             return failure(files.path(backup_id), backed_up.error());
         }
@@ -264,7 +264,7 @@ auto discover_profiles(FileManager& files, FileId root)
         return failure(files.path(root), result.error());
     }
 
-    auto const count{entries.ids.num()};
+    auto const count{entries.ids.size()};
     for (std::uint32_t i{}; i < count; ++i) {
         if (entries.attributes[i].directory()) {
             continue;

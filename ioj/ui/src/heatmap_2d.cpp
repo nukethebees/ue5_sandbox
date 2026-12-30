@@ -58,7 +58,7 @@ void build_color_lut(std::span<ColorStop const> const stops,
         auto const& lower{stops[upper_index - 1]};
         auto const& upper{stops[upper_index]};
         auto const alpha{(position - lower.position) / (upper.position - lower.position)};
-        result.add(lerp(lower.color, upper.color, alpha));
+        result.push_back(lerp(lower.color, upper.color, alpha));
     }
 }
 
@@ -91,10 +91,10 @@ void build_cell_geometry(Data const& data,
         auto const index{static_cast<std::uint32_t>(i)};
         auto const column{index % static_cast<std::uint32_t>(grid.columns)};
         auto const row{index / static_cast<std::uint32_t>(grid.columns)};
-        result.add({.position = {static_cast<float>(column) * cell_size.x(),
-                                 plot_size.y() - static_cast<float>(row + 1) * cell_size.y()},
-                    .size = cell_size,
-                    .color = color_lut[static_cast<std::size_t>(lut_index)]});
+        result.push_back({.position = {static_cast<float>(column) * cell_size.x(),
+                                       plot_size.y() - static_cast<float>(row + 1) * cell_size.y()},
+                          .size = cell_size,
+                          .color = color_lut[static_cast<std::size_t>(lut_index)]});
     }
 }
 

@@ -183,75 +183,75 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings,
     using enum MenuControl;
     targets.clear();
     if (screen_ == MenuScreen::Completion) {
-        targets.add(ReturnToLevels);
+        targets.push_back(ReturnToLevels);
         return targets.view();
     }
     if (profile_page_ == ProfilePage::Create) {
-        targets.add(ProfileName);
-        targets.add(CancelCreate);
-        targets.add(ConfirmCreate);
+        targets.push_back(ProfileName);
+        targets.push_back(CancelCreate);
+        targets.push_back(ConfirmCreate);
         return targets.view();
     }
     if (page_ == MainMenuItem::SelectLevel) {
         using Category = levels::authoring::LevelCatalogCategory;
-        targets.add(Category::Playable);
-        targets.add(Category::BattleViewer);
+        targets.push_back(Category::Playable);
+        targets.push_back(Category::BattleViewer);
         bool can_launch{};
         for (auto const& level : levels_) {
             if (level.visible_in(category_)) {
-                targets.add(MenuTarget{MenuTarget::Kind::Level, level.id});
+                targets.push_back(MenuTarget{MenuTarget::Kind::Level, level.id});
                 if (level.id == selected_level_) {
                     can_launch = level.unlocked;
                 }
             }
         }
         if (category_ != Category::Playable) {
-            targets.add(BattleSpeed);
-            targets.add(BattleDuration);
-            targets.add(SimulationOnly);
+            targets.push_back(BattleSpeed);
+            targets.push_back(BattleDuration);
+            targets.push_back(SimulationOnly);
         }
         Duration duration;
         if (can_launch && launch_options(duration)) {
-            targets.add(Launch);
+            targets.push_back(Launch);
         }
     } else if (page_ == MainMenuItem::DataArchive) {
         for (auto const& id : profile_ids_) {
-            targets.add(MenuTarget{MenuTarget::Kind::Profile, id});
+            targets.push_back(MenuTarget{MenuTarget::Kind::Profile, id});
         }
         for (auto const& id : outcome_ids_) {
-            targets.add(MenuTarget{MenuTarget::Kind::Outcome, id});
+            targets.push_back(MenuTarget{MenuTarget::Kind::Outcome, id});
         }
         if (!selected_profile_id_.empty() && selected_profile_id_ != active_profile_id_) {
-            targets.add(ActivateProfile);
+            targets.push_back(ActivateProfile);
         }
-        targets.add(CreateProfile);
+        targets.push_back(CreateProfile);
         if (!shipping) {
-            targets.add(ResetProfile);
+            targets.push_back(ResetProfile);
         }
-        targets.add(RefreshProfiles);
+        targets.push_back(RefreshProfiles);
     } else if (auto group{settings_category(page_)}) {
         if (page_ == MainMenuItem::Controls) {
-            targets.add(GameSettingDevice::KeyboardMouse);
-            targets.add(GameSettingDevice::Controller);
+            targets.push_back(GameSettingDevice::KeyboardMouse);
+            targets.push_back(GameSettingDevice::Controller);
         }
         for (auto const& row : game_setting_descriptors()) {
             if (row.category == *group &&
                 (row.device == GameSettingDevice::Shared || row.device == device_) &&
                 settings.is_available(draft_.pending(), row.id)) {
-                targets.add(row.id);
+                targets.push_back(row.id);
             }
         }
         if (page_ == MainMenuItem::Controls) {
             for (auto const& row : flight_controls()) {
                 if (is_gamepad_mapping(row.mapping) == (device_ == GameSettingDevice::Controller)) {
-                    targets.add(row.mapping);
+                    targets.push_back(row.mapping);
                 }
             }
         }
         if (!draft_.is_at_defaults(*group)) {
-            targets.add(ResetCategory);
+            targets.push_back(ResetCategory);
         }
-        targets.add(Apply);
+        targets.push_back(Apply);
     }
     return targets.view();
 }

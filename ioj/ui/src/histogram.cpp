@@ -25,7 +25,7 @@ void build_bins(std::span<float const> const samples,
         return;
     }
 
-    bins.set_num(static_cast<std::uint32_t>(bin_count));
+    bins.resize(static_cast<std::uint32_t>(bin_count));
     auto const domain_size{domain_maximum - domain_minimum};
     for (auto const sample : samples) {
         if (!std::isfinite(sample) || sample < domain_minimum || sample > domain_maximum) {
@@ -85,10 +85,10 @@ void build_geometry(std::span<std::int32_t const> const bins,
         auto const bar_height{static_cast<float>(count) * pixels_per_sample};
         auto const x{static_cast<float>(index) * geometry.slot_width +
                      (geometry.slot_width - geometry.bar_width) * 0.5f};
-        geometry.bars.add({.bin_index = static_cast<std::uint32_t>(index),
-                           .count = count,
-                           .position = {x, height - bar_height},
-                           .size = {geometry.bar_width, bar_height}});
+        geometry.bars.push_back({.bin_index = static_cast<std::uint32_t>(index),
+                                 .count = count,
+                                 .position = {x, height - bar_height},
+                                 .size = {geometry.bar_width, bar_height}});
     }
 }
 

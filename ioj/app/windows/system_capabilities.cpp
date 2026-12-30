@@ -131,7 +131,7 @@ auto physical_core_count() -> std::uint32_t {
     DWORD bytes{};
     GetLogicalProcessorInformationEx(RelationProcessorCore, nullptr, &bytes);
     FrameArray<std::byte> buffer;
-    buffer.set_num_uninitialised(bytes);
+    buffer.resize_uninitialised(bytes);
     auto* info{reinterpret_cast<SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX*>(buffer.data())};
     if (!GetLogicalProcessorInformationEx(RelationProcessorCore, info, &bytes)) {
         return 0;
