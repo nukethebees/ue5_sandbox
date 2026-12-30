@@ -16,7 +16,7 @@ struct RuntimeConfig {
     RuntimeConfig() = default;
     RuntimeConfig(FighterSimConfig const& new_settings,
                   float new_fire_point_distance,
-                  SimClock const& clock);
+                  SimClock const& clock) noexcept;
 
     FighterSimConfig settings{};
     float fire_point_distance{};

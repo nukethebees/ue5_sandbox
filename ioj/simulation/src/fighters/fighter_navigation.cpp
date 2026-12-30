@@ -251,7 +251,7 @@ auto observe_separation(Vector3f const fighter_location,
         make_avoidance_directions(frame, candidates);
         auto const memory_direction{safe_normal(retained_memory)};
         auto const memory_strength{std::sqrt(dot(retained_memory, retained_memory))};
-        auto const candidate_score{[&](Vector3f const candidate) {
+        auto const candidate_score{[&](Vector3f const candidate) noexcept {
             float crowd_penalty{};
             for (std::uint32_t neighbour_index{}; neighbour_index < neighbour_count;
                  ++neighbour_index) {

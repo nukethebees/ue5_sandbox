@@ -16,7 +16,7 @@ struct SimClock {
     using tick_type = SimTick;
     using time_type = SimTime;
 
-    explicit SimClock(settings::TickSettings const& settings = {})
+    explicit SimClock(settings::TickSettings const& settings = {}) noexcept
         : tick_loop_{.tick_rate = settings.tick_rate, .time_scale = settings.time_scale} {}
 
     // Finish setup by resetting tick progress while retaining the configured timing.
@@ -26,8 +26,8 @@ struct SimClock {
         phase_ = SimulationPhase::BetweenTicks;
     }
 
-    void add_time(time_type const dt) { tick_loop_.add_time(dt); }
-    auto try_tick() -> bool { return tick_loop_.try_tick(); }
+    void add_time(time_type const dt) noexcept { tick_loop_.add_time(dt); }
+    auto try_tick() noexcept -> bool { return tick_loop_.try_tick(); }
     void complete_tick() noexcept {
         assert(phase_ == SimulationPhase::ResolutionCommit);
         completed_ticks_.set_value(completed_ticks_.value() + 1);
