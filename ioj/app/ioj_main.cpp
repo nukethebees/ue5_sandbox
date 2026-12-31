@@ -264,12 +264,13 @@ auto run_game(CliArgs args,
     }
 
     auto const position_path{strings.view(game_paths.window_position_path())};
-    try {
-        auto window{Window::create(errors)};
-        if (!window) {
-            return window.error();
-        }
 
+    auto window{Window::create(errors)};
+    if (!window) {
+        return window.error();
+    }
+
+    try {
         auto desktop{window->desktop_resolution()};
         if (!desktop) {
             return errors.fatal(SdlError, desktop.error());
