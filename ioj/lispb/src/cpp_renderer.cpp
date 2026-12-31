@@ -169,10 +169,7 @@ auto CppRenderer::render(CppFileDefinition const& file) -> ErrorOr<ioj::IndexSpa
 
     if (!file_nodes.empty()) {
         output_ += "\n\n";
-        if (auto const error{append_nodes(file_nodes, ctx)}; error != DiagnosticId{}) {
-            output_.truncate(first);
-            return err<Result>(error);
-        }
+        RETURN_IF_ERROR(append_nodes(file_nodes, ctx));
     }
 
     while (output_.size() > first && output_.back() == '\n') {
