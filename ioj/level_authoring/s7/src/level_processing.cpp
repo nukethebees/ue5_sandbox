@@ -41,7 +41,7 @@ void assign_generated_entity_ids(std::span<EntitySpawnDefinition> entities) {
 
 }
 
-auto detail::process_level(LevelInput input) -> LevelDefinitionReadResult {
+auto detail::process_level(LevelInput input) -> LevelDefinition {
     LevelDefinitionComponents result{
         .metadata = {std::move(input.id),
                      std::move(input.title),

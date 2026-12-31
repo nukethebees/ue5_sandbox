@@ -6,7 +6,6 @@
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/player_settings_view.h>
 #include <ioj/settings/screen_resolution.h>
-#include <ioj/settings/settings_result.h>
 #include <ioj/settings/window_display_settings.h>
 
 #include <optional>
@@ -23,7 +22,7 @@ class PlayerSettings {
               std::string_view scripts,
               FileId user_settings_path,
               ScreenResolution desktop,
-              std::optional<LaunchDisplayMode> requested_mode) -> SettingsResult;
+              std::optional<LaunchDisplayMode> requested_mode) -> void;
 
     auto application() const noexcept -> ApplicationSettings const& {
         return application_settings_;
@@ -34,7 +33,7 @@ class PlayerSettings {
     void set_running_display(WindowDisplaySettings display) noexcept;
     auto save_and_apply(FileManager& files,
                         FileId user_settings_path,
-                        GameSettingsState const& pending) -> SettingsResult;
+                        GameSettingsState const& pending) -> void;
 
     auto saved_display() const noexcept -> WindowDisplaySettings;
     auto view() const -> PlayerSettingsView {

@@ -1,6 +1,5 @@
 #include <ioj/settings/player_settings.h>
 
-#include <ioj/expected.h>
 #include <ioj/levels/authoring/game_configuration.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/settings/game_window_mode.h>
@@ -17,28 +16,21 @@ auto PlayerSettings::load(s7::S7Sources& sources,
                           std::string_view scripts,
                           FileId user_settings_path,
                           ScreenResolution desktop,
-                          std::optional<LaunchDisplayMode> requested_mode) -> SettingsResult {
+                          std::optional<LaunchDisplayMode> requested_mode) -> void {
     IOJ_PROFILE_SCOPE("PlayerSettings::load");
     auto app{levels::authoring::read_application_settings(sources, scripts)};
-    if (!app) {
-        return ioj::err<SettingsResult>(std::move(app.error()));
-    }
 
     auto preferences{
         levels::authoring::read_user_settings(sources, scripts, user_settings_path, desktop)};
-    if (!preferences) {
-        return ioj::err<SettingsResult>(std::move(preferences.error()));
-    }
 
-    application_settings_ = *app;
-    applied_settings_ = preferences->applied;
-    saved_settings_ = preferences->applied;
-    default_settings_ = preferences->defaults;
+    application_settings_ = app;
+    applied_settings_ = preferences.applied;
+    saved_settings_ = preferences.applied;
+    default_settings_ = preferences.defaults;
     launch_display_mode_ =
         requested_mode.value_or(saved_settings_.video.window_mode == GameWindowMode::Windowed
                                     ? LaunchDisplayMode::Windowed
                                     : LaunchDisplayMode::Borderless);
-    return {};
 }
 
 auto PlayerSettings::saved_display() const noexcept -> WindowDisplaySettings {
@@ -52,7 +44,7 @@ void PlayerSettings::set_running_display(WindowDisplaySettings display) noexcept
 
 auto PlayerSettings::save_and_apply(FileManager& files,
                                     FileId user_settings_path,
-                                    GameSettingsState const& pending) -> SettingsResult {
+                                    GameSettingsState const& pending) -> void {
     auto next{pending};
     if (pending.video.window_mode == applied_settings_.video.window_mode) {
         next.video.window_mode = saved_settings_.video.window_mode;
@@ -62,16 +54,11 @@ auto PlayerSettings::save_and_apply(FileManager& files,
     }
 
     if (next != saved_settings_) {
-        auto result{levels::authoring::save_user_settings(
-            files, user_settings_path, next, default_settings_)};
-        if (!result) {
-            return result;
-        }
+        levels::authoring::save_user_settings(files, user_settings_path, next, default_settings_);
         saved_settings_ = next;
     }
 
     applied_settings_ = pending;
-    return {};
 }
 
 }
