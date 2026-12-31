@@ -20,16 +20,9 @@ set(core_sources
   src/scratch_memory.cpp
   src/projectile_intercept.cpp
 )
-set(core_exception_sources
-  src/display_name.cpp
-)
 target_sources(ioj
   PRIVATE
     ${core_sources}
-)
-target_sources(ioj-exceptions
-  PRIVATE
-    ${core_exception_sources}
 )
 target_link_libraries(ioj
   PRIVATE

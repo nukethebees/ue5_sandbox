@@ -26,13 +26,11 @@ target_sources(ioj-exceptions
     engine.cpp
     window.cpp
     windows/system.cpp
-    windows/system_capabilities.cpp
 )
 target_link_libraries(ioj-exceptions
   PRIVATE
     CLI11::CLI11
     imgui
-    advapi32
     user32
 )
 
