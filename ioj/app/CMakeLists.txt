@@ -26,6 +26,7 @@ target_sources(ioj-game
     application.cpp
     application_command_manager.cpp
     menu_ui.cpp
+    engine.cpp
     window.cpp
     windows/system.cpp
     windows/system_capabilities.cpp
