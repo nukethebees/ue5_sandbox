@@ -5,7 +5,6 @@
 #include "app/application_error.h"
 #include "app/application_errors.h"
 #include "app/cli_args.h"
-#include "app/input/input_system.h"
 #include "app/launch_request.h"
 #include "app/level_editor.h"
 #include "app/menu_ui.h"
@@ -18,6 +17,7 @@
 #include <ioj/frame_array.h>
 #include <ioj/input/input_actions.h>
 #include <ioj/input/input_command.h>
+#include <ioj/input/input_system.h>
 #include <ioj/input/observer_speed.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/authoring/level_parser.h>

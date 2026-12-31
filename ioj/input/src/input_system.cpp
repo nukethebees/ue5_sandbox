@@ -1,10 +1,10 @@
-#include "app/input/input_system.h"
+#include <ioj/input/input_system.h>
 
-#include "app/input/physical/physical_input_batch.h"
 #include <ioj/input/input_actions.h>
 #include <ioj/input/input_command.h>
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/observer_speed.h>
+#include <ioj/input/physical/physical_input_batch.h>
 
 #include <algorithm>
 #include <array>

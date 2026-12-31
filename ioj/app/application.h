@@ -3,15 +3,15 @@
 #include "app/application_command.h"
 #include "app/application_command_manager.h"
 #include "app/application_errors.h"
-#include "app/input/input_system.h"
-#include "app/input/physical/physical_input_system.h"
 #include "app/launch_request.h"
 #include "app/menu_ui.h"
 #include "app/run_mode.h"
 #include "app/window.h"
 #include <ioj/audio.h>
 #include <ioj/file_manager.h>
+#include <ioj/input/input_system.h>
 #include <ioj/input/logical/actions.h>
+#include <ioj/input/physical/physical_input_system.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>

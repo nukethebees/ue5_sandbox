@@ -1,11 +1,11 @@
 #pragma once
 
-#include "app/input/physical/physical_input_batch.h"
-#include "app/input/physical/physical_input_system.h"
 #include <ioj/enum_traits.h>
 #include <ioj/input/input_command.h>
 #include <ioj/input/logical/flight_input.h>
 #include <ioj/input/observer_input.h>
+#include <ioj/input/physical/physical_input_batch.h>
+#include <ioj/input/physical/physical_input_system.h>
 #include <ioj/input/physical/window_input_events.h>
 #include <ioj/settings/application_settings.h>
 #include <ioj/sim/player/player_input_frame.h>

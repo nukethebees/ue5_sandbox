@@ -1,10 +1,10 @@
 #include "app/menu_ui.h"
 
 #include "app/application_command_manager.h"
-#include "app/input/physical/physical_input_batch.h"
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/physical/button_state.h>
 #include <ioj/input/physical/event_kind.h>
+#include <ioj/input/physical/physical_input_batch.h>
 #include <ioj/input/physical/physical_key.h>
 #include <ioj/menu/menu_destination.h>
 #include <ioj/vector.h>

@@ -32,32 +32,12 @@ set_target_properties(ioj-headless PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_
 
 set(sdl_main_definitions SDL_MAIN_HANDLED)
 if(WIN32)
-  target_sources(ioj-exceptions
-    PRIVATE
-      input/input_system.cpp
-      input/physical/physical_input_state.cpp
-      input/physical/physical_input_system.cpp
-  )
   target_include_directories(ioj-common
     INTERFACE
       include
   )
-  foreach(target IN ITEMS ioj ioj-exceptions)
-    target_include_directories(${target}
-      PRIVATE
-        ..
-    )
-  endforeach()
-  set_source_files_properties(input/input_system.cpp input/physical/physical_input_system.cpp
-    TARGET_DIRECTORY ioj
-    PROPERTIES
-      COMPILE_DEFINITIONS "${sdl_main_definitions}"
-      SKIP_PRECOMPILE_HEADERS ON
-  )
-  ioj_link_private_libraries(SDL3::SDL3-static)
   add_subdirectory(tests)
 endif()
-
 
 add_executable(ioj-game WIN32)
 ioj_add_application_sources(ioj-game)
