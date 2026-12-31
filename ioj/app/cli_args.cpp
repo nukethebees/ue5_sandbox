@@ -154,7 +154,7 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-exceptions"
 #endif
-auto parse_cli_args(int argc, char** argv) -> CliResult {
+auto parse_cli_args(int argc, char** argv) noexcept -> CliResult try {
     CLI::App app{"Isle of Jebbers"};
     argv = app.ensure_utf8(argv);
     CliArgs args{};
@@ -211,6 +211,9 @@ auto parse_cli_args(int argc, char** argv) -> CliResult {
     }
 
     return args;
+} catch (...) {
+    std::fputs("Unexpected error parsing command-line arguments.\n", stderr);
+    return std::unexpected{1};
 }
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

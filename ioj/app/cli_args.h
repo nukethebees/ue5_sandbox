@@ -60,5 +60,5 @@ struct CliArgs {
 using CliResult = std::expected<CliArgs, int>;
 
 // Print CLI11 help or diagnostics and return the associated exit status on early exit.
-auto parse_cli_args(int argc, char** argv) -> CliResult;
+auto parse_cli_args(int argc, char** argv) noexcept -> CliResult;
 }

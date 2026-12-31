@@ -23,12 +23,12 @@ auto main(int argc, char** argv) -> int {
     Strings strings;
     ApplicationErrors errors{strings};
 
-    try {
-        auto cli_args{parse_cli_args(argc, argv)};
-        if (!cli_args) {
-            return cli_args.error();
-        }
+    auto cli_args{parse_cli_args(argc, argv)};
+    if (!cli_args) {
+        return cli_args.error();
+    }
 
+    try {
         profiling::ExecutableLifetime const profiler{cli_args->profiling};
         auto directory{game_project_directory(errors)};
         if (directory) {
