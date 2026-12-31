@@ -168,3 +168,43 @@ foreach(component IN ITEMS ${tools} clang-resource-headers builtins runtimes)
     VERBATIM
   )
 endforeach()
+
+enable_testing()
+foreach(source IN ITEMS
+  restricted-types
+  restricted-functions
+  restricted-variables
+  restricted-includes
+  union
+  union-declaration
+  union-access
+  bool-member
+  optional-member
+  virtual
+  exceptions
+  snake-case
+  pascal-case
+  bool-prefix
+  field-suffix
+  simulation/loop-condition-call
+  simulation/loop-view-accessor-call
+  simulation/loop-view-construction
+)
+  get_filename_component(test "${source}" NAME)
+  add_test(
+    NAME policy.${test}
+    COMMAND "${LLVM_BUILD}/bin/clang-cl.exe"
+      /Zs
+      /std:c++latest
+      /EHsc
+      -Xclang -add-plugin
+      -Xclang ioj-policy
+      -Xclang -plugin-arg-ioj-policy
+      -Xclang "config=${policy}/restrictions.json"
+      -Xclang -plugin-arg-ioj-policy
+      -Xclang "native-root=${policy}/tests"
+      "-Wioj-${test}"
+      -Xclang -verify
+      "${policy}/tests/${source}.cpp"
+  )
+endforeach()

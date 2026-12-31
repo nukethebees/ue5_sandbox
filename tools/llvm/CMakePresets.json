@@ -16,6 +16,11 @@
   ],
   "buildPresets": [
     {
+      "name": "toolchain",
+      "configurePreset": "production",
+      "targets": ["llvm-build"]
+    },
+    {
       "name": "production",
       "configurePreset": "production",
       "targets": ["llvm-install"]
@@ -26,12 +31,22 @@
       "targets": ["llvm-compiler"]
     }
   ],
+  "testPresets": [
+    {
+      "name": "policy",
+      "configurePreset": "production",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 0, "noTestsAction": "error" }
+    }
+  ],
   "workflowPresets": [
     {
       "name": "production",
-      "displayName": "Build, audit and install the LLVM toolchain with ThinLTO",
+      "displayName": "Build, test, audit and install the LLVM toolchain with ThinLTO",
       "steps": [
         { "type": "configure", "name": "production" },
+        { "type": "build", "name": "toolchain" },
+        { "type": "test", "name": "policy" },
         { "type": "build", "name": "production" }
       ]
     },
