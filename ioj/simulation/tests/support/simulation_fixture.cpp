@@ -4,25 +4,9 @@
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/sim/levels/simulation_settings.h>
 
-#include <stdexcept>
-#include <utility>
-
 namespace ioj::sim::tests {
 auto make_fixture() -> SimulationFixture {
-    static auto const settings{[] {
-        auto loaded{levels::authoring::tests::load_settings()};
-        if (!loaded) {
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
-            throw std::runtime_error{levels::format_diagnostics(loaded.error())};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-        }
-        return std::move(*loaded);
-    }()};
+    static auto const settings{levels::authoring::tests::load_settings()};
 
     SimulationFixture fixture;
     ValidCollisionGridSpec const grid{{{64, 64, 5}, {31250.f, 31250.f, 20000.f}}};

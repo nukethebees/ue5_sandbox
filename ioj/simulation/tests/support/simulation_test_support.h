@@ -22,11 +22,10 @@ inline void add_timed_events(LevelSimInitData& data,
                              Duration const duration,
                              std::span<EventHandle const> const effects) {
     auto const ticks{levels::compile_timer_duration(duration, data.clock_settings.tick_rate)};
-    ASSERT_TRUE(ticks);
     auto const timer{data.timers.add()};
     auto const elapsed{data.conditions.add_timer_elapsed(timer)};
     auto& events{data.level_events};
-    events.enqueue(events.add_start_timer_event({timer, *ticks}));
+    events.enqueue(events.add_start_timer_event({timer, ticks}));
     events.add_trigger(elapsed, effects);
 }
 }

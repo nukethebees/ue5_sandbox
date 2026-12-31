@@ -69,8 +69,7 @@ auto make_scheduled_battle() -> SimulationScenario {
             (entity :id 'hero :archetype 'capital-ship :team 'blue :position #(-1000 0 0))
             (entity :id 'enemy :archetype 'capital-ship :team 'red :position #(1000 0 0)
               :spawn-time-seconds 0.21))))")};
-    assert(definition);
-    data.entities.push_back(definition->entities());
+    data.entities.push_back(definition.entities());
     return data;
 }
 
@@ -81,9 +80,7 @@ auto make_scheduled_battle() -> SimulationScenario {
 /* **************************************** */
 
 TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeometry) {
-    auto loaded_settings{levels::authoring::tests::load_settings()};
-    ASSERT_TRUE(loaded_settings) << ioj::levels::format_diagnostics(loaded_settings.error());
-    auto& settings{*loaded_settings};
+    auto settings{levels::authoring::tests::load_settings()};
     settings.tick.tick_rate = Frequency::make(30.);
     settings.fighters.speed = 1234.f;
     levels::LevelDefinitionComponents components{
@@ -96,25 +93,23 @@ TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeome
                                    .position = {1200.0, 200.0, 0.0},
                                    .health = settings::PositiveHealth{Health{275}}});
     auto definition{levels::LevelDefinition::make(std::move(components))};
-    ASSERT_TRUE(definition);
     auto const fixture{make_fixture()};
     LevelSimInitData geometry{make_simulation_data(fixture)};
     geometry.player = fixture.player;
-    auto built{sim::make_level_simulation_init_data(*definition, std::move(geometry), {})};
-    ASSERT_TRUE(built) << built.error()[0];
-    ASSERT_TRUE(built->player);
-    EXPECT_EQ(built->player->transform.location, (Vector3f{1200.0, 200.0, 0.0}));
-    EXPECT_EQ(built->player->team, Team::Blue);
-    EXPECT_EQ(built->player->health.health, Health{275});
-    EXPECT_EQ(built->player->left_socket, fixture.player.left_socket);
-    EXPECT_EQ(built->player->right_socket, fixture.player.right_socket);
-    EXPECT_EQ(built->player->body_transform, fixture.player.body_transform);
-    EXPECT_EQ(built->fighters.speed, 1234.f);
-    EXPECT_EQ(built->clock_settings.tick_rate.hz(), 30.0);
-    EXPECT_EQ(built->level_metadata.id.value, "headless-player");
+    auto built{sim::make_level_simulation_init_data(definition, std::move(geometry), {})};
+    ASSERT_TRUE(built.player);
+    EXPECT_EQ(built.player->transform.location, (Vector3f{1200.0, 200.0, 0.0}));
+    EXPECT_EQ(built.player->team, Team::Blue);
+    EXPECT_EQ(built.player->health.health, Health{275});
+    EXPECT_EQ(built.player->left_socket, fixture.player.left_socket);
+    EXPECT_EQ(built.player->right_socket, fixture.player.right_socket);
+    EXPECT_EQ(built.player->body_transform, fixture.player.body_transform);
+    EXPECT_EQ(built.fighters.speed, 1234.f);
+    EXPECT_EQ(built.clock_settings.tick_rate.hz(), 30.0);
+    EXPECT_EQ(built.level_metadata.id.value, "headless-player");
 
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{std::move(*built), simulation_tick_zero_result};
+    LevelSim simulation{std::move(built), simulation_tick_zero_result};
 
     auto const* player{simulation.player_ship_simulation()};
     ASSERT_NE(player, nullptr);
@@ -184,13 +179,10 @@ TEST(IojSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
         :camera (camera :target-entity-ids '(capital) :offset-direction #(-1 0 0) :distance 1000)
         :entities (list (entity :id 'capital :archetype 'capital-ship :team 'blue
                                :position #(2000000 0 0) :spawn-time-seconds 5))))")};
-    ASSERT_TRUE(definition);
     LevelSimInitData input{make_simulation_data(make_fixture())};
-    auto built{sim::make_level_simulation_init_data(*definition, std::move(input), {})};
-    ASSERT_FALSE(built);
-    EXPECT_TRUE(std::ranges::any_of(built.error(), [](auto const& error) {
-        return error.contains("outside the collision grid");
-    }));
+    EXPECT_DEATH(
+        static_cast<void>(sim::make_level_simulation_init_data(definition, std::move(input), {})),
+        "outside the collision grid");
 }
 
 TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
@@ -207,8 +199,7 @@ TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
 
     auto const ticks{
         levels::compile_timer_duration(Duration::make(1.0), simulation.clock().tick_rate())};
-    ASSERT_TRUE(ticks);
-    simulation.queue_level_end(*ticks);
+    simulation.queue_level_end(ticks);
     simulation.start();
     auto const record{simulation.advance(1.0)};
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);

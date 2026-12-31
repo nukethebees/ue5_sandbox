@@ -31,9 +31,7 @@ auto SimulationScenario::compile() && -> LevelSimInitData {
     }
 
     auto definition{levels::LevelDefinition::make(std::move(authored))};
-    assert(definition);
-    auto compiled{levels::compile_level(*definition, runtime)};
-    assert(compiled);
+    levels::compile_level(definition, runtime);
     return std::move(runtime);
 }
 }

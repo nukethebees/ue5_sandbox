@@ -10,7 +10,7 @@
 
 namespace ioj::sim::tests {
 namespace {
-TEST(MineAuthoring, ExpandsMinefieldsUpToTheirGeometricFit) {
+TEST(MineAuthoring, RejectsMinefieldsExceedingTheirGeometricFit) {
     auto const definition{levels::authoring::tests::read_test_level(R"(
       (level :id 'mines-test :title "Mines"
         :player 'pilot
@@ -21,11 +21,9 @@ TEST(MineAuthoring, ExpandsMinefieldsUpToTheirGeometricFit) {
         :minefields (list
           (minefield :position #(10000 0 0) :shape 'box :half-extents #(16 5 5) :count 5)
           (minefield :position #(20000 0 0) :shape 'sphere :radius 50 :count 10))))")};
-    ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
-    EXPECT_EQ(definition->minefields().size(), 2U);
-    auto built{make_level_simulation_init_data(*definition, {}, {})};
-    ASSERT_TRUE(built) << built.error()[0];
-    EXPECT_EQ(built->mine_positions.size(), 14U);
+    EXPECT_EQ(definition.minefields().size(), 2U);
+    EXPECT_DEATH(static_cast<void>(make_level_simulation_init_data(definition, {}, {})),
+                 "Too many mines");
 }
 
 void expect_fighter_kill_from_objective(std::string_view const win_condition) {
@@ -45,12 +43,10 @@ void expect_fighter_kill_from_objective(std::string_view const win_condition) {
           (define target-dead (entity-destroyed 'red-capital))
           (on :when {} :do (win 'blue)))))",
                                                                    win_condition))};
-    ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
 
-    auto built{make_level_simulation_init_data(*definition, {}, {})};
-    ASSERT_TRUE(built) << built.error()[0];
+    auto built{make_level_simulation_init_data(definition, {}, {})};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{std::move(*built), simulation_tick_zero_result};
+    LevelSim simulation{std::move(built), simulation_tick_zero_result};
 
     auto const& capitals{simulation.capital_ships().get_entities()};
     ASSERT_EQ(capitals.size(), 2);
@@ -94,11 +90,9 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnce) {
           (define ready (timer))
           (initially (start-timer ready 0))
           (on :when (timer-elapsed ready) :do (list (spawn group) (spawn group))))))")};
-    ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
-    auto built{make_level_simulation_init_data(*definition, {}, {})};
-    ASSERT_TRUE(built);
+    auto built{make_level_simulation_init_data(definition, {}, {})};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{std::move(*built), simulation_tick_zero_result};
+    LevelSim simulation{std::move(built), simulation_tick_zero_result};
 
     EXPECT_EQ(simulation.capital_ships().num_instances(), 1);
     EXPECT_EQ(simulation.turrets().num_instances(), 0);
@@ -129,11 +123,9 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverrides) {
           (entity :id 'target :archetype 'static-turret :team 'red
             :position #(20000 0 0) :spawn-time-seconds 0.1 :health 234 :laser-damage 17)
           (entity :id 'wing :archetype 'fighter :team 'red :position #(0 -30000 0)))))")};
-    ASSERT_TRUE(definition) << levels::format_diagnostics(definition.error());
 
-    auto built{make_level_simulation_init_data(*definition, {}, {})};
-    ASSERT_TRUE(built) << built.error()[0];
-    auto const& events{built->level_events};
+    auto built{make_level_simulation_init_data(definition, {}, {})};
+    auto const& events{built.level_events};
     auto const& capital{events.capital_spawns()};
     auto const& turret{events.turret_spawns()};
     ASSERT_EQ(capital.size(), 1);
@@ -145,7 +137,7 @@ TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverrides) {
     EXPECT_EQ(turret.laser_damages()[0], 17);
 
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    LevelSim simulation{std::move(*built), simulation_tick_zero_result};
+    LevelSim simulation{std::move(built), simulation_tick_zero_result};
 
     EXPECT_EQ(simulation.capital_ships().num_instances(), 0);
     auto const& fighters{simulation.fighters().entities()};
