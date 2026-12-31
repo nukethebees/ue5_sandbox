@@ -28,12 +28,6 @@ target_sources(ioj-exceptions
     windows/system.cpp
     windows/system_capabilities.cpp
 )
-set_source_files_properties(ioj_main.cpp
-  TARGET_DIRECTORY ioj-exceptions
-  PROPERTIES
-    COMPILE_DEFINITIONS ${sdl_main_definitions}
-    SKIP_PRECOMPILE_HEADERS ON
-)
 target_link_libraries(ioj-exceptions
   PRIVATE
     CLI11::CLI11
