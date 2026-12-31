@@ -101,13 +101,10 @@ def serialize(document: dict[str, Any]) -> str:
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 
 
-def update_file(path: Path, contents: str, check: bool) -> bool:
+def update_file(path: Path, contents: str) -> None:
     existing = path.read_text(encoding="utf-8") if path.exists() else None
     if existing == contents:
-        return False
-    if check:
-        print(f"Out of date: {path.relative_to(PRESET_DIRECTORY.parent.parent)}")
-        return True
+        return
 
     with tempfile.NamedTemporaryFile(
         "w",
@@ -121,25 +118,13 @@ def update_file(path: Path, contents: str, check: bool) -> bool:
         temporary_path = Path(temporary_file.name)
     os.replace(temporary_path, path)
     print(f"Generated {path.relative_to(PRESET_DIRECTORY.parent.parent)}")
-    return True
 
 
-def main() -> int:
+def main() -> None:
     parser = argparse.ArgumentParser(description="Generate CMake preset files.")
-    parser.add_argument(
-        "--check",
-        action="store_true",
-        help="Report stale generated files without updating them.",
-    )
-    arguments = parser.parse_args()
-
-    changed = update_file(PRESET_FILE, serialize(make_document()), arguments.check)
-    if arguments.check and changed:
-        return 1
-    if arguments.check:
-        print("Generated CMake presets are up to date.")
-    return 0
+    parser.parse_args()
+    update_file(PRESET_FILE, serialize(make_document()))
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

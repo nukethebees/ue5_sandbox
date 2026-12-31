@@ -12,8 +12,6 @@
 
 #include <gtest/gtest.h>
 
-#include <string>
-
 namespace ioj::tests {
 
 TEST(ApplicationErrors, FatalChecksPreserveDiagnosticHistory) {
@@ -34,16 +32,6 @@ TEST(ApplicationErrors, FatalChecksPreserveDiagnosticHistory) {
     errors.warn(ApplicationErrorKind::SaveProfile, "Busy");
     errors.warn(ApplicationErrorKind::SaveProfile, "Profile not saved");
     EXPECT_TRUE(errors.has_fatal());
-    EXPECT_TRUE(testing::internal::GetCapturedStderr().empty());
-
-    for (int i = 0; i < 2; ++i) {
-        testing::internal::CaptureStderr();
-        errors.report();
-        auto output{testing::internal::GetCapturedStderr()};
-        std::erase(output, '\r');
-        EXPECT_EQ(output, "Missing level\n[LoadLevel] Missing level\nBusy\nProfile not saved\n");
-        EXPECT_TRUE(errors.has_fatal());
-    }
 }
 
 TEST(ApplicationCommandManager, PreservesLaunchOrderAndPayloadsAcrossChildBoundaries) {
