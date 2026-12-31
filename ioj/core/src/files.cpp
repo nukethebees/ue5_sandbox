@@ -119,9 +119,22 @@ auto absolute_path(std::string_view const path, FrameArray<char>& output) noexce
     -> std::expected<std::string_view, FileError> {
     FrameArray<char> name;
     auto const input{paths::concat(path, {}, name)};
-    return query_path(output, "GetFullPathNameA", [input](char* buffer, DWORD capacity) noexcept {
-        return GetFullPathNameA(input.data(), capacity, buffer, nullptr);
-    });
+
+    FrameArray<char> expanded;
+    auto const result{query_path(
+        expanded, "ExpandEnvironmentStringsA", [input](char* buffer, DWORD capacity) noexcept {
+            auto const length{ExpandEnvironmentStringsA(input.data(), buffer, capacity)};
+            return length != 0 && length <= capacity ? length - 1 : length;
+        })};
+
+    if (!result) {
+        return std::unexpected{result.error()};
+    }
+
+    return query_path(
+        output, "GetFullPathNameA", [&expanded](char* buffer, DWORD capacity) noexcept {
+            return GetFullPathNameA(expanded.data(), capacity, buffer, nullptr);
+        });
 }
 
 auto temporary_directory(FrameArray<char>& output) noexcept
