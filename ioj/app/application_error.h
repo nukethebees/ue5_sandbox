@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "ioj/enum_formatter.h"
 #include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
@@ -165,3 +166,17 @@ inline constexpr auto enum_strings<ApplicationErrorKind, Name>{PackedStrings{
     std::array<std::uint16_t, 21>{0,   12,  25,  38,  52,  68,  88,  100, 111, 126, 148,
                                   160, 170, 186, 204, 219, 232, 244, 254, 274, 284}}};
 } // namespace ioj
+namespace std {
+template <>
+struct formatter<::ioj::ApplicationErrorKind> : ioj::EnumFormatter<::ioj::ApplicationErrorKind> {};
+} // namespace std
+namespace ioj {
+template <>
+inline constexpr auto enum_strings<ApplicationErrorSeverity, Name>{
+    PackedStrings{"Warning\000Fatal", std::array<std::uint8_t, 3>{0, 8, 14}}};
+} // namespace ioj
+namespace std {
+template <>
+struct formatter<::ioj::ApplicationErrorSeverity>
+    : ioj::EnumFormatter<::ioj::ApplicationErrorSeverity> {};
+} // namespace std
