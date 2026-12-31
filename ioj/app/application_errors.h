@@ -12,6 +12,13 @@
 #include <string_view>
 
 namespace ioj {
+namespace detail {
+struct FileError {
+    StringId id;
+    ioj::FileError code;
+};
+}
+
 class ApplicationErrors {
   public:
     explicit ApplicationErrors(Strings& strings) noexcept
@@ -58,7 +65,7 @@ class ApplicationErrors {
   private:
     Strings& strings_;
     VirtualArray<ApplicationError> errors_;
-    VirtualArray<FileError> file_errors_;
+    VirtualArray<detail::FileError> file_errors_;
     VirtualArray<ApplicationError>::size_type checked_{};
 };
 }
