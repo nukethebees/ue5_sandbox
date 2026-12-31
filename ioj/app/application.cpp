@@ -848,15 +848,11 @@ void Application::profile_action(MenuControl action) {
             }
             break;
         case MenuControl::ResetProfile:
-#if IOJ_SHIPPING
-            return;
-#else
             if (auto saved{profiles_.reset_test_profile(sample_profile_records())}; !saved) {
                 detail = std::move(saved.error());
                 result = Result::persistence_failed;
             }
             break;
-#endif
         case MenuControl::RefreshProfiles:
             if (auto loaded{profiles_.refresh()}; !loaded) {
                 detail = std::move(loaded.error());

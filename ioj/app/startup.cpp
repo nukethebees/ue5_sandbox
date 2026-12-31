@@ -7,7 +7,6 @@
 #include "app/engine.h"
 #include "app/headless.h"
 #include "app/run_mode.h"
-#include <ioj/build_configuration.h>
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
 #include <ioj/paths.h>
@@ -159,9 +158,7 @@ void run_game(CliArgs args, std::string_view project_directory, ApplicationError
 
         settings_path =
             paths::join(*local, "IsleOfJebbers/Config/preferences.scm", settings_buffer);
-        save_directory = shipping
-                           ? paths::join(*local, "Sandbox/Saved/SaveGames", saves_buffer)
-                           : paths::join(project_directory, "Saved/SaveGames", saves_buffer);
+        save_directory = paths::join(project_directory, "Saved/SaveGames", saves_buffer);
     }
 
     if (args.command == CliCommand::Reset) {

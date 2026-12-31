@@ -1,6 +1,5 @@
 #include <ioj/menu/main_menu.h>
 
-#include <ioj/build_configuration.h>
 #include <ioj/duration.h>
 #include <ioj/input/input_actions.h>
 #include <ioj/input/logical/flight_controls.h>
@@ -225,9 +224,7 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings,
             targets.push_back(ActivateProfile);
         }
         targets.push_back(CreateProfile);
-        if (!shipping) {
-            targets.push_back(ResetProfile);
-        }
+        targets.push_back(ResetProfile);
         targets.push_back(RefreshProfiles);
     } else if (auto group{settings_category(page_)}) {
         if (page_ == MainMenuItem::Controls) {

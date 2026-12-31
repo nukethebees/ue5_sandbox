@@ -49,10 +49,6 @@ target_link_libraries(ioj-common
     ioj::core_headers
     TBB::tbb
 )
-target_compile_definitions(ioj-common
-  INTERFACE
-    IOJ_SHIPPING=0
-)
 
 add_library(ioj STATIC)
 add_library(ioj-exceptions OBJECT)
