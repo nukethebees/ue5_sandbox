@@ -33,10 +33,7 @@ Push-Location $project_root
 try {
     switch ($Tools) {
         'lispb' {
-            cmake --preset win-x64-clangcl-release
-            if ($LASTEXITCODE) { throw 'LispB configuration failed' }
-
-            cmake --build --preset win-x64-clangcl-release --target lispb-executable
+            cmake --workflow --preset win-x64-tooling
             if ($LASTEXITCODE) { throw 'LispB build failed' }
 
             cmake --install out/build/win-x64-clangcl-release --component lispb --prefix "$hostPrefix"

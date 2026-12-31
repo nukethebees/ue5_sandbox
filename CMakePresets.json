@@ -1,4 +1,28 @@
 {
   "version": 9,
-  "include": ["cmake/presets/CMakePresets.json"]
+  "include": ["cmake/presets/CMakePresets.json"],
+  "buildPresets": [
+    {
+      "name": "win-x64-tooling",
+      "inherits": "win-x64-clangcl-release",
+      "targets": ["lispb-executable"]
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "win-x64-tooling",
+      "inherits": "win-x64-clangcl-release",
+      "filter": {"include": {"name": "^(LispBSourceFormatter|LispBModules)$"}}
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "win-x64-tooling",
+      "steps": [
+        {"type": "configure", "name": "win-x64-clangcl-release"},
+        {"type": "build", "name": "win-x64-tooling"},
+        {"type": "test", "name": "win-x64-tooling"}
+      ]
+    }
+  ]
 }
