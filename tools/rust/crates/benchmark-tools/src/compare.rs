@@ -278,7 +278,7 @@ fn run_sequence(
             seconds: args.seconds,
             game_speed: args.game_speed,
             profiling: args.profiling,
-            build_preset: "ioj-headless".into(),
+            build_preset: ioj::BENCHMARK_PRESET.into(),
             skip_build: true,
         };
         ioj::run_simulation_benchmark(&source.root, &options, Some(&directory))?;

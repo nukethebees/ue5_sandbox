@@ -3,6 +3,17 @@ use crate::revision::{self, Revisions};
 use crate::support::*;
 use std::{fs, path::Path, process::Command};
 
+pub const BENCHMARK_PRESET: &str = "win-x64-clangcl-release-unity";
+
+fn build_headless(root: &Path, preset: &str) -> Result<()> {
+    run_process_inherited(root, "cmake", &["--preset", preset])?;
+    run_process_inherited(
+        root,
+        "cmake",
+        &["--build", "--preset", preset, "--target", "ioj-headless"],
+    )
+}
+
 pub fn prepare_comparison(
     baseline: &Revisions,
     explicit_candidate: Option<&Revisions>,
@@ -35,8 +46,7 @@ fn prepare_revision(root: &Path, target: &Path, owned: bool) -> Result<()> {
             revision::initialize_submodules(target, owned.then_some(root), Some(&modules))?;
         }
     }
-    run_process_inherited(target, "cmake", &["--preset", "ioj-benchmark"])?;
-    run_process_inherited(target, "cmake", &["--build", "--preset", "ioj-headless"])
+    build_headless(target, BENCHMARK_PRESET)
 }
 
 pub fn run_simulation_benchmark(
@@ -44,18 +54,12 @@ pub fn run_simulation_benchmark(
     args: &SimulationOptions,
     logs: Option<&Path>,
 ) -> Result<()> {
-    let build = args.build_preset.as_str();
-    let configure = match build {
-        "ioj-headless" => "ioj-benchmark",
-        _ => build,
-    };
     if !args.skip_build {
-        run_process_inherited(root, "cmake", &["--preset", configure])?;
-        run_process_inherited(root, "cmake", &["--build", "--preset", build])?;
+        build_headless(root, &args.build_preset)?;
     }
     let executable = root
         .join("out/build")
-        .join(configure)
+        .join(&args.build_preset)
         .join("bin/ioj-headless.exe");
     let level = resolve_absolute_path(&std::env::current_dir()?, &args.level)?;
     if !level.is_file() {

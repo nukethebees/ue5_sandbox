@@ -43,7 +43,7 @@ pub struct SimulationOptions {
     pub game_speed: u32,
     #[arg(long)]
     pub profiling: bool,
-    #[arg(long, default_value = "ioj-headless")]
+    #[arg(long, default_value = crate::ioj::BENCHMARK_PRESET)]
     pub build_preset: String,
     #[arg(long)]
     pub skip_build: bool,
