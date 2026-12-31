@@ -1,6 +1,13 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+function set_path([string]$path) {
+    if (($env:PATH -split ';') -notcontains $path) {
+        $env:PATH += ";$path"
+        Write-Host "Added $path to PATH"
+    }
+}
+
 $missing = foreach ($name in 'IOJ_ROOT', 'VULKAN_SDK') {
     if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
         $name
@@ -8,10 +15,7 @@ $missing = foreach ($name in 'IOJ_ROOT', 'VULKAN_SDK') {
 }
 
 if ($missing -notcontains 'VULKAN_SDK') {
-    $vulkan_bin = Join-Path $env:VULKAN_SDK 'Bin'
-    if (($env:PATH -split ';') -notcontains $vulkan_bin) {
-        $env:PATH += ";$vulkan_bin"
-    }
+    set_path (Join-Path $env:VULKAN_SDK 'Bin')
 }
 
 if ($missing) {
