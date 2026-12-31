@@ -11,6 +11,11 @@ struct PageCount {
 };
 }
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-snake-case"
+#endif
+
 template <>
 struct std::numeric_limits<ioj::memory::PageCount>
     : std::numeric_limits<ioj::memory::PageCount::value_type> {
@@ -29,3 +34,7 @@ struct std::numeric_limits<ioj::memory::PageCount>
     static constexpr auto signaling_NaN() noexcept -> PageCount { return {}; }
     static constexpr auto denorm_min() noexcept -> PageCount { return {}; }
 };
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
