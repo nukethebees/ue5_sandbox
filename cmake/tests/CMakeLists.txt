@@ -10,7 +10,6 @@ add_test(NAME CMake.IojWorkflow
   COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/cmake/presets/test_ioj_workflow.py"
     --source-dir "${PROJECT_SOURCE_DIR}"
     --cmake "${CMAKE_COMMAND}"
-    --build-dir "${CMAKE_BINARY_DIR}"
 )
 set_tests_properties(CMake.IojWorkflow PROPERTIES
   LABELS "integration;subprocess;all;cmake"

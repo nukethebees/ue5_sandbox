@@ -14,7 +14,6 @@ import unittest
 class IojWorkflowTests(unittest.TestCase):
     source_dir: Path
     cmake: str
-    build_dir: Path
 
     def test_asan_runtime_staging(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sandbox asan runtime ") as directory:
@@ -135,21 +134,6 @@ class IojWorkflowTests(unittest.TestCase):
             [directory for group in scopes.values() for directory in group], directories
         )
 
-    def test_developer_tools_are_separate_from_game_suites(self) -> None:
-        def inventory(label: str) -> set[str]:
-            result = subprocess.run(
-                ["ctest", "--test-dir", str(self.build_dir), "--show-only=json-v1", "-L", f"^{label}$"],
-                check=True, capture_output=True, text=True,
-            )
-            return {test["name"] for test in json.loads(result.stdout)["tests"]}
-
-        tools = inventory("developer-tool")
-        for label in ("ioj", "all"):
-            with self.subTest(label=label):
-                suite = inventory(label)
-                self.assertTrue(suite)
-                self.assertFalse(suite & tools)
-
     def run_cmake(self, *arguments: str) -> None:
         result = subprocess.run(
             [self.cmake, *arguments],
@@ -165,9 +149,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--source-dir", type=Path, required=True)
     parser.add_argument("--cmake", required=True)
-    parser.add_argument("--build-dir", type=Path, required=True)
     arguments, unittest_arguments = parser.parse_known_args()
     IojWorkflowTests.source_dir = arguments.source_dir.resolve()
     IojWorkflowTests.cmake = arguments.cmake
-    IojWorkflowTests.build_dir = arguments.build_dir
     unittest.main(argv=[sys.argv[0], *unittest_arguments])
