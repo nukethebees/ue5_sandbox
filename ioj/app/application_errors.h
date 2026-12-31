@@ -33,10 +33,6 @@ class ApplicationErrors {
         return add(kind, ApplicationErrorSeverity::Fatal, message);
     }
 
-    auto message(ApplicationError const& error) const noexcept -> StringView {
-        return strings_.view(error.message());
-    }
-
     auto has_fatal() -> bool {
         while (checked_ < errors_.size()) {
             if (errors_[checked_].severity() == ApplicationErrorSeverity::Fatal) {
@@ -50,11 +46,12 @@ class ApplicationErrors {
     void report() const {
         for (auto const& error : errors_) {
             if (error.severity() == ApplicationErrorSeverity::Warning) {
-                std::println(stderr, "{}", message(error));
+                std::println(stderr, "{}", strings_.view(error.message()));
                 continue;
             }
 
-            std::println(stderr, "[{}] {}", to_string(error.kind()), message(error));
+            std::println(
+                stderr, "[{}] {}", to_string(error.kind()), strings_.view(error.message()));
         }
     }
 
