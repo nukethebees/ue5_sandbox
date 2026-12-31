@@ -18,7 +18,7 @@ TEST(PageAllocatorTest, ClaimsAdjacentPagesAcrossCommitmentsAndReusesThemAfterRe
     EXPECT_EQ(reinterpret_cast<std::uintptr_t>(first) % os_page_size, 0u);
     first[0] = std::byte{0x12};
 
-    auto* const next{pages.allocate_pages(VirtualRegion::pages_per_commitment)};
+    auto* const next{pages.allocate_pages(VirtualRegion::pages_per_commitment.value)};
     ASSERT_EQ(next, first + os_page_size);
     next[0] = std::byte{0x34};
     next[commitment_granularity - 1] = std::byte{0x56};
@@ -28,7 +28,7 @@ TEST(PageAllocatorTest, ClaimsAdjacentPagesAcrossCommitmentsAndReusesThemAfterRe
     EXPECT_EQ(next[commitment_granularity - 1], std::byte{0x56});
 
     pages.reset();
-    EXPECT_EQ(pages.allocate_pages(VirtualRegion::pages_per_commitment + 1), first);
+    EXPECT_EQ(pages.allocate_pages(VirtualRegion::pages_per_commitment.value + 1), first);
 }
 
 TEST(PageAllocatorTest, ConcurrentClaimsAreDisjointAndRetainTheirContents) {

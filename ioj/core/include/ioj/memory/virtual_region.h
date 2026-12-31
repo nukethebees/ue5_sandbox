@@ -1,10 +1,9 @@
 #pragma once
 
-#include <ioj/constrained_numbers.h>
+#include <ioj/memory/page_count.h>
 #include <ioj/require.h>
 
 #include <cstddef>
-#include <cstdint>
 #include <limits>
 #include <utility>
 
@@ -22,16 +21,17 @@ void release_bytes(std::byte* base) noexcept;
 
 class VirtualRegion {
   public:
-    using PageCount = std::uint32_t;
     static constexpr PageCount pages_per_commitment{commitment_granularity / os_page_size};
-    static constexpr PageCount max_capacity_pages{std::numeric_limits<PageCount>::max() /
-                                                  pages_per_commitment * pages_per_commitment};
+    static constexpr PageCount max_capacity_pages{std::numeric_limits<PageCount>::max().value /
+                                                  pages_per_commitment.value *
+                                                  pages_per_commitment.value};
 
     constexpr VirtualRegion() noexcept
-        : capacity_pages_{static_cast<PageCount>((1u << 30) / os_page_size)} {}
+        : capacity_pages_{(1u << 30) / os_page_size} {}
 
-    explicit constexpr VirtualRegion(Positive<PageCount> const capacity) noexcept {
-        require(capacity <= max_capacity_pages, "VirtualRegion page count overflows");
+    explicit constexpr VirtualRegion(PageCount const capacity) noexcept {
+        require(capacity.value > 0, "Number must be positive");
+        require(capacity.value <= max_capacity_pages.value, "VirtualRegion page count overflows");
         capacity_pages_ = round_up_pages(capacity);
     }
     ~VirtualRegion() noexcept;
@@ -42,7 +42,7 @@ class VirtualRegion {
     constexpr VirtualRegion(VirtualRegion&& other) noexcept
         : base_{std::exchange(other.base_, nullptr)}
         , capacity_pages_{other.capacity_pages_}
-        , committed_pages_{std::exchange(other.committed_pages_, 0u)} {}
+        , committed_pages_{std::exchange(other.committed_pages_, PageCount{})} {}
     auto operator=(VirtualRegion&& other) noexcept -> VirtualRegion&;
 
     auto data() const noexcept -> std::byte* { return base_; }
@@ -54,8 +54,8 @@ class VirtualRegion {
 
   private:
     static constexpr auto round_up_pages(PageCount const pages) noexcept -> PageCount {
-        constexpr auto unit{pages_per_commitment};
-        return (1 + (pages - 1) / unit) * unit;
+        constexpr auto unit{pages_per_commitment.value};
+        return PageCount{(1 + (pages.value - 1) / unit) * unit};
     }
 
     void release() noexcept;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/constrained_numbers.h>
+#include <ioj/memory/page_count.h>
 #include <ioj/memory/virtual_region.h>
 #include <ioj/require.h>
 
@@ -20,13 +21,9 @@ namespace ioj {
 // Grow without relocating existing elements.
 template <typename T>
 class VirtualArray {
-    static constexpr auto max_page_count{
-        std::numeric_limits<memory::VirtualRegion::PageCount>::max()};
-    static constexpr auto max_pages_in_size_t{std::numeric_limits<std::size_t>::max() /
-                                              memory::os_page_size};
-
     static_assert(alignof(T) <= memory::os_page_size);
-    static_assert(max_page_count <= max_pages_in_size_t);
+    static_assert(std::numeric_limits<memory::PageCount>::max().value <=
+                  std::numeric_limits<std::size_t>::max() / memory::os_page_size);
 
   public:
     using size_type = std::uint32_t;
@@ -68,7 +65,7 @@ class VirtualArray {
     auto empty() const noexcept -> bool { return size_ == 0; }
     auto capacity() const noexcept -> size_type { return capacity_; }
     auto max_size() const noexcept -> size_type {
-        return element_capacity(region_.capacity_pages() * memory::os_page_size);
+        return element_capacity(region_.capacity_pages().value * memory::os_page_size);
     }
 
     void clear() noexcept {
@@ -218,21 +215,21 @@ class VirtualArray {
     }
 
     static constexpr auto required_pages(size_type const element_count) noexcept
-        -> memory::VirtualRegion::PageCount {
+        -> memory::PageCount {
         auto const bytes{element_count * sizeof(T)};
-        return static_cast<memory::VirtualRegion::PageCount>(1 +
-                                                             (bytes - 1) / memory::os_page_size);
+        return memory::PageCount{
+            static_cast<memory::PageCount::value_type>(1 + (bytes - 1) / memory::os_page_size)};
     }
 
     static constexpr auto capacity_pages(Positive<size_type> const element_count) noexcept
-        -> Positive<memory::VirtualRegion::PageCount> {
-        constexpr auto maximum{memory::VirtualRegion::max_capacity_pages * memory::os_page_size /
-                               sizeof(T)};
+        -> memory::PageCount {
+        constexpr auto maximum{memory::VirtualRegion::max_capacity_pages.value *
+                               memory::os_page_size / sizeof(T)};
         if constexpr (maximum < std::numeric_limits<size_type>::max()) {
             require(element_count <= maximum, "VirtualArray page count overflows");
         }
 
-        return Positive<memory::VirtualRegion::PageCount>::make(required_pages(element_count));
+        return required_pages(element_count);
     }
 
     auto reserve_append(std::size_t const additional_count) noexcept -> size_type {
@@ -251,7 +248,7 @@ class VirtualArray {
         auto const pages{required_pages(element_count)};
         region_.unchecked_ensure_committed(pages);
 
-        capacity_ = element_capacity(region_.committed_pages() * memory::os_page_size);
+        capacity_ = element_capacity(region_.committed_pages().value * memory::os_page_size);
     }
 
     memory::VirtualRegion region_;

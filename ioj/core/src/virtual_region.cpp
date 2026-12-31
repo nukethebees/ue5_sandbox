@@ -1,5 +1,6 @@
 #include <ioj/memory/virtual_region.h>
 
+#include <ioj/memory/page_count.h>
 #include <ioj/require.h>
 
 #define WIN32_LEAN_AND_MEAN
@@ -60,36 +61,36 @@ auto VirtualRegion::operator=(VirtualRegion&& other) noexcept -> VirtualRegion& 
         release();
         base_ = std::exchange(other.base_, nullptr);
         capacity_pages_ = other.capacity_pages_;
-        committed_pages_ = std::exchange(other.committed_pages_, 0u);
+        committed_pages_ = std::exchange(other.committed_pages_, PageCount{});
     }
 
     return *this;
 }
 
 auto VirtualRegion::ensure_committed(std::size_t const pages) noexcept -> bool {
-    if (pages <= committed_pages_) {
+    if (pages <= committed_pages_.value) {
         return true;
     }
 
-    if (pages > capacity_pages_) [[unlikely]] {
+    if (pages > capacity_pages_.value) [[unlikely]] {
         return false;
     }
 
-    unchecked_ensure_committed(static_cast<PageCount>(pages));
+    unchecked_ensure_committed(PageCount{static_cast<PageCount::value_type>(pages)});
     return true;
 }
 
 void VirtualRegion::unchecked_ensure_committed(PageCount const pages) noexcept {
-    assert(committed_pages_ < pages);
-    assert(pages <= capacity_pages_);
+    assert(committed_pages_.value < pages.value);
+    assert(pages.value <= capacity_pages_.value);
 
     auto const rounded_pages{round_up_pages(pages)};
     if (base_ == nullptr) {
-        base_ = reserve_bytes_64k(capacity_pages_ * os_page_size);
+        base_ = reserve_bytes_64k(capacity_pages_.value * os_page_size);
     }
 
-    auto* const start{base_ + committed_pages_ * os_page_size};
-    auto const bytes{(rounded_pages - committed_pages_) * os_page_size};
+    auto* const start{base_ + committed_pages_.value * os_page_size};
+    auto const bytes{(rounded_pages.value - committed_pages_.value) * os_page_size};
     commit_bytes_64k(start, bytes);
     committed_pages_ = rounded_pages;
 }

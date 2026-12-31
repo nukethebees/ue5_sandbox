@@ -541,7 +541,7 @@ TEST(VirtualArrayDeathTest, RejectsReservationBeyondRegion) {
 TEST(VirtualArrayDeathTest, RejectsUnrepresentablePageCount) {
     using LargeElement = std::array<std::byte, 12 * 1024>;
     ASSERT_GT(sizeof(LargeElement), memory::os_page_size);
-    constexpr Size limit{memory::VirtualRegion::max_capacity_pages * memory::os_page_size /
+    constexpr Size limit{memory::VirtualRegion::max_capacity_pages.value * memory::os_page_size /
                          sizeof(LargeElement)};
     VirtualArray<LargeElement> values{Positive<Size>{limit}};
     EXPECT_EQ(values.max_size(), limit);
