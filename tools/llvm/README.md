@@ -10,21 +10,21 @@ Edit [restrictions.json](policy/restrictions.json) to change named restrictions 
 Run the normal ioj build to apply the changes. Rebuild Clang for new semantic checks or plugin
 changes. Changes to warning definitions also regenerate Clang's diagnostic tables.
 
-Build and test the development compiler while editing the plugin.
+Build the development compiler while editing the plugin.
 
 ```powershell
 ./tools/llvm/build.ps1 'C:/Program Files/Microsoft Visual Studio/18/Community/Common7/Tools' -PolicyDev
 ```
 
-The first run builds Clang and its dependencies in `build-policy-dev` beside the installation. Subsequent runs reuse this directory. The development build disables LTO to shorten relinks and runs the policy self-audit and regression suite with the new compiler.
+The first run builds Clang and its dependencies in `build-policy-dev` beside the installation. Subsequent runs reuse this directory. The development build disables LTO to shorten relinks. Both development and production compiler builds run the policy self-audit with the new compiler.
 
-After testing that revision, build and install the production compiler. Specify `-BuildDir` when multiple ThinLTO builds share the source and installation. This command selects the production directory on the development machine.
+After the self-audit passes, build and install the production compiler. Specify `-BuildDir` when multiple ThinLTO builds share the source and installation. This command selects the production directory on the development machine.
 
 ```powershell
-./tools/llvm/build.ps1 'C:/Program Files/Microsoft Visual Studio/18/Community/Common7/Tools' -BuildDir C:/dev/llvm-build -CompilerOnly -SkipPolicyTests -Install
+./tools/llvm/build.ps1 'C:/Program Files/Microsoft Visual Studio/18/Community/Common7/Tools' -BuildDir C:/dev/llvm-build -CompilerOnly -Install
 ```
 
-The production Release build uses a persistent ThinLTO cache in its build directory and emits a PDB for debugging Clang. Use `-SkipPolicyTests` only after the development compiler has passed its self-audit and regressions on the same sources. By default the production compiler repeats both checks. Installation verifies the executable hashes and resource headers. Use `-TidyOnly -Install` for upstream clang-tidy maintenance. Built tools target the build machine's CPU.
+The production Release build uses a persistent ThinLTO cache in its build directory and emits a PDB for debugging Clang. Installation verifies the executable hashes and resource headers. Use `-TidyOnly -Install` for upstream clang-tidy maintenance. Built tools target the build machine's CPU.
 
 Set `LLVM_ROOT` before configuring the standalone build. CMake checks plugin activation during configuration.
 

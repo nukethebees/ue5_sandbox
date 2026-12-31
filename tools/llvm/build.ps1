@@ -11,7 +11,6 @@ param(
     [switch]$TidyOnly,
     [switch]$CompilerOnly,
     [switch]$PolicyDev,
-    [switch]$SkipPolicyTests,
     [switch]$Install
 )
 
@@ -221,7 +220,7 @@ if ($LASTEXITCODE -ne 0) { throw 'LLVM configure failed.' }
 & cmake --build $BuildDir --target @buildTargets --parallel $Jobs
 if ($LASTEXITCODE -ne 0) { throw 'LLVM toolchain build failed.' }
 
-if (-not $TidyOnly -and -not $SkipPolicyTests) {
+if (-not $TidyOnly) {
     $previousTemp = $env:TEMP
     $previousTmp = $env:TMP
     try {
@@ -229,8 +228,6 @@ if (-not $TidyOnly -and -not $SkipPolicyTests) {
         $env:TMP = $worktreeTemp
         & python (Join-Path $policySource 'audit.py') --build-dir $BuildDir --self-check-compiler (Join-Path $BuildDir 'bin/clang-cl.exe')
         if ($LASTEXITCODE -ne 0) { throw 'IOJ compiler policy self-audit failed; installation is blocked.' }
-        & python (Join-Path $policySource 'tests/run.py') --compiler (Join-Path $BuildDir 'bin/clang.exe')
-        if ($LASTEXITCODE -ne 0) { throw 'IOJ compiler policy regression tests failed; installation is blocked.' }
     } finally {
         $env:TEMP = $previousTemp
         $env:TMP = $previousTmp

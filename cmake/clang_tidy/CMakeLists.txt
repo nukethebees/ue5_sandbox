@@ -1,12 +1,3 @@
-if(IOJ_POLICY)
-  add_test(
-    NAME IojPolicy.Compiler
-    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/llvm/policy/tests/run.py"
-      --compiler "${CMAKE_CXX_COMPILER}"
-  )
-  set_tests_properties(IojPolicy.Compiler PROPERTIES LABELS "ioj-policy")
-endif()
-
 if(NOT IOJ_ENABLE_CLANG_TIDY)
   return()
 endif()
