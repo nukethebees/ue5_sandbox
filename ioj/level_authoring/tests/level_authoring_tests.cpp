@@ -4,7 +4,7 @@
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
 #include <ioj/gfx/starfield_settings.h>
-#include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/authoring/game_configuration.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/levels/authoring/level_inputs.h>

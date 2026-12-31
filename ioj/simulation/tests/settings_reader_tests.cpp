@@ -1,6 +1,6 @@
 #include "../../level_authoring/tests/module_fixture.h"
 #include "../../level_authoring/tests/settings_diff.h"
-#include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/simulation_settings.h>

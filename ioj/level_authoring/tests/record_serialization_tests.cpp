@@ -1,5 +1,5 @@
 #include "module_fixture.h"
-#include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/paths.h>

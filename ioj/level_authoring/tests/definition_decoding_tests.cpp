@@ -1,6 +1,6 @@
 #include "module_fixture.h"
 #include "settings_diff.h"
-#include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/testing/math_diff.h>
 #include <ioj/testing/structural_diff.h>
 

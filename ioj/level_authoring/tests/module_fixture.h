@@ -4,7 +4,7 @@
 #include <ioj/files.h>
 #include <ioj/frame_array.h>
 #include <ioj/levels/authoring/campaign_parser.h>
-#include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/levels/authoring/settings_parser.h>
 #include <ioj/paths.h>

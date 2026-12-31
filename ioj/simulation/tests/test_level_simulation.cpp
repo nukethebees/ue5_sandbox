@@ -2,7 +2,7 @@
 #include "support/simulation_test_support.h"
 #include <ioj/bridge/level_score.h>
 #include <ioj/duration.h>
-#include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/level_outcome.h>
 #include <ioj/sim/entities/entity_tables.h>

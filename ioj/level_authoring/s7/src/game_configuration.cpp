@@ -4,7 +4,7 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/expected.h>
 #include <ioj/files.h>
-#include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/diagnostics.h>
 #include <ioj/paths.h>
 #include <ioj/s7/record_reader.h>

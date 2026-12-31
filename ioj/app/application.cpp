@@ -19,7 +19,7 @@
 #include <ioj/input/input_command.h>
 #include <ioj/input/input_system.h>
 #include <ioj/input/observer_speed.h>
-#include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>

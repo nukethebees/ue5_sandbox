@@ -3,7 +3,7 @@
 #include "app/cli_args.h"
 #include <ioj/constrained_numbers.h>
 #include <ioj/duration.h>
-#include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/levels/diagnostics.h>
 #include <ioj/s7/sources.h>

@@ -1,6 +1,6 @@
 #include "../../level_authoring/tests/module_fixture.h"
 #include "support/simulation_test_support.h"
-#include <ioj/levels/authoring/definition_reader.h>
+#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/run_outcome.h>
