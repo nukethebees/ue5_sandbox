@@ -203,7 +203,7 @@ auto run_game(CliArgs args,
             if (display->mode == GameWindowMode::Windowed) {
                 if (auto result{
                         window->restore_position(args.files,
-                                                 args.files.register_path(position_path.as_view()),
+                                                 files.register_path(position_path.as_view()),
                                                  args.initial_window_position)};
                     !result) {
                     return errors.fatal(ConfigureWindow, result.error());
