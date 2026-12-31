@@ -2,6 +2,7 @@
 
 #include "app/application_error.h"
 #include <ioj/enum_strings.h>
+#include <ioj/files.h>
 #include <ioj/string_view.h>
 #include <ioj/strings.h>
 #include <ioj/virtual_array.h>
@@ -64,6 +65,7 @@ class ApplicationErrors {
   private:
     Strings& strings_;
     VirtualArray<ApplicationError> errors_;
+    VirtualArray<FileError> file_errors_;
     VirtualArray<ApplicationError>::size_type checked_{};
 };
 }
