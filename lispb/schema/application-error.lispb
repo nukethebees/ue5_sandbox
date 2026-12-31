@@ -1,7 +1,7 @@
 (import string-id string-id)
 
 (enum application-error-kind
-  :helpers (to-string)
+  :helpers (to-string formatter)
   (value locate-files)
   (value load-settings)
   (value open-profiles)
@@ -22,7 +22,7 @@
   (value save-score)
   (value unexpected-exception)
   (value file-error))
-(enum application-error-severity (value warning) (value fatal))
+(enum application-error-severity :helpers (to-string formatter) (value warning) (value fatal))
 (packed-record application-error
   (member kind application-error-kind)
   (member severity application-error-severity)
