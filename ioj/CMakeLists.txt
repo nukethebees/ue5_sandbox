@@ -176,6 +176,7 @@ add_subdirectory(app)
 set(static_check_roots
   "${CMAKE_CURRENT_SOURCE_DIR}/core/include"
   "${CMAKE_CURRENT_SOURCE_DIR}/gfx/include"
+  "${CMAKE_CURRENT_SOURCE_DIR}/input/include"
   "${CMAKE_CURRENT_SOURCE_DIR}/ismc/include"
   "${CMAKE_CURRENT_SOURCE_DIR}/levels/include"
   "${CMAKE_CURRENT_SOURCE_DIR}/presentation/include"
@@ -183,8 +184,5 @@ set(static_check_roots
   "${CMAKE_CURRENT_SOURCE_DIR}/s7/data/include"
   "${CMAKE_CURRENT_SOURCE_DIR}/simulation/include"
 )
-if(WIN32)
-  list(APPEND static_check_roots "${CMAKE_CURRENT_SOURCE_DIR}/app")
-endif()
 ioj_add_generated_static_checks(ioj ${static_check_roots})
 

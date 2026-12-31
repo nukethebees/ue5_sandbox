@@ -32,10 +32,6 @@ set_target_properties(ioj-headless PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_
 
 set(sdl_main_definitions SDL_MAIN_HANDLED)
 if(WIN32)
-  target_include_directories(ioj-common
-    INTERFACE
-      include
-  )
   add_subdirectory(tests)
 endif()
 

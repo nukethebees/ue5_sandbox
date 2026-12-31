@@ -379,15 +379,15 @@
 (export-s7 (constructors "LevelScripts/Libraries/player-input.scm" flight-bindings))
 
 (export-cpp
-  (header "ioj/levels/include/ioj/input/physical/button_state.h"
+  (header "ioj/input/include/ioj/input/physical/button_state.h"
     (namespace "ioj" button-state window-focus))
-  (header "ioj/levels/include/ioj/input/logical/actions.h"
+  (header "ioj/input/include/ioj/input/logical/actions.h"
     (namespace "ioj" digital-action axis1d-action axis2d-action menu-input-mode input-context
       observer-look-mode menu-command menu-control main-menu-item binding-group input-response
       flight-axis digital-actions))
-  (header "ioj/levels/include/ioj/input/physical/physical_key.h" (namespace "ioj" physical-key))
-  (header "ioj/levels/include/ioj/input/logical/flight_mapping.h" (namespace "ioj" flight-mapping))
-  (header "ioj/levels/include/ioj/input/logical/flight_bindings.h"
+  (header "ioj/input/include/ioj/input/physical/physical_key.h" (namespace "ioj" physical-key))
+  (header "ioj/input/include/ioj/input/logical/flight_mapping.h" (namespace "ioj" flight-mapping))
+  (header "ioj/input/include/ioj/input/logical/flight_bindings.h"
     (epilogue
       #cpp{
     namespace ioj::s7 {
@@ -396,13 +396,13 @@
     }
   }cpp#)
     (namespace "ioj" flight-bindings))
-  (header "ioj/levels/include/ioj/input/physical/modifiers.h" (namespace "ioj::host" modifiers))
-  (header "ioj/levels/include/ioj/input/input_actions.h"
+  (header "ioj/input/include/ioj/input/physical/modifiers.h" (namespace "ioj::host" modifiers))
+  (header "ioj/input/include/ioj/input/input_actions.h"
     (namespace "ioj::host" player-action pause-menu-item))
-  (header "ioj/app/include/ioj/input/input_command.h" (namespace "ioj" input-command))
-  (header "ioj/app/include/ioj/input/physical/window_input_events.h"
+  (header "ioj/input/include/ioj/input/input_command.h" (namespace "ioj" input-command))
+  (header "ioj/input/include/ioj/input/physical/window_input_events.h"
     (namespace "ioj" window-input-events))
-  (header "ioj/app/include/ioj/input/physical/event_kind.h" (namespace "ioj" physical-event-kind))
-  (header "ioj/app/include/ioj/input/physical/physical_input_tables.h"
+  (header "ioj/input/include/ioj/input/physical/event_kind.h" (namespace "ioj" physical-event-kind))
+  (header "ioj/input/include/ioj/input/physical/physical_input_tables.h"
     (namespace "ioj" physical-buttons-rows physical-pointer-buttons-rows physical-axes-rows
       physical-motions-rows physical-wheels-rows)))
