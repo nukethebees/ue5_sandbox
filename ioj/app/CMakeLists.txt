@@ -33,9 +33,6 @@ target_link_libraries(ioj-exceptions
     CLI11::CLI11
     imgui
     advapi32
-    shell32
-    ole32
-    uuid
     user32
 )
 
