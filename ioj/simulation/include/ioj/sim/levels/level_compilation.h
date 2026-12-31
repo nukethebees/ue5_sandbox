@@ -3,16 +3,9 @@
 #include <ioj/duration.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
-#include <ioj/sim/levels/level_validation.h>
-
-#include <expected>
 
 namespace ioj::levels {
-template <typename T>
-using LevelCompilationResult = std::expected<T, LevelCompilationErrors>;
 
-auto compile_timer_duration(Duration duration, Frequency tick_rate)
-    -> LevelCompilationResult<sim::TimerTicks>;
-[[nodiscard]] auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
-    -> LevelCompilationResult<void>;
+auto compile_timer_duration(Duration duration, Frequency tick_rate) -> sim::TimerTicks;
+void compile_level(LevelDefinition const& level, sim::LevelSimInitData& output);
 } // namespace ioj::levels

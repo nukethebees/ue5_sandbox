@@ -1,8 +1,7 @@
 #include <ioj/sim/levels/level_simulation_builder.h>
 
-#include <ioj/diagnostics.h>
-#include <ioj/expected.h>
 #include <ioj/levels/minefield.h>
+#include <ioj/require.h>
 #include <ioj/rigid_transform3f.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/entity_aabbs.h>
@@ -11,7 +10,6 @@
 #include <ioj/sim/vector_projections.h>
 #include <ioj/vector_value_math.h>
 
-#include <format>
 #include <utility>
 
 namespace ioj::sim {
@@ -22,50 +20,35 @@ auto is_finite(RigidTransform3f const& transform) noexcept -> bool {
 
 }
 
-auto validate_playable_level(levels::LevelDefinition const& definition)
-    -> LevelSimulationValidationResult {
-    return make_level_simulation_init_data(definition, {}, {}).transform([](auto&&) noexcept {});
-}
-
-auto validate_level_simulation_init_data(LevelSimInitData const& data)
-    -> LevelSimulationValidationResult {
-    levels::LevelCompilationErrors errors;
+void validate_level_simulation_init_data(LevelSimInitData const& data) {
     for (auto const type : EnumTraits<EntityType>::values) {
         auto const centre{data.collision.entity_bounds.centre(type)};
         auto const extent{data.collision.entity_bounds.half_extents(type)};
-        if (!is_finite(centre) || !is_nonnegative_finite(extent)) {
-            errors.emplace_back("Entity collision bounds must be finite with nonnegative extents");
-        }
+        require(is_finite(centre) && is_nonnegative_finite(extent),
+                "Entity collision bounds must be finite with nonnegative extents");
     }
     if (data.player) {
         auto const& player{*data.player};
-        if (!is_finite(player.transform) || !is_finite(player.body_transform) ||
-            !is_finite(player.left_socket) || !is_finite(player.right_socket) ||
-            !is_finite(player.middle_socket)) {
-            errors.emplace_back("Player geometry and socket transforms must be finite");
-        }
-    }
-    if (!errors.empty()) {
-        return ioj::err<LevelSimulationValidationResult>(std::move(errors));
+        require(is_finite(player.transform) && is_finite(player.body_transform) &&
+                    is_finite(player.left_socket) && is_finite(player.right_socket) &&
+                    is_finite(player.middle_socket),
+                "Player geometry and socket transforms must be finite");
     }
 
-    auto check_spawn =
-        [&](EntityType const type, Vector3f const position, Quaternion4f const rotation) {
-            auto const bounds{
-                make_entity_world_bounds(data.collision.entity_bounds, type, position, rotation)};
-            if (!is_finite(bounds.min) || !is_finite(bounds.max)) {
-                errors.emplace_back("Entity collision bounds must be finite");
-                return;
-            }
-            auto const half_size{data.collision.grid_spec.ref().half_size()};
-            for (std::size_t axis{}; axis < 3; ++axis) {
-                if (bounds.min[axis] < -half_size[axis] || bounds.min[axis] >= half_size[axis] ||
-                    bounds.max[axis] > half_size[axis]) {
-                    errors.emplace_back("Entity collision bounds are outside the collision grid");
-                    return;
-                }
-            }
-        };
+    auto check_spawn = [&](EntityType const type,
+                           Vector3f const position,
+                           Quaternion4f const rotation) {
+        auto const bounds{
+            make_entity_world_bounds(data.collision.entity_bounds, type, position, rotation)};
+        require(is_finite(bounds.min) && is_finite(bounds.max),
+                "Entity collision bounds must be finite");
+        auto const half_size{data.collision.grid_spec.ref().half_size()};
+        for (std::size_t axis{}; axis < 3; ++axis) {
+            require(bounds.min[axis] >= -half_size[axis] && bounds.min[axis] < half_size[axis] &&
+                        bounds.max[axis] <= half_size[axis],
+                    "Entity collision bounds are outside the collision grid");
+        }
+    };
     for (auto const position : data.mine_positions) {
         check_spawn(EntityType::Mine, position, Quaternion4f{});
     }
@@ -97,58 +80,39 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
     for (std::uint32_t row{}; row < turret_count; ++row) {
         check_spawn(EntityType::Turret, turret_locations[row], turret_rotations[row]);
     }
-    if (!errors.empty()) {
-        return ioj::err<LevelSimulationValidationResult>(std::move(errors));
-    }
-    return {};
 }
 
 auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
                                      LevelSimInitData inputs,
-                                     LevelRunTiming timing) -> LevelSimulationBuildResult {
+                                     LevelRunTiming timing) -> LevelSimInitData {
     auto const& settings{definition.settings()};
-    auto resolved{validate_settings(settings)};
-    if (!resolved) {
-        levels::LevelCompilationErrors errors;
-        auto const& diagnostics{resolved.error()};
-        for (auto const& error : diagnostics.errors) {
-            errors.push_back(std::format("{}: {}",
-                                         diagnostics.strings.view(error.node_path),
-                                         diagnostics.strings.view(error.message)));
-        }
-        return ioj::err<LevelSimulationBuildResult>(std::move(errors));
-    }
+    validate_settings(settings);
     if (!definition.player_entity_id().empty()) {
         auto& player{inputs.player ? *inputs.player : inputs.player.emplace()};
         auto const& entity{definition.entity(definition.player_entity_id())};
         player.team = entity.team;
         player.transform = {to_quaternion(entity.rotation), entity.position};
-    } else if (inputs.player) {
-        return ioj::err<LevelSimulationBuildResult>(levels::compilation_error(
-            "Player input was supplied for a level without a player entity"));
+    } else {
+        require(!inputs.player, "Player input supplied for a level without a player");
     }
     apply_settings(settings, definition.grid_spec(), inputs);
     auto const& mine{settings.entity_geometry.mine};
     auto const half{mine.half_extents};
-    if ((!definition.mines().empty() || !definition.minefields().empty()) &&
-        (!is_finite(half) || half.x() <= 0 || half.y() <= 0 || half.z() <= 0)) {
-        return ioj::err<LevelSimulationBuildResult>(
-            levels::compilation_error("Mines require finite, positive mine mesh half-extents"));
-    }
+    require(!((!definition.mines().empty() || !definition.minefields().empty()) &&
+              (!is_finite(half) || half.x() <= 0 || half.y() <= 0 || half.z() <= 0)),
+            "Mines require finite, positive mine mesh half-extents");
 
     for (auto const& placement : definition.mines()) {
         inputs.mine_positions.push_back(placement.position);
     }
 
     for (auto const& field : definition.minefields()) {
-        if (!is_finite(field.position) || !is_nonnegative_finite(field.half_extents)) {
-            return ioj::err<LevelSimulationBuildResult>(
-                levels::compilation_error("Invalid minefield dimensions"));
-        }
+        require(is_finite(field.position) && is_nonnegative_finite(field.half_extents),
+                "Invalid minefield dimensions");
 
-        if (levels::append_minefield_positions(field, mine, inputs.mine_positions) < field.count) {
-            log_error("Too many mines, value capped");
-        }
+        require(levels::append_minefield_positions(field, mine, inputs.mine_positions) ==
+                    field.count,
+                "Too many mines");
     }
 
     if (timing.time_scale) {
@@ -161,14 +125,8 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
             inputs.player->health = {health, health};
         }
     }
-    auto compiled{levels::compile_level(definition, inputs)};
-    if (!compiled) {
-        return ioj::err<LevelSimulationBuildResult>(std::move(compiled.error()));
-    }
-
-    if (auto valid{validate_level_simulation_init_data(inputs)}; !valid) {
-        return ioj::err<LevelSimulationBuildResult>(std::move(valid.error()));
-    }
+    levels::compile_level(definition, inputs);
+    validate_level_simulation_init_data(inputs);
     return inputs;
 }
 }

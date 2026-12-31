@@ -1,11 +1,8 @@
 #pragma once
 
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/levels/diagnostics.h>
 #include <ioj/settings/settings.h>
 #include <ioj/sim/collision/entity_aabbs.h>
-
-#include <expected>
 
 namespace ioj::sim {
 struct LevelSimInitData;
@@ -14,8 +11,7 @@ struct PlayerSpawnData;
 }
 
 // Validate the complete result after all default and level overrides have been applied.
-[[nodiscard]] auto validate_settings(settings::Settings const& settings) noexcept
-    -> std::expected<void, levels::Diagnostics>;
+void validate_settings(settings::Settings const& settings) noexcept;
 
 auto make_entity_bounds(settings::EntityGeometry const& geometry) noexcept -> EntityAABBs;
 

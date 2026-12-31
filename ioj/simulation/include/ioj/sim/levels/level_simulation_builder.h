@@ -3,16 +3,12 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
-#include <ioj/sim/levels/level_validation.h>
 
-#include <expected>
 #include <optional>
 
 namespace ioj::sim {
-using LevelSimulationBuildResult = std::expected<LevelSimInitData, levels::LevelCompilationErrors>;
 
-[[nodiscard]] auto validate_level_simulation_init_data(LevelSimInitData const& data)
-    -> LevelSimulationValidationResult;
+void validate_level_simulation_init_data(LevelSimInitData const& data);
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -27,6 +23,5 @@ struct LevelRunTiming {
 
 [[nodiscard]] auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
                                                    LevelSimInitData inputs,
-                                                   LevelRunTiming timing)
-    -> LevelSimulationBuildResult;
+                                                   LevelRunTiming timing) -> LevelSimInitData;
 }
