@@ -29,13 +29,13 @@ auto main(int argc, char** argv) -> int {
     }
 
     profiling::ExecutableLifetime const profiler{cli_args->profiling};
-    try {
-        auto directory{game_project_directory(errors)};
-        if (directory) {
+    auto const directory{game_project_directory(errors)};
+    if (directory) {
+        try {
             run_game(std::move(*cli_args), *directory, errors);
+        } catch (std::exception const& error) {
+            errors.fatal(ApplicationErrorKind::UnexpectedException, error.what());
         }
-    } catch (std::exception const& error) {
-        errors.fatal(ApplicationErrorKind::UnexpectedException, error.what());
     }
 
     errors.report();

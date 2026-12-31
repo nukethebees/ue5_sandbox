@@ -96,7 +96,7 @@ auto select_level(FileManager& files, FileId& id, std::string_view project, bool
 }
 }
 
-auto game_project_directory(ApplicationErrors& errors)
+auto game_project_directory(ApplicationErrors& errors) noexcept
     -> std::expected<std::string_view, ErrorHandle> {
     auto const base{SDL_GetBasePath()};
     if (!base) {
