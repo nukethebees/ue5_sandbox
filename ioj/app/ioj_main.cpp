@@ -28,8 +28,8 @@ auto main(int argc, char** argv) -> int {
         return cli_args.error();
     }
 
+    profiling::ExecutableLifetime const profiler{cli_args->profiling};
     try {
-        profiling::ExecutableLifetime const profiler{cli_args->profiling};
         auto directory{game_project_directory(errors)};
         if (directory) {
             run_game(std::move(*cli_args), *directory, errors);

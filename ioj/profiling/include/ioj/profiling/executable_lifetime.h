@@ -3,10 +3,10 @@
 namespace ioj::profiling {
 class ExecutableLifetime {
   public:
-    explicit ExecutableLifetime(bool requested);
-    ~ExecutableLifetime();
+    explicit ExecutableLifetime(bool requested) noexcept;
+    ~ExecutableLifetime() noexcept;
 
-    ExecutableLifetime(ExecutableLifetime const&) = delete;
-    auto operator=(ExecutableLifetime const&) -> ExecutableLifetime& = delete;
+    ExecutableLifetime(ExecutableLifetime const&) noexcept = delete;
+    auto operator=(ExecutableLifetime const&) noexcept -> ExecutableLifetime& = delete;
 };
 }

@@ -6,19 +6,19 @@
 
 namespace ioj::profiling {
 #if defined(IOJ_WITH_TRACY)
-ExecutableLifetime::ExecutableLifetime(bool requested) {
+ExecutableLifetime::ExecutableLifetime(bool requested) noexcept {
     if (requested) {
         tracy::StartupProfiler();
     }
 }
 
-ExecutableLifetime::~ExecutableLifetime() {
+ExecutableLifetime::~ExecutableLifetime() noexcept {
     if (TracyIsStarted) {
         tracy::ShutdownProfiler();
     }
 }
 #else
-ExecutableLifetime::ExecutableLifetime(bool) {}
-ExecutableLifetime::~ExecutableLifetime() = default;
+ExecutableLifetime::ExecutableLifetime(bool) noexcept {}
+ExecutableLifetime::~ExecutableLifetime() noexcept = default;
 #endif
 }
