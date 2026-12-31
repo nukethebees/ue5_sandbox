@@ -3,13 +3,13 @@
 #include <ioj/file_manager.h>
 #include <ioj/index_span.h>
 #include <ioj/s7/ast_diagnostic.h>
+#include <ioj/string_storage.h>
 #include <ioj/virtual_array.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <limits>
-#include <string>
 #include <string_view>
 
 namespace ioj::s7 {
@@ -17,7 +17,7 @@ enum class S7FileIndex : std::uint32_t {
     Invalid = std::numeric_limits<std::uint32_t>::max(),
 };
 
-// Indices and paths remain stable. Source views expire on insertion.
+// Indices, paths and source views remain stable across insertions.
 class S7Sources {
   public:
     [[nodiscard]] auto files() noexcept -> FileManager& { return files_; }
@@ -30,6 +30,6 @@ class S7Sources {
     FileManager files_;
     VirtualArray<FileId> paths_;
     VirtualArray<IndexSpan> spans_;
-    std::string data_;
+    StringStorage data_;
 };
 }

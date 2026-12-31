@@ -4,6 +4,7 @@
 #include <ioj/virtual_array.h>
 
 #include <cassert>
+#include <cstdint>
 #include <span>
 #include <string_view>
 
@@ -12,6 +13,9 @@ namespace ioj {
 // Ranges belong to this storage. Views survive appends while the backing bytes live.
 class StringStorage {
   public:
+    [[nodiscard]] auto size() const noexcept -> std::uint32_t { return bytes_.size(); }
+    [[nodiscard]] auto max_size() const noexcept -> std::uint32_t { return bytes_.max_size(); }
+
     [[nodiscard]] auto append(std::string_view const text) noexcept -> IndexSpan {
         if (text.empty()) {
             return {};
