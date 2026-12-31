@@ -243,6 +243,15 @@ TEST(Strings, RetainsViewsAndSliceIdentityAcrossGrowth) {
     EXPECT_EQ(strings.slice(source, {7, 10}), part);
 }
 
+TEST(Strings, InternJoinedConcatenatesThreeViews) {
+    Strings strings;
+
+    auto const id{strings.intern_joined({"alpha"sv, "/"sv, "beta"sv})};
+
+    EXPECT_EQ(strings.view(id), "alpha/beta"sv);
+    EXPECT_EQ(id, strings.intern("alpha/beta"sv));
+}
+
 TEST(Strings, SlicesShareCanonicalIdsWithDirectInterning) {
     Strings strings;
     auto const source{strings.intern("prefix.value.suffix")};
