@@ -15,26 +15,23 @@
 #include <compare>
 #include <cstdint>
 namespace ioj {
-// Logical bit width: 5.
+// Logical bit width: 4.
 enum class ApplicationErrorKind : std::uint8_t {
     LocateFiles = 0,
     LoadSettings = 1,
-    OpenProfiles = 2,
-    SdlError = 3,
-    StartEngine = 4,
-    TickEngine = 5,
-    ShutdownEngine = 6,
-    CriticalEngineFailure = 7,
-    LoadCatalog = 8,
-    LoadLevel = 9,
-    InitializeLevel = 10,
-    ReleaseLevelWorld = 11,
-    AwaitReadiness = 12,
-    SaveSettings = 13,
-    SaveProfile = 14,
-    SaveScore = 15,
-    UnexpectedException = 16,
-    FileError = 17,
+    SdlError = 2,
+    StartEngine = 3,
+    TickEngine = 4,
+    ShutdownEngine = 5,
+    CriticalEngineFailure = 6,
+    LoadCatalog = 7,
+    LoadLevel = 8,
+    InitializeLevel = 9,
+    ReleaseLevelWorld = 10,
+    AwaitReadiness = 11,
+    SaveSettings = 12,
+    UnexpectedException = 13,
+    FileError = 14,
 };
 } // namespace ioj
 namespace ioj {
@@ -55,15 +52,15 @@ inline constexpr MinMax<ApplicationErrorSeverity> enum_range<ApplicationErrorSev
     ApplicationErrorSeverity::Warning, ApplicationErrorSeverity::Fatal};
 } // namespace ioj
 namespace ioj {
-struct ApplicationError : PackedValueBase<ApplicationError, PackedStorage<std::uint64_t, 38>{}> {
+struct ApplicationError : PackedValueBase<ApplicationError, PackedStorage<std::uint64_t, 37>{}> {
   public:
-    using Base = PackedValueBase<ApplicationError, PackedStorage<std::uint64_t, 38>{}>;
+    using Base = PackedValueBase<ApplicationError, PackedStorage<std::uint64_t, 37>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    static constexpr PackedField<storage_type, ApplicationErrorKind, 0, 5> kind_layout{};
-    static constexpr PackedField<storage_type, ApplicationErrorSeverity, 5, 1> severity_layout{};
-    static constexpr PackedField<storage_type, storage_type, 6, 32> message_layout{};
-    static constexpr PackedField<storage_type, std::uint32_t, 6, 30> message_payload_layout{};
-    static constexpr PackedField<storage_type, StringIdKind, 36, 2> message_kind_layout{};
+    static constexpr PackedField<storage_type, ApplicationErrorKind, 0, 4> kind_layout{};
+    static constexpr PackedField<storage_type, ApplicationErrorSeverity, 4, 1> severity_layout{};
+    static constexpr PackedField<storage_type, storage_type, 5, 32> message_layout{};
+    static constexpr PackedField<storage_type, std::uint32_t, 5, 30> message_payload_layout{};
+    static constexpr PackedField<storage_type, StringIdKind, 35, 2> message_kind_layout{};
     constexpr ApplicationError() noexcept = default;
     constexpr explicit ApplicationError(ApplicationErrorKind const kind_value,
                                         ApplicationErrorSeverity const severity_value,
@@ -157,12 +154,11 @@ struct ErrorHandle : PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 3
 namespace ioj {
 template <>
 inline constexpr auto enum_strings<ApplicationErrorKind, Name>{PackedStrings{
-    "LocateFiles\000LoadSettings\000OpenProfiles\000SdlError\000StartEngine\000TickEngine\000Shutdo"
-    "wnEngine\000CriticalEngineFailure\000LoadCatalog\000LoadLevel\000InitializeLevel\000ReleaseLev"
-    "elWorld\000AwaitReadiness\000SaveSettings\000SaveProfile\000SaveScore\000UnexpectedException"
-    "\000FileError",
-    std::array<std::uint8_t, 19>{
-        0, 12, 25, 38, 47, 59, 70, 85, 107, 119, 129, 145, 163, 178, 191, 203, 213, 233, 243}}};
+    "LocateFiles\000LoadSettings\000SdlError\000StartEngine\000TickEngine\000ShutdownEngine\000Crit"
+    "icalEngineFailure\000LoadCatalog\000LoadLevel\000InitializeLevel\000ReleaseLevelWorld\000Await"
+    "Readiness\000SaveSettings\000UnexpectedException\000FileError",
+    std::array<std::uint8_t, 16>{
+        0, 12, 25, 34, 46, 57, 72, 94, 106, 116, 132, 150, 165, 178, 198, 208}}};
 } // namespace ioj
 namespace std {
 template <>

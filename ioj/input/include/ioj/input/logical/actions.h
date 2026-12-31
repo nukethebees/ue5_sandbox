@@ -141,28 +141,20 @@ template <>
 inline constexpr MinMax<MenuCommand> enum_range<MenuCommand>{MenuCommand::Up, MenuCommand::Back};
 } // namespace ioj
 namespace ioj {
-// Logical bit width: 4.
+// Logical bit width: 3.
 enum class MenuControl : std::uint8_t {
     ReturnToLevels = 0,
     Launch = 1,
     BattleSpeed = 2,
     BattleDuration = 3,
     SimulationOnly = 4,
-    CreateProfile = 5,
-    RefreshProfiles = 6,
-    ActivateProfile = 7,
-    ResetProfile = 8,
-    ProfileName = 9,
-    ConfirmCreate = 10,
-    CancelCreate = 11,
-    ResetCategory = 12,
-    Apply = 13,
+    ResetCategory = 5,
+    Apply = 6,
 };
-inline constexpr std::array<MenuControl, 3ULL> menu_control_text_entry_values{
-    MenuControl::BattleSpeed, MenuControl::BattleDuration, MenuControl::ProfileName};
+inline constexpr std::array<MenuControl, 2ULL> menu_control_text_entry_values{
+    MenuControl::BattleSpeed, MenuControl::BattleDuration};
 [[nodiscard]] constexpr bool is_text_entry(MenuControl const value) noexcept {
-    return (value >= MenuControl::BattleSpeed && value <= MenuControl::BattleDuration) ||
-           value == MenuControl::ProfileName;
+    return value >= MenuControl::BattleSpeed && value <= MenuControl::BattleDuration;
 }
 } // namespace ioj
 namespace ioj {
@@ -175,14 +167,13 @@ namespace ioj {
 enum class MainMenuItem : std::uint8_t {
     SelectLevel = 0,
     LevelEditor = 1,
-    DataArchive = 2,
-    Video = 3,
-    Gameplay = 4,
-    Audio = 5,
-    Controls = 6,
-    Accessibility = 7,
-    System = 8,
-    Quit = 9,
+    Video = 2,
+    Gameplay = 3,
+    Audio = 4,
+    Controls = 5,
+    Accessibility = 6,
+    System = 7,
+    Quit = 8,
 };
 [[nodiscard]] constexpr MainMenuItem cycle_next(MainMenuItem const value) noexcept {
     switch (value) {
@@ -190,9 +181,6 @@ enum class MainMenuItem : std::uint8_t {
             return MainMenuItem::LevelEditor;
         }
         case MainMenuItem::LevelEditor: {
-            return MainMenuItem::DataArchive;
-        }
-        case MainMenuItem::DataArchive: {
             return MainMenuItem::Video;
         }
         case MainMenuItem::Video: {
@@ -230,11 +218,8 @@ enum class MainMenuItem : std::uint8_t {
         case MainMenuItem::LevelEditor: {
             return MainMenuItem::SelectLevel;
         }
-        case MainMenuItem::DataArchive: {
-            return MainMenuItem::LevelEditor;
-        }
         case MainMenuItem::Video: {
-            return MainMenuItem::DataArchive;
+            return MainMenuItem::LevelEditor;
         }
         case MainMenuItem::Gameplay: {
             return MainMenuItem::Video;
@@ -749,7 +734,6 @@ template <>
 struct EnumTraits<MainMenuItem> {
     static constexpr std::array values{MainMenuItem::SelectLevel,
                                        MainMenuItem::LevelEditor,
-                                       MainMenuItem::DataArchive,
                                        MainMenuItem::Video,
                                        MainMenuItem::Gameplay,
                                        MainMenuItem::Audio,

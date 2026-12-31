@@ -6,7 +6,6 @@
 #include "application_command.h"
 #include "ioj/packed_value.h"
 namespace ioj {
-static_assert(valid_packed_value_layout<PlayerResets>());
 static_assert(valid_packed_value_layout<LevelIndex>());
 static_assert(valid_packed_value_layout<LevelHandle>());
 static_assert(valid_packed_value_layout<LaunchRequestIndex>());
