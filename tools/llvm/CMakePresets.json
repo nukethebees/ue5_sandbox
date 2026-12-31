@@ -2,6 +2,14 @@
   "version": 12,
   "configurePresets": [
     {
+      "name": "patch",
+      "$comment": "Run before the first build of a fresh LLVM checkout and after patch changes.",
+      "displayName": "Apply project patches to the pinned LLVM checkout",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../../out/llvm-patch",
+      "cacheVariables": { "LLVM_PATCH_ONLY": true }
+    },
+    {
       "name": "production",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/../../out/llvm",

@@ -1,17 +1,31 @@
 # Run in tools/llvm from an x64 Visual Studio Native Tools prompt with bundled LLVM,
 # MSVC 14.52.37025 and Windows SDK 10.0.22621.0.
-# Set LLVM_ROOT to the install directory. Both workflows patch the adjacent
-# llvm-project checkout in place at the revision specified below.
+# Set LLVM_ROOT to the install directory beside the pinned llvm-project checkout.
+# Run the patch preset on a fresh checkout or after patch changes, then choose a workflow.
 #
+# cmake --preset patch
 # cmake --workflow --preset production
 # cmake --workflow --preset development
 cmake_minimum_required(VERSION 4.4.2)
+
+project(IojLLVM LANGUAGES NONE)
+option(LLVM_PATCH_ONLY "Apply LLVM patches and stop" OFF)
+
+if(NOT DEFINED ENV{LLVM_ROOT})
+  message(FATAL_ERROR "Set LLVM_ROOT to the LLVM installation directory.")
+endif()
+
+file(TO_CMAKE_PATH "$ENV{LLVM_ROOT}" llvm_root)
+get_filename_component(workspace "${llvm_root}" DIRECTORY)
+set(LLVM_SOURCE "${workspace}/llvm-project" CACHE PATH "Pinned llvm-project checkout")
+
+find_program(git_executable git REQUIRED)
 
 function(check_llvm_revision)
   set(revision 166de958b7622073e9198172e9786faae7aa43a3)
 
   execute_process(
-    COMMAND git -C "${LLVM_SOURCE}" rev-parse HEAD
+    COMMAND "${git_executable}" -C "${LLVM_SOURCE}" rev-parse HEAD
     OUTPUT_VARIABLE head OUTPUT_STRIP_TRAILING_WHITESPACE
     COMMAND_ERROR_IS_FATAL ANY
   )
@@ -22,7 +36,7 @@ function(check_llvm_revision)
 endfunction()
 
 function(patch_llvm)
-  set(git git -C "${LLVM_SOURCE}")
+  set(git "${git_executable}" -C "${LLVM_SOURCE}")
   set(pending)
 
   foreach(name IN ITEMS
@@ -48,30 +62,31 @@ function(patch_llvm)
   endif()
 endfunction()
 
-if(CMAKE_SCRIPT_MODE_FILE)
-  check_llvm_revision()
+check_llvm_revision()
+if(LLVM_PATCH_ONLY)
   patch_llvm()
   return()
 endif()
 
-project(IojLLVM LANGUAGES NONE)
 include(ExternalProject)
-
-file(TO_CMAKE_PATH "$ENV{LLVM_ROOT}" llvm_root)
-get_filename_component(workspace "${llvm_root}" DIRECTORY)
-set(LLVM_SOURCE "${workspace}/llvm-project" CACHE PATH "Pinned llvm-project checkout")
 set(LLVM_BUILD "${CMAKE_BINARY_DIR}/llvm" CACHE PATH "LLVM build directory")
-set(LLVM_INSTALL "${llvm_root}" CACHE PATH "LLVM installation directory")
 set(LLVM_ENABLE_LTO Thin CACHE STRING "Use OFF for compiler development")
 
 file(TO_CMAKE_PATH "$ENV{VCINSTALLDIR}/Tools/Llvm/x64/bin" bootstrap)
+foreach(tool IN ITEMS clang-cl lld-link llvm-lib llvm-ranlib)
+  find_program(bootstrap_${tool} "${tool}.exe" HINTS "${bootstrap}" NO_DEFAULT_PATH NO_CACHE REQUIRED)
+endforeach()
+
+find_program(python_executable python REQUIRED)
 find_program(runtime_linker link.exe REQUIRED)
 find_program(runtime_mt mt.exe REQUIRED)
+
 set(runtime_tools "-DCMAKE_LINKER:FILEPATH=${runtime_linker}|-DCMAKE_MT:FILEPATH=${runtime_mt}")
 set(policy "${CMAKE_CURRENT_SOURCE_DIR}/policy")
 
-set(tools
+set(distribution_components
   clang
+  clang-resource-headers
   clang-format
   clang-scan-deps
   llvm-ar
@@ -80,26 +95,29 @@ set(tools
   llvm-readobj
   lld
   clang-tidy
+  builtins
+  runtimes
 )
+list(JOIN distribution_components "|" distribution)
 
 ExternalProject_Add(llvm
+  EXCLUDE_FROM_ALL TRUE
   SOURCE_DIR "${LLVM_SOURCE}"
   SOURCE_SUBDIR llvm
   BINARY_DIR "${LLVM_BUILD}"
-  STEP_TARGETS patch configure build
-  PATCH_COMMAND "${CMAKE_COMMAND}"
-    "-DLLVM_SOURCE=<SOURCE_DIR>"
-    -P "${CMAKE_CURRENT_LIST_FILE}"
+  INSTALL_DIR "${llvm_root}"
+  STEP_TARGETS configure build test install
   CMAKE_GENERATOR Ninja
   LIST_SEPARATOR "|"
   CMAKE_ARGS
     -DCMAKE_BUILD_TYPE=Release
-    "-DCMAKE_INSTALL_PREFIX=${LLVM_INSTALL}"
-    "-DCMAKE_C_COMPILER:FILEPATH=${bootstrap}/clang-cl.exe"
-    "-DCMAKE_CXX_COMPILER:FILEPATH=${bootstrap}/clang-cl.exe"
-    "-DCMAKE_LINKER:FILEPATH=${bootstrap}/lld-link.exe"
-    "-DCMAKE_AR:FILEPATH=${bootstrap}/llvm-lib.exe"
-    "-DCMAKE_RANLIB:FILEPATH=${bootstrap}/llvm-ranlib.exe"
+    "-DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>"
+    "-DLLVM_DISTRIBUTION_COMPONENTS=${distribution}"
+    "-DCMAKE_C_COMPILER:FILEPATH=${bootstrap_clang-cl}"
+    "-DCMAKE_CXX_COMPILER:FILEPATH=${bootstrap_clang-cl}"
+    "-DCMAKE_LINKER:FILEPATH=${bootstrap_lld-link}"
+    "-DCMAKE_AR:FILEPATH=${bootstrap_llvm-lib}"
+    "-DCMAKE_RANLIB:FILEPATH=${bootstrap_llvm-ranlib}"
     -DCMAKE_C_FLAGS_INIT=/clang:-march=native
     -DCMAKE_CXX_FLAGS_INIT=/clang:-march=native
     "-DLLVM_ENABLE_LTO=${LLVM_ENABLE_LTO}"
@@ -134,11 +152,22 @@ ExternalProject_Add(llvm
     -DLLVM_INCLUDE_EXAMPLES=OFF
     -DLLVM_INCLUDE_BENCHMARKS=OFF
     "-DIOJ_POLICY_SOURCE_DIR:PATH=${policy}"
-  BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target ${tools} runtimes
+  BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target distribution
   BUILD_ALWAYS TRUE
   USES_TERMINAL_BUILD TRUE
-  INSTALL_COMMAND ""
+  TEST_BEFORE_INSTALL TRUE
+  TEST_COMMAND "${python_executable}" "${policy}/audit.py" --build-dir <BINARY_DIR>
+    --self-check-compiler "<BINARY_DIR>/bin/clang-cl.exe"
+    COMMAND "<BINARY_DIR>/bin/clang-tidy.exe" --verify-config
+      "--config-file=${CMAKE_CURRENT_SOURCE_DIR}/../../ioj/.clang-tidy"
+  USES_TERMINAL_TEST TRUE
+  INSTALL_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target install-distribution
+  USES_TERMINAL_INSTALL TRUE
 )
+
+# A default build must stop before installation.
+add_custom_target(toolchain ALL)
+add_dependencies(toolchain llvm-build)
 
 function(llvm_build_target name)
   add_custom_target(${name}
@@ -150,24 +179,6 @@ endfunction()
 
 llvm_build_target(llvm-compiler clang)
 llvm_build_target(llvm-tidy clang-tidy)
-
-add_custom_target(llvm-audit
-  COMMAND python "${policy}/audit.py" --build-dir "${LLVM_BUILD}"
-    --self-check-compiler "${LLVM_BUILD}/bin/clang-cl.exe"
-  COMMAND "${LLVM_BUILD}/bin/clang-tidy.exe" --verify-config
-    "--config-file=${CMAKE_CURRENT_SOURCE_DIR}/../../ioj/.clang-tidy"
-  USES_TERMINAL VERBATIM
-)
-add_dependencies(llvm-audit llvm-build)
-
-add_custom_target(llvm-install)
-add_dependencies(llvm-install llvm-audit)
-foreach(component IN ITEMS ${tools} clang-resource-headers builtins runtimes)
-  add_custom_command(TARGET llvm-install POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" --install "${LLVM_BUILD}" --component "${component}"
-    VERBATIM
-  )
-endforeach()
 
 enable_testing()
 foreach(source IN ITEMS
