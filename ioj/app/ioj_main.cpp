@@ -46,10 +46,6 @@ struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
 };
 
-auto file_message(std::string_view path, FileError error) -> std::string {
-    return std::format("{}: {} failed (Windows error {})", path, error.operation, error.code);
-}
-
 auto reset_player_data(PlayerResets targets,
                        FileManager& files,
                        FileId settings_path,
@@ -57,22 +53,21 @@ auto reset_player_data(PlayerResets targets,
                        ApplicationErrors& errors) -> std::optional<ErrorHandle> {
     if (targets.preferences()) {
         if (auto result{files.remove_file(settings_path)}; !result) {
-            return errors.fatal(ApplicationErrorKind::LoadSettings,
-                                file_message(files.path(settings_path), result.error()));
+            return errors.add_file_error(files.path(settings_path), result.error());
         }
     }
 
     if (targets.profiles()) {
         if (auto result{files.remove_tree(save_directory)}; !result) {
-            return errors.fatal(ApplicationErrorKind::OpenProfiles,
-                                file_message(files.path(save_directory), result.error()));
+            return errors.add_file_error(files.path(save_directory), result.error());
         }
     }
+
     return std::nullopt;
 }
 
 auto select_level(FileManager& files, FileId& id, std::string_view project, bool benchmark)
-    -> std::expected<void, std::string> {
+    -> std::optional<ErrorHandle> {
     auto const input{files.path(id)};
     auto const absolute{
         input.starts_with("\\\\") || input.starts_with("//") ||
@@ -85,7 +80,7 @@ auto select_level(FileManager& files, FileId& id, std::string_view project, bool
         if (!is_missing(file.error())) {
             auto const status{files.attributes(id)};
             if (!status || !status->directory()) {
-                return std::unexpected{file_message(input, file.error())};
+                return errors.add_file_error(input, file.error());
             }
         }
 
@@ -93,16 +88,17 @@ auto select_level(FileManager& files, FileId& id, std::string_view project, bool
         file = files.open_read(selected);
     }
     if (!file) {
-        return std::unexpected{file_message(files.path(selected), file.error())};
+        return errors.add_file_error(files.path(selected), file.error());
     }
 
     FrameArray<char> buffer;
     auto const path{absolute_path(files.path(selected), buffer)};
     if (!path) {
-        return std::unexpected{file_message(files.path(selected), path.error())};
+        return errors.add_file_error(files.path(selected), path.error());
     }
 
     id = files.register_path(*path);
+
     return {};
 }
 
