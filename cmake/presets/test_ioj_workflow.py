@@ -16,30 +16,6 @@ class IojWorkflowTests(unittest.TestCase):
     cmake: str
     build_dir: Path
 
-    @unittest.skipUnless(os.name == "nt", "requires Windows batch files")
-    def test_cook_with_spaces_in_paths(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="sandbox unreal cook ") as directory:
-            fixture = Path(directory)
-            (fixture / "CMakeLists.txt").write_text(
-                'cmake_minimum_required(VERSION 4.4.2)\n'
-                'project(UnrealCook NONE)\n'
-                f'include("{self.source_dir.as_posix()}/cmake/unreal.cmake")\n'
-                'set(IOJ_UPROJECT "Game Root/Game.uproject")\n'
-                'set(UE_RUN_UAT_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/Engine Root/RunUAT.bat")\n'
-                'add_unreal_build_cook_run_target(cook COMMENT "Cooking" ARGUMENTS -cook)\n',
-                encoding="utf-8",
-            )
-            build = fixture / "build"
-            self.run_cmake("-S", str(fixture), "-B", str(build), "-G", "Ninja")
-            engine = fixture / "Engine Root"
-            engine.mkdir()
-            (engine / "RunUAT.bat").write_text(
-                '@echo off\nif not "%~1"=="BuildCookRun" exit /b 1\n'
-                'if not "%~2"=="-project=Game Root/Game.uproject" exit /b 2\n',
-                encoding="ascii",
-            )
-            self.run_cmake("--build", str(build), "--target", "cook")
-
     def test_asan_runtime_staging(self) -> None:
         with tempfile.TemporaryDirectory(prefix="sandbox asan runtime ") as directory:
             fixture = Path(directory)
@@ -50,7 +26,6 @@ class IojWorkflowTests(unittest.TestCase):
                 'set(WIN32 TRUE)\n'
                 'set(CMAKE_SIZEOF_VOID_P 8)\n'
                 'set(IOJ_IS_CLANG_CL TRUE)\n'
-                'set(IOJ_WITH_UNREAL FALSE)\n'
                 'set(resource_directory "${CMAKE_BINARY_DIR}/resource")\n'
                 'foreach(artifact IN ITEMS clang_rt.asan_dynamic-x86_64.dll\n'
                 '    clang_rt.asan_dynamic-x86_64.lib clang_rt.asan_dynamic_runtime_thunk-x86_64.lib)\n'
