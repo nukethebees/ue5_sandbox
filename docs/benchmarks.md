@@ -42,9 +42,9 @@ The printed directory contains `manifest.json`, source diffs and either `prepara
 | Build the core benchmarks | `cmake --build out/build/win-x64-clangcl-release-unity --target ioj-core-benchmarks` |
 | Set the executable path | `$bench = './out/build/win-x64-clangcl-release-unity/ioj/core/benchmarks/ioj-core-benchmarks.exe'` |
 | List cases | `& $bench --benchmark_list_tests=true` |
-| Dry-run a selection | `& $bench --benchmark_filter='^virtual_array/multi_column/' --benchmark_dry_run=true` |
+| Dry-run all cases | `& $bench --benchmark_dry_run=true` |
 | Create the output directory | `New-Item -ItemType Directory -Force .local/benchmarks` |
-| Measure and save JSON | `& $bench --benchmark_filter='^virtual_array/multi_column/' --benchmark_out=.local/benchmarks/core.json` |
+| Measure and save JSON | `& $bench --benchmark_out=.local/benchmarks/core.json` |
 | Compare fighter loading | `cmake --build out/build/win-x64-clangcl-release-unity --target benchmark-fighter-swarm-load` |
 
 Fighter loading writes timings and peak memory to `.local/benchmarks/fighter-swarm-load/comparison.csv`.
