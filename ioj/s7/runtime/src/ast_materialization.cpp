@@ -8,6 +8,7 @@
 #include <s7.h>
 
 #include <algorithm>
+#include <span>
 #include <unordered_set>
 #include <utility>
 
@@ -16,8 +17,10 @@ namespace {
 auto make_ast(AstLimits const limits) -> Ast {
     auto const nodes{Positive<std::uint32_t>::make(std::max(1U, limits.max_nodes))};
     auto const edges{Positive<std::uint32_t>::make(std::max(1U, limits.max_child_indices))};
+    auto const bytes{Positive<std::uint32_t>::make(std::max(1U, limits.max_text_bytes))};
     return {.nodes = VirtualArray<Node>{nodes},
             .child_indices = VirtualArray<NodeIndex>{edges},
+            .text_bytes = VirtualArray<char>{bytes},
             .booleans = VirtualArray<std::uint8_t>{nodes},
             .integers = VirtualArray<std::int64_t>{nodes},
             .ratios = VirtualArray<Ratio>{nodes},
@@ -97,9 +100,9 @@ class Materializer {
             }
             require(text.size() <= limits_.max_text_bytes - ast_.text_bytes.size(),
                     "AST text limit exceeded");
-            node.offset = static_cast<std::uint32_t>(ast_.text_bytes.size());
+            node.offset = ast_.text_bytes.size();
             node.count = static_cast<std::uint32_t>(text.size());
-            ast_.text_bytes.append(text);
+            ast_.text_bytes.push_back(std::span{text});
         } else if (s7_is_boolean(value)) {
             node.kind = NodeKind::Boolean;
             node.offset = ast_.booleans.size();

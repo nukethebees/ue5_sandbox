@@ -6,7 +6,6 @@
 #include <ioj/virtual_array.h>
 
 #include <span>
-#include <string>
 #include <string_view>
 
 namespace ioj::s7 {
@@ -15,7 +14,7 @@ namespace ioj::s7 {
 struct Ast {
     VirtualArray<Node> nodes{};
     VirtualArray<NodeIndex> child_indices{};
-    std::string text_bytes{};
+    VirtualArray<char> text_bytes{};
     VirtualArray<std::uint8_t> booleans{};
     VirtualArray<std::int64_t> integers{};
     VirtualArray<Ratio> ratios{};
