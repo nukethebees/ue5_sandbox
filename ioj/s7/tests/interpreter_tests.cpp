@@ -26,7 +26,7 @@
 namespace ioj::s7::tests {
 void expect_error(Interpreter& interpreter, std::string_view source) {
     SCOPED_TRACE(source);
-    EXPECT_DEATH(static_cast<void>(interpreter.evaluate(source)), "S7");
+    EXPECT_DEATH(static_cast<void>(interpreter.evaluate_ast(source)), "S7");
 }
 
 class TemporaryLibrary final {
@@ -70,11 +70,12 @@ class TemporaryLibrary final {
 TEST(SchemeInterpreter, EvaluatesSchemeAndPreservesState) {
     Interpreter interpreter;
 
-    auto const definition{
-        interpreter.evaluate("(begin (define answer-to-everything 6) (* answer-to-everything 7))")};
-    EXPECT_EQ(definition, "42");
+    auto const definition{interpreter.evaluate_ast(
+        "(begin (define answer-to-everything 6) (* answer-to-everything 7))")};
+    EXPECT_EQ(definition.integer(definition.root), 42);
 
-    EXPECT_EQ(interpreter.evaluate("(+ answer-to-everything 1)"), "7");
+    auto const result{interpreter.evaluate_ast("(+ answer-to-everything 1)")};
+    EXPECT_EQ(result.integer(result.root), 7);
 }
 
 TEST(SchemeInterpreter, TerminatesOnEvaluationError) {
@@ -86,8 +87,8 @@ TEST(SchemeInterpreter, TerminatesOnEvaluationError) {
 
 TEST(SchemeInterpreter, InterpreterInstancesHaveIndependentState) {
     Interpreter first;
-    auto const definition{first.evaluate("(begin (define private-value 17) private-value)")};
-    EXPECT_EQ(definition, "17");
+    auto const definition{first.evaluate_ast("(begin (define private-value 17) private-value)")};
+    EXPECT_EQ(definition.integer(definition.root), 17);
 
     Interpreter second;
     expect_error(second, "private-value");
@@ -153,17 +154,27 @@ TEST(SchemeInterpreter, RejectsUnsafeOperations) {
 TEST(SchemeInterpreter, RetainsUsefulGeneralScheme) {
     Interpreter interpreter;
     auto const result{
-        interpreter.evaluate("(begin"
-                             "  (define (square value) (* value value))"
-                             "  (define-macro (increment! place) `(set! ,place (+ ,place 1)))"
-                             "  (define count 2)"
-                             "  (increment! count)"
-                             "  (list count"
-                             "        (map square '(1 2 3 4))"
-                             "        (vector-ref (vector 7 8 9) 1)"
-                             "        (format #f \"value-~D\" count)))")};
+        interpreter.evaluate_ast("(begin"
+                                 "  (define (square value) (* value value))"
+                                 "  (define-macro (increment! place) `(set! ,place (+ ,place 1)))"
+                                 "  (define count 2)"
+                                 "  (increment! count)"
+                                 "  (list count"
+                                 "        (map square '(1 2 3 4))"
+                                 "        (vector-ref (vector 7 8 9) 1)"
+                                 "        (format #f \"value-~D\" count)))")};
 
-    EXPECT_EQ(result, "(3 (1 4 9 16) 8 \"value-3\")");
+    auto const values{result.children(result.root)};
+    ASSERT_EQ(values.size(), 4U);
+    EXPECT_EQ(result.integer(values[0]), 3);
+    auto const squares{result.children(values[1])};
+    ASSERT_EQ(squares.size(), 4U);
+    EXPECT_EQ(result.integer(squares[0]), 1);
+    EXPECT_EQ(result.integer(squares[1]), 4);
+    EXPECT_EQ(result.integer(squares[2]), 9);
+    EXPECT_EQ(result.integer(squares[3]), 16);
+    EXPECT_EQ(result.integer(values[2]), 8);
+    EXPECT_EQ(result.text(values[3]), "value-3");
 }
 
 TEST(SchemeInterpreter, ImportsPrivateStateAndResolvesDeclaredExports) {
@@ -404,9 +415,9 @@ TEST(SchemeInterpreter, CapturedModulesApplyAstLimits) {
 TEST(SchemeInterpreter, InternalHooksSurviveCollectionAfterBindingsAreRevoked) {
     Interpreter interpreter;
     for (int iteration{}; iteration < 40; ++iteration) {
-        auto const result{interpreter.evaluate(
+        auto const result{interpreter.evaluate_ast(
             "(begin (define collected-value (make-list 10000 1)) (length collected-value))")};
-        EXPECT_EQ(result, "10000");
+        EXPECT_EQ(result.integer(result.root), 10000);
     }
     expect_error(interpreter, "missing-after-collection");
 }
