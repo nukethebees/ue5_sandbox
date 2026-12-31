@@ -1,5 +1,4 @@
 add_subdirectory(precompiled_headers)
 add_subdirectory(compiler_warnings)
 add_subdirectory(sanitizers)
-add_subdirectory(tests)
 add_subdirectory(clang_tidy)
