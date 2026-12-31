@@ -1,5 +1,5 @@
 ---
-name: mechanical
+name: mech
 description: Perform strictly literal, narrowly scoped edits.
 ---
 
