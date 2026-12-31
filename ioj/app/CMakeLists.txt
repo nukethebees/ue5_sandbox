@@ -33,6 +33,7 @@ set_source_files_properties(startup.cpp
   TARGET_DIRECTORY ioj-exceptions
   PROPERTIES
     COMPILE_DEFINITIONS ${sdl_main_definitions}
+    SKIP_PRECOMPILE_HEADERS ON
 )
 target_link_libraries(ioj-exceptions
   PRIVATE
