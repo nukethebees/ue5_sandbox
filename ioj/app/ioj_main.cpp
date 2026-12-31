@@ -21,6 +21,7 @@
 #include <ioj/s7/sources.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/launch_display_mode.h>
+#include <ioj/settings/player_settings.h>
 #include <ioj/settings/window_position.h>
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/level_result.h>
@@ -36,11 +37,11 @@
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_main.h>
 
+#include <cstdio>
 #include <exception>
 #include <expected>
 #include <format>
 #include <optional>
-#include <print>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -179,7 +180,9 @@ auto run_headless(BenchmarkArgs const& args) -> std::expected<void, std::string>
     return {};
 }
 
-auto open_profiles(std::string_view saves, std::string_view scripts, ApplicationErrors& errors)
+auto open_profiles(std::string_view saves,
+                   std::string_view scripts,
+                   ApplicationErrors& errors) noexcept
     -> std::expected<ProfileManager, ErrorHandle> {
     try {
         auto profiles{ProfileManager::open(saves, scripts)};
@@ -191,6 +194,9 @@ auto open_profiles(std::string_view saves, std::string_view scripts, Application
     } catch (std::exception const& error) {
         return std::unexpected{
             errors.fatal(ApplicationErrorKind::UnexpectedException, error.what())};
+    } catch (...) {
+        return std::unexpected{errors.fatal(ApplicationErrorKind::UnexpectedException,
+                                            "Unexpected exception while opening profiles")};
     }
 }
 
@@ -275,45 +281,46 @@ auto run_game(CliArgs args,
         return desktop.error();
     }
 
+    s7::S7Sources sources;
+    PlayerSettings settings;
+    auto const preferences{sources.files().register_path(settings_path.as_view())};
     try {
-        s7::S7Sources sources;
-        PlayerSettings settings;
-        if (auto result{settings.load(sources,
-                                      scripts_directory.as_view(),
-                                      sources.files().register_path(settings_path.as_view()),
-                                      *desktop,
-                                      requested_mode)};
+        if (auto result{settings.load(
+                sources, scripts_directory.as_view(), preferences, *desktop, requested_mode)};
             !result) {
             return errors.fatal(LoadSettings, result.error());
         }
+    } catch (std::exception const& error) {
+        return errors.fatal(UnexpectedException, error.what());
+    }
 
-        if (auto display{initial_display(
-                requested_mode, args.initial_window_size, settings.saved_display())}) {
-            if (display->mode == GameWindowMode::Windowed) {
-                if (auto error{
-                        window->restore_position(files,
-                                                 files.register_path(position_path.as_view()),
-                                                 args.initial_window_position,
-                                                 errors)}) {
-                    return error;
-                }
+    if (auto display{
+            initial_display(requested_mode, args.initial_window_size, settings.saved_display())}) {
+        if (display->mode == GameWindowMode::Windowed) {
+            if (auto error{window->restore_position(files,
+                                                    files.register_path(position_path.as_view()),
+                                                    args.initial_window_position,
+                                                    errors)}) {
+                return error;
             }
-
-            auto actual{window->configure(*display, errors)};
-            if (!actual) {
-                return actual.error();
-            }
-
-            settings.set_running_display(*actual);
         }
 
-        if (settings.application().print_save_data) {
-            std::println("Native save profile {}: {} profiles, {} outcomes",
-                         profile_manager->active_profile_id(),
-                         profile_manager->profile_ids().size(),
-                         profile_manager->active_records().size());
+        auto actual{window->configure(*display, errors)};
+        if (!actual) {
+            return actual.error();
         }
 
+        settings.set_running_display(*actual);
+    }
+
+    if (settings.application().print_save_data) {
+        std::printf("Native save profile %s: %zu profiles, %zu outcomes\n",
+                    profile_manager->active_profile_id().c_str(),
+                    profile_manager->profile_ids().size(),
+                    profile_manager->active_records().size());
+    }
+
+    try {
         Application application{errors,
                                 std::move(*window),
                                 std::move(sources),
