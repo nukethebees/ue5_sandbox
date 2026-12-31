@@ -371,7 +371,7 @@ TEST(SchemeInterpreter, ImportsCapturedModuleExportsWithoutReopeningTheLabel) {
     auto const ast{
         interpreter.import_source_ast(sources,
                                       "\xef\xbb\xbf(export snapshot) (define snapshot '(4 2))",
-                                      "captured-profile.bsave.bak",
+                                      "captured.scm.bak",
                                       "snapshot")};
     ASSERT_TRUE(ast);
     auto const children{ast->children(ast->root)};
@@ -393,14 +393,14 @@ TEST(SchemeInterpreter, CapturedModulesUseNormalExportChecksAndSandboxErrors) {
              "(export value) (define value 1",
          }) {
         SCOPED_TRACE(source);
-        auto const ast{interpreter.import_source_ast(sources, source, "broken.bsave.bak", "value")};
+        auto const ast{interpreter.import_source_ast(sources, source, "broken.scm.bak", "value")};
         ASSERT_FALSE(ast);
         ASSERT_FALSE(ast.error().empty());
-        EXPECT_TRUE(ast.error().front().message.contains("broken.bsave.bak"))
+        EXPECT_TRUE(ast.error().front().message.contains("broken.scm.bak"))
             << ast.error().front().message;
     }
     auto const recovered{interpreter.import_source_ast(
-        sources, "(export value) (define value 42)", "recovered.bsave", "value")};
+        sources, "(export value) (define value 42)", "recovered.scm", "value")};
     ASSERT_TRUE(recovered);
     EXPECT_EQ(recovered->integer(recovered->root), 42);
 }
@@ -412,7 +412,7 @@ TEST(SchemeInterpreter, CapturedModuleOnlySnapshotsItsDiskDependency) {
     std::string const outer{R"((import "inner.scm" value) (export value))"};
     library.write("inner.scm", inner);
     auto interpreter{library.make_interpreter()};
-    auto const accepted{interpreter.import_source_ast(sources, outer, "outer.bsave", "value")};
+    auto const accepted{interpreter.import_source_ast(sources, outer, "outer.scm", "value")};
     ASSERT_TRUE(accepted);
     EXPECT_EQ(accepted->integer(accepted->root), 42);
     ASSERT_EQ(sources.size(), 1u);
@@ -423,11 +423,8 @@ TEST(SchemeInterpreter, CapturedModuleOnlySnapshotsItsDiskDependency) {
 TEST(SchemeInterpreter, CapturedModulesApplyAstLimits) {
     S7Sources sources;
     Interpreter interpreter;
-    auto const rejected{interpreter.import_source_ast(sources,
-                                                      "(export value) (define value '(1 2))",
-                                                      "limited.bsave",
-                                                      "value",
-                                                      {.max_nodes = 2})};
+    auto const rejected{interpreter.import_source_ast(
+        sources, "(export value) (define value '(1 2))", "limited.scm", "value", {.max_nodes = 2})};
     ASSERT_FALSE(rejected);
     ASSERT_FALSE(rejected.error().empty());
     EXPECT_EQ(rejected.error().front().code, AstErrorCode::LimitExceeded);
