@@ -47,6 +47,4 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
-*.uasset filter=lfs diff=lfs merge=lfs -text
-*.umap -text
 *.fbx filter=lfs diff=lfs merge=lfs -text
