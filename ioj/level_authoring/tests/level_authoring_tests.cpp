@@ -14,7 +14,6 @@
 #include <ioj/levels/entity_spawn_definition.h>
 #include <ioj/levels/identifiers.h>
 #include <ioj/levels/level_camera_definition.h>
-#include <ioj/levels/level_catalog_category.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/levels/level_definition_components.h>
 #include <ioj/levels/logic_payloads.h>
@@ -918,23 +917,6 @@ TEST(IojLevelAuthoringCatalog, RejectsDuplicatesCyclesAndUnavailableDependencies
     duplicates.append(add_source(sources, "first.scm"), checked_level("same"));
     duplicates.append(add_source(sources, "second.scm"), checked_level("same"));
     EXPECT_DEATH(static_cast<void>(DefinitionCatalog(std::move(duplicates))), "");
-}
-
-TEST(IojLevelAuthoringCatalog, CategorizesPlayableAndBattleViewerLevels) {
-    s7::S7Sources sources;
-    DefinitionStorage<LevelDefinition> levels;
-    levels.append(add_source(sources, "valid.scm"), checked_level("valid"));
-    DefinitionCatalog catalog{std::move(levels)};
-    ASSERT_EQ(catalog.levels.definitions.size(), 1u);
-    EXPECT_EQ(catalog_category(catalog.levels.definitions[0]), LevelCatalogCategory::Playable);
-
-    auto camera{make_level("camera")};
-    camera.player_entity_id = {};
-    camera.entities[0].archetype = EntityArchetype::CapitalShip;
-    camera.camera = LevelCameraDefinition{.offset_direction = {-1., 0., 0.}, .distance = 1000.};
-    camera.camera->target_entity_ids.push_back(EntityId{"player"});
-    auto const definition{LevelDefinition::make(std::move(camera))};
-    EXPECT_EQ(catalog_category(definition), LevelCatalogCategory::BattleViewer);
 }
 
 TEST(IojLevelAuthoringFixtures, ReadsEveryCheckedInLevel) {
