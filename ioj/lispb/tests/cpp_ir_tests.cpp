@@ -32,7 +32,8 @@ struct CppIRTest : testing::Test {
         function.implementation.body = std::move(body);
 
         CppRenderer renderer{ir, diagnostics};
-        return renderer.render({.nodes = {ir.include_dependencies(), ir.add_function(function)}});
+        return renderer.render({.nodes = {ir.include_dependencies(), ir.add_function(function)}})
+            .transform([&](auto range) { return std::string{renderer.output().view(range)}; });
     }
 
     auto render_expressions(std::initializer_list<Expr> expressions) -> ErrorOr<std::string> {
@@ -68,7 +69,7 @@ TEST_F(CppIRTest, RendersExplicitBlankLines) {
     CppRenderer renderer{ir, diagnostics};
     auto const output{renderer.render({.nodes = {point, ir.blank_line(), function}})};
     ASSERT_TRUE(output);
-    test_support::expect_contains_all(*output,
+    test_support::expect_contains_all(renderer.output().view(*output),
                                       {"std::uint32_t x;\n\nstd::uint32_t y;",
                                        "};\n\nauto example() -> Point {",
                                        "Point p{1, 2};\n\nreturn p;"});

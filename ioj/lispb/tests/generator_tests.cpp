@@ -29,7 +29,7 @@ namespace {
 auto single_output(std::string_view path, std::string_view contents) -> OutputFiles {
     OutputFiles output;
     output.paths.push_back(output.files.register_path(path));
-    output.contents.emplace_back(contents);
+    output.contents.push_back(output.storage.append(contents));
     return output;
 }
 
@@ -88,7 +88,7 @@ TEST_P(InvalidDirectOutputPaths, RejectsPaths) {
         case InvalidOutput::Duplicate:
             files = single_output("Generated/Value.h", "first");
             files.paths.push_back(files.files.register_path("generated/value.h"));
-            files.contents.emplace_back("second");
+            files.contents.push_back(files.storage.append("second"));
             break;
     }
 

@@ -249,7 +249,7 @@ TEST(Compiler, EmitsEvaluatedDefaultsAndSplicedMembers) {
     ASSERT_EQ(result->paths.size(), 1u);
     EXPECT_EQ(result->files.path(result->paths[0]), "Values.h");
 
-    test_support::expect_contains_all(result->contents[0],
+    test_support::expect_contains_all(result->storage.view(result->contents[0]),
                                       {
                                           "std::int32_t decimal_count{10};",
                                           "std::int32_t binary_count{-10};",
@@ -472,7 +472,8 @@ TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
             return {};
         }
 
-        return result->contents[static_cast<std::uint32_t>(file - result->paths.begin())];
+        return result->storage.view(
+            result->contents[static_cast<std::uint32_t>(file - result->paths.begin())]);
     };
 
     auto const records{output("Records.h")};
@@ -619,10 +620,10 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsEarlierOutput) {
 )");
     auto const compile_text = [&] {
         auto compiled{compiler.compile(sources, base).value()};
-        return std::move(compiled.contents[0]);
+        return std::string{compiled.storage.view(compiled.contents[0])};
     };
     auto const changed{compile_text()};
-    EXPECT_TRUE(original.contents[0].contains("struct Before"));
+    EXPECT_TRUE(original.storage.view(original.contents[0]).contains("struct Before"));
     EXPECT_TRUE(changed.contains("struct After"));
     EXPECT_EQ(compile_text(), changed);
 
