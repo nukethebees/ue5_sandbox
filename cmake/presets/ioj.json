@@ -15,7 +15,6 @@
       "name": "ioj-common",
       "hidden": true,
       "cacheVariables": {
-        "IOJ_WITH_UNREAL": false,
         "IOJ_ENABLE_ASAN": false,
         "IOJ_ENABLE_PROFILING": true,
         "CMAKE_UNITY_BUILD": false
@@ -158,8 +157,6 @@
       "cacheVariables": {
         "IOJ_ENABLE_CLANG_TIDY": true,
         "IOJ_POLICY": false,
-        "IOJ_WITH_UNREAL": true,
-        "UE_ROOT": "$env{UE_ROOT}",
         "CMAKE_DISABLE_PRECOMPILE_HEADERS": true,
         "CMAKE_EXPORT_COMPILE_COMMANDS": true
       }

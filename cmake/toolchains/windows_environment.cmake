@@ -1,24 +1,11 @@
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/../msvc_environment.cmake")
 
-set(windows_settings_file "${CMAKE_CURRENT_LIST_DIR}/../../unreal/Config/DefaultEngine.ini")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${windows_settings_file}")
-file(STRINGS "${windows_settings_file}" windows_settings_lines)
-set(in_windows_settings FALSE)
-foreach(line IN LISTS windows_settings_lines)
-  if(line MATCHES "^\\[")
-    if(line STREQUAL "[/Script/WindowsTargetPlatform.WindowsTargetSettings]")
-      set(in_windows_settings TRUE)
-    else()
-      set(in_windows_settings FALSE)
-    endif()
-  elseif(in_windows_settings AND line MATCHES "^(ToolchainVersion|WindowsSDKVersion)=([0-9.]+)$")
-    set(windows_${CMAKE_MATCH_1} "${CMAKE_MATCH_2}")
-  endif()
-endforeach()
-if(NOT windows_ToolchainVersion OR NOT windows_WindowsSDKVersion)
-  message(FATAL_ERROR "Pin ToolchainVersion and WindowsSDKVersion in ${windows_settings_file}.")
-endif()
+set(msvc_version_file "${CMAKE_CURRENT_LIST_DIR}/msvc_version.txt")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${msvc_version_file}")
+file(READ "${msvc_version_file}" windows_ToolchainVersion)
+string(STRIP "${windows_ToolchainVersion}" windows_ToolchainVersion)
+set(windows_WindowsSDKVersion "10.0.22621.0")
 
 find_program(IOJ_VSWHERE_EXECUTABLE NAMES vswhere vswhere.exe
   PATHS "C:/Program Files (x86)/Microsoft Visual Studio/Installer"
@@ -45,7 +32,7 @@ foreach(candidate IN LISTS visual_studio_roots)
 endforeach()
 if(visual_studio_root STREQUAL "")
   message(FATAL_ERROR
-    "Install the MSVC ${windows_ToolchainVersion} x64 build tools pinned in ${windows_settings_file}.")
+    "Install the MSVC ${windows_ToolchainVersion} x64 build tools.")
 endif()
 
 # Reuse the selected environment in CMake's nested compiler checks.

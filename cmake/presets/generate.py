@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-from configparser import ConfigParser
 import json
 import os
 from pathlib import Path
@@ -33,10 +32,7 @@ def generated_header() -> dict[str, Any]:
 
 
 def make_base_document() -> dict[str, Any]:
-    # Unreal settings can repeat sections and array keys.
-    engine = ConfigParser(strict=False, interpolation=None)
-    engine.read(PRESET_DIRECTORY.parents[1] / "unreal/Config/DefaultEngine.ini", encoding="utf-8-sig")
-    toolchain_version = engine["/Script/WindowsTargetPlatform.WindowsTargetSettings"]["ToolchainVersion"]
+    toolchain_version = (PRESET_DIRECTORY.parent / "toolchains/msvc_version.txt").read_text().strip()
 
     document = generated_header()
     document["configurePresets"] = [
@@ -55,7 +51,6 @@ def make_base_document() -> dict[str, Any]:
             "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows"},
             "toolchainFile": "${sourceDir}/cmake/toolchains/windows-clang-cl.cmake",
             "cacheVariables": {
-                "UE_PLATFORM": "Win64",
                 "CMAKE_C_COMPILER_LAUNCHER": "ccache;compiler_check=content",
                 "CMAKE_CXX_COMPILER_LAUNCHER": "ccache;compiler_check=content;sloppiness=pch_defines,time_macros",
             },
@@ -116,7 +111,6 @@ def make_ioj_document() -> dict[str, Any]:
             "name": "ioj-common",
             "hidden": True,
             "cacheVariables": {
-                "IOJ_WITH_UNREAL": False,
                 "IOJ_ENABLE_ASAN": False,
                 "IOJ_ENABLE_PROFILING": True,
                 "CMAKE_UNITY_BUILD": False,
@@ -150,8 +144,6 @@ def make_ioj_document() -> dict[str, Any]:
             cacheVariables={
                 "IOJ_ENABLE_CLANG_TIDY": True,
                 "IOJ_POLICY": False,
-                "IOJ_WITH_UNREAL": True,
-                "UE_ROOT": "$env{UE_ROOT}",
                 "CMAKE_DISABLE_PRECOMPILE_HEADERS": True,
                 "CMAKE_EXPORT_COMPILE_COMMANDS": True,
             },
@@ -210,144 +202,6 @@ def make_ioj_document() -> dict[str, Any]:
         *(workflow(name, name, name, tests=(name,)) for name in variant_names),
         workflow("codegen", "ioj", "codegen", tests=("codegen-tests",)),
         workflow("generate-code", "ioj", "generate-code"),
-    ]
-    return document
-
-
-def make_unreal_document() -> dict[str, Any]:
-    document = generated_header()
-    document["include"] = ["base.json"]
-
-    unreal_configurations = (
-        ("unreal-debug-editor", "Debug Editor", "Debug", "Debug"),
-        ("unreal-debug-game-editor", "DebugGame Editor", "Debug", "DebugGame"),
-        ("unreal-development-editor", "Development Editor", "RelWithDebInfo", "Development"),
-        ("unreal-shipping", "Shipping", "Release", "Shipping"),
-        ("unreal-shipping-benchmarking", "Shipping with benchmarking", "Release", "Shipping"),
-        ("unreal-test-editor", "Test Editor", "Release", "Test"),
-    )
-
-    configure_presets = [
-        {
-            "name": "unreal",
-            "hidden": True,
-            "inherits": "windows-clang-cl",
-            "cacheVariables": {
-                "CMAKE_C_FLAGS_RELEASE": "/O2 /DNDEBUG",
-                "CMAKE_C_FLAGS_RELWITHDEBINFO": "/O2 /Zi /DNDEBUG",
-                "CMAKE_CXX_FLAGS_RELEASE": "/O2 /DNDEBUG",
-                "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "/O2 /Zi /DNDEBUG",
-                "CMAKE_UNITY_BUILD": True,
-                "CMAKE_UNITY_BUILD_BATCH_SIZE": "32",
-                "IOJ_WITH_UNREAL": True,
-            },
-        }
-    ]
-
-    for name, display_name, cmake_build_type, ue_configuration in unreal_configurations:
-        configure_presets.append(
-            configure(
-                name, display_name, "unreal",
-                cacheVariables={
-                    "CMAKE_BUILD_TYPE": cmake_build_type,
-                    "UE_CONFIGURATION": ue_configuration,
-                    **({"IOJ_SHIPPING_BENCHMARKING": True} if name == "unreal-shipping-benchmarking" else {}),
-                },
-            )
-        )
-
-    unreal_names = [name for name, *_ in unreal_configurations]
-    game_targets = {"unreal-shipping": "ioj-game", "unreal-shipping-benchmarking": "stage"}
-    document["configurePresets"] = configure_presets
-    document["buildPresets"] = [
-        build("unreal-generate-worktree-code-debug-game", "unreal-debug-game-editor", "generate-code"),
-        build("unreal-generate-worktree-code-development", "unreal-development-editor", "generate-code"),
-        *(build(name, name, game_targets.get(name, "editor")) for name in unreal_names),
-        build("unreal-debug-game-unit-prerequisites", "unreal-debug-game-editor", "unreal-unit-tests"),
-        build("unreal-debug-game-tool-tests-build", "unreal-debug-game-editor", "developer-tools-build"),
-        build("unreal-development-game", "unreal-development-editor", "ioj-game"),
-        build("unreal-development-cook", "unreal-development-editor", "cook"),
-        build("unreal-development-cook-incremental", "unreal-development-editor", "cook-incremental"),
-        build("unreal-development-stage", "unreal-development-editor", "stage"),
-        build("unreal-development-archive", "unreal-development-editor", "archive"),
-        build("unreal-shipping-stage", "unreal-shipping", "stage"),
-        build("unreal-shipping-archive", "unreal-shipping", "archive"),
-        build("unreal-shipping-installer", "unreal-shipping", "shipping-installer"),
-    ]
-    document["testPresets"] = [
-        test(
-            "unreal-debug-game-level-tests", "unreal-debug-game-editor",
-            {"label": "^level$"},
-            exclude={"label": "^developer-tool$"},
-        ),
-        test(
-            "unreal-debug-game-unit-tests", "unreal-debug-game-editor",
-            {"label": "^unit$"},
-            exclude={"label": "^developer-tool$"},
-        ),
-        test(
-            "unreal-debug-game-tests", "unreal-debug-game-editor",
-            {"label": "^all$"},
-            exclude={"name": "^(SandboxISMC\\.RenderTests|SandboxShaders\\.MaterialCompilation)$"},
-        ),
-        test("unreal-debug-game-full-tests", "unreal-debug-game-editor", {"label": "^(all|developer-tool)$"}),
-        test("unreal-debug-game-usfloader-tests", "unreal-debug-game-editor", {"label": "^usfloader$"}),
-        test("unreal-debug-game-all-unreal-tests", "unreal-debug-game-editor", {"label": "^unreal-all$"}),
-    ]
-    document["workflowPresets"] = [
-        *(workflow(name, name, name) for name in unreal_names),
-        workflow(
-            "unreal-debug-game-unit-tests", "unreal-debug-game-editor",
-            "unreal-debug-game-unit-prerequisites",
-            tests=("unreal-debug-game-unit-tests",),
-        ),
-        workflow(
-            "unreal-debug-game-tests", "unreal-debug-game-editor",
-            "unreal-debug-game-unit-prerequisites",
-            tests=("unreal-debug-game-tests",),
-        ),
-        workflow(
-            "unreal-debug-game-full-tests", "unreal-debug-game-editor",
-            "unreal-debug-game-unit-prerequisites",
-            "unreal-debug-game-tool-tests-build",
-            tests=("unreal-debug-game-full-tests",),
-        ),
-        workflow(
-            "unreal-debug-game-usfloader-tests", "unreal-debug-game-editor",
-            "unreal-debug-game-editor",
-            tests=("unreal-debug-game-usfloader-tests",),
-        ),
-        workflow("unreal-development-cook", "unreal-development-editor", "unreal-development-cook"),
-        workflow(
-            "unreal-development-cook-incremental", "unreal-development-editor",
-            "unreal-development-editor",
-            "unreal-development-cook-incremental",
-        ),
-        workflow(
-            "unreal-development-staged-game", "unreal-development-editor",
-            "unreal-development-editor",
-            "unreal-development-cook-incremental",
-            "unreal-development-stage",
-        ),
-        workflow(
-            "unreal-development-package", "unreal-development-editor",
-            "unreal-development-cook",
-            "unreal-development-stage",
-            "unreal-development-archive",
-        ),
-        workflow(
-            "unreal-shipping-package", "unreal-shipping",
-            "unreal-shipping-stage",
-            "unreal-shipping-archive",
-            description="Build, stage and archive Shipping using an existing Development cook",
-        ),
-        workflow(
-            "unreal-shipping-installer", "unreal-shipping",
-            "unreal-shipping-stage",
-            "unreal-shipping-archive",
-            "unreal-shipping-installer",
-            description="Build a Win64 setup executable using the existing Development cook",
-        ),
     ]
     return document
 
@@ -414,7 +268,6 @@ def main() -> int:
     documents = {
         PRESET_DIRECTORY / "base.json": make_base_document(),
         PRESET_DIRECTORY / "ioj.json": make_ioj_document(),
-        PRESET_DIRECTORY / "unreal.json": make_unreal_document(),
         PRESET_DIRECTORY / "ioj-benchmarks.json": make_ioj_benchmark_document(),
     }
     stale = False
