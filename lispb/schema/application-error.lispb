@@ -20,7 +20,8 @@
   (value save-settings)
   (value save-profile)
   (value save-score)
-  (value unexpected-exception))
+  (value unexpected-exception)
+  (value file-error))
 (enum application-error-severity (value warning) (value fatal))
 (packed-record application-error
   (member kind application-error-kind)
