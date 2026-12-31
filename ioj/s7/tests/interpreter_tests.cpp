@@ -24,14 +24,9 @@
 #include <Windows.h>
 
 namespace ioj::s7::tests {
-void expect_error(Interpreter& interpreter,
-                  std::string_view source,
-                  std::string_view expected = {}) {
+void expect_error(Interpreter& interpreter, std::string_view source) {
     SCOPED_TRACE(source);
-    auto const result{interpreter.evaluate(source)};
-    ASSERT_FALSE(result);
-    EXPECT_FALSE(result.error().empty());
-    EXPECT_TRUE(result.error().contains(expected)) << result.error();
+    EXPECT_DEATH(static_cast<void>(interpreter.evaluate(source)), "S7");
 }
 
 class TemporaryLibrary final {
@@ -82,17 +77,17 @@ TEST(SchemeInterpreter, EvaluatesSchemeAndPreservesState) {
     EXPECT_EQ(interpreter.evaluate("(+ answer-to-everything 1)"), "7");
 }
 
-TEST(SchemeInterpreter, ReportsErrorsAndRemainsUsable) {
+TEST(SchemeInterpreter, TerminatesOnEvaluationError) {
     Interpreter interpreter;
 
     expect_error(interpreter, "(car 1)");
-    EXPECT_EQ(interpreter.evaluate("(+ 20 22)"), "42");
+    expect_error(interpreter, "(catch #t (lambda () (car 1)) (lambda args 42))");
 }
 
 TEST(SchemeInterpreter, InterpreterInstancesHaveIndependentState) {
     Interpreter first;
     auto const definition{first.evaluate("(begin (define private-value 17) private-value)")};
-    EXPECT_TRUE(definition.has_value());
+    EXPECT_EQ(definition, "17");
 
     Interpreter second;
     expect_error(second, "private-value");
@@ -107,8 +102,7 @@ TEST(SchemeInterpreter, LoaderContextsAreIndependent) {
     auto second{second_library.make_interpreter()};
     auto const lookup{[&sources](Interpreter& interpreter, TemporaryLibrary const& library) {
         auto const ast{interpreter.import_ast(sources, library.path(), "value.scm", "value")};
-        EXPECT_TRUE(ast);
-        return ast ? ast->integer(ast->root) : -1;
+        return ast.integer(ast.root);
     }};
     auto first{first_library.make_interpreter()};
     EXPECT_EQ(lookup(first, first_library), 17);
@@ -119,7 +113,7 @@ TEST(SchemeInterpreter, LoaderContextsAreIndependent) {
     EXPECT_EQ(lookup(reloaded, second_library), 30);
 }
 
-TEST(SchemeInterpreter, RejectsUnsafeOperationsAndRemainsUsable) {
+TEST(SchemeInterpreter, RejectsUnsafeOperations) {
     Interpreter interpreter;
     constexpr std::array<std::string_view, 25> expressions{
         "(exit)",
@@ -153,8 +147,7 @@ TEST(SchemeInterpreter, RejectsUnsafeOperationsAndRemainsUsable) {
         expect_error(interpreter, expression);
     }
 
-    EXPECT_EQ(interpreter.evaluate("(+ 20 22)"), "42");
-    EXPECT_FALSE(interpreter.evaluate("(import-module \"helper.scm\")"));
+    expect_error(interpreter, "(import-module \"helper.scm\")");
 }
 
 TEST(SchemeInterpreter, RetainsUsefulGeneralScheme) {
@@ -197,10 +190,8 @@ TEST(SchemeInterpreter, ImportsPrivateStateAndResolvesDeclaredExports) {
       (export value)
       (define value (and (eq? next increment) (= (next) 2) (= (count) 2)
                          (equal? (vector-ref local 0) "abc"))))",
-                                                 "entry",
                                                  "value")};
-    ASSERT_TRUE(ast) << ast.error().front().message;
-    EXPECT_TRUE(ast->boolean(ast->root));
+    EXPECT_TRUE(ast.boolean(ast.root));
     expect_error(interpreter, "next");
     expect_error(interpreter, "private");
     for (auto source : {R"((import "counter.scm" private))",
@@ -209,7 +200,7 @@ TEST(SchemeInterpreter, ImportsPrivateStateAndResolvesDeclaredExports) {
                         R"((import "counter.scm" data) (define data 3))",
                         R"((import "missing.scm" data))"}) {
         SCOPED_TRACE(source);
-        EXPECT_FALSE(interpreter.import_source_ast(sources, source, "bad", "data"));
+        EXPECT_DEATH(static_cast<void>(interpreter.import_source_ast(sources, source, "data")), "");
     }
 }
 
@@ -225,13 +216,12 @@ TEST(SchemeInterpreter, RejectsUnsafeLibraryPathsAndCycles) {
     for (auto path :
          {"../secret.scm", "sub/../a.scm", "C:/Windows/win.ini", "plain.txt", "missing.scm"}) {
         auto const source{std::format("(import \"{}\" value) (export value)", path)};
-        EXPECT_FALSE(interpreter.import_source_ast(sources, source, "entry", "value")) << path;
+        EXPECT_DEATH(static_cast<void>(interpreter.import_source_ast(sources, source, "value")), "")
+            << path;
     }
-    auto const cycle{interpreter.import_ast(sources, library.path(), "a.scm", "value")};
-    ASSERT_FALSE(cycle);
-    EXPECT_TRUE(cycle.error().front().message.contains("cycle"));
-    library.write("b.scm", "(export value) (define value 42)");
-    EXPECT_TRUE(interpreter.import_ast(sources, library.path(), "a.scm", "value"));
+    EXPECT_DEATH(
+        static_cast<void>(interpreter.import_ast(sources, library.path(), "a.scm", "value")),
+        "cycle");
 
     FrameArray<char> link;
     if (!CreateSymbolicLinkA(paths::join(library.path(), "outside", link).data(),
@@ -242,7 +232,9 @@ TEST(SchemeInterpreter, RejectsUnsafeLibraryPathsAndCycles) {
         GTEST_SKIP() << "Directory symlinks unavailable: " << error;
     }
 
-    EXPECT_FALSE(interpreter.import_ast(sources, library.path(), "outside/secret.scm", "value"));
+    EXPECT_DEATH(static_cast<void>(interpreter.import_ast(
+                     sources, library.path(), "outside/secret.scm", "value")),
+                 "");
 }
 
 TEST(SchemeInterpreter, CachedSourceRetainsOriginalBytes) {
@@ -253,7 +245,8 @@ TEST(SchemeInterpreter, CachedSourceRetainsOriginalBytes) {
     auto interpreter{library.make_interpreter()};
     S7FileIndex captured{S7FileIndex::Invalid};
     auto const directory{library.path()};
-    ASSERT_TRUE(interpreter.import_ast(sources, directory, "example.scm", "value", &captured));
+    static_cast<void>(
+        interpreter.import_ast(sources, directory, "example.scm", "value", &captured));
     ASSERT_NE(captured, S7FileIndex::Invalid);
     auto const first{captured};
     EXPECT_EQ(sources.source(first), original);
@@ -261,14 +254,13 @@ TEST(SchemeInterpreter, CachedSourceRetainsOriginalBytes) {
     captured = S7FileIndex::Invalid;
     auto const cached{
         interpreter.import_ast(sources, directory, "example.scm", "value", &captured)};
-    ASSERT_TRUE(cached);
-    EXPECT_EQ(cached->integer(cached->root), 42);
+    EXPECT_EQ(cached.integer(cached.root), 42);
     ASSERT_EQ(captured, first);
     EXPECT_EQ(sources.source(captured), original);
     EXPECT_EQ(sources.size(), 1u);
 
     auto fresh{library.make_interpreter()};
-    ASSERT_TRUE(fresh.import_ast(sources, directory, "example.scm", "value", &captured));
+    static_cast<void>(fresh.import_ast(sources, directory, "example.scm", "value", &captured));
     EXPECT_NE(captured, first);
     EXPECT_EQ(sources.source(captured), "(export value) (define value 0)");
     EXPECT_EQ(sources.source(first), original);
@@ -283,13 +275,11 @@ TEST(SchemeInterpreter, IndependentEntriesShareCachedDependencies) {
                   R"((import "shared.scm" value) (export result) (define result (+ value 1)))");
     auto interpreter{library.make_interpreter()};
     auto first{interpreter.import_ast(sources, library.path(), "first.scm", "value")};
-    ASSERT_TRUE(first);
-    EXPECT_EQ(first->integer(first->root), 42);
+    EXPECT_EQ(first.integer(first.root), 42);
 
     library.write("shared.scm", "(export value) (define value 0)");
     auto second{interpreter.import_ast(sources, library.path(), "second.scm", "result")};
-    ASSERT_TRUE(second);
-    EXPECT_EQ(second->integer(second->root), 43);
+    EXPECT_EQ(second.integer(second.root), 43);
 }
 
 TEST(SchemeInterpreter, ThrowingHostOperationReleasesGcProtection) {
@@ -346,38 +336,29 @@ TEST(SchemeInterpreter, CapturedSourceUsesTheValidatedFile) {
     EXPECT_EQ(*source, original);
 }
 
-TEST(SchemeInterpreter, SourceLoadingPreservesReaderErrorsAndEmptyFiles) {
+TEST(SchemeInterpreter, RejectsReaderErrorsAndMissingExports) {
     S7Sources sources;
     TemporaryLibrary library;
     library.write("empty.scm", "");
     library.write("reader-error.scm", "(define missing-paren 1");
     auto interpreter{library.make_interpreter()};
-    auto const empty{interpreter.import_ast(sources, library.path(), "empty.scm", "value")};
-    ASSERT_FALSE(empty);
-    EXPECT_TRUE(empty.error().front().message.contains("does not export"));
-    auto const bad{interpreter.import_ast(sources, library.path(), "reader-error.scm", "value")};
-    ASSERT_FALSE(bad);
-    EXPECT_TRUE(bad.error().front().message.contains("reader-error.scm"));
-    library.write("reader-error.scm", "(export repaired) (define repaired 42)");
-    auto const repaired{
-        interpreter.import_ast(sources, library.path(), "reader-error.scm", "repaired")};
-    ASSERT_TRUE(repaired);
-    EXPECT_EQ(repaired->integer(repaired->root), 42);
+    EXPECT_DEATH(
+        static_cast<void>(interpreter.import_ast(sources, library.path(), "empty.scm", "value")),
+        "S7 evaluation failed");
+    EXPECT_DEATH(static_cast<void>(
+                     interpreter.import_ast(sources, library.path(), "reader-error.scm", "value")),
+                 "S7 evaluation failed");
 }
 
-TEST(SchemeInterpreter, ImportsCapturedModuleExportsWithoutReopeningTheLabel) {
+TEST(SchemeInterpreter, ImportsCapturedModuleExports) {
     S7Sources sources;
     Interpreter interpreter;
-    auto const ast{
-        interpreter.import_source_ast(sources,
-                                      "\xef\xbb\xbf(export snapshot) (define snapshot '(4 2))",
-                                      "captured.scm.bak",
-                                      "snapshot")};
-    ASSERT_TRUE(ast);
-    auto const children{ast->children(ast->root)};
+    auto const ast{interpreter.import_source_ast(
+        sources, "\xef\xbb\xbf(export snapshot) (define snapshot '(4 2))", "snapshot")};
+    auto const children{ast.children(ast.root)};
     ASSERT_EQ(children.size(), 2u);
-    EXPECT_EQ(ast->integer(children[0]), 4);
-    EXPECT_EQ(ast->integer(children[1]), 2);
+    EXPECT_EQ(ast.integer(children[0]), 4);
+    EXPECT_EQ(ast.integer(children[1]), 2);
     expect_error(interpreter, "private");
 }
 
@@ -393,16 +374,9 @@ TEST(SchemeInterpreter, CapturedModulesUseNormalExportChecksAndSandboxErrors) {
              "(export value) (define value 1",
          }) {
         SCOPED_TRACE(source);
-        auto const ast{interpreter.import_source_ast(sources, source, "broken.scm.bak", "value")};
-        ASSERT_FALSE(ast);
-        ASSERT_FALSE(ast.error().empty());
-        EXPECT_TRUE(ast.error().front().message.contains("broken.scm.bak"))
-            << ast.error().front().message;
+        EXPECT_DEATH(static_cast<void>(interpreter.import_source_ast(sources, source, "value")),
+                     "S7");
     }
-    auto const recovered{interpreter.import_source_ast(
-        sources, "(export value) (define value 42)", "recovered.scm", "value")};
-    ASSERT_TRUE(recovered);
-    EXPECT_EQ(recovered->integer(recovered->root), 42);
 }
 
 TEST(SchemeInterpreter, CapturedModuleOnlySnapshotsItsDiskDependency) {
@@ -412,9 +386,8 @@ TEST(SchemeInterpreter, CapturedModuleOnlySnapshotsItsDiskDependency) {
     std::string const outer{R"((import "inner.scm" value) (export value))"};
     library.write("inner.scm", inner);
     auto interpreter{library.make_interpreter()};
-    auto const accepted{interpreter.import_source_ast(sources, outer, "outer.scm", "value")};
-    ASSERT_TRUE(accepted);
-    EXPECT_EQ(accepted->integer(accepted->root), 42);
+    auto const accepted{interpreter.import_source_ast(sources, outer, "value")};
+    EXPECT_EQ(accepted.integer(accepted.root), 42);
     ASSERT_EQ(sources.size(), 1u);
     EXPECT_EQ(paths::filename(sources.path(S7FileIndex{0})), "inner.scm");
     EXPECT_EQ(sources.source(S7FileIndex{0}), inner);
@@ -423,11 +396,9 @@ TEST(SchemeInterpreter, CapturedModuleOnlySnapshotsItsDiskDependency) {
 TEST(SchemeInterpreter, CapturedModulesApplyAstLimits) {
     S7Sources sources;
     Interpreter interpreter;
-    auto const rejected{interpreter.import_source_ast(
-        sources, "(export value) (define value '(1 2))", "limited.scm", "value", {.max_nodes = 2})};
-    ASSERT_FALSE(rejected);
-    ASSERT_FALSE(rejected.error().empty());
-    EXPECT_EQ(rejected.error().front().code, AstErrorCode::LimitExceeded);
+    EXPECT_DEATH(static_cast<void>(interpreter.import_source_ast(
+                     sources, "(export value) (define value '(1 2))", "value", {.max_nodes = 2})),
+                 "node limit");
 }
 
 TEST(SchemeInterpreter, InternalHooksSurviveCollectionAfterBindingsAreRevoked) {
@@ -437,7 +408,6 @@ TEST(SchemeInterpreter, InternalHooksSurviveCollectionAfterBindingsAreRevoked) {
             "(begin (define collected-value (make-list 10000 1)) (length collected-value))")};
         EXPECT_EQ(result, "10000");
     }
-    EXPECT_FALSE(interpreter.evaluate("missing-after-collection"));
-    EXPECT_EQ(interpreter.evaluate("(+ 20 22)"), "42");
+    expect_error(interpreter, "missing-after-collection");
 }
 }

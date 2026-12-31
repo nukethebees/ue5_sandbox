@@ -15,24 +15,22 @@ TEST(S7SourcesTest, RetainsDistinctSnapshotsAcrossGrowth) {
     std::string const original{"a\0b", 3};
     auto const a{sources.files().register_path("a.scm")};
     auto const first{sources.insert(a, original)};
-    ASSERT_TRUE(first);
-    auto const first_view{sources.source(*first)};
+    auto const first_view{sources.source(first)};
 
     auto const empty{sources.insert(sources.files().register_path("empty.scm"), "")};
     auto const other{sources.insert(sources.files().register_path("b.scm"), original)};
     std::string const replacement(4096, 'x');
     auto const changed{sources.insert(a, replacement)};
-    ASSERT_TRUE(empty && other && changed);
 
-    EXPECT_EQ(sources.insert(a, original), *first);
+    EXPECT_EQ(sources.insert(a, original), first);
     EXPECT_EQ(sources.size(), 4u);
-    EXPECT_NE(*first, *other);
-    EXPECT_EQ(sources.path(*first), "a.scm");
-    ASSERT_EQ(sources.source(*first).data(), first_view.data());
+    EXPECT_NE(first, other);
+    EXPECT_EQ(sources.path(first), "a.scm");
+    ASSERT_EQ(sources.source(first).data(), first_view.data());
     EXPECT_EQ(first_view, original);
-    EXPECT_TRUE(sources.source(*empty).empty());
-    EXPECT_EQ(sources.source(*other), original);
-    EXPECT_EQ(sources.source(*changed), replacement);
+    EXPECT_TRUE(sources.source(empty).empty());
+    EXPECT_EQ(sources.source(other), original);
+    EXPECT_EQ(sources.source(changed), replacement);
 }
 
 TEST(SchemeAst, OwnsValuesAfterInterpreterAndSourceAreDestroyed) {
@@ -41,9 +39,7 @@ TEST(SchemeAst, OwnsValuesAfterInterpreterAndSourceAreDestroyed) {
         Interpreter interpreter;
         std::string source{
             "(list 'symbol :keyword \"text\" 9007199254740993 2/3 1.25 #t '() '(a (b)))"};
-        auto result{interpreter.evaluate_ast(source)};
-        ASSERT_TRUE(result);
-        ast = std::move(*result);
+        ast = interpreter.evaluate_ast(source);
     }
 
     auto moved{std::move(ast)};
@@ -72,9 +68,8 @@ TEST(SchemeAst, OwnsValuesAfterInterpreterAndSourceAreDestroyed) {
 TEST(SchemeAst, MovesMixedVectorAndListPayloads) {
     Interpreter interpreter;
     auto original{interpreter.evaluate_ast(R"((vector 7 #f 1.5 2/3 "a" '(8 #t 2.5 3/4 "b")))")};
-    ASSERT_TRUE(original);
-    auto const moved{std::move(*original)};
-    *original = Ast{};
+    auto const moved{std::move(original)};
+    original = Ast{};
 
     auto const outer{moved.children(moved.root)};
     ASSERT_EQ(outer.size(), 6U);
@@ -97,7 +92,6 @@ TEST(SchemeAst, MovesMixedVectorAndListPayloads) {
 struct InvalidAstCase {
     char const* name;
     std::string_view source;
-    AstErrorCode code;
 };
 
 using InvalidSchemeAst = ::testing::TestWithParam<InvalidAstCase>;
@@ -105,23 +99,16 @@ using InvalidSchemeAst = ::testing::TestWithParam<InvalidAstCase>;
 TEST_P(InvalidSchemeAst, RejectsUnsupportedAndMalformedData) {
     Interpreter interpreter;
     auto const& test{GetParam()};
-    auto const result{interpreter.evaluate_ast(test.source)};
-    ASSERT_FALSE(result) << test.source;
-    ASSERT_EQ(result.error().size(), 1u);
-    auto const& error{result.error()[0]};
-    EXPECT_EQ(error.code, test.code) << test.source;
-    EXPECT_FALSE(error.node_path.empty());
-    EXPECT_FALSE(error.message.empty());
-    EXPECT_TRUE(interpreter.evaluate_ast("'(1 2)"));
+    EXPECT_DEATH(static_cast<void>(interpreter.evaluate_ast(test.source)), "");
 }
 
 constexpr InvalidAstCase invalid_ast_cases[]{
-    {"Procedure", "(lambda () 1)", AstErrorCode::UnsupportedValue},
-    {"Matrix", "(make-vector (list 2 2))", AstErrorCode::UnsupportedValue},
-    {"ImproperList", "'(1 . 2)", AstErrorCode::ImproperList},
-    {"CyclicTail", "(let ((x (list 1))) (set-cdr! x x) x)", AstErrorCode::CyclicStructure},
-    {"CyclicHead", "(let ((x (list 1))) (set-car! x x) x)", AstErrorCode::CyclicStructure},
-    {"EvaluationFailure", "(error 'test \"bad source\")", AstErrorCode::EvaluationFailed}};
+    {"Procedure", "(lambda () 1)"},
+    {"Matrix", "(make-vector (list 2 2))"},
+    {"ImproperList", "'(1 . 2)"},
+    {"CyclicTail", "(let ((x (list 1))) (set-cdr! x x) x)"},
+    {"CyclicHead", "(let ((x (list 1))) (set-car! x x) x)"},
+    {"EvaluationFailure", "(error 'test \"bad source\")"}};
 INSTANTIATE_TEST_SUITE_P(SchemeAst,
                          InvalidSchemeAst,
                          ::testing::ValuesIn(invalid_ast_cases),
@@ -130,42 +117,31 @@ INSTANTIATE_TEST_SUITE_P(SchemeAst,
 TEST(SchemeAst, AcceptsSharedAcyclicLists) {
     Interpreter interpreter;
     auto const result{interpreter.evaluate_ast("(let ((tail (list 'x))) (cons tail tail))")};
-    ASSERT_TRUE(result);
-    auto const values{result->children(result->root)};
+    auto const values{result.children(result.root)};
     ASSERT_EQ(values.size(), 2u);
-    EXPECT_EQ(result->text(result->children(values[0])[0]), "x");
-    EXPECT_EQ(result->text(values[1]), "x");
+    EXPECT_EQ(result.text(result.children(values[0])[0]), "x");
+    EXPECT_EQ(result.text(values[1]), "x");
 }
 
 TEST(SchemeAst, EnforcesLimitsAtBoundaries) {
     Interpreter interpreter;
     auto limits{
         AstLimits{.max_depth = 1, .max_nodes = 3, .max_child_indices = 2, .max_text_bytes = 2}};
-    EXPECT_TRUE(interpreter.evaluate_ast("'(a b)", limits));
+    EXPECT_EQ(interpreter.evaluate_ast("'(a b)", limits).nodes.size(), 3u);
     for (auto const source : {"'((a))", "'(a b c)", "\"abc\""}) {
-        auto const result{interpreter.evaluate_ast(source, limits)};
-        ASSERT_FALSE(result);
-        EXPECT_EQ(result.error()[0].code, AstErrorCode::LimitExceeded);
+        EXPECT_DEATH(static_cast<void>(interpreter.evaluate_ast(source, limits)), "limit exceeded");
     }
-    auto const depth_error{interpreter.evaluate_ast("'((a))", limits)};
-    ASSERT_FALSE(depth_error);
-    EXPECT_EQ(depth_error.error().front().message, "AST nesting depth limit exceeded (maximum 1)");
-    EXPECT_EQ(depth_error.error().front().node_path, "$[0][0]");
 
     limits.max_nodes = 2;
-    auto const node_error{interpreter.evaluate_ast("'(a b)", limits)};
-    ASSERT_FALSE(node_error);
-    EXPECT_EQ(node_error.error().front().message, "AST node limit exceeded (maximum 2)");
-    EXPECT_EQ(node_error.error().front().node_path, "$[1]");
-    EXPECT_TRUE(interpreter.evaluate_ast("'(a)", limits));
+    EXPECT_DEATH(static_cast<void>(interpreter.evaluate_ast("'(a b)", limits)), "node limit");
+    EXPECT_EQ(interpreter.evaluate_ast("'(a)", limits).nodes.size(), 2u);
     limits.max_nodes = 0;
-    EXPECT_FALSE(interpreter.evaluate_ast("'()", limits));
+    EXPECT_DEATH(static_cast<void>(interpreter.evaluate_ast("'()", limits)), "node limit");
 }
 
 TEST(SchemeAst, PreservesEmbeddedNullsInStrings) {
     Interpreter interpreter;
     auto const result{interpreter.evaluate_ast("(string #\\a (integer->char 0) #\\b)")};
-    ASSERT_TRUE(result);
-    EXPECT_EQ(result->text(result->root), std::string_view("a\0b", 3));
+    EXPECT_EQ(result.text(result.root), std::string_view("a\0b", 3));
 }
 }
