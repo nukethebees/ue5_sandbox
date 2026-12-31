@@ -45,10 +45,11 @@ auto Window::create(ApplicationErrors& errors) noexcept -> std::expected<Window,
     return result;
 }
 
-auto Window::desktop_resolution() const -> std::expected<ScreenResolution, std::string> {
+auto Window::desktop_resolution(ApplicationErrors& errors) const noexcept
+    -> std::expected<ScreenResolution, ErrorHandle> {
     auto const* mode{SDL_GetDesktopDisplayMode(SDL_GetDisplayForWindow(window_))};
     if (!mode) {
-        return std::unexpected{std::string{SDL_GetError()}};
+        return std::unexpected{errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError())};
     }
 
     return ScreenResolution{mode->w, mode->h};

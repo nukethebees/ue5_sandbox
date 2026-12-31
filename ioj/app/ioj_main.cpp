@@ -270,12 +270,12 @@ auto run_game(CliArgs args,
         return window.error();
     }
 
-    try {
-        auto desktop{window->desktop_resolution()};
-        if (!desktop) {
-            return errors.fatal(SdlError, desktop.error());
-        }
+    auto desktop{window->desktop_resolution(errors)};
+    if (!desktop) {
+        return desktop.error();
+    }
 
+    try {
         s7::S7Sources sources;
         PlayerSettings settings;
         if (auto result{settings.load(sources,

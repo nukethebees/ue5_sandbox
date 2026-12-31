@@ -24,7 +24,8 @@ class Window {
 
     Window(Window&& other) noexcept;
     static auto create(ApplicationErrors& errors) noexcept -> std::expected<Window, ErrorHandle>;
-    auto desktop_resolution() const -> std::expected<ScreenResolution, std::string>;
+    auto desktop_resolution(ApplicationErrors& errors) const noexcept
+        -> std::expected<ScreenResolution, ErrorHandle>;
     auto sdl_window() const -> SDL_Window* { return window_; }
     auto restore_position(FileManager const& files, FileId position_file, WindowPosition requested)
         -> PlatformResult;
