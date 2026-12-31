@@ -129,37 +129,38 @@ auto run_game(CliArgs args,
         return error;
     }
 
+    auto const benchmark{args.command == CliCommand::Benchmark};
+    if (benchmark || args.command == CliCommand::Observe || args.command == CliCommand::Play) {
+        auto& level{benchmark                             ? args.benchmark.level_path
+                    : args.command == CliCommand::Observe ? args.observe.level
+                                                          : args.play.level};
+        auto level_id{files.register_path(level)};
+        if (auto error{select_level(files, errors, level_id, project_directory, benchmark)}) {
+            return error;
+        }
+
+        level = files.path(level_id);
+    }
+
+    auto const save_directory{strings.view(game_paths.save_directory())};
+    auto const settings_path{strings.view(game_paths.preferences_path())};
+    if (args.command == CliCommand::Reset) {
+        return reset_player_data(args.resets,
+                                 files,
+                                 files.register_path(settings_path.as_view()),
+                                 files.register_path(save_directory.as_view()),
+                                 errors);
+    }
+
+    auto const scripts_directory{strings.view(game_paths.scripts_directory())};
     try {
-        auto const benchmark{args.command == CliCommand::Benchmark};
-        if (benchmark || args.command == CliCommand::Observe || args.command == CliCommand::Play) {
-            auto& level{benchmark                             ? args.benchmark.level_path
-                        : args.command == CliCommand::Observe ? args.observe.level
-                                                              : args.play.level};
-            auto level_id{files.register_path(level)};
-            if (auto error{select_level(files, errors, level_id, project_directory, benchmark)}) {
-                return error;
+        if (benchmark && args.launch_display_mode == LaunchDisplayMode::Headless) {
+            if (auto result{run_headless(args.benchmark, args.benchmark.level_path)}; !result) {
+                return errors.fatal(LoadLevel, result.error());
             }
-
-            level = files.path(level_id);
-            if (benchmark && args.launch_display_mode == LaunchDisplayMode::Headless) {
-                if (auto result{run_headless(args.benchmark, level)}; !result) {
-                    return errors.fatal(LoadLevel, result.error());
-                }
-                return std::nullopt;
-            }
+            return std::nullopt;
         }
 
-        auto const save_directory{strings.view(game_paths.save_directory())};
-        auto const settings_path{strings.view(game_paths.preferences_path())};
-        if (args.command == CliCommand::Reset) {
-            return reset_player_data(args.resets,
-                                     files,
-                                     files.register_path(settings_path.as_view()),
-                                     files.register_path(save_directory.as_view()),
-                                     errors);
-        }
-
-        auto const scripts_directory{strings.view(game_paths.scripts_directory())};
         auto profile_manager{
             ProfileManager::open(save_directory.as_view(), scripts_directory.as_view())};
         if (!profile_manager) {
@@ -242,8 +243,7 @@ auto run_game(CliArgs args,
                                 scripts_directory.as_view(),
                                 settings_path.as_view(),
                                 position_path.as_view(),
-                                args.command == CliCommand::Benchmark ? RunMode::Benchmark
-                                                                      : RunMode::Play};
+                                benchmark ? RunMode::Benchmark : RunMode::Play};
 
         application.run(args);
         return std::nullopt;
