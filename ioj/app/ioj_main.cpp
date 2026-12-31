@@ -150,6 +150,15 @@ auto run_game(CliArgs args,
         }
 
         auto const save_directory{strings.view(game_paths.save_directory())};
+        auto const settings_path{strings.view(game_paths.preferences_path())};
+        if (args.command == CliCommand::Reset) {
+            return reset_player_data(args.resets,
+                                     files,
+                                     files.register_path(settings_path.as_view()),
+                                     files.register_path(save_directory.as_view()),
+                                     errors);
+        }
+
         auto const scripts_directory{strings.view(game_paths.scripts_directory())};
         auto profile_manager{
             ProfileManager::open(save_directory.as_view(), scripts_directory.as_view())};
@@ -185,7 +194,6 @@ auto run_game(CliArgs args,
             return errors.fatal(ConfigureWindow, desktop.error());
         }
 
-        auto const settings_path{strings.view(game_paths.preferences_path())};
         auto const position_path{strings.view(game_paths.window_position_path())};
         s7::S7Sources sources;
         PlayerSettings settings;
