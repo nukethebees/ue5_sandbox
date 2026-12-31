@@ -19,8 +19,6 @@
 #include <ioj/levels/level_definition.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/presentation/level_presentation_systems.h>
-#include <ioj/profiles/profile_manager.h>
-#include <ioj/profiles/save_browser.h>
 #include <ioj/s7/sources.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -42,7 +40,6 @@ class Application {
                 Window window,
                 s7::S7Sources sources,
                 PlayerSettings settings,
-                ProfileManager profiles,
                 GamePaths game_paths,
                 std::string_view scripts_directory,
                 std::string_view settings_path,
@@ -88,8 +85,6 @@ class Application {
     auto level_definitions() const -> std::span<levels::LevelDefinition const> {
         return level_definitions_;
     }
-    void publish_profiles();
-    void profile_action(MenuControl action);
 
     ApplicationErrors& errors_;
     ApplicationCommandManager commands_;
@@ -98,8 +93,6 @@ class Application {
     PlayerSettings settings_;
     MainMenu menu_;
     MenuUi menu_ui_;
-    ProfileManager profiles_;
-    SaveGameBrowser profile_browser_;
     PhysicalInputSystem devices_;
     InputSystem input_;
     Audio audio_;

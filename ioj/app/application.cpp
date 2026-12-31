@@ -13,7 +13,6 @@
 #include "app/window.h"
 #include <ioj/bridge/level_catalog.h>
 #include <ioj/bridge/level_frame.h>
-#include <ioj/bridge/level_score.h>
 #include <ioj/duration.h>
 #include <ioj/frame_array.h>
 #include <ioj/input/input_actions.h>
@@ -29,10 +28,6 @@
 #include <ioj/paths.h>
 #include <ioj/presentation/level_catalog.h>
 #include <ioj/presentation/level_presentation_systems.h>
-#include <ioj/profiles/create_profile_result.h>
-#include <ioj/profiles/profile_manager.h>
-#include <ioj/profiles/sample_profile_records.h>
-#include <ioj/profiles/save_browser.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/s7/sources.h>
 #include <ioj/settings/game_settings_edit_state.h>
@@ -95,7 +90,6 @@ Application::Application(ApplicationErrors& errors,
                          Window window,
                          s7::S7Sources sources,
                          PlayerSettings settings,
-                         ProfileManager profiles,
                          GamePaths game_paths,
                          std::string_view scripts_directory,
                          std::string_view settings_path,
@@ -104,7 +98,6 @@ Application::Application(ApplicationErrors& errors,
     , window_{std::move(window)}
     , sources_{std::move(sources)}
     , settings_{std::move(settings)}
-    , profiles_{std::move(profiles)}
     , devices_{*window_.sdl_window()}
     , input_{settings_.applied().controls, settings_.application().observer}
     , game_paths_{std::move(game_paths)}
@@ -409,23 +402,11 @@ void Application::run_level_session(LaunchRequest request,
         });
 
         capture_exceptions(errors_, [&] {
-            // Stop the simulation and record the score.
-            auto const benchmark{run_mode_ == RunMode::Benchmark};
             if (!level_result && simulation.state() != sim::LevelState::Stopped) {
                 level_result = simulation.stop_run(sim::RunOutcome::make_quit());
             }
 
             assert(level_result);
-            auto const score{benchmark ? std::nullopt
-                                       : bridge::make_level_score(simulation, *level_result)};
-            if (score) {
-                auto saved{profiles_.append_score_record(*score)};
-                if (saved) {
-                    profile_browser_.invalidate();
-                } else {
-                    errors_.warn(ApplicationErrorKind::SaveScore, saved.error());
-                }
-            }
         });
     });
 }
@@ -632,9 +613,6 @@ void Application::apply_menu(MenuUpdate update) {
         commands_.navigate(MenuDestination::make_page(target.page()));
         return;
     }
-    if (target.kind == MenuTarget::Kind::Profile || target.kind == MenuTarget::Kind::Outcome) {
-        publish_profiles();
-    }
     if (target.kind != MenuTarget::Kind::Control) {
         return;
     }
@@ -666,12 +644,6 @@ void Application::apply_menu(MenuUpdate update) {
         }
         case Apply:
             apply_preferences();
-            break;
-        case ConfirmCreate:
-        case ActivateProfile:
-        case RefreshProfiles:
-        case ResetProfile:
-            profile_action(target.control());
             break;
         default:
             break;
@@ -709,14 +681,12 @@ void Application::publish_catalog() {
         return;
     }
 
-    auto rows{bridge::make_catalog_rows(
-        *loaded, profiles_.active_records(), settings_.application().unlock_all_levels)};
-    auto const count{static_cast<std::size_t>(
-        std::ranges::count(rows.levels, true, &presentation::LevelListing::unlocked))};
+    auto const rows{bridge::make_catalog_rows(*loaded)};
+    auto const count{static_cast<std::size_t>(std::ranges::count_if(
+        rows.levels, [](auto const& row) { return row.metadata.has_value(); }))};
     if (count > LevelIndex::invalid) {
         menu_.clear_catalog();
-        errors_.warn(ApplicationErrorKind::LoadCatalog,
-                     "Too many unlocked levels (maximum 65535).");
+        errors_.warn(ApplicationErrorKind::LoadCatalog, "Too many levels (maximum 65535).");
         return;
     }
     VirtualArray<CatalogControl> entries;
@@ -734,7 +704,7 @@ void Application::publish_catalog() {
                 return row.metadata && row.metadata->id == id;
             })};
             if (it != rows.levels.end()) {
-                entries.push_back({id.value, it->category, it->unlocked});
+                entries.push_back({id.value, it->category, true});
             }
         }
     }
@@ -742,26 +712,25 @@ void Application::publish_catalog() {
         auto const& row{rows.levels[i]};
         if (!row.metadata) {
             if (row.source != s7::S7FileIndex::Invalid) {
-                entries.push_back(
-                    {std::string{sources_.path(row.source)}, row.category, row.unlocked});
+                entries.push_back({std::string{sources_.path(row.source)}, row.category, false});
             } else {
                 auto const& entry{levels.entries[i]};
                 auto const& diagnostics{levels.diagnostics[entry.index]};
                 auto const path{diagnostics.strings.view(diagnostics.errors[0].source_path)};
-                entries.push_back({std::string{path}, row.category, row.unlocked});
+                entries.push_back({std::string{path}, row.category, false});
             }
         } else if (!std::ranges::contains(entries, row.metadata->id.value, &CatalogControl::id)) {
-            entries.push_back({row.metadata->id.value, row.category, row.unlocked});
+            entries.push_back({row.metadata->id.value, row.category, true});
         }
     }
     menu_.replace_catalog(std::move(entries), settings_.view());
 
-    auto const unlocked_count{static_cast<std::uint32_t>(count)};
-    level_definitions_.reserve(unlocked_count);
-    level_sources_.reserve(unlocked_count);
+    auto const valid_count{static_cast<std::uint32_t>(count)};
+    level_definitions_.reserve(valid_count);
+    level_sources_.reserve(valid_count);
     for (std::uint32_t i{}; i < level_count; ++i) {
         auto const& row{rows.levels[i]};
-        if (row.unlocked) {
+        if (row.metadata) {
             append_level(std::move(levels.definitions[levels.entries[i].index]), row.source);
         }
     }
@@ -787,78 +756,5 @@ auto Application::resolve_level(LevelHandle handle) const -> LevelIndex {
     assert(handle.generation() == level_generation_);
     assert(handle.index() < level_definitions_.size());
     return LevelIndex{handle.index()};
-}
-
-/* **************************************** */
-// Profiles
-/* **************************************** */
-void Application::publish_profiles() {
-    auto const profile_ids{profiles_.profile_ids()};
-    auto const& active_profile_id{profiles_.active_profile_id()};
-    menu_.replace_profiles(profile_ids, active_profile_id);
-    auto const& selected_profile_id{menu_.selected_profile_id()};
-    if (!selected_profile_id.empty()) {
-        if (auto report{profile_browser_.load_profile_report(profiles_, selected_profile_id)};
-            !report) {
-            errors_.warn(ApplicationErrorKind::OpenProfiles, report.error());
-        }
-    }
-    VirtualArray<std::string> outcome_ids;
-    if (auto const* report{profile_browser_.loaded_profile_report()};
-        report && report->profile_id.ref() == selected_profile_id) {
-        for (auto const& row : report->outcomes) {
-            outcome_ids.push_back(row.outcome_id);
-        }
-    }
-    menu_.replace_outcomes(std::move(outcome_ids));
-}
-
-void Application::profile_action(MenuControl action) {
-    using Result = CreateProfileResult;
-    auto result{Result::succeeded};
-    std::string detail;
-    switch (action) {
-        case MenuControl::ConfirmCreate: {
-            auto created{profiles_.create_profile(menu_.profile_display_name())};
-            result = created.result;
-            detail = std::move(created.error);
-            if (result == Result::succeeded) {
-                menu_.select_profile_page(ProfilePage::Browse);
-            }
-            break;
-        }
-        case MenuControl::ActivateProfile:
-            if (auto saved{profiles_.activate_profile(menu_.selected_profile_id())}; !saved) {
-                detail = std::move(saved.error());
-                result = Result::persistence_failed;
-            }
-            break;
-        case MenuControl::ResetProfile:
-            if (auto saved{profiles_.reset_test_profile(sample_profile_records())}; !saved) {
-                detail = std::move(saved.error());
-                result = Result::persistence_failed;
-            }
-            break;
-        case MenuControl::RefreshProfiles:
-            if (auto loaded{profiles_.refresh()}; !loaded) {
-                detail = std::move(loaded.error());
-                result = Result::persistence_failed;
-            }
-            break;
-        default:
-            std::unreachable();
-    }
-    if (result == Result::succeeded) {
-        profile_browser_.invalidate();
-        if (action != MenuControl::RefreshProfiles) {
-            menu_.select_profile(profiles_.active_profile_id());
-        }
-    } else if (result == Result::persistence_failed) {
-        auto const reason{action == MenuControl::RefreshProfiles
-                              ? ApplicationErrorKind::OpenProfiles
-                              : ApplicationErrorKind::SaveProfile};
-        errors_.warn(reason, detail);
-    }
-    publish_profiles();
 }
 }

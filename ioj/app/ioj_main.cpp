@@ -16,7 +16,6 @@
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/levels/diagnostics.h>
 #include <ioj/paths.h>
-#include <ioj/profiles/profile_manager.h>
 #include <ioj/profiling/executable_lifetime.h>
 #include <ioj/s7/sources.h>
 #include <ioj/settings/game_window_mode.h>
@@ -37,10 +36,8 @@
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_main.h>
 
-#include <cstdio>
 #include <exception>
 #include <expected>
-#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -56,26 +53,6 @@ namespace {
 struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
 };
-
-auto reset_player_data(PlayerResets targets,
-                       FileManager& files,
-                       FileId settings_path,
-                       FileId save_directory,
-                       ApplicationErrors& errors) noexcept -> std::optional<ErrorHandle> {
-    if (targets.preferences()) {
-        if (auto result{files.remove_file(settings_path)}; !result) {
-            return errors.add_file_error(files.path(settings_path), result.error());
-        }
-    }
-
-    if (targets.profiles()) {
-        if (auto result{files.remove_tree(save_directory)}; !result) {
-            return errors.add_file_error(files.path(save_directory), result.error());
-        }
-    }
-
-    return std::nullopt;
-}
 
 auto select_level(FileManager& files,
                   ApplicationErrors& errors,
@@ -180,26 +157,6 @@ auto run_headless(BenchmarkArgs const& args) -> std::expected<void, std::string>
     return {};
 }
 
-auto open_profiles(std::string_view saves,
-                   std::string_view scripts,
-                   ApplicationErrors& errors) noexcept
-    -> std::expected<ProfileManager, ErrorHandle> {
-    try {
-        auto profiles{ProfileManager::open(saves, scripts)};
-        if (!profiles) {
-            return std::unexpected{errors.fatal(ApplicationErrorKind::OpenProfiles,
-                                                std::format("{} in {}", profiles.error(), saves))};
-        }
-        return std::move(*profiles);
-    } catch (std::exception const& error) {
-        return std::unexpected{
-            errors.fatal(ApplicationErrorKind::UnexpectedException, error.what())};
-    } catch (...) {
-        return std::unexpected{errors.fatal(ApplicationErrorKind::UnexpectedException,
-                                            "Unexpected exception while opening profiles")};
-    }
-}
-
 auto run_game(CliArgs args,
               std::string_view project_directory,
               Strings& strings,
@@ -236,22 +193,16 @@ auto run_game(CliArgs args,
         }
     }
 
-    auto const save_directory{strings.view(game_paths.save_directory())};
     auto const settings_path{strings.view(game_paths.preferences_path())};
     if (args.command == CliCommand::Reset) {
-        return reset_player_data(args.resets,
-                                 files,
-                                 files.register_path(settings_path.as_view()),
-                                 files.register_path(save_directory.as_view()),
-                                 errors);
+        auto const path{files.register_path(settings_path.as_view())};
+        if (auto result{files.remove_file(path)}; !result) {
+            return errors.add_file_error(files.path(path), result.error());
+        }
+        return std::nullopt;
     }
 
     auto const scripts_directory{strings.view(game_paths.scripts_directory())};
-    auto profile_manager{
-        open_profiles(save_directory.as_view(), scripts_directory.as_view(), errors)};
-    if (!profile_manager) {
-        return profile_manager.error();
-    }
 
     SDL_SetMainReady();
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -309,19 +260,11 @@ auto run_game(CliArgs args,
         settings.set_running_display(*actual);
     }
 
-    if (settings.application().print_save_data) {
-        std::printf("Native save profile %s: %zu profiles, %zu outcomes\n",
-                    profile_manager->active_profile_id().c_str(),
-                    profile_manager->profile_ids().size(),
-                    profile_manager->active_records().size());
-    }
-
     try {
         Application application{errors,
                                 std::move(*window),
                                 std::move(sources),
                                 std::move(settings),
-                                std::move(*profile_manager),
                                 std::move(game_paths),
                                 scripts_directory.as_view(),
                                 settings_path.as_view(),

@@ -18,9 +18,7 @@ struct ObserverSettings {
 };
 struct ApplicationSettings {
     bool operator==(ApplicationSettings const&) const = default;
-    bool unlock_all_levels{false};
     bool start_levels_paused{false};
-    bool print_save_data{false};
     ObserverSettings observer{};
 };
 } // namespace ioj
@@ -35,10 +33,7 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<ApplicationSettings> {
     static constexpr std::string_view tag{"application"};
-    static constexpr std::array<std::string_view, 4> field_names{"unlock-all-levels",
-                                                                 "start-levels-paused",
-                                                                 "print-save-data",
-                                                                 "observer"};
+    static constexpr std::array<std::string_view, 2> field_names{"start-levels-paused", "observer"};
 };
 } // namespace ioj::s7
 

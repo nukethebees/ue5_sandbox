@@ -16,12 +16,10 @@
 #include <optional>
 #include <span>
 #include <string>
-#include <string_view>
 #include <utility>
 
 namespace ioj {
 enum class MenuScreen : std::uint8_t { Main, Pause, Completion, Closed };
-enum class ProfilePage : std::uint8_t { Browse, Create };
 enum class MenuOperation : std::uint8_t { Focus, Activate, RefreshSettings, BindingPrompt };
 
 struct MenuTarget {
@@ -34,9 +32,7 @@ struct MenuTarget {
         Binding,
         Category,
         Control,
-        Level,
-        Profile,
-        Outcome
+        Level
     };
 
     MenuTarget(host::PauseMenuItem item)
@@ -66,13 +62,10 @@ struct MenuTarget {
     MenuTarget(MenuControl value)
         : kind{Kind::Control}
         , index{static_cast<unsigned>(value)} {}
-    MenuTarget(Kind row_kind, std::string row_id)
-        : kind{row_kind}
-        , id{std::move(row_id)} {}
+    explicit MenuTarget(std::string level_id)
+        : kind{Kind::Level}
+        , id{std::move(level_id)} {}
     auto operator==(MenuTarget const&) const -> bool = default;
-    auto is_row() const -> bool {
-        return kind == Kind::Level || kind == Kind::Profile || kind == Kind::Outcome;
-    }
     auto page() const -> MainMenuItem { return static_cast<MainMenuItem>(index); }
     auto device() const -> GameSettingDevice { return static_cast<GameSettingDevice>(index); }
     auto setting() const -> GameSetting { return static_cast<GameSetting>(index); }
@@ -100,7 +93,7 @@ struct MenuUpdate {
 struct CatalogControl {
     std::string id;
     levels::authoring::LevelCatalogCategory category;
-    bool unlocked;
+    bool available;
 
     auto visible_in(levels::authoring::LevelCatalogCategory tab) const -> bool {
         return category == tab;
@@ -116,25 +109,19 @@ class MainMenu {
     auto page() const -> MainMenuItem { return page_; }
     auto focus() const -> MenuTarget const& { return focus_; }
     auto selected_level() const -> std::string const& { return selected_level_; }
-    auto selected_profile_id() const -> std::string const& { return selected_profile_id_; }
     auto navigation_blocked() const -> bool;
     auto launch_options(Duration& duration) const -> std::optional<levels::LaunchOptions>;
 
     auto settings_draft() -> GameSettingsEditState& { return draft_; }
-    auto profile_display_name() const -> std::string const& { return profile_display_name_; }
     void remember_level(std::string id) { selected_level_ = std::move(id); }
-    void select_profile(std::string_view id) { selected_profile_id_ = id; }
     void clear_catalog() { levels_.clear(); }
     void replace_catalog(VirtualArray<CatalogControl> entries, PlayerSettingsView const& settings);
-    void replace_profiles(std::span<std::string const> ids, std::string_view active_id);
-    void replace_outcomes(VirtualArray<std::string> ids);
 
     auto pause_item() const -> host::PauseMenuItem;
     auto select_pause_item(host::PauseMenuItem item) -> bool;
     auto navigate_pause(MenuCommand command) -> std::optional<host::PauseMenuItem>;
     void open(MenuScreen next, bool content = false);
     void select_page(MainMenuItem item);
-    void select_profile_page(ProfilePage next);
     auto navigate(MenuCommand command, PlayerSettingsView const& settings)
         -> std::optional<MenuUpdate>;
     auto edit_text(MenuControl control, std::string text) -> std::optional<MenuUpdate>;
@@ -168,17 +155,10 @@ class MainMenu {
     GameSettingDevice device_{GameSettingDevice::KeyboardMouse};
     levels::authoring::LevelCatalogCategory category_{};
     std::string selected_level_;
-    std::string selected_profile_id_;
-    std::string selected_outcome_;
-    ProfilePage profile_page_{};
     std::string viewer_speed_{"1.0"};
     std::string duration_;
     levels::PresentationMode presentation_mode_{levels::PresentationMode::Visual};
 
     VirtualArray<CatalogControl> levels_;
-    VirtualArray<std::string> profile_ids_;
-    VirtualArray<std::string> outcome_ids_;
-    std::string active_profile_id_;
-    std::string profile_display_name_;
 };
 }

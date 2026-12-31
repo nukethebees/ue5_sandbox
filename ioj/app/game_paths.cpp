@@ -31,7 +31,6 @@ auto GamePaths::setup(Strings& strings,
 
     user_directory_ = strings.intern(*user);
     scripts_directory_ = strings.intern_joined({project_directory, "/LevelScripts"});
-    save_directory_ = strings.intern_joined({*user, "/Saved/SaveGames"});
     preferences_path_ = strings.intern_joined({*user, "/Config/preferences.scm"});
 
     return std::nullopt;

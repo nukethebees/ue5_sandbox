@@ -97,14 +97,10 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
         ->type_name("X Y");
 
     app.require_subcommand(0, 1);
-    auto* const reset{app.add_subcommand("reset", "Delete selected player data and exit")
+    auto* const reset{app.add_subcommand("reset", "Delete personal preferences and exit")
                           ->fallthrough()
-                          ->require_subcommand(1, 2)};
-    reset->add_subcommand("preferences", "Delete personal preferences")->callback([&] {
-        args.resets.set_preferences(true);
-    });
-    reset->add_subcommand("profiles", "Delete saved profiles, backups, and profile selection")
-        ->callback([&] { args.resets.set_profiles(true); });
+                          ->require_subcommand(1)};
+    reset->add_subcommand("preferences", "Delete personal preferences");
     reset->callback([&] { args.command = CliCommand::Reset; });
 
     auto* const play{
@@ -131,7 +127,7 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
     });
 
     app.add_option(
-        "--user-dir", args.user_directory, "Use this directory for saves and personal preferences");
+        "--user-dir", args.user_directory, "Use this directory for personal preferences");
 }
 }
 

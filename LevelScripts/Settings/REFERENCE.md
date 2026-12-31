@@ -23,9 +23,7 @@
 
 | Member | Type | Enum values |
 | --- | --- | --- |
-| `:unlock-all-levels` | `bool` | |
 | `:start-levels-paused` | `bool` | |
-| `:print-save-data` | `bool` | |
 | `:observer` | `ObserverSettings` | |
 
 ## `game-settings-state`

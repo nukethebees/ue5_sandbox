@@ -12,7 +12,6 @@ flowchart TD
         S -->|state and events| V
         V -->|presentation data| A
         S -->|frame data| A
-        A -->|owns| P["ProfileManager<br/>Active profile and scores"]
         A -->|owns and supplies mouse input| UI[Dear ImGui menu UI]
         Menu[IOJ menu navigation and settings] -->|screen and selected page| UI
         A -->|owns and calls named producers| Commands[ApplicationCommandManager]
@@ -65,10 +64,8 @@ flowchart TD
     Ready -->|cancel or failure| Close
     Run -->|interruption| Close
     Close -->|unfinished| Stop[Quit]
-    Close -->|already stopped| Score{Normal run with player<br/>and Finished or Won?}
-    Stop --> Score
-    Score -->|yes| Save[Append score once] --> Release[Finish presentation and destroy ActiveLevel]
-    Score -->|no| Release
+    Close -->|already stopped| Release[Finish presentation and destroy ActiveLevel]
+    Stop --> Release
     Release --> Next[Process pending commands or shut down]
     Next -->|another level| Build
 ```
@@ -143,10 +140,6 @@ flowchart TD
 ```
 
 [Level authoring guide](LevelScripts/README.md)
-
-## Profiles and saves
-
-[Profile ownership, storage and score history](ioj/profiles/README.md)
 
 ## Simulation property tables
 

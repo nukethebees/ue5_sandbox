@@ -24,8 +24,8 @@
         galactic-core-settings galactic-haze-settings generation-settings gpu-sparks hud impact-sparks laser
         laser-sim-config laser-projectiles-presentation fighter-launch-point level level-completed
         mesh-bounds mine-placement minefield mines missiles nebular-knot-settings observer player-ship
-        player-presentation presentation profile screen-resolution score
-        selection settings soft-target space-dust-tuning spark-range-endpoints star-settings starfield-settings stellar-cluster-settings
+        player-presentation presentation screen-resolution
+        settings soft-target space-dust-tuning spark-range-endpoints star-settings starfield-settings stellar-cluster-settings
         team-colours tick turret-definition turrets turret-presentation twinkle-settings game-settings-state
         video-settings)
 
@@ -53,14 +53,6 @@
     #(:id :title :description :par-time :unlock :player :camera :settings :logic
       :mines :minefields :entities) #f))
 (define strict-catalog (ioj-constructor :catalog #(:levels :campaigns) #f))
-
-(define score
-  (ioj-constructor :score
-    #(:date :level-name :team :outcome :kills :time-seconds) #f))
-(define profile
-  (ioj-constructor :profile
-    #(:version :profile-id :display-name :created-at :score-records) #f))
-(define selection (ioj-constructor :selection #(:version :active-profile-id) #f))
 
 (define laser
   (ioj-constructor :laser
@@ -138,7 +130,7 @@
 (define observer (ioj-constructor :observer #(:max-speed :speed-step) #f))
 (define application
   (ioj-constructor :application
-    #(:unlock-all-levels :start-levels-paused :print-save-data :observer) #f))
+    #(:start-levels-paused :observer) #f))
 
 (define (with-defaults constructor arguments . defaults)
   (let ((keys ()))

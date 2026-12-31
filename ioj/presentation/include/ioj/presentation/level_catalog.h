@@ -2,9 +2,6 @@
 
 #include <ioj/levels/level_catalog_category.h>
 #include <ioj/levels/level_metadata.h>
-#include <ioj/profiles/completion_indicator_state.h>
-#include <ioj/profiles/level_progress_summary.h>
-#include <ioj/profiles/unlock_status.h>
 #include <ioj/s7/sources.h>
 #include <ioj/virtual_array.h>
 
@@ -24,10 +21,6 @@ struct LevelListing {
     levels::authoring::LevelCatalogCategory category{};
     std::size_t team_count{};
     std::size_t entity_count{};
-    LevelProgressSummary progress{};
-    CompletionIndicatorState indicator{};
-    UnlockStatus prerequisites{};
-    bool unlocked{};
 };
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop

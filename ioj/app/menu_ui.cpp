@@ -71,7 +71,6 @@ auto draw_sidebar(MainMenuItem page, ApplicationCommandManager& commands) -> Men
     ImGui::BeginGroup();
     button("Select Level", MainMenuItem::SelectLevel);
     button("Level Editor", MainMenuItem::LevelEditor);
-    button("Data Archive", MainMenuItem::DataArchive);
     button("Video", MainMenuItem::Video);
     button("Gameplay", MainMenuItem::Gameplay);
     button("Audio", MainMenuItem::Audio);

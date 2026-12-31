@@ -5,7 +5,5 @@
 
 (define app-settings
   (application
-    :unlock-all-levels #f
     :start-levels-paused #f
-    :print-save-data #f
     :observer (observer :max-speed (q 5000 m/s) :speed-step (q 50 m/s))))

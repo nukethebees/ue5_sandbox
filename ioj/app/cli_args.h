@@ -1,6 +1,5 @@
 #pragma once
 
-#include "app/application_command.h"
 #include <ioj/levels/launch_options.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
@@ -35,7 +34,6 @@ struct ObserveArgs {
     levels::ObserverCameraPose camera;
 };
 
-
 struct CliArgs {
     CliCommand command{CliCommand::MainMenu};
     PlayArgs play;
@@ -45,11 +43,8 @@ struct CliArgs {
     std::string_view user_directory{};
     std::optional<LaunchDisplayMode> launch_display_mode;
     std::optional<ScreenResolution> initial_window_size;
-    PlayerResets resets{};
     bool profiling{};
-
 };
-
 
 using CliResult = std::expected<CliArgs, int>;
 

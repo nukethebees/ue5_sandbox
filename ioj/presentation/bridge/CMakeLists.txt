@@ -6,5 +6,4 @@ target_sources(ioj-exceptions
   PRIVATE
     src/level_catalog.cpp
     src/level_frame.cpp
-    src/level_score.cpp
 )

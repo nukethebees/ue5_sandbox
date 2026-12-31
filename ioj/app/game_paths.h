@@ -24,13 +24,11 @@ class GamePaths {
 
     [[nodiscard]] auto user_directory() const noexcept -> StringId { return user_directory_; }
     [[nodiscard]] auto scripts_directory() const noexcept -> StringId { return scripts_directory_; }
-    [[nodiscard]] auto save_directory() const noexcept -> StringId { return save_directory_; }
     [[nodiscard]] auto preferences_path() const noexcept -> StringId { return preferences_path_; }
 
   private:
     StringId user_directory_{};
     StringId scripts_directory_{};
-    StringId save_directory_{};
 
     StringId preferences_path_{};
 };
