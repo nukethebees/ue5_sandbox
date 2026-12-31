@@ -10,7 +10,6 @@
 #include <ioj/levels/authoring/level_inputs.h>
 #include <ioj/levels/authoring/level_inputs_reader.h> // IWYU pragma: keep
 #include <ioj/levels/authoring/level_parser.h>
-#include <ioj/levels/campaign_definition.h>
 #include <ioj/levels/entity_archetype.h>
 #include <ioj/levels/entity_spawn_definition.h>
 #include <ioj/levels/identifiers.h>
@@ -68,18 +67,11 @@ auto module_source(std::string_view name, std::string_view value) -> std::string
         imports = settings_imports;
     } else if (name == "level-definition") {
         imports = level_imports;
-    } else if (name == "catalog" || name == "campaign") {
-        imports = std::format("(import \"Libraries/constructors.scm\" ({0} make-{0}))\n", name);
+    } else if (name == "catalog") {
+        imports = "(import \"Libraries/constructors.scm\" (catalog make-catalog))\n";
     }
     return std::format("{0}(export {1})\n(define {1} {2})\n", imports, name, value);
 }
-auto make_campaign(CampaignId id, std::string title, std::initializer_list<LevelId> levels)
-    -> CampaignDefinition {
-    CampaignDefinition campaign{std::move(id), std::move(title)};
-    campaign.level_ids.push_back(levels);
-    return campaign;
-}
-
 auto make_level(std::string id, std::initializer_list<LevelId> unlocks = {})
     -> LevelDefinitionComponents {
     LevelDefinitionComponents result{
@@ -106,7 +98,6 @@ auto add_source(s7::S7Sources& sources, std::string_view path) -> s7::S7FileInde
 }
 }
 
-static_assert(!std::is_convertible_v<LevelId, CampaignId>);
 static_assert(!std::is_convertible_v<EntityId, Team>);
 static_assert(!std::is_convertible_v<std::string, LevelId>);
 static_assert(!std::is_default_constructible_v<LevelDefinition>);
@@ -626,11 +617,10 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndRejectsInvalidEntries) {
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const root{directory.path()};
-    std::array<FrameArray<char>, 7> names;
+    std::array<FrameArray<char>, 6> names;
     auto const metadata_path{paths::join(root, "metadata.scm", names[0])};
     auto const broken_path{paths::join(root, "broken.scm", names[1])};
-    auto const campaign_path{paths::join(root, "campaign.scm", names[2])};
-    auto const catalog_path{paths::join(root, "catalog.scm", names[3])};
+    auto const catalog_path{paths::join(root, "catalog.scm", names[2])};
 
     auto loaded_settings{load_settings()};
     auto& base{loaded_settings};
@@ -645,20 +635,14 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndRejectsInvalidEntries) {
     auto const level{title_import + module_source("level-definition", source)};
     ASSERT_TRUE(write_files({
         {metadata_path, module_source("title", "\"Shared\"")},
-        {paths::join(root, "first.scm", names[4]), level},
-        {paths::join(root, "second.scm", names[5]),
+        {paths::join(root, "first.scm", names[3]), level},
+        {paths::join(root, "second.scm", names[4]),
          title_import +
              module_source("level-definition", "(copy-with " + source + " (:id 'second))")},
         {broken_path, "(undefined-function)"},
-        {paths::join(root, "ignored.scm", names[6]), "(error 'ignored \"Must not be loaded\")"},
-        {campaign_path,
-         title_import +
-             module_source("campaign",
-                           "(make-campaign :id 'shared :title shared-title :level-ids '(test))")},
+        {paths::join(root, "ignored.scm", names[5]), "(error 'ignored \"Must not be loaded\")"},
         {catalog_path,
-         module_source("catalog",
-                       R"((make-catalog :levels '("first.scm" "second.scm")
-          :campaigns '("campaign.scm")))")},
+         module_source("catalog", R"((make-catalog :levels '("first.scm" "second.scm")))")},
     }));
     auto const catalog{read_root_file(sources, catalog_path)};
     auto const& levels{catalog.levels};
@@ -678,13 +662,6 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndRejectsInvalidEntries) {
         structurally_equal, expected_settings, levels.definitions[entries[0].index].settings());
     EXPECT_PRED_FORMAT2(
         structurally_equal, expected_settings, levels.definitions[entries[1].index].settings());
-
-    ASSERT_EQ(catalog.campaigns.entries.size(), 1u);
-    auto const& campaign{catalog.campaigns.entries[0]};
-    EXPECT_EQ(sources.path(campaign.source), campaign_path);
-    auto const expected{make_campaign(CampaignId{"shared"}, "Shared", {LevelId{"test"}})};
-    EXPECT_PRED_FORMAT2(
-        structurally_equal, expected, catalog.campaigns.definitions[campaign.index]);
 
     auto const variation_path{paths::join(root, "variation.scm", names[5])};
     ASSERT_TRUE(
@@ -748,16 +725,6 @@ TEST(IojLevelAuthoringFiles, ReadsEmptyBinaryAndLargeFilesWithExplicitErrors) {
     auto const limited{files.read(id, output, 5)};
     ASSERT_FALSE(limited);
     EXPECT_EQ(limited.error().code, ERROR_FILE_TOO_LARGE);
-}
-TEST(IojLevelAuthoringCampaignReader, DecodesAndValidatesCampaignData) {
-    auto const result{read_test_campaign(
-        R"((campaign :id 'first-campaign :title "First Campaign" :level-ids '(alpha beta)))")};
-    auto const expected{make_campaign(
-        CampaignId{"first-campaign"}, "First Campaign", {LevelId{"alpha"}, LevelId{"beta"}})};
-    EXPECT_PRED_FORMAT2(structurally_equal, expected, result);
-    EXPECT_DEATH(static_cast<void>(read_test_campaign(
-                     R"((campaign :id 'campaign :title "Duplicate" :level-ids '(alpha alpha)))")),
-                 "");
 }
 TEST(IojLevelAuthoringReader, ParsesClosedVocabulariesWithoutTeamDeclarations) {
     auto source{minimal_source()};
@@ -890,8 +857,6 @@ TEST(IojLevelAuthoringReader, RejectsMissingPropertiesOddListsAndWrongTags) {
          {"(level)", "(level :id)", "'(level :id x :title \"X\")", "(level 'id 'x :title \"X\")"}) {
         EXPECT_DEATH(static_cast<void>(read_test_level(source)), "") << source;
     }
-
-    EXPECT_DEATH(static_cast<void>(read_test_campaign("(campaign :id 'x)")), "");
 }
 TEST(IojLevelAuthoringCollisionGrid, PreservesIndependentOverrides) {
     auto loaded_settings{load_settings()};
@@ -945,44 +910,23 @@ TEST(IojLevelAuthoringCatalog, RejectsDuplicatesCyclesAndUnavailableDependencies
     DefinitionStorage<LevelDefinition> levels;
     levels.append(add_source(sources, "a.scm"), checked_level("a", {LevelId{"b"}}));
     levels.append(add_source(sources, "b.scm"), checked_level("b", {LevelId{"a"}}));
-    EXPECT_DEATH(static_cast<void>(DefinitionCatalog(std::move(levels), {})), "");
+    EXPECT_DEATH(static_cast<void>(DefinitionCatalog(std::move(levels))), "");
     DefinitionStorage<LevelDefinition> missing;
     missing.append(add_source(sources, "d.scm"), checked_level("d", {LevelId{"missing"}}));
-    EXPECT_DEATH(static_cast<void>(DefinitionCatalog(std::move(missing), {})), "");
+    EXPECT_DEATH(static_cast<void>(DefinitionCatalog(std::move(missing))), "");
     DefinitionStorage<LevelDefinition> duplicates;
     duplicates.append(add_source(sources, "first.scm"), checked_level("same"));
     duplicates.append(add_source(sources, "second.scm"), checked_level("same"));
-    EXPECT_DEATH(static_cast<void>(DefinitionCatalog(std::move(duplicates), {})), "");
-    DefinitionStorage<CampaignDefinition> campaigns;
-    campaigns.append(add_source(sources, "first.scm"),
-                     make_campaign(CampaignId{"same"}, "First", {LevelId{"a"}}));
-    campaigns.append(add_source(sources, "second.scm"),
-                     make_campaign(CampaignId{"same"}, "Second", {LevelId{"a"}}));
-    DefinitionStorage<LevelDefinition> valid;
-    valid.append(add_source(sources, "a.scm"), checked_level("a"));
-    EXPECT_DEATH(static_cast<void>(DefinitionCatalog(std::move(valid), std::move(campaigns))), "");
+    EXPECT_DEATH(static_cast<void>(DefinitionCatalog(std::move(duplicates))), "");
 }
 
-TEST(IojLevelAuthoringCatalog, OrdersValidCampaigns) {
+TEST(IojLevelAuthoringCatalog, CategorizesPlayableAndBattleViewerLevels) {
     s7::S7Sources sources;
     DefinitionStorage<LevelDefinition> levels;
     levels.append(add_source(sources, "valid.scm"), checked_level("valid"));
-    DefinitionStorage<CampaignDefinition> campaigns;
-    campaigns.append(add_source(sources, "zulu.scm"),
-                     make_campaign(CampaignId{"zulu"}, "Zulu", {LevelId{"valid"}}));
-    campaigns.append(add_source(sources, "second-alpha.scm"),
-                     make_campaign(CampaignId{"b"}, "alpha", {LevelId{"valid"}}));
-    campaigns.append(add_source(sources, "first-alpha.scm"),
-                     make_campaign(CampaignId{"a"}, "Alpha", {LevelId{"valid"}}));
-    DefinitionCatalog catalog{std::move(levels), std::move(campaigns)};
+    DefinitionCatalog catalog{std::move(levels)};
     ASSERT_EQ(catalog.levels.definitions.size(), 1u);
     EXPECT_EQ(catalog_category(catalog.levels.definitions[0]), LevelCatalogCategory::Playable);
-    auto const& entries{catalog.campaigns.entries};
-    ASSERT_EQ(catalog.campaigns.definitions.size(), 3u);
-    EXPECT_EQ(sources.path(entries[0].source), "first-alpha.scm");
-    EXPECT_EQ(sources.path(entries[1].source), "second-alpha.scm");
-    EXPECT_EQ(sources.path(entries[2].source), "zulu.scm");
-    EXPECT_EQ(catalog.campaigns.definitions[entries[0].index].id.value, "a");
 
     auto camera{make_level("camera")};
     camera.player_entity_id = {};
@@ -993,7 +937,7 @@ TEST(IojLevelAuthoringCatalog, OrdersValidCampaigns) {
     EXPECT_EQ(catalog_category(definition), LevelCatalogCategory::BattleViewer);
 }
 
-TEST(IojLevelAuthoringFixtures, ReadsEveryCheckedInLevelAndCampaign) {
+TEST(IojLevelAuthoringFixtures, ReadsEveryCheckedInLevel) {
     s7::S7Sources sources;
     std::string_view const root{IOJ_LEVEL_SCRIPTS};
     FrameArray<char> buffer;
@@ -1001,6 +945,5 @@ TEST(IojLevelAuthoringFixtures, ReadsEveryCheckedInLevelAndCampaign) {
     auto const benchmark_path{paths::join(root, "Batch_benchmark/Batch_benchmark.scm", buffer)};
     static_cast<void>(load_level(std::nullopt, benchmark_path));
     EXPECT_FALSE(catalog.levels.definitions.empty());
-    EXPECT_FALSE(catalog.campaigns.definitions.empty());
 }
 }

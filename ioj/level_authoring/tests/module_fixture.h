@@ -3,7 +3,6 @@
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
 #include <ioj/frame_array.h>
-#include <ioj/levels/authoring/campaign_parser.h>
 #include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/levels/authoring/settings_parser.h>
@@ -165,14 +164,5 @@ inline auto read_test_value(std::string_view source) {
             .path(),
         IOJ_LEVEL_SCRIPTS,
         "value");
-}
-inline auto read_test_campaign(std::string_view source) -> CampaignDefinition {
-    s7::S7Sources sources;
-    auto ast{read_script_file(
-        sources,
-        ModuleFixture{"value", source, R"((import "Libraries/constructors.scm" campaign))"}.path(),
-        IOJ_LEVEL_SCRIPTS,
-        "value")};
-    return parse_campaign(ast, ast.root);
 }
 }
