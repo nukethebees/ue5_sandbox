@@ -42,25 +42,24 @@ void assign_generated_entity_ids(std::span<EntitySpawnDefinition> entities) {
 }
 
 auto detail::process_level(LevelInput input) -> LevelDefinition {
-    LevelDefinitionComponents result{
-        .metadata = {std::move(input.id),
-                     std::move(input.title),
-                     std::move(input.description),
-                     input.par_time},
-        .player_entity_id = std::move(input.player),
-        .camera = std::move(input.camera),
-        .logic = std::move(input.logic),
-        .entities = std::move(input.entities),
-        .mines = std::move(input.mines),
-        .minefields = std::move(input.minefields),
-        .settings = std::move(input.settings),
-    };
+    LevelMetadata metadata{
+        std::move(input.id), std::move(input.title), std::move(input.description), input.par_time};
+
+    VirtualArray<LevelId> unlocks;
     for (auto& criterion : input.unlock) {
-        result.unlock_level_ids.push_back(std::move(criterion.level_id));
+        unlocks.push_back(std::move(criterion.level_id));
     }
 
-    assign_generated_entity_ids(result.entities);
-    return LevelDefinition::make(std::move(result));
+    assign_generated_entity_ids(input.entities);
+    return LevelDefinition{std::move(metadata),
+                           std::move(unlocks),
+                           std::move(input.player),
+                           std::move(input.camera),
+                           std::move(input.logic),
+                           std::move(input.entities),
+                           std::move(input.mines),
+                           std::move(input.minefields),
+                           std::move(input.settings)};
 }
 
 }

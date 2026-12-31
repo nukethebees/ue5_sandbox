@@ -1,13 +1,17 @@
 #pragma once
 
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/levels/level_definition_components.h>
+#include <ioj/levels/entity_spawn_definition.h>
+#include <ioj/levels/level_camera_definition.h>
+#include <ioj/levels/level_metadata.h>
+#include <ioj/levels/logic_definition.h>
+#include <ioj/levels/mine_placements.h>
+#include <ioj/settings/settings.h>
 #include <ioj/virtual_array.h>
 
 #include <cstddef>
 #include <optional>
 #include <span>
-#include <utility>
 
 namespace ioj::levels {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
@@ -16,19 +20,16 @@ namespace ioj::levels {
 #endif
 // Own a validated definition. Construction verifies values and cross-component references.
 class LevelDefinition {
-    LevelDefinition(LevelDefinitionComponents components, sim::ValidCollisionGridSpec grid_spec)
-        : metadata_{std::move(components.metadata)}
-        , unlock_level_ids_{std::move(components.unlock_level_ids)}
-        , player_entity_id_{std::move(components.player_entity_id)}
-        , camera_{std::move(components.camera)}
-        , logic_{std::move(components.logic)}
-        , entities_{std::move(components.entities)}
-        , mines_{std::move(components.mines)}
-        , minefields_{std::move(components.minefields)}
-        , settings_{std::move(components.settings)}
-        , grid_spec_{grid_spec} {}
   public:
-    [[nodiscard]] static auto make(LevelDefinitionComponents definition) -> LevelDefinition;
+    LevelDefinition(LevelMetadata metadata,
+                    VirtualArray<LevelId> unlock_level_ids,
+                    EntityId player_entity_id,
+                    std::optional<LevelCameraDefinition> camera,
+                    LogicDefinition logic,
+                    VirtualArray<EntitySpawnDefinition> entities,
+                    VirtualArray<MinePlacement> mines,
+                    VirtualArray<Minefield> minefields,
+                    settings::Settings settings);
 
     [[nodiscard]] auto metadata() const -> LevelMetadata const& { return metadata_; }
     [[nodiscard]] auto unlock_level_ids() const -> std::span<LevelId const> {

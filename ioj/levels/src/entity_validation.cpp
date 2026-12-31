@@ -4,14 +4,15 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <span>
 
 namespace ioj::levels::detail {
-auto validate_entities(LevelDefinitionComponents const& definition) -> IdSet {
+auto validate_entities(std::span<EntitySpawnDefinition const> entities,
+                       EntityId const& player_entity_id) -> IdSet {
     IdSet entity_ids;
-    entity_ids.reserve(definition.entities.size());
-    for (auto const& entity : definition.entities) {
-        auto const is_player{!definition.player_entity_id.empty() &&
-                             entity.id == definition.player_entity_id};
+    entity_ids.reserve(entities.size());
+    for (auto const& entity : entities) {
+        auto const is_player{!player_entity_id.empty() && entity.id == player_entity_id};
 
         require(entity.id.empty() || entity_ids.insert(entity.id).second, "Duplicate entity id");
 
@@ -39,7 +40,7 @@ auto validate_entities(LevelDefinitionComponents const& definition) -> IdSet {
                 "Fighter spawn overrides require a capital ship");
     }
 
-    require(definition.player_entity_id.empty() || entity_ids.contains(definition.player_entity_id),
+    require(player_entity_id.empty() || entity_ids.contains(player_entity_id),
             "Unknown player entity");
     return entity_ids;
 }
