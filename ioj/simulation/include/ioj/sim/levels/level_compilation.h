@@ -6,7 +6,6 @@
 #include <ioj/sim/levels/level_validation.h>
 
 #include <expected>
-#include <memory_resource>
 
 namespace ioj::levels {
 template <typename T>
@@ -14,7 +13,6 @@ using LevelCompilationResult = std::expected<T, LevelCompilationErrors>;
 
 auto compile_timer_duration(Duration duration, Frequency tick_rate)
     -> LevelCompilationResult<sim::TimerTicks>;
-[[nodiscard]] auto compile_level(LevelDefinition const& level,
-                                 sim::LevelSimInitData& output,
-                                 std::pmr::memory_resource& memory) -> LevelCompilationResult<void>;
+[[nodiscard]] auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
+    -> LevelCompilationResult<void>;
 } // namespace ioj::levels

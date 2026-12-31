@@ -90,7 +90,7 @@ flowchart TD
     TP --> TV[Tick VirtualRegion]
     PP --> PV[Phase VirtualRegion]
 
-    M["std::pmr::new_delete_resource()"] --> G[Persistent simulation and presentation containers]
+    M[Standard allocator] --> G[Simulation and presentation standard containers]
     V[Independent virtual reservations] --> C[Virtual arrays and generated SoA tables]
 ```
 

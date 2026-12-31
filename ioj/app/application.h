@@ -28,7 +28,6 @@
 #include <chrono>
 #include <cstdint>
 #include <memory>
-#include <memory_resource>
 #include <span>
 #include <string>
 #include <string_view>
@@ -39,7 +38,6 @@ struct CliArgs;
 class Application {
   public:
     Application(ApplicationErrors& errors,
-                std::pmr::memory_resource& memory,
                 Window window,
                 s7::S7Sources sources,
                 PlayerSettings settings,
@@ -93,7 +91,6 @@ class Application {
     void profile_action(MenuControl action);
 
     ApplicationErrors& errors_;
-    std::pmr::memory_resource& memory_;
     ApplicationCommandManager commands_;
     Window window_;
     s7::S7Sources sources_;

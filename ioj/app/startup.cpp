@@ -25,7 +25,6 @@
 #include <expected>
 #include <format>
 #include <memory>
-#include <memory_resource>
 #include <print>
 #include <string_view>
 #include <utility>
@@ -250,7 +249,6 @@ void run_game(CliArgs args, std::string_view project_directory, ApplicationError
     }
 
     Application application{errors,
-                            *std::pmr::new_delete_resource(),
                             std::move(*window),
                             std::move(sources),
                             std::move(settings),

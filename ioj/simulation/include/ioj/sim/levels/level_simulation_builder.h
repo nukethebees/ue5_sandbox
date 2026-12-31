@@ -6,7 +6,6 @@
 #include <ioj/sim/levels/level_validation.h>
 
 #include <expected>
-#include <memory_resource>
 #include <optional>
 
 namespace ioj::sim {
@@ -26,10 +25,8 @@ struct LevelRunTiming {
 #pragma clang diagnostic pop
 #endif
 
-[[nodiscard]] auto make_level_simulation_init_data(
-    levels::LevelDefinition const& definition,
-    LevelSimInitData inputs,
-    LevelRunTiming timing,
-    std::pmr::memory_resource& memory = *std::pmr::get_default_resource())
+[[nodiscard]] auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
+                                                   LevelSimInitData inputs,
+                                                   LevelRunTiming timing)
     -> LevelSimulationBuildResult;
 }

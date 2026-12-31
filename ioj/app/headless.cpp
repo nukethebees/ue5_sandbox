@@ -14,7 +14,6 @@
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/time/sim_clock.h>
 
-#include <memory_resource>
 #include <optional>
 #include <utility>
 
@@ -47,10 +46,8 @@ auto run_headless(BenchmarkArgs const& args, std::string_view path)
         return std::unexpected{levels::format_diagnostics(definition.error())};
     }
 
-    auto& memory{*std::pmr::new_delete_resource()};
     sim::LevelRunTiming const timing{.time_scale = PositiveFinite<double>::make(args.game_speed)};
-    auto built{
-        sim::make_level_simulation_init_data(*definition, sim::LevelSimInitData{}, timing, memory)};
+    auto built{sim::make_level_simulation_init_data(*definition, sim::LevelSimInitData{}, timing)};
     if (!built) {
         return std::unexpected{compilation_error(built.error())};
     }

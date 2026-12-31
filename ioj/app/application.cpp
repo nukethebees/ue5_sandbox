@@ -91,7 +91,6 @@ auto capped_elapsed_seconds(std::chrono::steady_clock::time_point& previous) -> 
 // Process lifecycle
 /* **************************************** */
 Application::Application(ApplicationErrors& errors,
-                         std::pmr::memory_resource& memory,
                          Window window,
                          s7::S7Sources sources,
                          PlayerSettings settings,
@@ -101,7 +100,6 @@ Application::Application(ApplicationErrors& errors,
                          std::string_view position_path,
                          RunMode run_mode)
     : errors_{errors}
-    , memory_{memory}
     , window_{std::move(window)}
     , sources_{std::move(sources)}
     , settings_{std::move(settings)}
@@ -319,8 +317,7 @@ void Application::run_level_session(LaunchRequest request,
     };
 
     // Build the level simulation.
-    auto built{
-        sim::make_level_simulation_init_data(definition, sim::LevelSimInitData{}, timing, memory_)};
+    auto built{sim::make_level_simulation_init_data(definition, sim::LevelSimInitData{}, timing)};
     if (!built) {
         report_errors(built.error());
         return;
@@ -448,13 +445,8 @@ auto Application::dispatch_commands(DispatchContext context,
                                     LaunchRequest* request) -> DispatchResult {
     for (;;) {
         auto const previous_screen{menu_.screen()};
-        auto const dispatch{commands_.dispatch(context,
-                                               menu_,
-                                               settings_,
-                                               simulation,
-                                               previous_frame,
-                                               simulation != nullptr,
-                                               request)};
+        auto const dispatch{commands_.dispatch(
+            context, menu_, settings_, simulation, previous_frame, simulation != nullptr, request)};
         if (previous_screen != MenuScreen::Closed && menu_.screen() == MenuScreen::Closed) {
             menu_ui_.reset_frame_time();
         }

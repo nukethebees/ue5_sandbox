@@ -16,7 +16,6 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
-#include <memory_resource>
 #include <span>
 #include <unordered_map>
 #include <unordered_set>
@@ -46,9 +45,8 @@ auto compile_timer_duration(Duration const duration, Frequency const tick_rate)
     return ticks->get();
 }
 
-auto compile_level(LevelDefinition const& level,
-                   sim::LevelSimInitData& output,
-                   std::pmr::memory_resource& memory) -> LevelCompilationResult<void> {
+auto compile_level(LevelDefinition const& level, sim::LevelSimInitData& output)
+    -> LevelCompilationResult<void> {
     using Result = LevelCompilationResult<void>;
 
     auto const& definition{level};
@@ -63,9 +61,8 @@ auto compile_level(LevelDefinition const& level,
         output.player_entity_ref = entity_index(definition, definition.player_entity_id());
     }
 
-    std::pmr::monotonic_buffer_resource scratch{&memory};
     auto const& logic{definition.logic()};
-    std::pmr::unordered_set<EntityId> grouped{&scratch};
+    std::unordered_set<EntityId> grouped;
     for (auto const& group : logic.spawn_groups) {
         grouped.insert(group.entities.begin(), group.entities.end());
     }

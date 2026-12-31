@@ -12,7 +12,6 @@
 #include <ioj/vector_value_math.h>
 
 #include <format>
-#include <memory_resource>
 #include <utility>
 
 namespace ioj::sim {
@@ -106,9 +105,7 @@ auto validate_level_simulation_init_data(LevelSimInitData const& data)
 
 auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
                                      LevelSimInitData inputs,
-                                     LevelRunTiming timing,
-                                     std::pmr::memory_resource& memory)
-    -> LevelSimulationBuildResult {
+                                     LevelRunTiming timing) -> LevelSimulationBuildResult {
     auto const& settings{definition.settings()};
     auto resolved{validate_settings(settings)};
     if (!resolved) {
@@ -164,7 +161,7 @@ auto make_level_simulation_init_data(levels::LevelDefinition const& definition,
             inputs.player->health = {health, health};
         }
     }
-    auto compiled{levels::compile_level(definition, inputs, memory)};
+    auto compiled{levels::compile_level(definition, inputs)};
     if (!compiled) {
         return ioj::err<LevelSimulationBuildResult>(std::move(compiled.error()));
     }
