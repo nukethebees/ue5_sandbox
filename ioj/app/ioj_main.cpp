@@ -18,11 +18,12 @@
 
 namespace ioj {
 auto main(int argc, char** argv) -> int {
+    attach_parent_console();
+
     Strings strings;
     ApplicationErrors errors{strings};
 
     try {
-        attach_parent_console();
         auto cli_args{parse_cli_args(argc, argv)};
         if (!cli_args) {
             return cli_args.error();
