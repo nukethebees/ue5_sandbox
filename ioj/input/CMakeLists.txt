@@ -1,3 +1,12 @@
+target_sources(ioj
+  PRIVATE
+    src/logical/input_response.cpp
+)
+target_sources(ioj-exceptions
+  PRIVATE
+    src/logical/flight_input_state.cpp
+    src/logical/logical_input_state.cpp
+)
 target_include_directories(ioj-common
   INTERFACE
     include

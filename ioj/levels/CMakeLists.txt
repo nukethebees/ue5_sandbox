@@ -6,7 +6,6 @@ target_sources(ioj
   PRIVATE
     src/player_settings_view.cpp
     src/game_settings.cpp
-    src/input_response.cpp
 )
 target_sources(ioj-exceptions
   PRIVATE
@@ -21,8 +20,6 @@ target_sources(ioj-exceptions
     src/campaign_definition.cpp
     src/diagnostics.cpp
     src/game_settings_edit_state.cpp
-    src/flight_input_state.cpp
-    src/logical_input_state.cpp
     src/main_menu.cpp
     src/team_check.cpp
 )
