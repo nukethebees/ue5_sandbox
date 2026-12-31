@@ -19,7 +19,6 @@ If a reference member would substantially simplify the code, ask the maintainer 
 
 # Repository workflow
 
-* New sessions should create a new descriptive branch name based on the current branch
 * Build formatting tools once during worktree preparation. Reuse the prepared binaries for
   every edit. Never configure or build tools as part of formatting.
 * For each small, reviewable change, edit, format, commit and move on. Report commit hashes.
