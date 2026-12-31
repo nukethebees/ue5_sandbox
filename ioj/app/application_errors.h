@@ -33,10 +33,6 @@ class ApplicationErrors {
         return add(kind, ApplicationErrorSeverity::Fatal, message);
     }
 
-    auto message(ErrorHandle handle) const noexcept -> StringView {
-        return message(errors_[handle.value()]);
-    }
-
     auto message(ApplicationError const& error) const noexcept -> StringView {
         return strings_.view(error.message());
     }
