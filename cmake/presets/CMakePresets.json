@@ -243,62 +243,62 @@
       }
     },
     {
-      "name": "win-x64-clangcl-debug-test",
+      "name": "win-x64-clangcl-debug",
       "inherits": "test-base",
       "configurePreset": "win-x64-clangcl-debug"
     },
     {
-      "name": "win-x64-clangcl-debug-unity-test",
+      "name": "win-x64-clangcl-debug-unity",
       "inherits": "test-base",
       "configurePreset": "win-x64-clangcl-debug-unity"
     },
     {
-      "name": "win-x64-clangcl-debug-asan-test",
+      "name": "win-x64-clangcl-debug-asan",
       "inherits": "test-base",
       "configurePreset": "win-x64-clangcl-debug-asan"
     },
     {
-      "name": "win-x64-clangcl-debug-asan-unity-test",
+      "name": "win-x64-clangcl-debug-asan-unity",
       "inherits": "test-base",
       "configurePreset": "win-x64-clangcl-debug-asan-unity"
     },
     {
-      "name": "win-x64-clangcl-release-test",
+      "name": "win-x64-clangcl-release",
       "inherits": "test-base",
       "configurePreset": "win-x64-clangcl-release"
     },
     {
-      "name": "win-x64-clangcl-release-unity-test",
+      "name": "win-x64-clangcl-release-unity",
       "inherits": "test-base",
       "configurePreset": "win-x64-clangcl-release-unity"
     },
     {
-      "name": "win-x64-clangcl-release-asan-test",
+      "name": "win-x64-clangcl-release-asan",
       "inherits": "test-base",
       "configurePreset": "win-x64-clangcl-release-asan"
     },
     {
-      "name": "win-x64-clangcl-release-asan-unity-test",
+      "name": "win-x64-clangcl-release-asan-unity",
       "inherits": "test-base",
       "configurePreset": "win-x64-clangcl-release-asan-unity"
     },
     {
-      "name": "win-x64-clangcl-relwithdebinfo-test",
+      "name": "win-x64-clangcl-relwithdebinfo",
       "inherits": "test-base",
       "configurePreset": "win-x64-clangcl-relwithdebinfo"
     },
     {
-      "name": "win-x64-clangcl-relwithdebinfo-unity-test",
+      "name": "win-x64-clangcl-relwithdebinfo-unity",
       "inherits": "test-base",
       "configurePreset": "win-x64-clangcl-relwithdebinfo-unity"
     },
     {
-      "name": "win-x64-clangcl-relwithdebinfo-asan-test",
+      "name": "win-x64-clangcl-relwithdebinfo-asan",
       "inherits": "test-base",
       "configurePreset": "win-x64-clangcl-relwithdebinfo-asan"
     },
     {
-      "name": "win-x64-clangcl-relwithdebinfo-asan-unity-test",
+      "name": "win-x64-clangcl-relwithdebinfo-asan-unity",
       "inherits": "test-base",
       "configurePreset": "win-x64-clangcl-relwithdebinfo-asan-unity"
     }
@@ -330,7 +330,7 @@
         },
         {
           "type": "test",
-          "name": "win-x64-clangcl-debug-test"
+          "name": "win-x64-clangcl-debug"
         }
       ]
     },
@@ -360,7 +360,7 @@
         },
         {
           "type": "test",
-          "name": "win-x64-clangcl-debug-unity-test"
+          "name": "win-x64-clangcl-debug-unity"
         }
       ]
     },
@@ -390,7 +390,7 @@
         },
         {
           "type": "test",
-          "name": "win-x64-clangcl-debug-asan-test"
+          "name": "win-x64-clangcl-debug-asan"
         }
       ]
     },
@@ -420,7 +420,7 @@
         },
         {
           "type": "test",
-          "name": "win-x64-clangcl-debug-asan-unity-test"
+          "name": "win-x64-clangcl-debug-asan-unity"
         }
       ]
     },
@@ -450,7 +450,7 @@
         },
         {
           "type": "test",
-          "name": "win-x64-clangcl-release-test"
+          "name": "win-x64-clangcl-release"
         }
       ]
     },
@@ -480,7 +480,7 @@
         },
         {
           "type": "test",
-          "name": "win-x64-clangcl-release-unity-test"
+          "name": "win-x64-clangcl-release-unity"
         }
       ]
     },
@@ -510,7 +510,7 @@
         },
         {
           "type": "test",
-          "name": "win-x64-clangcl-release-asan-test"
+          "name": "win-x64-clangcl-release-asan"
         }
       ]
     },
@@ -540,7 +540,7 @@
         },
         {
           "type": "test",
-          "name": "win-x64-clangcl-release-asan-unity-test"
+          "name": "win-x64-clangcl-release-asan-unity"
         }
       ]
     },
@@ -570,7 +570,7 @@
         },
         {
           "type": "test",
-          "name": "win-x64-clangcl-relwithdebinfo-test"
+          "name": "win-x64-clangcl-relwithdebinfo"
         }
       ]
     },
@@ -600,7 +600,7 @@
         },
         {
           "type": "test",
-          "name": "win-x64-clangcl-relwithdebinfo-unity-test"
+          "name": "win-x64-clangcl-relwithdebinfo-unity"
         }
       ]
     },
@@ -630,7 +630,7 @@
         },
         {
           "type": "test",
-          "name": "win-x64-clangcl-relwithdebinfo-asan-test"
+          "name": "win-x64-clangcl-relwithdebinfo-asan"
         }
       ]
     },
@@ -660,7 +660,7 @@
         },
         {
           "type": "test",
-          "name": "win-x64-clangcl-relwithdebinfo-asan-unity-test"
+          "name": "win-x64-clangcl-relwithdebinfo-asan-unity"
         }
       ]
     }

@@ -89,11 +89,10 @@ def make_document() -> dict[str, Any]:
         document["configurePresets"].append(preset)
         document["buildPresets"].append({"name": name, "inherits": "build-base", "configurePreset": name})
 
-        test_name = f"{name}-test"
-        document["testPresets"].append({"name": test_name, "inherits": "test-base", "configurePreset": name})
+        document["testPresets"].append({"name": name, "inherits": "test-base", "configurePreset": name})
         steps = [{"type": "configure", "name": name}, {"type": "build", "name": name}]
         document["workflowPresets"].append({"name": name, "steps": steps})
-        document["workflowPresets"].append({"name": test_name, "steps": [*steps, {"type": "test", "name": test_name}]})
+        document["workflowPresets"].append({"name": f"{name}-test", "steps": [*steps, {"type": "test", "name": name}]})
 
     return document
 

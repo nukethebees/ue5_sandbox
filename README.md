@@ -32,7 +32,7 @@ Run from the repository root using PowerShell 7. After initializing submodules, 
 | Regenerate code | `cmake --build --preset $p --target generate-code` |
 | Build the game library | `cmake --build --preset $p --target ioj` |
 | Build simulation tests | `cmake --build --preset $p --target ioj-simulation-tests` |
-| Run simulation tests | `ctest --preset "$p-test" -L '^ioj-simulation$' -LE soak` |
+| Run simulation tests | `ctest --preset $p -L '^ioj-simulation$' -LE soak` |
 
 Run Rust tests from `tools/rust` so rustup selects the pinned toolchain.
 
