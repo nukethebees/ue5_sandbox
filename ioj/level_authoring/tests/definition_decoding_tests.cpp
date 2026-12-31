@@ -41,10 +41,9 @@ constexpr char scheduled_level[]{R"(
 
 TEST(S7LevelDefinition, DecodesScheduledSpawnsAndRules) {
     auto const result{ioj::levels::authoring::tests::read_test_level(scheduled_level)};
-    ASSERT_TRUE(result) << format_diagnostics(result.error());
-    EXPECT_EQ(result->entities()[1].spawn_time_seconds, 1.25);
-    ASSERT_EQ(result->logic().expressions[0].kind(), ExprKind::EntityDestroyed);
-    EXPECT_EQ(result->logic().payloads.destroyed[result->logic().expressions[0].index()].entity,
+    EXPECT_EQ(result.entities()[1].spawn_time_seconds, 1.25);
+    ASSERT_EQ(result.logic().expressions[0].kind(), ExprKind::EntityDestroyed);
+    EXPECT_EQ(result.logic().payloads.destroyed[result.logic().expressions[0].index()].entity,
               EntityId{"enemy"});
 }
 
@@ -58,31 +57,28 @@ TEST(S7LevelDefinition, DecodesPlayerLevelMetadataAndPlacement) {
           (entity :id 'enemy :archetype 'capital-ship :team 'red
             :position #(-1000 0 0) :rotation #(0 180 0))))
     )")};
-    ASSERT_TRUE(result) << format_diagnostics(result.error());
-    EXPECT_EQ(result->metadata().id, LevelId{"player-level"});
-    EXPECT_EQ(result->metadata().title, "Player Level");
-    EXPECT_EQ(result->metadata().par_time_seconds, 75.5f);
-    EXPECT_EQ(result->player_entity_id(), EntityId{"player"});
-    EXPECT_EQ(result->entity(EntityId{"player"}).position, (Vector3f{100., 200., 300.}));
-    EXPECT_EQ(result->entity(EntityId{"player"}).rotation, (Rotator3d{0., 45., 0.}));
-    ASSERT_EQ(result->logic().rules[0].effects[0].kind(), EffectKind::Win);
-    EXPECT_EQ(result->logic().payloads.wins[result->logic().rules[0].effects[0].index()].team,
+    EXPECT_EQ(result.metadata().id, LevelId{"player-level"});
+    EXPECT_EQ(result.metadata().title, "Player Level");
+    EXPECT_EQ(result.metadata().par_time_seconds, 75.5f);
+    EXPECT_EQ(result.player_entity_id(), EntityId{"player"});
+    EXPECT_EQ(result.entity(EntityId{"player"}).position, (Vector3f{100., 200., 300.}));
+    EXPECT_EQ(result.entity(EntityId{"player"}).rotation, (Rotator3d{0., 45., 0.}));
+    ASSERT_EQ(result.logic().rules[0].effects[0].kind(), EffectKind::Win);
+    EXPECT_EQ(result.logic().payloads.wins[result.logic().rules[0].effects[0].index()].team,
               Team::Blue);
 }
 
 TEST(S7LevelDefinition, DecodesPlayerlessCameraDefinition) {
     auto const result{ioj::levels::authoring::tests::read_test_level(valid_camera_level)};
-    ASSERT_TRUE(result) << format_diagnostics(result.error());
-    EXPECT_TRUE(result->player_entity_id().empty());
-    EXPECT_FALSE(result->metadata().par_time_seconds);
+    EXPECT_TRUE(result.player_entity_id().empty());
+    EXPECT_FALSE(result.metadata().par_time_seconds);
     std::optional<LevelCameraDefinition> expected{
         LevelCameraDefinition{.offset_direction = {-1., -1., .5}, .distance = 10000.}};
     expected->target_entity_ids.push_back(EntityId{"blue-capital"});
     expected->target_entity_ids.push_back(EntityId{"red-capital"});
-    EXPECT_PRED_FORMAT2(ioj::testing::structurally_equal, expected, result->camera());
+    EXPECT_PRED_FORMAT2(ioj::testing::structurally_equal, expected, result.camera());
     auto const defaults{tests::load_settings()};
-    ASSERT_TRUE(defaults) << format_diagnostics(defaults.error());
-    EXPECT_PRED_FORMAT2(ioj::testing::structurally_equal, *defaults, result->settings());
+    EXPECT_PRED_FORMAT2(ioj::testing::structurally_equal, defaults, result.settings());
 }
 
 TEST(S7LevelDefinition, LexicalHandlesPreserveSharingAndLatchedRace) {
@@ -97,8 +93,7 @@ TEST(S7LevelDefinition, LexicalHandlesPreserveSharingAndLatchedRace) {
             (initially (start-timer deadline 30))
             (on :when (all-of expired (latched-true race)) :do (win 'blue))
             (on :when (latched-false race) :do (win 'red))))))")};
-    ASSERT_TRUE(result) << format_diagnostics(result.error());
-    auto const& logic{result->logic()};
+    auto const& logic{result.logic()};
     EXPECT_EQ(logic.timer_count, 1);
     ASSERT_EQ(logic.expressions.size(), 6);
     ASSERT_EQ(logic.latches.size(), 1);
@@ -119,8 +114,7 @@ TEST(S7LevelDefinition, DecodesDeclarativeUnlockCriteria) {
     source.insert(source.size() - 2,
                   " :unlock (list (level-completed 'first-level) (level-completed 'second-level))");
     auto const result{ioj::levels::authoring::tests::read_test_level(source)};
-    ASSERT_TRUE(result) << format_diagnostics(result.error());
     std::array const expected{LevelId{"first-level"}, LevelId{"second-level"}};
-    EXPECT_TRUE(std::ranges::equal(result->unlock_level_ids(), expected));
+    EXPECT_TRUE(std::ranges::equal(result.unlock_level_ids(), expected));
 }
 }

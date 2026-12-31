@@ -21,11 +21,8 @@ auto camera_level() -> LevelDefinitionComponents {
     return definition;
 }
 
-void expect_error(LevelDefinitionComponents definition, DiagnosticCode const code) {
-    auto const result{LevelDefinition::make(std::move(definition))};
-    ASSERT_FALSE(result);
-    EXPECT_TRUE(std::ranges::contains(result.error().errors, code, &Diagnostic::code))
-        << format_diagnostics(result.error());
+void expect_error(LevelDefinitionComponents definition) {
+    EXPECT_DEATH(static_cast<void>(LevelDefinition::make(std::move(definition))), "");
 }
 }
 
@@ -38,58 +35,58 @@ TEST(LevelDefinition, ParTimeRequiresAPositivePlayerLevelTarget) {
         definition.metadata.par_time_seconds = seconds;
         return definition;
     };
-    ASSERT_TRUE(LevelDefinition::make(player_level(45.f)));
+    static_cast<void>(LevelDefinition::make(player_level(45.f)));
     for (float const seconds : {0.f, -1.f, std::numeric_limits<float>::infinity()}) {
         SCOPED_TRACE(seconds);
-        expect_error(player_level(seconds), DiagnosticCode::InvalidParTime);
+        expect_error(player_level(seconds));
     }
     auto definition{camera_level()};
     definition.metadata.par_time_seconds = 45.f;
-    expect_error(std::move(definition), DiagnosticCode::UnexpectedParTime);
+    expect_error(std::move(definition));
 }
 
 TEST(LevelDefinition, ValidatesResolvedCollisionGridSettings) {
-    ASSERT_TRUE(LevelDefinition::make(camera_level()));
+    static_cast<void>(LevelDefinition::make(camera_level()));
 
     for (auto const value : {0.f, -1.f, std::numeric_limits<float>::infinity()}) {
         SCOPED_TRACE(value);
         auto definition{camera_level()};
         definition.settings.collision_grid.level_size.x() = value;
-        expect_error(std::move(definition), DiagnosticCode::InvalidLevelSize);
+        expect_error(std::move(definition));
         definition = camera_level();
         definition.settings.collision_grid.cell_size.x() = value;
-        expect_error(std::move(definition), DiagnosticCode::InvalidGridCellSize);
+        expect_error(std::move(definition));
     }
 
     auto definition{camera_level()};
     definition.settings.collision_grid.level_size = {100000.f, 100000.f, 100000.f};
     definition.settings.collision_grid.cell_size = {1.f, 1.f, 1.f};
-    expect_error(std::move(definition), DiagnosticCode::InvalidGridDimensions);
+    expect_error(std::move(definition));
 
     definition = camera_level();
     definition.settings.collision_grid.level_size = {3.e38f, 1.f, 1.f};
     definition.settings.collision_grid.cell_size = {2.e38f, 1.f, 1.f};
-    expect_error(std::move(definition), DiagnosticCode::InvalidGridDimensions);
+    expect_error(std::move(definition));
 }
 
 TEST(LevelDefinition, DuplicateAuthoredEntityIdFailsValidation) {
     auto definition{camera_level()};
     definition.entities[1].id = definition.entities[0].id;
-    expect_error(std::move(definition), DiagnosticCode::DuplicateEntityId);
+    expect_error(std::move(definition));
 }
 
 TEST(LevelDefinition, RejectsMissingIdentityInvalidArchetypesAndNonfinitePlacement) {
     auto definition{camera_level()};
     definition.metadata.id = {};
-    expect_error(std::move(definition), DiagnosticCode::MissingLevelId);
+    expect_error(std::move(definition));
 
     definition = camera_level();
     definition.entities[0].archetype = static_cast<EntityArchetype>(255);
-    expect_error(std::move(definition), DiagnosticCode::UnsupportedArchetype);
+    expect_error(std::move(definition));
 
     definition = camera_level();
     definition.entities[0].position.x() = std::numeric_limits<double>::quiet_NaN();
-    expect_error(std::move(definition), DiagnosticCode::InvalidPlacement);
+    expect_error(std::move(definition));
 }
 
 TEST(LevelDefinition, LogicEntityReferencesAreValidated) {
@@ -97,48 +94,42 @@ TEST(LevelDefinition, LogicEntityReferencesAreValidated) {
     definition.logic.expressions.push_back(definition.logic.payloads.add(AllExpr{}));
     definition.logic.expressions.push_back(
         definition.logic.payloads.add(EntityDestroyedExpr{EntityId{"missing"}}));
-    auto const result{LevelDefinition::make(std::move(definition))};
-    ASSERT_FALSE(result);
-    auto const& diagnostics{result.error()};
-    ASSERT_EQ(diagnostics.errors.size(), 1);
-    EXPECT_EQ(diagnostics.errors[0].code, DiagnosticCode::InvalidLogicStructure);
-    EXPECT_EQ(diagnostics.strings.view(diagnostics.errors[0].node_path),
-              "level.logic.expressions[1].entity");
+    expect_error(std::move(definition));
 }
 
 TEST(LevelDefinition, CameraAndPlayerAreMutuallyExclusive) {
     auto definition{camera_level()};
     definition.entities[0].archetype = EntityArchetype::PlayerFighter;
     definition.player_entity_id = EntityId{"blue"};
-    expect_error(std::move(definition), DiagnosticCode::ConflictingViewpoints);
+    expect_error(std::move(definition));
     definition = camera_level();
     definition.camera.reset();
-    expect_error(std::move(definition), DiagnosticCode::MissingViewpoint);
+    expect_error(std::move(definition));
 }
 
 TEST(LevelDefinition, CameraTargetsMustBeUniqueDeclaredEntities) {
     auto definition{camera_level()};
     definition.camera->target_entity_ids[1] = EntityId{"blue"};
-    expect_error(std::move(definition), DiagnosticCode::DuplicateCameraTarget);
+    expect_error(std::move(definition));
     definition = camera_level();
     definition.camera->target_entity_ids[0] = EntityId{"missing"};
-    expect_error(std::move(definition), DiagnosticCode::CameraTargetNotFound);
+    expect_error(std::move(definition));
     definition = camera_level();
     definition.camera->target_entity_ids.clear();
-    expect_error(std::move(definition), DiagnosticCode::MissingCameraTarget);
+    expect_error(std::move(definition));
 }
 
 TEST(LevelDefinition, CameraPlacementMustBeFiniteAndNonZero) {
     for (double const distance : {0., std::numeric_limits<double>::infinity()}) {
         auto definition{camera_level()};
         definition.camera->distance = distance;
-        expect_error(std::move(definition), DiagnosticCode::InvalidCameraDistance);
+        expect_error(std::move(definition));
     }
     for (auto const direction :
          {Vector3f{}, Vector3f{std::numeric_limits<double>::quiet_NaN(), 0., 0.}}) {
         auto definition{camera_level()};
         definition.camera->offset_direction = direction;
-        expect_error(std::move(definition), DiagnosticCode::InvalidCameraOffsetDirection);
+        expect_error(std::move(definition));
     }
 }
 }

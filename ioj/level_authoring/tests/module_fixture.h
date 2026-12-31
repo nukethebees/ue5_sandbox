@@ -135,17 +135,14 @@ inline auto load_level(std::optional<std::string_view> script_root,
                        std::string_view path,
                        s7::ModuleInput* module = nullptr) {
     s7::S7Sources sources;
-    return read_script_file(sources, path, script_root, "level-definition", module)
-        .and_then(
-            [&](s7::Ast const& ast) { return with_source_path(parse_level(ast, ast.root), path); });
+    auto ast{read_script_file(sources, path, script_root, "level-definition", module)};
+    return parse_level(ast, ast.root);
 }
 inline auto load_settings(std::string_view path = IOJ_LEVEL_SCRIPTS
                           "/Settings/level-defaults.scm") {
     s7::S7Sources sources;
-    return read_script_file(sources, path, IOJ_LEVEL_SCRIPTS, "game-settings")
-        .and_then([&](s7::Ast const& ast) {
-            return with_source_path(parse_settings(ast, ast.root), path);
-        });
+    auto ast{read_script_file(sources, path, IOJ_LEVEL_SCRIPTS, "game-settings")};
+    return parse_settings(ast, ast.root);
 }
 inline auto read_test_level(std::string_view source, std::string_view imports = {}) {
     return load_level(
@@ -169,14 +166,13 @@ inline auto read_test_value(std::string_view source) {
         IOJ_LEVEL_SCRIPTS,
         "value");
 }
-inline auto read_test_campaign(std::string_view source) -> CampaignDefinitionReadResult {
+inline auto read_test_campaign(std::string_view source) -> CampaignDefinition {
     s7::S7Sources sources;
-    return read_script_file(
-               sources,
-               ModuleFixture{"value", source, R"((import "Libraries/constructors.scm" campaign))"}
-                   .path(),
-               IOJ_LEVEL_SCRIPTS,
-               "value")
-        .and_then([](s7::Ast const& ast) { return parse_campaign(ast, ast.root); });
+    auto ast{read_script_file(
+        sources,
+        ModuleFixture{"value", source, R"((import "Libraries/constructors.scm" campaign))"}.path(),
+        IOJ_LEVEL_SCRIPTS,
+        "value")};
+    return parse_campaign(ast, ast.root);
 }
 }

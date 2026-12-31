@@ -12,8 +12,8 @@ namespace ioj::levels::authoring::tests {
 namespace {
 template <typename T>
 auto decode_record(std::string_view source) -> T {
-    auto const ast{read_test_value(source).transform_error(format_diagnostics).value()};
-    return s7::read<T>(ast, ast.root, "record").value();
+    auto const ast{read_test_value(source)};
+    return s7::read<T>(ast, ast.root);
 }
 }
 
@@ -58,7 +58,7 @@ TEST(SchemeRecords, DefaultsAreIndependentAndOptionalKeywordsRemainOverridable) 
              (= (record-ref second :spawn-time-seconds) 0)
              (= (record-ref changed :spawn-time-seconds) 4)
              (eq? (record-ref changed :health) :none))))"));
-    EXPECT_FALSE(read_test_value("(entity :team 'blue :position #(1 2 3))"));
+    EXPECT_DEATH(static_cast<void>(read_test_value("(entity :team 'blue :position #(1 2 3))")), "");
 }
 
 TEST(SchemeRecords, RecursiveOverridesEvaluateOnceInOrder) {
@@ -94,7 +94,7 @@ TEST(SchemeRecords, RejectInvalidPathsAndSyntax) {
                         "(record-set! (record-ref game-settings :fighters :laser) :other 1)",
                         "(let ((v (vector 0))) (vector-set! v 0 v) (deep-copy v))",
                         "(deep-copy (lambda () 1))"}) {
-        EXPECT_FALSE(read_test_value(source)) << source;
+        EXPECT_DEATH(static_cast<void>(read_test_value(source)), "") << source;
     }
 }
 
@@ -147,11 +147,10 @@ TEST(SchemeRecords, MinePlacementsPreserveFieldDefinitions) {
     ASSERT_TRUE(testing::write_files({{scene, source}}));
     s7::S7Sources sources;
     auto const ast{read_script_file(sources, scene, IOJ_LEVEL_SCRIPTS, "scene")};
-    ASSERT_TRUE(ast) << format_diagnostics(ast.error());
-    auto const decoded{read_level_input(*ast, ast->root)};
-    ASSERT_TRUE(decoded);
-    EXPECT_EQ(decoded->mines, input.mines);
-    EXPECT_EQ(decoded->minefields, input.minefields);
+    auto const decoded{read_level_input(ast, ast.root)};
+
+    EXPECT_EQ(decoded.mines, input.mines);
+    EXPECT_EQ(decoded.minefields, input.minefields);
 }
 
 TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {
@@ -174,8 +173,7 @@ TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {
         {.id = input.player, .archetype = EntityArchetype::PlayerFighter, .team = Team::Blue});
     ASSERT_TRUE(testing::write_files({{entry, source}, {scene, emit_editor_level_source(input)}}));
     auto const first{load_level(directory.path(), entry)};
-    ASSERT_TRUE(first) << format_diagnostics(first.error());
-    EXPECT_EQ(first->settings().fighters.speed, 4500);
+    EXPECT_EQ(first.settings().fighters.speed, 4500);
 
     FrameArray<char> defaults_buffer;
     FrameArray<char> original_buffer;
@@ -194,16 +192,14 @@ TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {
       (export game-settings)
       (define game-settings (copy-with base (:fighters (:health 99)))))"}}));
     auto const next{load_level(directory.path(), entry)};
-    ASSERT_TRUE(next) << format_diagnostics(next.error());
-    EXPECT_EQ(next->settings().fighters.speed, 7300);
-    EXPECT_EQ(next->settings().fighters.health.ref().value(), 99);
+    EXPECT_EQ(next.settings().fighters.speed, 7300);
+    EXPECT_EQ(next.settings().fighters.health.ref().value(), 99);
 
     auto const original{load_level(directory.path(),
                                    ModuleFixture{"level-definition", "original-scene", R"(
       (import "Example/Example.scm" (level-definition edited-level))
       (import "Example/editor-config.scm" (scene original-scene)))"}
                                        .path())};
-    ASSERT_TRUE(original) << format_diagnostics(original.error());
-    EXPECT_EQ(original->settings().fighters.speed, 4500);
+    EXPECT_EQ(original.settings().fighters.speed, 4500);
 }
 }
