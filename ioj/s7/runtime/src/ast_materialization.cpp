@@ -9,7 +9,6 @@
 
 #include <algorithm>
 #include <span>
-#include <unordered_set>
 #include <utility>
 
 namespace ioj::s7::detail {
@@ -27,8 +26,6 @@ auto make_ast(AstLimits const limits) -> Ast {
             .reals = VirtualArray<double>{nodes}};
 }
 
-// Copy evaluated Scheme data into owned flat storage. Track active pairs to reject
-// cycles, and enforce limits before growing the AST; retain no interpreter handles.
 class Materializer {
 
   public:
@@ -49,21 +46,14 @@ class Materializer {
         auto& node{ast_.nodes.emplace_back()};
         if (s7_is_null(&scheme_, value) || s7_is_pair(value)) {
             auto const first_child{children_.size()};
-            auto const first_pair{spine_.size()};
             auto tail{value};
             while (s7_is_pair(tail)) {
-                require(active_.insert(tail).second, "Cyclic Scheme structure");
                 require(edge_count_ < limits_.max_child_indices, "AST child index limit exceeded");
                 ++edge_count_;
-                spine_.push_back(tail);
                 children_.push_back(copy(s7_car(tail), depth + 1));
                 tail = s7_cdr(tail);
             }
             require(s7_is_null(&scheme_, tail), "Expected a proper list");
-            for (auto const pair : spine_.view().subspan(first_pair)) {
-                active_.erase(pair);
-            }
-            spine_.resize(first_pair);
 
             node.offset = ast_.child_indices.size();
             node.count = children_.size() - first_child;
@@ -71,7 +61,6 @@ class Materializer {
             children_.resize(first_child);
         } else if (s7_is_vector(value)) {
             require(s7_vector_rank(value) == 1, "Expected a one-dimensional vector");
-            require(active_.insert(value).second, "Cyclic Scheme vector");
 
             auto const count{static_cast<std::size_t>(s7_vector_length(value))};
             require(count <= limits_.max_child_indices - edge_count_,
@@ -85,7 +74,6 @@ class Materializer {
                 children[i] =
                     copy(s7_vector_ref(&scheme_, value, static_cast<s7_int>(i)), depth + 1);
             }
-            active_.erase(value);
         } else if (s7_is_keyword(value) || s7_is_symbol(value) || s7_is_string(value)) {
             std::string_view text;
             if (s7_is_string(value)) {
@@ -133,9 +121,7 @@ class Materializer {
     s7_scheme& scheme_;
     AstLimits limits_;
     Ast ast_;
-    std::unordered_set<s7_pointer> active_{};
     FrameArray<NodeIndex> children_;
-    FrameArray<s7_pointer> spine_;
     std::uint32_t edge_count_{};
 };
 }
