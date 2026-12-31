@@ -11,14 +11,16 @@
 #include <exception>
 #include <utility>
 
-namespace ioj {
-auto main(int argc, char** argv) -> int {
-    Strings strings;
-    ApplicationErrors errors{strings};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-exceptions"
 #endif
+
+namespace ioj {
+auto main(int argc, char** argv) -> int {
+    Strings strings;
+    ApplicationErrors errors{strings};
+
     try {
         attach_parent_console();
         auto cli_args{parse_cli_args(argc, argv)};
@@ -34,10 +36,12 @@ auto main(int argc, char** argv) -> int {
     } catch (std::exception const& error) {
         errors.fatal(ApplicationErrorKind::UnexpectedException, error.what());
     }
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
+
     errors.report();
     return errors.has_fatal() ? 1 : 0;
 }
 }
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
