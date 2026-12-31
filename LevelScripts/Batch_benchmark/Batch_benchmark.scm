@@ -5,8 +5,6 @@
 
 (import "Libraries/units.scm" q km m)
 
-;; Initial-state seed exported from Unreal Editor.
-
 (define level-definition (level
   :id 'batch-benchmark
   :title "Batch Benchmark"
