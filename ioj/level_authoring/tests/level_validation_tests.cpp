@@ -1,135 +1,176 @@
 #include <ioj/levels/level_definition.h>
+#include <ioj/virtual_array.h>
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <limits>
+#include <optional>
 #include <utility>
 
 namespace ioj::levels::validation_tests {
 namespace {
-auto camera_level() -> LevelDefinitionComponents {
-    LevelDefinitionComponents definition{
-        .metadata = {.id = LevelId{"camera"}, .title = "Camera"},
-        .camera = LevelCameraDefinition{.offset_direction = {-1., -1., .5}, .distance = 10000.}};
-    definition.camera->target_entity_ids.push_back(EntityId{"blue"});
-    definition.camera->target_entity_ids.push_back(EntityId{"red"});
-    definition.entities.push_back(
-        {.id = EntityId{"blue"}, .archetype = EntityArchetype::CapitalShip, .team = Team::Blue});
-    definition.entities.push_back(
-        {.id = EntityId{"red"}, .archetype = EntityArchetype::CapitalShip, .team = Team::Red});
-    return definition;
+auto camera_settings() -> LevelCameraDefinition {
+    LevelCameraDefinition camera{.offset_direction = {-1., -1., .5}, .distance = 10000.};
+    camera.target_entity_ids.push_back(EntityId{"blue"});
+    camera.target_entity_ids.push_back(EntityId{"red"});
+    return camera;
 }
 
-void expect_error(LevelDefinitionComponents definition) {
-    EXPECT_DEATH(static_cast<void>(LevelDefinition::make(std::move(definition))), "");
+auto level_entities() -> VirtualArray<EntitySpawnDefinition> {
+    VirtualArray<EntitySpawnDefinition> entities;
+    entities.push_back(
+        {.id = EntityId{"blue"}, .archetype = EntityArchetype::CapitalShip, .team = Team::Blue});
+    entities.push_back(
+        {.id = EntityId{"red"}, .archetype = EntityArchetype::CapitalShip, .team = Team::Red});
+    return entities;
+}
+
+auto camera_metadata() -> LevelMetadata {
+    return {.id = LevelId{"camera"}, .title = "Camera"};
+}
+
+auto camera_level(std::optional<LevelCameraDefinition> camera,
+                  VirtualArray<EntitySpawnDefinition> entities = level_entities(),
+                  LevelMetadata metadata = camera_metadata(),
+                  LogicDefinition logic = {},
+                  EntityId player = {}) -> LevelDefinition {
+    return LevelDefinition{std::move(metadata),
+                           {},
+                           std::move(player),
+                           std::move(camera),
+                           std::move(logic),
+                           std::move(entities),
+                           {},
+                           {},
+                           {}};
+}
+
+auto grid_level(settings::Settings settings) -> LevelDefinition {
+    return LevelDefinition{{.id = LevelId{"grid"}, .title = "Grid"},
+                           {},
+                           {},
+                           camera_settings(),
+                           {},
+                           level_entities(),
+                           {},
+                           {},
+                           std::move(settings)};
 }
 }
 
 TEST(LevelDefinition, ParTimeRequiresAPositivePlayerLevelTarget) {
     auto const player_level = [](float seconds) {
-        auto definition{camera_level()};
-        definition.camera.reset();
-        definition.entities[0].archetype = EntityArchetype::PlayerFighter;
-        definition.player_entity_id = EntityId{"blue"};
-        definition.metadata.par_time_seconds = seconds;
-        return definition;
+        auto entities{level_entities()};
+        entities[0].archetype = EntityArchetype::PlayerFighter;
+        return LevelDefinition{
+            {.id = LevelId{"player"}, .title = "Player", .par_time_seconds = seconds},
+            {},
+            EntityId{"blue"},
+            {},
+            {},
+            std::move(entities),
+            {},
+            {},
+            {}};
     };
-    static_cast<void>(LevelDefinition::make(player_level(45.f)));
+    static_cast<void>(player_level(45.f));
     for (float const seconds : {0.f, -1.f, std::numeric_limits<float>::infinity()}) {
         SCOPED_TRACE(seconds);
-        expect_error(player_level(seconds));
+        EXPECT_DEATH(static_cast<void>(player_level(seconds)), "");
     }
-    auto definition{camera_level()};
-    definition.metadata.par_time_seconds = 45.f;
-    expect_error(std::move(definition));
+    EXPECT_DEATH(static_cast<void>(camera_level(
+                     camera_settings(),
+                     level_entities(),
+                     {.id = LevelId{"camera"}, .title = "Camera", .par_time_seconds = 45.f})),
+                 "");
 }
 
 TEST(LevelDefinition, ValidatesResolvedCollisionGridSettings) {
-    static_cast<void>(LevelDefinition::make(camera_level()));
+    static_cast<void>(grid_level({}));
 
     for (auto const value : {0.f, -1.f, std::numeric_limits<float>::infinity()}) {
         SCOPED_TRACE(value);
-        auto definition{camera_level()};
-        definition.settings.collision_grid.level_size.x() = value;
-        expect_error(std::move(definition));
-        definition = camera_level();
-        definition.settings.collision_grid.cell_size.x() = value;
-        expect_error(std::move(definition));
+        settings::Settings settings{};
+        settings.collision_grid.level_size.x() = value;
+        EXPECT_DEATH(static_cast<void>(grid_level(std::move(settings))), "");
+        settings = {};
+        settings.collision_grid.cell_size.x() = value;
+        EXPECT_DEATH(static_cast<void>(grid_level(std::move(settings))), "");
     }
 
-    auto definition{camera_level()};
-    definition.settings.collision_grid.level_size = {100000.f, 100000.f, 100000.f};
-    definition.settings.collision_grid.cell_size = {1.f, 1.f, 1.f};
-    expect_error(std::move(definition));
+    settings::Settings settings{};
+    settings.collision_grid.level_size = {100000.f, 100000.f, 100000.f};
+    settings.collision_grid.cell_size = {1.f, 1.f, 1.f};
+    EXPECT_DEATH(static_cast<void>(grid_level(std::move(settings))), "");
 
-    definition = camera_level();
-    definition.settings.collision_grid.level_size = {3.e38f, 1.f, 1.f};
-    definition.settings.collision_grid.cell_size = {2.e38f, 1.f, 1.f};
-    expect_error(std::move(definition));
+    settings = {};
+    settings.collision_grid.level_size = {3.e38f, 1.f, 1.f};
+    settings.collision_grid.cell_size = {2.e38f, 1.f, 1.f};
+    EXPECT_DEATH(static_cast<void>(grid_level(std::move(settings))), "");
 }
 
 TEST(LevelDefinition, DuplicateAuthoredEntityIdFailsValidation) {
-    auto definition{camera_level()};
-    definition.entities[1].id = definition.entities[0].id;
-    expect_error(std::move(definition));
+    auto entities{level_entities()};
+    entities[1].id = entities[0].id;
+    EXPECT_DEATH(static_cast<void>(camera_level(camera_settings(), std::move(entities))), "");
 }
 
 TEST(LevelDefinition, RejectsMissingIdentityInvalidArchetypesAndNonfinitePlacement) {
-    auto definition{camera_level()};
-    definition.metadata.id = {};
-    expect_error(std::move(definition));
+    EXPECT_DEATH(
+        static_cast<void>(camera_level(camera_settings(), level_entities(), {.title = "Camera"})),
+        "");
 
-    definition = camera_level();
-    definition.entities[0].archetype = static_cast<EntityArchetype>(255);
-    expect_error(std::move(definition));
+    auto entities{level_entities()};
+    entities[0].archetype = static_cast<EntityArchetype>(255);
+    EXPECT_DEATH(static_cast<void>(camera_level(camera_settings(), std::move(entities))), "");
 
-    definition = camera_level();
-    definition.entities[0].position.x() = std::numeric_limits<double>::quiet_NaN();
-    expect_error(std::move(definition));
+    entities = level_entities();
+    entities[0].position.x() = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_DEATH(static_cast<void>(camera_level(camera_settings(), std::move(entities))), "");
 }
 
 TEST(LevelDefinition, LogicEntityReferencesAreValidated) {
-    auto definition{camera_level()};
-    definition.logic.expressions.push_back(definition.logic.payloads.add(AllExpr{}));
-    definition.logic.expressions.push_back(
-        definition.logic.payloads.add(EntityDestroyedExpr{EntityId{"missing"}}));
-    expect_error(std::move(definition));
+    LogicDefinition logic{};
+    logic.expressions.push_back(logic.payloads.add(AllExpr{}));
+    logic.expressions.push_back(logic.payloads.add(EntityDestroyedExpr{EntityId{"missing"}}));
+    EXPECT_DEATH(static_cast<void>(camera_level(
+                     camera_settings(), level_entities(), camera_metadata(), std::move(logic))),
+                 "");
 }
 
 TEST(LevelDefinition, CameraAndPlayerAreMutuallyExclusive) {
-    auto definition{camera_level()};
-    definition.entities[0].archetype = EntityArchetype::PlayerFighter;
-    definition.player_entity_id = EntityId{"blue"};
-    expect_error(std::move(definition));
-    definition = camera_level();
-    definition.camera.reset();
-    expect_error(std::move(definition));
+    auto entities{level_entities()};
+    entities[0].archetype = EntityArchetype::PlayerFighter;
+    EXPECT_DEATH(
+        static_cast<void>(camera_level(
+            camera_settings(), std::move(entities), camera_metadata(), {}, EntityId{"blue"})),
+        "");
+    EXPECT_DEATH(static_cast<void>(camera_level(std::nullopt)), "");
 }
 
 TEST(LevelDefinition, CameraTargetsMustBeUniqueDeclaredEntities) {
-    auto definition{camera_level()};
-    definition.camera->target_entity_ids[1] = EntityId{"blue"};
-    expect_error(std::move(definition));
-    definition = camera_level();
-    definition.camera->target_entity_ids[0] = EntityId{"missing"};
-    expect_error(std::move(definition));
-    definition = camera_level();
-    definition.camera->target_entity_ids.clear();
-    expect_error(std::move(definition));
+    auto camera{camera_settings()};
+    camera.target_entity_ids[1] = EntityId{"blue"};
+    EXPECT_DEATH(static_cast<void>(camera_level(std::move(camera))), "");
+    camera = camera_settings();
+    camera.target_entity_ids[0] = EntityId{"missing"};
+    EXPECT_DEATH(static_cast<void>(camera_level(std::move(camera))), "");
+    camera = camera_settings();
+    camera.target_entity_ids.clear();
+    EXPECT_DEATH(static_cast<void>(camera_level(std::move(camera))), "");
 }
 
 TEST(LevelDefinition, CameraPlacementMustBeFiniteAndNonZero) {
     for (double const distance : {0., std::numeric_limits<double>::infinity()}) {
-        auto definition{camera_level()};
-        definition.camera->distance = distance;
-        expect_error(std::move(definition));
+        auto camera{camera_settings()};
+        camera.distance = distance;
+        EXPECT_DEATH(static_cast<void>(camera_level(std::move(camera))), "");
     }
     for (auto const direction :
          {Vector3f{}, Vector3f{std::numeric_limits<double>::quiet_NaN(), 0., 0.}}) {
-        auto definition{camera_level()};
-        definition.camera->offset_direction = direction;
-        expect_error(std::move(definition));
+        auto camera{camera_settings()};
+        camera.offset_direction = direction;
+        EXPECT_DEATH(static_cast<void>(camera_level(std::move(camera))), "");
     }
 }
 }

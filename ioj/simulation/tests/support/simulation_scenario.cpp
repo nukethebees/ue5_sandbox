@@ -1,8 +1,10 @@
 #include "simulation_fixture.h"
+#include <ioj/levels/level_definition.h>
 #include <ioj/sim/levels/level_compilation.h>
 
 #include <algorithm>
 #include <cassert>
+#include <optional>
 #include <utility>
 
 namespace ioj::sim::tests {
@@ -12,25 +14,31 @@ auto SimulationScenario::compile() && -> LevelSimInitData {
         return std::move(runtime);
     }
 
-    levels::LevelDefinitionComponents authored{
-        .metadata = {.id = levels::LevelId{"test-scenario"}, .title = "Test scenario"},
-        .logic = std::move(logic),
-        .entities = std::move(entities),
-    };
-    auto const player{std::ranges::find(authored.entities,
+    levels::EntityId player_id{};
+    std::optional<levels::LevelCameraDefinition> camera;
+    auto const player{std::ranges::find(entities,
                                         levels::EntityArchetype::PlayerFighter,
                                         &levels::EntitySpawnDefinition::archetype)};
-    if (player != authored.entities.end()) {
-        authored.player_entity_id = player->id;
+    if (player != entities.end()) {
+        player_id = player->id;
     } else {
-        authored.camera = levels::LevelCameraDefinition{
+        camera = levels::LevelCameraDefinition{
             .offset_direction = {-1., 0., 0.},
             .distance = 1000.,
         };
-        authored.camera->target_entity_ids.push_back(authored.entities[0].id);
+        camera->target_entity_ids.push_back(entities[0].id);
     }
 
-    auto definition{levels::LevelDefinition::make(std::move(authored))};
+    levels::LevelDefinition definition{
+        {.id = levels::LevelId{"test-scenario"}, .title = "Test scenario"},
+        {},
+        std::move(player_id),
+        std::move(camera),
+        std::move(logic),
+        std::move(entities),
+        {},
+        {},
+        {}};
     levels::compile_level(definition, runtime);
     return std::move(runtime);
 }

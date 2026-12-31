@@ -3,6 +3,7 @@
 #include <ioj/duration.h>
 #include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/collision_grid_geometry.h>
+#include <ioj/levels/level_definition.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/event_handle.h>
 #include <ioj/sim/levels/fighter_launch_column.h>
@@ -12,6 +13,7 @@
 #include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/testing/entity_observations.h>
+#include <ioj/virtual_array.h>
 
 #include <algorithm>
 #include <array>
@@ -83,16 +85,23 @@ TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeome
     auto settings{levels::authoring::tests::load_settings()};
     settings.tick.tick_rate = Frequency::make(30.);
     settings.fighters.speed = 1234.f;
-    levels::LevelDefinitionComponents components{
-        .metadata = {.id = levels::LevelId{"headless-player"}, .title = "Headless player"},
-        .player_entity_id = levels::EntityId{"player"},
-        .settings = std::move(settings)};
-    components.entities.push_back({.id = levels::EntityId{"player"},
-                                   .archetype = levels::EntityArchetype::PlayerFighter,
-                                   .team = Team::Blue,
-                                   .position = {1200.0, 200.0, 0.0},
-                                   .health = settings::PositiveHealth{Health{275}}});
-    auto definition{levels::LevelDefinition::make(std::move(components))};
+    VirtualArray<levels::EntitySpawnDefinition> entities;
+    entities.push_back({.id = levels::EntityId{"player"},
+                        .archetype = levels::EntityArchetype::PlayerFighter,
+                        .team = Team::Blue,
+                        .position = {1200.0, 200.0, 0.0},
+                        .health = settings::PositiveHealth{Health{275}}});
+
+    levels::LevelDefinition definition{
+        {.id = levels::LevelId{"headless-player"}, .title = "Headless player"},
+        {},
+        levels::EntityId{"player"},
+        {},
+        {},
+        std::move(entities),
+        {},
+        {},
+        std::move(settings)};
     auto const fixture{make_fixture()};
     LevelSimInitData geometry{make_simulation_data(fixture)};
     geometry.player = fixture.player;

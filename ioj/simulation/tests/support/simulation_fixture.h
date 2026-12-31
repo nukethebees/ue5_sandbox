@@ -1,5 +1,6 @@
 #pragma once
-#include <ioj/levels/level_definition_components.h>
+#include <ioj/levels/entity_spawn_definition.h>
+#include <ioj/levels/logic_definition.h>
 #include <ioj/rigid_transform3f.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/virtual_array.h>

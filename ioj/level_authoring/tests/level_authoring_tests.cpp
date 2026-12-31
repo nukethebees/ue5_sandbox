@@ -15,7 +15,6 @@
 #include <ioj/levels/identifiers.h>
 #include <ioj/levels/level_camera_definition.h>
 #include <ioj/levels/level_definition.h>
-#include <ioj/levels/level_definition_components.h>
 #include <ioj/levels/logic_payloads.h>
 #include <ioj/levels/team.h>
 #include <ioj/paths.h>
@@ -37,6 +36,7 @@
 #include <ioj/testing/flight_bindings.h>
 #include <ioj/testing/structural_diff.h>
 #include <ioj/vector.h>
+#include <ioj/virtual_array.h>
 
 #include <gtest/gtest.h>
 
@@ -71,20 +71,26 @@ auto module_source(std::string_view name, std::string_view value) -> std::string
     }
     return std::format("{0}(export {1})\n(define {1} {2})\n", imports, name, value);
 }
-auto make_level(std::string id, std::initializer_list<LevelId> unlocks = {})
-    -> LevelDefinitionComponents {
-    LevelDefinitionComponents result{
-        .metadata = {.id = LevelId{std::move(id)}, .title = "Test Level"},
-        .player_entity_id = EntityId{"player"},
-    };
-    result.unlock_level_ids.push_back(unlocks);
-    result.entities.push_back({.id = EntityId{"player"},
-                               .archetype = EntityArchetype::PlayerFighter,
-                               .team = Team::Blue});
-    return result;
+auto player_entities() -> VirtualArray<EntitySpawnDefinition> {
+    VirtualArray<EntitySpawnDefinition> entities;
+    entities.push_back({.id = EntityId{"player"},
+                        .archetype = EntityArchetype::PlayerFighter,
+                        .team = Team::Blue});
+    return entities;
 }
+
 auto checked_level(std::string id, std::initializer_list<LevelId> unlocks = {}) -> LevelDefinition {
-    return LevelDefinition::make(make_level(std::move(id), unlocks));
+    VirtualArray<LevelId> unlock_ids;
+    unlock_ids.push_back(unlocks);
+    return LevelDefinition{{.id = LevelId{std::move(id)}, .title = "Test Level"},
+                           std::move(unlock_ids),
+                           EntityId{"player"},
+                           {},
+                           {},
+                           player_entities(),
+                           {},
+                           {},
+                           {}};
 }
 auto minimal_source() -> std::string {
     return R"((level :settings game-settings :id 'test :title "Test" :player 'player
@@ -449,13 +455,11 @@ TEST(IojSettings, RejectsMalformedStarfieldRecordsAndInvalidEffectiveValues) {
 }
 
 TEST(IojLevelDefinition, VerifiesComponentsBeforeConstructionAndOwnsThem) {
-    auto components{make_level("owned")};
-    auto level{LevelDefinition::make(std::move(components))};
+    auto level{checked_level("owned")};
 
-    components = make_level("owned");
-    components.metadata.title.clear();
-    components.entities.clear();
-    EXPECT_DEATH(static_cast<void>(LevelDefinition::make(std::move(components))), "");
+    EXPECT_DEATH(static_cast<void>(LevelDefinition{
+                     {.id = LevelId{"owned"}}, {}, EntityId{"player"}, {}, {}, {}, {}, {}, {}}),
+                 "");
     EXPECT_EQ(level.metadata().title, "Test Level");
     EXPECT_EQ(level.entities().size(), 1u);
 }
@@ -827,21 +831,38 @@ TEST(IojLevelAuthoringReader, MapsPositionsAndConstructsExplicitIdsInScheme) {
     EXPECT_DOUBLE_EQ(result.entities()[3].position.z(), 20.0);
 }
 TEST(IojLevelAuthoringReader, DerivesDistinctTeamsIncludingScheduledSpawns) {
-    auto definition{make_level("teams")};
-    definition.entities.emplace_back(
+    auto entities{player_entities()};
+    entities.emplace_back(
         EntitySpawnDefinition{.id = EntityId{"reinforcement"},
                               .archetype = EntityArchetype::CapitalShip,
                               .team = Team::Red,
                               .spawn_time_seconds = NonNegativeFinite<double>{10.0}});
-    definition.entities.emplace_back(EntitySpawnDefinition{
+    entities.emplace_back(EntitySpawnDefinition{
         .id = EntityId{"ally"}, .archetype = EntityArchetype::CapitalShip, .team = Team::Blue});
-    auto const valid{LevelDefinition::make(std::move(definition))};
+    LevelDefinition const valid{{.id = LevelId{"teams"}, .title = "Teams"},
+                                {},
+                                EntityId{"player"},
+                                {},
+                                {},
+                                std::move(entities),
+                                {},
+                                {},
+                                {}};
     EXPECT_EQ(participating_team_count(valid), 2u);
-    definition = make_level("teams");
-    definition.entities.push_back({.id = EntityId{"ally"},
-                                   .archetype = EntityArchetype::CapitalShip,
-                                   .team = static_cast<Team>(255)});
-    EXPECT_DEATH(static_cast<void>(LevelDefinition::make(std::move(definition))), "");
+    entities = player_entities();
+    entities.push_back({.id = EntityId{"ally"},
+                        .archetype = EntityArchetype::CapitalShip,
+                        .team = static_cast<Team>(255)});
+    EXPECT_DEATH(static_cast<void>(LevelDefinition{{.id = LevelId{"teams"}, .title = "Teams"},
+                                                   {},
+                                                   EntityId{"player"},
+                                                   {},
+                                                   {},
+                                                   std::move(entities),
+                                                   {},
+                                                   {},
+                                                   {}}),
+                 "");
 }
 TEST(IojLevelAuthoringReader, RejectsUnknownTeamAndArchetypeIndependently) {
     auto source{minimal_source()};
