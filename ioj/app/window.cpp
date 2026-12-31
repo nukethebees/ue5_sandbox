@@ -36,7 +36,7 @@ auto Window::create() -> std::expected<Window, std::string> {
     Window result{SDL_CreateWindow("Isle of Jebbers",
                                    startup_size.width,
                                    startup_size.height,
-                                   SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE)};
+                                   SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_VULKAN)};
     if (!result.window_) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
