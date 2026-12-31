@@ -146,44 +146,6 @@ auto run_game(CliArgs args,
             }
         }
 
-        FrameArray<char> scripts_buffer;
-        auto const scripts_directory{
-            paths::join(project_directory, "LevelScripts", scripts_buffer)};
-        FrameArray<char> user_buffer;
-        FrameArray<char> settings_buffer;
-        FrameArray<char> saves_buffer;
-        std::string_view user_directory;
-        std::string_view settings_path;
-        std::string_view save_directory;
-        if (args.user_directory != FileId{}) {
-            auto const input{args.files.path(args.user_directory)};
-            auto const user{absolute_path(input, user_buffer)};
-            if (!user) {
-                return errors.fatal(LocateFiles, file_message(input, user.error()));
-            }
-
-            user_directory = *user;
-            settings_path = paths::join(user_directory, "Config/preferences.scm", settings_buffer);
-            save_directory = paths::join(user_directory, "Saved/SaveGames", saves_buffer);
-        } else {
-            auto const local{local_app_data(user_buffer)};
-            if (!local) {
-                return errors.fatal(LocateFiles, local.error());
-            }
-
-            settings_path =
-                paths::join(*local, "IsleOfJebbers/Config/preferences.scm", settings_buffer);
-            save_directory = paths::join(project_directory, "Saved/SaveGames", saves_buffer);
-        }
-
-        if (args.command == CliCommand::Reset) {
-            return reset_player_data(args.resets,
-                                     args.files,
-                                     args.files.register_path(settings_path),
-                                     args.files.register_path(save_directory),
-                                     errors);
-        }
-
         auto profile_manager{ProfileManager::open(save_directory, scripts_directory)};
         if (!profile_manager) {
             return errors.fatal(OpenProfiles,
