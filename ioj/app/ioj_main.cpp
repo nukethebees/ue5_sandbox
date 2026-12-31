@@ -142,6 +142,17 @@ auto run_game(CliArgs args,
         level = files.path(level_id);
     }
 
+    if (benchmark && args.launch_display_mode == LaunchDisplayMode::Headless) {
+        try {
+            if (auto result{run_headless(args.benchmark, args.benchmark.level_path)}; !result) {
+                return errors.fatal(LoadLevel, result.error());
+            }
+            return std::nullopt;
+        } catch (std::exception const& error) {
+            return errors.fatal(UnexpectedException, error.what());
+        }
+    }
+
     auto const save_directory{strings.view(game_paths.save_directory())};
     auto const settings_path{strings.view(game_paths.preferences_path())};
     if (args.command == CliCommand::Reset) {
@@ -154,13 +165,6 @@ auto run_game(CliArgs args,
 
     auto const scripts_directory{strings.view(game_paths.scripts_directory())};
     try {
-        if (benchmark && args.launch_display_mode == LaunchDisplayMode::Headless) {
-            if (auto result{run_headless(args.benchmark, args.benchmark.level_path)}; !result) {
-                return errors.fatal(LoadLevel, result.error());
-            }
-            return std::nullopt;
-        }
-
         auto profile_manager{
             ProfileManager::open(save_directory.as_view(), scripts_directory.as_view())};
         if (!profile_manager) {
