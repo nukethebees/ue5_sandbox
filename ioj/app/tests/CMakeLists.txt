@@ -5,8 +5,6 @@ target_sources(ioj-app-input-tests
     menu_ui_tests.cpp
     sdl_input_tests.cpp
     pause_menu_tests.cpp
-    ../application_command_manager.cpp
-    ../menu_ui.cpp
 )
 target_link_libraries(ioj-app-input-tests
   PRIVATE
