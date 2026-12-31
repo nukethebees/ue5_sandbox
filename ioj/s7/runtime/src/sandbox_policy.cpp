@@ -1,10 +1,12 @@
 #include "sandbox_policy.h"
 
 #include "s7_sandbox.h"
+#include <ioj/require.h>
 
 #include <algorithm>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace ioj::s7::detail {
 inline constexpr std::string_view explicitly_disabled_bindings[]{
@@ -83,7 +85,6 @@ inline constexpr std::string_view allowed_bindings[]{
     "call/cc",
     "car",
     "case",
-    "catch",
     "cdaaar",
     "cdaadr",
     "cdaar",
@@ -285,7 +286,6 @@ inline constexpr std::string_view allowed_bindings[]{
     "symbol?",
     "tan",
     "tanh",
-    "throw",
     "tree-count",
     "tree-cyclic?",
     "tree-leaves",
@@ -320,13 +320,9 @@ inline constexpr std::string_view allowed_bindings[]{
     return std::ranges::find(allowed_bindings, name) != std::end(allowed_bindings);
 }
 
-auto disabled_operation(s7_scheme* const scheme, s7_pointer) -> s7_pointer {
-    return s7_error(
-        scheme,
-        s7_make_symbol(scheme, "permission-error"),
-        s7_list(scheme,
-                1,
-                s7_make_string(scheme, "This operation is disabled by the embedded s7 runtime.")));
+auto disabled_operation(s7_scheme*, s7_pointer) -> s7_pointer {
+    require(false, "Disabled S7 operation");
+    std::unreachable();
 }
 
 struct SandboxBindings {
