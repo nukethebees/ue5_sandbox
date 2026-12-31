@@ -3,6 +3,7 @@
 #include "app/application_command.h"
 #include "app/application_command_manager.h"
 #include "app/application_errors.h"
+#include "app/game_paths.h"
 #include "app/launch_request.h"
 #include "app/menu_ui.h"
 #include "app/run_mode.h"
@@ -103,6 +104,7 @@ class Application {
     InputSystem input_;
     Audio audio_;
     FileManager files_;
+    GamePaths game_paths_;
     FileId scripts_directory_;
     FileId settings_path_;
     FileId position_path_;

@@ -21,6 +21,7 @@ target_sources(ioj-exceptions
     ioj_main.cpp
     application.cpp
     application_command_manager.cpp
+    game_paths.cpp
     menu_ui.cpp
     engine.cpp
     window.cpp
