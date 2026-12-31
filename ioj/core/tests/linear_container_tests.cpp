@@ -1,12 +1,12 @@
 #include <ioj/linear_map.h>
 #include <ioj/linear_set.h>
+#include <ioj/memory/scratch_memory.h>
 
 #include <gtest/gtest.h>
 
 #include <array>
 #include <concepts>
 #include <memory>
-#include <memory_resource>
 #include <utility>
 
 namespace {
@@ -18,8 +18,8 @@ struct LinearKey {
 }
 
 TEST(LinearSet, ClearsMembershipForReuse) {
-    std::pmr::monotonic_buffer_resource resource;
-    ioj::LinearSet<LinearKey> set{&resource};
+    ioj::memory::ScratchMemory scratch{0};
+    ioj::LinearSet<LinearKey> set{&scratch.coordinator()};
     set.reserve(2);
 
     LinearKey const first{7};
@@ -41,8 +41,8 @@ TEST(LinearSet, ClearsMembershipForReuse) {
 }
 
 TEST(LinearMap, PreservesAssociationsAcrossGrowthAndRejectsReplacement) {
-    std::pmr::monotonic_buffer_resource resource;
-    ioj::LinearMap<LinearKey, int> map{&resource};
+    ioj::memory::ScratchMemory scratch{0};
+    ioj::LinearMap<LinearKey, int> map{&scratch.coordinator()};
     auto const& view{map};
     static_assert(std::same_as<decltype(view.find(LinearKey{0})), int const*>);
     static_assert(std::same_as<decltype(view.at(LinearKey{0})), int const&>);
@@ -73,8 +73,8 @@ TEST(LinearMap, PreservesAssociationsAcrossGrowthAndRejectsReplacement) {
 }
 
 TEST(LinearMap, MovesOnlyOnSuccessfulInsertion) {
-    std::pmr::monotonic_buffer_resource resource;
-    ioj::LinearMap<int, std::unique_ptr<int>> map{&resource};
+    ioj::memory::ScratchMemory scratch{0};
+    ioj::LinearMap<int, std::unique_ptr<int>> map{&scratch.coordinator()};
     map.reserve(2);
 
     auto value{std::make_unique<int>(7)};
@@ -89,7 +89,7 @@ TEST(LinearMap, MovesOnlyOnSuccessfulInsertion) {
 }
 
 TEST(LinearMapDeathTest, RequiresExistingKeyForAt) {
-    std::pmr::monotonic_buffer_resource resource;
-    ioj::LinearMap<LinearKey, int> map{&resource};
+    ioj::memory::ScratchMemory scratch{0};
+    ioj::LinearMap<LinearKey, int> map{&scratch.coordinator()};
     EXPECT_DEATH(map.at(LinearKey{1}), "LinearMap key not found");
 }
