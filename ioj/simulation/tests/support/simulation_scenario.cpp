@@ -3,7 +3,6 @@
 
 #include <algorithm>
 #include <cassert>
-#include <memory_resource>
 #include <utility>
 
 namespace ioj::sim::tests {
@@ -33,7 +32,7 @@ auto SimulationScenario::compile() && -> LevelSimInitData {
 
     auto definition{levels::LevelDefinition::make(std::move(authored))};
     assert(definition);
-    auto compiled{levels::compile_level(*definition, runtime, *std::pmr::get_default_resource())};
+    auto compiled{levels::compile_level(*definition, runtime)};
     assert(compiled);
     return std::move(runtime);
 }
