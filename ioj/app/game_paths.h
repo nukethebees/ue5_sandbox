@@ -24,6 +24,7 @@ class GamePaths {
     StringId user_directory_{};
     StringId scripts_directory_{};
     StringId save_directory_{};
+
     StringId preferences_path_{};
     StringId window_position_path_{};
 };
