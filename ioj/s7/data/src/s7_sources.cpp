@@ -28,7 +28,7 @@ auto S7Sources::path(S7FileIndex index) const noexcept -> std::string_view {
     return files_.path(paths_[std::to_underlying(index)]);
 }
 
-auto S7Sources::source(S7FileIndex index) const -> std::string_view {
+auto S7Sources::source(S7FileIndex index) const noexcept -> std::string_view {
     return data_.view(spans_[std::to_underlying(index)]);
 }
 }
