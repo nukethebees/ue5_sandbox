@@ -1,9 +1,9 @@
 #include "app/application_command_manager.h"
-#include "app/input/physical/physical_input_batch.h"
 #include "app/launch_request.h"
 #include "app/menu_ui.h"
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/physical/button_state.h>
+#include <ioj/input/physical/physical_input_batch.h>
 #include <ioj/input/physical/physical_key.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/settings/player_settings.h>

@@ -1,9 +1,9 @@
-#include "app/input/input_system.h"
-#include "app/input/physical/physical_input_system.h"
 #include <ioj/constrained_numbers.h>
 #include <ioj/constrained_strings.h>
 #include <ioj/input/input_actions.h>
 #include <ioj/input/input_command.h>
+#include <ioj/input/input_system.h>
+#include <ioj/input/physical/physical_input_system.h>
 #include <ioj/menu/main_menu.h>
 #include <ioj/settings/application_settings.h>
 #include <ioj/settings/game_settings_edit_state.h>
