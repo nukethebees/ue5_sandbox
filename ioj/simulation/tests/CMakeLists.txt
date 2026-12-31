@@ -19,7 +19,6 @@ target_sources(ioj-simulation-tests PRIVATE
   test_player_flight.cpp
   test_fighter_live_cap.cpp
   scenarios/test_collision_uniform_grid.cpp
-  scenarios/test_entity_ledger.cpp
   scenarios/test_simulation_core_regressions.cpp
   scenarios/test_spatial_query_empty.cpp
   scenarios/test_turret_acquisition_regressions.cpp

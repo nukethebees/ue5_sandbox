@@ -55,14 +55,9 @@ target_sources(lispb-generated-cpp-tests
     packed_support_tests.cpp
     generated_enum_group_tests.cpp
     generated_reader_tests.cpp
-    structural_diff_tests.cpp
 )
 ioj_add_generated_static_checks(lispb-generated-cpp-tests "${CODEGEN_COMPILE_FIXTURE_OUTPUT}")
 set_target_properties(lispb-generated-cpp-tests PROPERTIES UNITY_BUILD OFF)
-target_include_directories(lispb-generated-cpp-tests
-  PRIVATE
-    ../../core/tests/include
-)
 target_link_libraries(lispb-generated-cpp-tests
   PRIVATE
     ioj

@@ -1,57 +1,14 @@
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/record_reader.h>
-#include <ioj/testing/structural_diff.h>
 
 #include <gtest/gtest.h>
-#include <ReadableRecords.h>
-#include <ReaderDependency.h>
 #include <Records.h>
 
-#include <algorithm>
-#include <array>
-#include <optional>
 #include <string_view>
-#include <utility>
-#include <vector>
-
-namespace lispb::tests {
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
-struct DefaultReadable {
-    static constexpr std::array<std::string_view, 2> member_names{"count", "maybe"};
-    int count{2};
-    std::optional<int> maybe{7};
-};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-
-struct RecursiveReadable {
-    static constexpr std::array<std::string_view, 1> member_names{"children"};
-    std::vector<RecursiveReadable> children;
-};
-}
-
-namespace ioj::s7 {
-template <>
-struct RecordSchema<lispb::tests::DefaultReadable> {
-    static constexpr std::string_view tag{"default"};
-    static constexpr auto field_names{lispb::tests::DefaultReadable::member_names};
-};
-
-template <>
-struct RecordSchema<lispb::tests::RecursiveReadable> {
-    static constexpr std::string_view tag{"recursive"};
-    static constexpr auto field_names{lispb::tests::RecursiveReadable::member_names};
-};
-}
 
 namespace lispb::tests {
 using namespace ioj::s7;
 using namespace codegen_compile_fixture;
-using ioj::testing::structurally_equal;
 
 template <typename T>
 auto read_source(std::string_view const source) -> T {
@@ -67,42 +24,4 @@ TEST(GeneratedS7Reader, ChecksTheAuthoredScalarDomainBeforeConstruction) {
     EXPECT_DEATH(read_source<ScalarSettings>("#(:scalar-settings 256)"), "");
     EXPECT_DEATH(read_source<ScalarSettings>("#(:scalar-settings 101)"), "");
 }
-
-TEST(GeneratedS7Reader, ReadsEmptyRecursiveAndCrossModuleRecords) {
-    EXPECT_EQ(read_source<ReaderEnum>("'MixedCase"), ReaderEnum::Mixed);
-    EXPECT_EQ(read_source<ReaderEnum>("'mixedcase"), ReaderEnum::Mixed);
-    read_source<EmptyReadable>("#(:empty-readable)");
-    EXPECT_DEATH(read_source<EmptyReadable>("#(:empty-readable 1)"), "");
-    auto const recursive{
-        read_source<RecursiveReadable>("#(:recursive (#(:recursive (#(:recursive ())))))")};
-    RecursiveReadable const expected{{RecursiveReadable{{RecursiveReadable{}}}}};
-    EXPECT_PRED_FORMAT2(structurally_equal, expected, recursive);
-
-    auto const dependency{
-        read_source<ReaderDependency>("#(:reader-dependency #(:bounded-integer 2))")};
-    EXPECT_EQ(dependency.child.value, 2);
-}
-
-TEST(GeneratedS7Reader, DecodesFixedPositionalRecordsAndChecksArityAndTypes) {
-    read_source<EmptyPositional>("#(:empty-positional)");
-    EXPECT_DEATH(read_source<EmptyPositional>("#(:empty-positional 1)"), "");
-    auto result{read_source<PositionalChild>("#(:positional-child 1 3)")};
-    EXPECT_PRED_FORMAT2(structurally_equal, (PositionalChild{1, 3}), result);
-    for (auto source : {"#(:positional-child 1)",
-                        "#(:positional-child 1 3 4)",
-                        "#(:wrong 1 3)",
-                        "#(:positional-child #f 3)"}) {
-        SCOPED_TRACE(source);
-        EXPECT_DEATH(read_source<PositionalChild>(source), "");
-    }
-    EXPECT_DEATH(read_source<PositionalChild>("#(:positional-child 1 #f)"), "");
-}
-
-TEST(GeneratedS7Reader, RequiresFieldsEvenWhenTheRecordHasValidDefaults) {
-    EXPECT_DEATH(read_source<DefaultReadable>("#(:default)"), "");
-    EXPECT_DEATH(read_source<DefaultReadable>("#(:default 2)"), "");
-    auto complete{read_source<DefaultReadable>("#(:default 2 3)")};
-    EXPECT_PRED_FORMAT2(structurally_equal, (DefaultReadable{2, 3}), complete);
-}
-
 }

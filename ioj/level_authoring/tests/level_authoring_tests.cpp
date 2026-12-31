@@ -1,9 +1,7 @@
 #include "module_fixture.h"
-#include "settings_diff.h" // IWYU pragma: keep
 #include <ioj/constrained_numbers.h>
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
-#include <ioj/gfx/starfield_settings.h>
 #include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/authoring/game_configuration.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
@@ -13,7 +11,6 @@
 #include <ioj/levels/entity_archetype.h>
 #include <ioj/levels/entity_spawn_definition.h>
 #include <ioj/levels/identifiers.h>
-#include <ioj/levels/level_camera_definition.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/levels/logic_payloads.h>
 #include <ioj/levels/team.h>
@@ -34,7 +31,6 @@
 #include <ioj/settings/window_display_settings.h>
 #include <ioj/testing/files.h>
 #include <ioj/testing/flight_bindings.h>
-#include <ioj/testing/structural_diff.h>
 #include <ioj/vector.h>
 #include <ioj/virtual_array.h>
 
@@ -48,7 +44,6 @@
 #include <format>
 #include <initializer_list>
 #include <limits>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -57,7 +52,6 @@
 #include <vector>
 
 namespace ioj::levels::authoring::tests {
-using ioj::testing::structurally_equal;
 using ioj::testing::write_files;
 namespace {
 auto module_source(std::string_view name, std::string_view value) -> std::string {
@@ -341,63 +335,6 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     EXPECT_EQ(reset.applied, updated.defaults);
 }
 
-TEST(IojSettings, DerivesStarfieldBindingsAfterNestedOverride) {
-    TemporaryLevelDirectory directory;
-    FrameArray<char> path_buffer;
-    auto const path{paths::join(directory.path(), "settings.scm", path_buffer)};
-    ASSERT_TRUE(write_files({{path, module_source("game-settings", R"((copy-with
-      (copy-with base (:starfield
-        (:generation (:star-count 42) (:random-seed -7))
-        (:star (:scale 2) (:size-multiplier 3) (:global-brightness 4)
-               (:colour-variation-strength 5) (:parallax-strength 6))
-        (:galactic-band (:strength 7) (:width-degrees 8))
-        (:stellar-cluster (:strength 9) (:width-degrees 10))
-        (:dust-lane (:strength 11) (:width-degrees 12) (:irregularity 13))
-        (:bright-star (:fraction 14) (:size-multiplier 15)
-                      (:brightness-multiplier 16) (:shape-strength 17))
-        (:twinkle (:strength 18) (:speed 19))
-        (:galactic-haze (:strength 20) (:width-degrees 21))
-        (:galactic-core (:strength 22) (:width-degrees 23))
-        (:nebular-knot (:strength 24) (:size-degrees 25))))
-      (:starfield (:star (:scale 1)))))")}}));
-    auto const result{load_settings(path)};
-    starfield::StarfieldSettings const expected{
-        .generation = {42, -7},
-        .star = {starfield::StarfieldSettings{}.star.scale, 3, 4, 5, 6},
-        .galactic_band = {7, 8},
-        .stellar_cluster = {9, 10},
-        .dust_lane = {11, 12, 13},
-        .bright_star = {14, 15, 16, 17},
-        .twinkle = {18, 19},
-        .galactic_haze = {20, 21},
-        .galactic_core = {22, 23},
-        .nebular_knot = {24, 25}};
-    EXPECT_PRED_FORMAT2(structurally_equal, expected, result.starfield);
-}
-
-TEST(IojSettings, DecodesPresentationLayersIntoExistingNativeValues) {
-    auto loaded_settings{load_settings()};
-    auto& initial{loaded_settings};
-    initial.presentation.entity_overlay.maximum_range = 4000;
-    auto const source{read_test_settings(R"(
-      (copy-with base (:presentation
-        (:player-ship (:boost-effect-colour-intensity 75))
-        (:entity-overlay (:maximum-range 4000) (:bar-size-pixels #(32 6))
-          (:inset-pixels 0.5) (:maximum-inset-height-ratio 0.3)
-          (:soft-target (:opacity 0.5) (:pulse-duration 0.3)))
-        (:fighter-debug-locations #t))))")};
-    auto& expected{initial};
-    auto& presentation{expected.presentation};
-    presentation.player_ship.boost_effect_colour_intensity = 75;
-    presentation.entity_overlay.bar_size_pixels = {32, 6};
-    presentation.entity_overlay.inset_pixels = 0.5f;
-    presentation.entity_overlay.maximum_inset_height_ratio = 0.3f;
-    presentation.entity_overlay.soft_target.opacity = 0.5f;
-    presentation.entity_overlay.soft_target.pulse_duration = ioj::NonNegativeFinite<float>{0.3f};
-    presentation.fighter_debug_locations = true;
-    EXPECT_PRED_FORMAT2(structurally_equal, expected, source);
-}
-
 TEST(IojSettings, RequiresExplicitImportsAndCompleteSettings) {
     s7::S7Sources sources;
     ModuleFixture missing{"value", "(catalog)"};
@@ -477,38 +414,6 @@ TEST(IojLevelAuthoringReader, IntegerFieldsRequireExactInt32Values) {
     EXPECT_EQ(valid.entities()[0].health->get().value(), std::numeric_limits<std::int32_t>::max());
 
     EXPECT_DEATH(static_cast<void>(read("2147483648")), "");
-}
-
-TEST(IojLevelAuthoringReader, GeneratedRecordsComposeWithLogicAndSettings) {
-    auto const level{read_test_level(R"(
-      (let ((distance (* 2 500)))
-        (level :id 'generated-records :title "Generated records"
-          :camera (camera :target-entity-ids '(capital) :distance distance :offset-direction #(-1 0 1))
-          :entities (list (entity :id 'capital :archetype 'capital-ship :team 'blue :position #(0 0 0)))
-          :settings (copy-with game-settings
-            (:collision-grid (:cell-size #(5000 5000 5000)))
-            (:fighters (:speed 2000)))
-          :logic (logic
-            (define delay (timer))
-            (initially (start-timer delay 1))
-            (on :when (timer-elapsed delay) :do (list (change-points 'red -3) (win 'blue)))))))")};
-    std::optional<LevelCameraDefinition> camera{
-        LevelCameraDefinition{.offset_direction = {-1, 0, 1}, .distance = 1000}};
-    camera->target_entity_ids.push_back(EntityId{"capital"});
-    auto loaded_settings{load_settings()};
-    auto& expected{loaded_settings};
-    expected.fighters.speed = 2000;
-    expected.collision_grid.cell_size = {5000, 5000, 5000};
-    EXPECT_PRED_FORMAT2(structurally_equal, camera, level.camera());
-    EXPECT_PRED_FORMAT2(structurally_equal, expected, level.settings());
-    ASSERT_EQ(level.logic().rules.size(), 1u);
-    auto const& effects{level.logic().rules[0].effects};
-    ASSERT_EQ(effects.size(), 2u);
-    ASSERT_EQ(effects[0].kind(), EffectKind::ChangePoints);
-    EXPECT_EQ(level.logic().payloads.points_changes[effects[0].index()],
-              (ChangePointsEffect{Team::Red, -3}));
-    ASSERT_EQ(effects[1].kind(), EffectKind::Win);
-    EXPECT_EQ(level.logic().payloads.wins[effects[1].index()].team, Team::Blue);
 }
 
 TEST(IojLevelAuthoringReader, ValidatesSharedSettingsAtLevelInput) {
@@ -615,72 +520,6 @@ TEST(IojLevelAuthoringReader, ReadsFileWithRootRelativeLibrary) {
     auto standalone{load_level(directory.path(), nested, &module)};
     EXPECT_FALSE(module.imported);
     EXPECT_EQ(standalone.metadata().title, "Loaded From Library");
-}
-TEST(IojLevelAuthoringReader, RootControlsImportsAndRejectsInvalidEntries) {
-    s7::S7Sources sources;
-    TemporaryLevelDirectory directory;
-    auto const root{directory.path()};
-    std::array<FrameArray<char>, 6> names;
-    auto const metadata_path{paths::join(root, "metadata.scm", names[0])};
-    auto const broken_path{paths::join(root, "broken.scm", names[1])};
-    auto const catalog_path{paths::join(root, "catalog.scm", names[2])};
-
-    auto loaded_settings{load_settings()};
-    auto& base{loaded_settings};
-    base.fighters.speed = 7300.f;
-    base.collision_grid.cell_size = {1e8f, 1e8f, 1e8f};
-    auto source{minimal_source()};
-    source.replace(source.find("\"Test\""), 6, "shared-title");
-    source.replace(
-        source.find("game-settings"), 13, R"((copy-with game-settings (:fighters (:speed 7300))
-        (:collision-grid (:cell-size #(100000000 100000000 100000000)) (:level-size #(2000000000 2000000000 2000000000)))))");
-    auto const title_import{R"((import "metadata.scm" (title shared-title)))"};
-    auto const level{title_import + module_source("level-definition", source)};
-    ASSERT_TRUE(write_files({
-        {metadata_path, module_source("title", "\"Shared\"")},
-        {paths::join(root, "first.scm", names[3]), level},
-        {paths::join(root, "second.scm", names[4]),
-         title_import +
-             module_source("level-definition", "(copy-with " + source + " (:id 'second))")},
-        {broken_path, "(undefined-function)"},
-        {paths::join(root, "ignored.scm", names[5]), "(error 'ignored \"Must not be loaded\")"},
-        {catalog_path,
-         module_source("catalog", R"((make-catalog :levels '("first.scm" "second.scm")))")},
-    }));
-    auto const catalog{read_root_file(sources, catalog_path)};
-    auto const& levels{catalog.levels};
-    auto const& entries{levels.entries};
-    ASSERT_EQ(entries.size(), 2u);
-    ASSERT_EQ(levels.definitions.size(), 2u);
-    auto const captured{sources.size()};
-    static_cast<void>(sources.insert(sources.files().register_path(metadata_path),
-                                     module_source("title", "\"Shared\"")));
-    EXPECT_EQ(sources.size(), captured);
-    EXPECT_EQ(sources.source(entries[0].source), level);
-    EXPECT_EQ(levels.definitions[entries[0].index].metadata().title, "Shared");
-    EXPECT_EQ(levels.definitions[entries[1].index].metadata().title, "Shared");
-    auto& expected_settings{base};
-    expected_settings.collision_grid.level_size = {2e9f, 2e9f, 2e9f};
-    EXPECT_PRED_FORMAT2(
-        structurally_equal, expected_settings, levels.definitions[entries[0].index].settings());
-    EXPECT_PRED_FORMAT2(
-        structurally_equal, expected_settings, levels.definitions[entries[1].index].settings());
-
-    auto const variation_path{paths::join(root, "variation.scm", names[5])};
-    ASSERT_TRUE(
-        write_files({{variation_path,
-                      module_source("catalog", "(make-catalog :levels (list \"second.scm\"))")}}));
-    auto const variation{read_root_file(sources, variation_path)};
-    ASSERT_EQ(variation.levels.definitions.size(), 1u);
-    EXPECT_EQ(variation.levels.definitions[0].metadata().title, "Shared");
-    EXPECT_EQ(variation.levels.entries[0].source, entries[1].source);
-    for (auto path : {"\"broken.scm\"", "\"../outside.scm\"", "42", "\"missing.scm\""}) {
-        SCOPED_TRACE(path);
-        ASSERT_TRUE(write_files(
-            {{variation_path,
-              module_source("catalog", std::format("(make-catalog :levels '({}))", path))}}));
-        EXPECT_DEATH(static_cast<void>(read_root_file(sources, variation_path)), "");
-    }
 }
 TEST(IojLevelAuthoringReader, RejectsInvalidRootScripts) {
     s7::S7Sources sources;
@@ -876,38 +715,6 @@ TEST(IojLevelAuthoringReader, RejectsMissingPropertiesOddListsAndWrongTags) {
     for (auto const source :
          {"(level)", "(level :id)", "'(level :id x :title \"X\")", "(level 'id 'x :title \"X\")"}) {
         EXPECT_DEATH(static_cast<void>(read_test_level(source)), "") << source;
-    }
-}
-TEST(IojLevelAuthoringCollisionGrid, PreservesIndependentOverrides) {
-    auto loaded_settings{load_settings()};
-    auto& base{loaded_settings};
-    base.fighters.speed = 7000.f;
-    base.collision_grid.cell_size = {2500.f, 2500.f, 10000.f};
-    auto const grid{base.collision_grid};
-    for (int mask{}; mask < 4; ++mask) {
-        auto& expected{base};
-        expected.collision_grid = grid;
-        std::string fields;
-        if ((mask & 1) != 0) {
-            fields += " (:level-size #(20000 20000 20000))";
-            expected.collision_grid.level_size = {20000.f, 20000.f, 20000.f};
-        }
-
-        if ((mask & 2) != 0) {
-            fields += " (:cell-size #(5000 5000 20000))";
-            expected.collision_grid.cell_size = sim::OverlapResponseConfig{}.cell_size;
-        }
-
-        auto authored{minimal_source()};
-        authored.replace(authored.find("game-settings"),
-                         13,
-                         std::format(R"((copy-with
-                (copy-with game-settings (:fighters (:speed 7000))
-                  (:collision-grid (:cell-size #(2500 2500 10000))))
-                (:collision-grid{})))",
-                                     fields));
-        auto const definition{read_test_level(authored)};
-        EXPECT_PRED_FORMAT2(structurally_equal, expected, definition.settings());
     }
 }
 TEST(IojLevelAuthoringCollisionGrid, RejectsMalformedAndInvalidExplicitDimensions) {

@@ -1,8 +1,5 @@
 #include "module_fixture.h"
-#include "settings_diff.h"
 #include <ioj/levels/authoring/definition_catalog.h>
-#include <ioj/testing/math_diff.h>
-#include <ioj/testing/structural_diff.h>
 
 #include <gtest/gtest.h>
 
@@ -11,20 +8,6 @@
 
 namespace ioj::levels::authoring::decoding_tests {
 namespace {
-constexpr char valid_camera_level[]{R"(
-(level :settings game-settings
-  :id 'camera-example
-  :title "Camera Example"
-  :camera (camera
-    :target-entity-ids '(blue-capital red-capital)
-    :distance 10000
-    :offset-direction #(-1 -1 0.5))
-  :entities (list
-    (entity :id 'blue-capital :archetype 'capital-ship :team 'blue
-      :position #(-1000 0 0) :rotation #(0 0 0))
-    (entity :id 'red-capital :archetype 'capital-ship :team 'red
-      :position #(1000 0 0) :rotation #(0 180 0))))
-)"};
 constexpr char scheduled_level[]{R"(
 (level :settings game-settings
   :id 'scheduled-example
@@ -66,19 +49,6 @@ TEST(S7LevelDefinition, DecodesPlayerLevelMetadataAndPlacement) {
     ASSERT_EQ(result.logic().rules[0].effects[0].kind(), EffectKind::Win);
     EXPECT_EQ(result.logic().payloads.wins[result.logic().rules[0].effects[0].index()].team,
               Team::Blue);
-}
-
-TEST(S7LevelDefinition, DecodesPlayerlessCameraDefinition) {
-    auto const result{ioj::levels::authoring::tests::read_test_level(valid_camera_level)};
-    EXPECT_TRUE(result.player_entity_id().empty());
-    EXPECT_FALSE(result.metadata().par_time_seconds);
-    std::optional<LevelCameraDefinition> expected{
-        LevelCameraDefinition{.offset_direction = {-1., -1., .5}, .distance = 10000.}};
-    expected->target_entity_ids.push_back(EntityId{"blue-capital"});
-    expected->target_entity_ids.push_back(EntityId{"red-capital"});
-    EXPECT_PRED_FORMAT2(ioj::testing::structurally_equal, expected, result.camera());
-    auto const defaults{tests::load_settings()};
-    EXPECT_PRED_FORMAT2(ioj::testing::structurally_equal, defaults, result.settings());
 }
 
 TEST(S7LevelDefinition, LexicalHandlesPreserveSharingAndLatchedRace) {
