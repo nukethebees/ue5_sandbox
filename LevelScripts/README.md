@@ -48,7 +48,7 @@ See the [settings reference](Settings/REFERENCE.md). Import `colour` from `Libra
 - Set process flags and observer settings in [application.scm](Settings/application.scm).
 - Tune gameplay and flight in [simulation.scm](Settings/simulation.scm) and visuals in [presentation.scm](Settings/presentation.scm).
 - Set shared capital ship and turret properties in [entity-definitions.scm](Settings/entity-definitions.scm). An empty `:launch-point-pattern` selects the six-fighter column. A nonempty pattern requires explicit `:fighter-launch-points` in [entity-geometry.scm](Settings/entity-geometry.scm).
-- When assets change, update mesh bounds, fighter launch points, fighter fire-point distance and player attachment transforms directly in [entity-geometry.scm](Settings/entity-geometry.scm). Runtime validation cannot detect mismatches with Unreal assets.
+- When assets change, update mesh bounds, fighter launch points, fighter fire-point distance and player attachment transforms directly in [entity-geometry.scm](Settings/entity-geometry.scm). Runtime validation cannot detect mismatches with the corresponding models.
 - Set factory preferences in [user-defaults.scm](Settings/user-defaults.scm) and bindings in [default-controls.scm](Settings/default-controls.scm). **Options → Apply** saves personal overrides to `%LOCALAPPDATA%/IsleOfJebbers/Config/preferences.scm` or `<user-dir>/Config/preferences.scm` with `--user-dir`. Reset a category and apply to restore defaults.
 
 ```scheme

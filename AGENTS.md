@@ -1,4 +1,4 @@
-Unreal Engine 5.8 space combat game; simulation-heavy C++ with SoA storage.
+Space combat game with simulation-heavy C++ and SoA storage.
 
 # Project and engineering
 

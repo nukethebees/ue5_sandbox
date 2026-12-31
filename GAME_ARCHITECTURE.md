@@ -5,8 +5,7 @@
 ```mermaid
 flowchart TD
     subgraph IOJ
-        A[Application] -->|owns| I[IojToUnrealMessages]
-        A -->|owns| L[ActiveLevel]
+        A[Application] -->|owns| L[ActiveLevel]
         A -->|owns and advances during the editor loop| Editor[LevelEditor]
         L -->|owns| S[LevelSim]
         L -->|owns| V[LevelPresentationSystems]
@@ -24,42 +23,9 @@ flowchart TD
         UI -->|borrowed ImDrawData* and button presses| A
         A -->|owns and plays button beep at applied volume| Audio["Audio<br/>miniaudio"]
     end
-    subgraph Unreal
-        Map["/SpaceGame/Levels/GameRuntime"] --> Mode[ASpaceShipGameMode]
-        Mode -->|StartPlay spawns| Actor[ALevelPresentationActor]
-        Config[DA_GameRuntimeLevelConfig] --> Actor
-        Actor -->|register after BeginPlay with config and controller| U[UnrealToIojMessages]
-        U -->|InitializeLevel, Frame, Finish| Actor
-        U -->|OpenLevel| Map
-        Canvas[SpaceGameViewportClient] -->|indexed RHI draws| GPU[GPU menu rendering]
-    end
     SDL[SDL input] --> A
     A --> Menu
-    I -->|IojToUnrealMessagesView| U
-    U -->|UnrealToIojMessagesView| A
-    I -->|ImDrawData* borrowed for one tick| Canvas
 ```
-
-## IOJ and Unreal message queues
-
-> **Invariant** Each synchronous host call runs without reentrancy. IojToUnrealMessages and UnrealToIojMessages each own their message arrays directly and expose a read-only view in send order. IOJ consumes replies before the next call. Reply text borrows Unreal's character column.
-
-```mermaid
-sequenceDiagram
-    participant I as IOJ / IojToUnrealMessages
-    participant U as UnrealToIojMessages
-    loop Start, Tick or Shutdown
-        I->>U: Pass ordered command view
-        U->>U: Clear Unreal outbox on entry
-        U->>U: Dispatch commands, run engine operation, report status
-        U-->>I: Return ordered reply view
-        I->>I: Clear IOJ outbox immediately on return
-        I->>I: Check status and consume replies
-    end
-```
-
-Dispatch includes newly appended work. Initialization/frame views borrow active-level storage through
-presentation; copy retained data.
 
 ## Presentation
 
@@ -68,26 +34,6 @@ flowchart LR
     subgraph Native["Native — ActiveLevel"]
         Sim[LevelSim] -->|state/events| P["LevelPresentationSystems<br/>Explosions, HudModel, ObserverCamera, SparkQueue"]
         Input[Observer input] --> P
-    end
-    subgraph Unreal
-        Sim -->|entity frames| U[UnrealToIojMessages]
-        P -->|camera, HUD, effects| U
-        U --> Actor[ALevelPresentationActor]
-        Actor -->|simulation only| Ready[Acknowledge without visuals]
-        Actor -->|visual level| Sky[GPU starfield]
-        Actor -->|when present| Player[Player ship]
-        Actor -->|observer or playerless| C[Camera actor]
-        Actor -->|visual level| Host[LevelPresentationHost]
-        Host --> Hex[Soft-target mesh instances]
-        Host --> Bars[Health bar shader] --> Canvas[Viewport canvas]
-        Host --> Instances[Entity instances]
-        Host --> R[SandboxISMC fighter and laser rendering]
-        Host --> E[Explosion renderer]
-        Host --> S[Spark renderer]
-    end
-    subgraph GPU["GPU — active effects"]
-        E --> Explosions[Explosions]
-        S --> Particles[Particles]
     end
 ```
 
@@ -100,26 +46,14 @@ flowchart LR
 
 Visual time freezes while paused unless the frame contains completed ticks.
 
-### Viewport drawing
-
-```mermaid
-flowchart LR
-    Draw[SpaceGameViewportClient.Draw] --> Base[Super.Draw]
-    Base --> Match{UnrealToIojMessages has a level<br/>in this viewport world?}
-    Match -->|yes| Overlay[Presentation actor draws entity overlay]
-    Match -->|no| Menu
-    Overlay --> Menu[Draw native menu if submitted]
-```
-
 ## Level lifecycle
 
 ```mermaid
 flowchart TD
-    Launch[Start game] --> World[LevelWorldReady]
-    World -->|menu selection or direct launch| Build[Construct ActiveLevel]
+    Launch[Start game] -->|menu selection or direct launch| Build[Construct ActiveLevel]
     Build -->|tick-zero result| Keep[Level session keeps first LevelResult]
     Build -->|unfinished| Duration{Duration supplied?}
-    Duration -->|yes| Queue[Schedule finish timer] --> Ready[Await world and initialization]
+    Duration -->|yes| Queue[Schedule finish timer] --> Ready[Await initialization]
     Duration -->|no| Ready
     Ready --> Run[Advance and present]
     Run --> Dispatch[Dispatch authored events and scheduled timers]
@@ -139,27 +73,7 @@ flowchart TD
     Next -->|another level| Build
 ```
 
-### World reuse and travel
-
-```mermaid
-sequenceDiagram
-    participant App as Application
-    participant UE as UnrealToIojMessages
-    participant World as Level presentation actor
-    App->>UE: Finish
-    UE->>World: Release level visuals, keep registration
-    App->>UE: OpenLevel for next session
-    UE->>UE: Reload GameRuntime
-    World->>UE: EndPlay unregisters matching actor
-    UE-->>App: LevelWorldReleased
-    World->>UE: New actor registers
-    UE-->>App: LevelWorldReady
-    App->>UE: InitializeLevel
-```
-
 [Application failure handling](ioj/app/README.md#failure-handling).
-
-[Host API](ioj/app/include/ioj/host/game_host_api.h)
 
 ## Memory Hierarchy
 
@@ -225,8 +139,7 @@ flowchart TD
     R -->|level-definition| A[Native readers and validation]
     A --> Definition[LevelDefinition]
     Definition --> N[ActiveLevel]
-    N -->|InitializeLevel with setup and initial frame| U[UnrealToIojMessages]
-    U -->|LevelInitialized or error| App[Application]
+    N -->|setup and initial frame| View[Level presentation]
 ```
 
 [Level authoring guide](LevelScripts/README.md)

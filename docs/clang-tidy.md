@@ -1,6 +1,6 @@
 # Ioj clang-tidy
 
-Set `UE_ROOT` to the patched source tree so the compilation database includes the game executable. Configure the database and select a subsystem:
+Configure the database and select a subsystem.
 
 ```powershell
 cmake --preset win-x64-clangcl-debug-tidy

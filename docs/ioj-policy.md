@@ -50,7 +50,7 @@ PascalCase permits acronyms and digits, and the rule leaves type aliases to thei
 
 ## C++ guidance
 
-These conventions apply to handwritten and generated C++, including Unreal.
+These conventions apply to handwritten and generated C++.
 
 * Prefer obvious auto deduction and simple C++ over template metaprogramming. Use braces for control
   flow and one variable/member per declaration and line.
@@ -68,7 +68,7 @@ These conventions apply to handwritten and generated C++, including Unreal.
   when they avoid copies/moves.
 * Group large classes by lifecycle/control-flow category, aligning header/source order. Use the
   existing star-banner category style; keep adjacent definitions together within a category.
-* Avoid anonymous-namespace source constants because Unreal unity merges translation units.
+* Avoid anonymous-namespace source constants.
   Use static constexpr members or inline constexpr constants in a specific named namespace.
 * Use one initializer per line with a trailing comma for long/crowded braced lists; keep short lists compact.
 

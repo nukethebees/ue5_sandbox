@@ -20,9 +20,6 @@ Run from the repository root in PowerShell 7. Replace angle-bracketed placeholde
 | Profile a fighter workload | `& $driver ioj-simulation --level LevelScripts/FighterSwarmBenchmark/fighters-2000.scm --seconds 60 --profiling` |
 | Measure GPU starfield rendering | `& $driver gpu-starfield --output .local/benchmarks/starfield` |
 | Measure spark rendering | `& $driver spark` |
-| Measure Unreal instances | `& $driver sandbox-ismc --instances 1000` |
-
-For instance runs, enable `SandboxISMCLab` in the [Unreal project](../unreal/Sandbox.uproject) and run `.\CompileTools.ps1 coj` in each worktree before rebuilding its editor. Pass the prepared baseline directory via `--baseline-worktree`.
 
 ## Compare revisions
 
@@ -30,8 +27,6 @@ For instance runs, enable `SandboxISMCLab` in the [Unreal project](../unreal/San
 |---|---|
 | Prepare the current checkout and `dev` | `& $driver compare --baseline dev --level $level --prepare-only` |
 | Run two pairs using the printed baseline path | `& $driver compare --baseline dev --level $level --skip-build --baseline-worktree '<printed-baseline>' --repetitions 2` |
-| Compare Unreal instances | `& $driver sandbox-ismc-revision-ab --baseline dev --baseline-worktree '<prepared-baseline>'` |
-| Regenerate instance reports | `& $driver sandbox-ismc-report --run-dir <run>` |
 
 Use one revision-relative level with identical contents in both checkouts. A is the baseline and B defaults to the current checkout including local edits. For two commits, add `--candidate <ref>` to both commands and `--candidate-worktree <printed-candidate>` to the second.
 
@@ -58,8 +53,7 @@ Fighter loading writes timings and peak memory to `.local/benchmarks/fighter-swa
 
 | Action | Command |
 |---|---|
-| Stage instrumented Shipping with an existing Development cook | `cmake --workflow --preset unreal-shipping-benchmarking` |
-| Measure rendering from the staged game directory | `./ioj.exe benchmark --level <path> --seconds 20 --display-mode windowed` |
+| Measure rendering | `./ioj.exe benchmark --level <path> --seconds 20 --display-mode windowed` |
 | Build the standalone runner | `cmake --workflow --preset ioj-headless` |
 | Measure a headless level | `./out/build/ioj-benchmark/bin/ioj-headless.exe benchmark --level LevelScripts/Batch_benchmark/Batch_benchmark.scm --seconds 20` |
 | Profile a headless level | `./out/build/ioj-benchmark/bin/ioj-headless.exe --profiling benchmark --level $level --seconds 60` |

@@ -16,7 +16,6 @@ After replacing Clang or MSVC in place, manually clean the affected `out/build/<
 
 | Variable | Value | Required |
 |---|---|---|
-| `UE_ROOT` | Unreal Engine source directory (update the `UE_ROOT` CMake cache entry when switching engines) | Yes |
 | `IOJ_ROOT` | Absolute path to the shared tools and temporary file directory | Yes |
 | `LLVM_ROOT` | LLVM installation directory | No |
 | `PATH` | Development tools | Yes |
