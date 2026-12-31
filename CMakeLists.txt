@@ -5,6 +5,9 @@ project(IsleOfJebbers
   LANGUAGES C CXX
 )
 
+include("${PROJECT_SOURCE_DIR}/cmake/compiler_options.cmake")
+include("${PROJECT_SOURCE_DIR}/cmake/generated_static_checks.cmake")
+
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_VERSION VERSION_LESS 24)
   message(FATAL_ERROR "Ioj targets require Clang 24 or later.")
 endif()

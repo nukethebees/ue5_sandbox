@@ -2,8 +2,6 @@ if(WIN32 AND NOT CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
   message(FATAL_ERROR "Ioj libraries require an MSVC-compatible ABI on Windows.")
 endif()
 
-include("${PROJECT_SOURCE_DIR}/cmake/compiler_options.cmake")
-
 add_library(ioj_defaults INTERFACE)
 add_library(ioj::defaults ALIAS ioj_defaults)
 target_link_libraries(ioj_defaults
@@ -41,32 +39,6 @@ target_include_directories(ioj-core-headers
   INTERFACE
     core/include
 )
-
-function(ioj_add_generated_static_checks target)
-  set(patterns "")
-  foreach(root IN LISTS ARGN)
-    list(APPEND patterns "${root}/*.generated_static_checks.h")
-  endforeach()
-
-  file(GLOB_RECURSE headers CONFIGURE_DEPENDS ${patterns})
-  list(REMOVE_DUPLICATES headers)
-  list(SORT headers)
-
-  set(includes "")
-  foreach(header IN LISTS headers)
-    string(APPEND includes "#include \"${header}\"\n")
-  endforeach()
-
-  set(source "${CMAKE_CURRENT_BINARY_DIR}/${target}_generated_static_checks.cpp")
-  file(CONFIGURE OUTPUT "${source}" CONTENT "@includes@" @ONLY)
-  if(headers)
-    target_sources(${target}
-      PRIVATE
-        "${source}"
-    )
-    set_source_files_properties("${source}" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
-  endif()
-endfunction()
 
 set(project_source_definitions IOJ_PROJECT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 
