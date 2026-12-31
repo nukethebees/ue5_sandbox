@@ -107,4 +107,9 @@ if(IOJ_ENABLE_PROFILING)
       -Wno-unused-value
   )
   set_target_properties(TracyClient PROPERTIES OUTPUT_NAME ioj-tracy)
+
+  target_compile_features(TracyClient
+    PRIVATE
+      cxx_std_17
+  )
 endif()
