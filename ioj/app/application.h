@@ -43,6 +43,7 @@ class Application {
                 s7::S7Sources sources,
                 PlayerSettings settings,
                 ProfileManager profiles,
+                GamePaths game_paths,
                 std::string_view scripts_directory,
                 std::string_view settings_path,
                 std::string_view position_path,

@@ -5,6 +5,7 @@
 #include "app/application_error.h"
 #include "app/application_errors.h"
 #include "app/cli_args.h"
+#include "app/game_paths.h"
 #include "app/launch_request.h"
 #include "app/level_editor.h"
 #include "app/menu_ui.h"
@@ -95,6 +96,7 @@ Application::Application(ApplicationErrors& errors,
                          s7::S7Sources sources,
                          PlayerSettings settings,
                          ProfileManager profiles,
+                         GamePaths game_paths,
                          std::string_view scripts_directory,
                          std::string_view settings_path,
                          std::string_view position_path,
@@ -106,6 +108,7 @@ Application::Application(ApplicationErrors& errors,
     , profiles_{std::move(profiles)}
     , devices_{*window_.sdl_window()}
     , input_{settings_.applied().controls, settings_.application().observer}
+    , game_paths_{std::move(game_paths)}
     , scripts_directory_{files_.register_path(scripts_directory)}
     , settings_path_{files_.register_path(settings_path)}
     , position_path_{files_.register_path(position_path)}

@@ -3,5 +3,7 @@
 #include <string_view>
 
 namespace ioj {
-inline constexpr std::string_view game_dir{"%LOCALAPPDATA%\NukeTheBees\ioj\"};
+inline constexpr std::string_view game_dir{R"(%LOCALAPPDATA%\NukeTheBees\ioj\)"};
+
+void GamePaths::setup(Strings& strings, ApplicationErrors& errors) noexcept {}
 }
