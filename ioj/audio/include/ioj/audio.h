@@ -12,7 +12,7 @@ class Audio {
     Audio(Audio const&) = delete;
     auto operator=(Audio const&) -> Audio& = delete;
 
-    void initialize();
+    void initialize() noexcept;
     void play_button_pressed(AudioSettings const& settings);
 
   private:

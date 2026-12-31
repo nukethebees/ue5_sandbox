@@ -2,15 +2,15 @@
 
 #include <ioj/paths.h>
 #include <ioj/profiling/scope.h>
+#include <ioj/require.h>
 #include <ioj/settings/audio_settings.h>
 
 #include <miniaudio.h>
 #include <SDL3/SDL_stdinc.h>
 
 #include <algorithm>
-#include <cstdio>
 #include <memory>
-#include <print>
+#include <new>
 #include <utility>
 
 namespace ioj {
@@ -27,45 +27,32 @@ Audio::~Audio() {
     }
 }
 
-void Audio::initialize() {
+void Audio::initialize() noexcept {
     IOJ_PROFILE_SCOPE("Audio::initialize");
     if (playback_) {
         return;
     }
 
     auto const* root{SDL_getenv("IOJ_ROOT")};
-    if (!root || !*root) {
-        std::println(stderr, "Audio disabled: IOJ_ROOT is unset.");
-        return;
-    }
+    require(root && *root, "IOJ_ROOT is unset");
 
     FrameArray<char> buffer;
     auto const path{paths::join(
         root, "audio/sci-fi_ds_2220mb/SCICmpt_Computer Beep High 01_B00M_SFDS.wav", buffer)};
-    auto playback{std::make_unique<Playback>()};
-    auto& engine{playback->engine};
-    if (auto const result{ma_engine_init(nullptr, &engine)}; result != MA_SUCCESS) {
-        std::println(stderr, "Audio disabled: {}", ma_result_description(result));
-        return;
-    }
+    std::unique_ptr<Playback> playback{new (std::nothrow) Playback{}};
+    require(playback != nullptr, "Failed to allocate audio playback");
 
-    if (ma_device_get_context(ma_engine_get_device(&engine))->backend == ma_backend_null) {
-        ma_engine_uninit(&engine);
-        std::println(stderr, "Audio disabled: no playback device available.");
-        return;
-    }
+    auto& engine{playback->engine};
+    require(ma_engine_init(nullptr, &engine) == MA_SUCCESS, "Failed to initialize audio engine");
+    require(ma_device_get_context(ma_engine_get_device(&engine))->backend != ma_backend_null,
+            "No audio playback device available");
 
     auto config{ma_sound_config_init_2(&engine)};
     config.pFilePath = path.data();
     config.flags = MA_SOUND_FLAG_DECODE | MA_SOUND_FLAG_NO_SPATIALIZATION;
     config.rangeEndInPCMFrames = ma_engine_get_sample_rate(&engine) / 2;
-    if (auto const result{ma_sound_init_ex(&engine, &config, &playback->button)};
-        result != MA_SUCCESS) {
-        ma_engine_uninit(&engine);
-        std::println(
-            stderr, "Audio disabled: cannot load {}: {}", path, ma_result_description(result));
-        return;
-    }
+    require(ma_sound_init_ex(&engine, &config, &playback->button) == MA_SUCCESS,
+            "Failed to load button sound");
 
     playback_ = std::move(playback);
 }
