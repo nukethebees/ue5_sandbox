@@ -10,11 +10,31 @@
 
 namespace ioj {
 
-// Ranges belong to this storage. Views survive appends while the backing bytes live.
+// Views survive appends. Truncation invalidates ranges that extend past the new size.
 class StringStorage {
   public:
+    using value_type = char;
+
+    auto operator+=(std::string_view text) noexcept -> StringStorage& {
+        bytes_.push_back(std::span{text});
+        return *this;
+    }
+
+    auto operator+=(char value) noexcept -> StringStorage& {
+        push_back(value);
+        return *this;
+    }
+
     [[nodiscard]] auto size() const noexcept -> std::uint32_t { return bytes_.size(); }
     [[nodiscard]] auto max_size() const noexcept -> std::uint32_t { return bytes_.max_size(); }
+    [[nodiscard]] auto back() const noexcept -> char { return bytes_[size() - 1]; }
+
+    void push_back(char value) noexcept { bytes_.push_back(value); }
+
+    void truncate(std::uint32_t length) noexcept {
+        assert(length <= size());
+        bytes_.remove_suffix(size() - length);
+    }
 
     [[nodiscard]] auto append(std::string_view const text) noexcept -> IndexSpan {
         if (text.empty()) {
@@ -22,13 +42,13 @@ class StringStorage {
         }
 
         auto const first{bytes_.size()};
-        bytes_.push_back(std::span{text});
+        *this += text;
         return IndexSpan::from_half_open(first, bytes_.size());
     }
 
     [[nodiscard]] auto append_terminated(std::string_view const text) noexcept -> IndexSpan {
         auto const first{bytes_.size()};
-        bytes_.push_back(std::span{text});
+        *this += text;
         auto const range{IndexSpan::from_half_open(first, bytes_.size())};
         bytes_.push_back('\0');
         return range;
