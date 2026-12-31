@@ -9,6 +9,7 @@
 
 #include <cstdlib>
 #include <memory>
+#include <new>
 #include <string>
 #include <utility>
 
@@ -56,7 +57,9 @@ struct Interpreter::Impl {
 Interpreter::Interpreter()
     : Interpreter{InterpreterOptions{}} {}
 Interpreter::Interpreter(InterpreterOptions options)
-    : impl_{std::make_unique<Impl>(options)} {}
+    : impl_{new (std::nothrow) Impl{options}} {
+    require(impl_ != nullptr, "S7 interpreter allocation failed");
+}
 
 Interpreter::Impl::Impl(InterpreterOptions options)
     : scheme_{detail::make_scheme(), &s7_free}
