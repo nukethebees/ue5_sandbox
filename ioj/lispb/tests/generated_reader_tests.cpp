@@ -1,5 +1,4 @@
 #include <ioj/constrained_strings.h>
-#include <ioj/expected.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/record_reader.h>
 #include <ioj/testing/structural_diff.h>
@@ -97,43 +96,37 @@ using namespace codegen_compile_fixture;
 using ioj::testing::structurally_equal;
 
 template <typename T>
-auto read_source(std::string_view const source) -> ReadResult<T> {
+auto read_source(std::string_view const source) -> T {
     Interpreter interpreter;
     auto ast{interpreter.evaluate_ast(source)};
-    if (!ast) {
-        return ioj::err<ReadResult<T>>(std::move(ast.error()));
-    }
-    return read<T>(*ast, ast->root, "record");
+    return read<T>(ast, ast.root);
 }
 
 TEST(GeneratedS7Reader, ChecksTheAuthoredScalarDomainBeforeConstruction) {
     auto const valid{read_source<ScalarSettings>("#(:scalar-settings 100)")};
-    ASSERT_TRUE(valid);
-    EXPECT_EQ(valid->health.value(), 100);
-    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar-settings -1)"));
-    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar-settings 256)"));
-    EXPECT_FALSE(read_source<ScalarSettings>("#(:scalar-settings 101)"));
+    EXPECT_EQ(valid.health.value(), 100);
+    EXPECT_DEATH(read_source<ScalarSettings>("#(:scalar-settings -1)"), "");
+    EXPECT_DEATH(read_source<ScalarSettings>("#(:scalar-settings 256)"), "");
+    EXPECT_DEATH(read_source<ScalarSettings>("#(:scalar-settings 101)"), "");
 }
 
-auto read_record_source(std::string_view const source) -> ReadResult<ReadableRecord> {
+auto read_record_source(std::string_view const source) -> ReadableRecord {
     return read_source<ReadableRecord>(source);
 }
 
 TEST(GeneratedS7Reader, ReadsEmptyRecursiveAndCrossModuleRecords) {
-    EXPECT_EQ(*read_source<ReaderEnum>("'MixedCase"), ReaderEnum::Mixed);
-    EXPECT_EQ(*read_source<ReaderEnum>("'mixedcase"), ReaderEnum::Mixed);
-    EXPECT_TRUE(read_source<EmptyReadable>("#(:empty-readable)"));
-    EXPECT_FALSE(read_source<EmptyReadable>("#(:empty-readable 1)"));
+    EXPECT_EQ(read_source<ReaderEnum>("'MixedCase"), ReaderEnum::Mixed);
+    EXPECT_EQ(read_source<ReaderEnum>("'mixedcase"), ReaderEnum::Mixed);
+    read_source<EmptyReadable>("#(:empty-readable)");
+    EXPECT_DEATH(read_source<EmptyReadable>("#(:empty-readable 1)"), "");
     auto const recursive{
         read_source<RecursiveReadable>("#(:recursive (#(:recursive (#(:recursive ())))))")};
-    ASSERT_TRUE(recursive);
     RecursiveReadable const expected{{RecursiveReadable{{RecursiveReadable{}}}}};
-    EXPECT_PRED_FORMAT2(structurally_equal, expected, *recursive);
+    EXPECT_PRED_FORMAT2(structurally_equal, expected, recursive);
 
     auto const dependency{
         read_source<ReaderDependency>("#(:reader-dependency #(:bounded-integer 2))")};
-    ASSERT_TRUE(dependency);
-    EXPECT_EQ(dependency->child.value, 2);
+    EXPECT_EQ(dependency.child.value, 2);
 }
 
 TEST(GeneratedS7Reader, ComposesRecordsContainersEnumsAndConstrainedValues) {
@@ -142,7 +135,6 @@ TEST(GeneratedS7Reader, ComposesRecordsContainersEnumsAndConstrainedValues) {
     auto const result{read_record_source(
         R"(#(:record #(:child "root" 2) (#(:child "first" 0) #(:child "second" 2))
                    (1 2 3) #f :none 1 readable_name))")};
-    ASSERT_TRUE(result);
     ReadableRecord const expected{.child = {.name = *ioj::NonEmptyString::try_make("root")},
                                   .values = {{*ioj::NonEmptyString::try_make("first"), 0},
                                              {*ioj::NonEmptyString::try_make("second")}},
@@ -150,7 +142,7 @@ TEST(GeneratedS7Reader, ComposesRecordsContainersEnumsAndConstrainedValues) {
                                   .enabled = false,
                                   .maybe = std::nullopt,
                                   .mode = EPlainFixture::ReadableName};
-    EXPECT_PRED_FORMAT2(structurally_equal, expected, *result);
+    EXPECT_PRED_FORMAT2(structurally_equal, expected, result);
 }
 
 TEST(GeneratedS7Reader, ChecksTagAndArityBeforeDecodingFields) {
@@ -161,52 +153,30 @@ TEST(GeneratedS7Reader, ChecksTagAndArityBeforeDecodingFields) {
                         "#(:child 1)",
                         "#(:child 1 2 3)"}) {
         SCOPED_TRACE(source);
-        auto const result{read_source<ReadableChild>(source)};
-        ASSERT_FALSE(result);
-        EXPECT_EQ(result.error().front().node_path, "record");
-    }
-}
-
-TEST(GeneratedS7Reader, ReportsIndependentInvalidSlotsBySchemaName) {
-    auto const result{read_record_source(
-        R"(#(:record #(:child 42 2) (#(:child "" 2)) (1 2) 7 :none #f unknown))")};
-    ASSERT_FALSE(result);
-    for (auto path : {"record.child.name",
-                      "record.values[0].name",
-                      "record.points",
-                      "record.enabled",
-                      "record.scale",
-                      "record.mode"}) {
-        EXPECT_TRUE(std::ranges::any_of(result.error(), [&](auto const& error) {
-            return error.node_path == path && !error.message.empty();
-        })) << path;
+        EXPECT_DEATH(read_source<ReadableChild>(source), "");
     }
 }
 
 TEST(GeneratedS7Reader, DecodesFixedPositionalRecordsAndChecksArityAndTypes) {
-    EXPECT_TRUE(read_source<EmptyPositional>("#(:empty-positional)"));
-    EXPECT_FALSE(read_source<EmptyPositional>("#(:empty-positional 1)"));
+    read_source<EmptyPositional>("#(:empty-positional)");
+    EXPECT_DEATH(read_source<EmptyPositional>("#(:empty-positional 1)"), "");
     auto result{read_source<PositionalChild>("#(:positional-child 1 3)")};
-    ASSERT_TRUE(result);
-    EXPECT_PRED_FORMAT2(structurally_equal, (PositionalChild{1, 3}), *result);
+    EXPECT_PRED_FORMAT2(structurally_equal, (PositionalChild{1, 3}), result);
     for (auto source : {"#(:positional-child 1)",
                         "#(:positional-child 1 3 4)",
                         "#(:wrong 1 3)",
                         "#(:positional-child #f 3)"}) {
         SCOPED_TRACE(source);
-        EXPECT_FALSE(read_source<PositionalChild>(source));
+        EXPECT_DEATH(read_source<PositionalChild>(source), "");
     }
-    auto invalid{read_source<PositionalChild>("#(:positional-child 1 #f)")};
-    ASSERT_FALSE(invalid);
-    EXPECT_EQ(invalid.error().front().node_path, "record.count");
+    EXPECT_DEATH(read_source<PositionalChild>("#(:positional-child 1 #f)"), "");
 }
 
 TEST(GeneratedS7Reader, RequiresFieldsEvenWhenTheRecordHasValidDefaults) {
-    EXPECT_FALSE(read_source<DefaultReadable>("#(:default)"));
-    EXPECT_FALSE(read_source<DefaultReadable>("#(:default 2)"));
+    EXPECT_DEATH(read_source<DefaultReadable>("#(:default)"), "");
+    EXPECT_DEATH(read_source<DefaultReadable>("#(:default 2)"), "");
     auto complete{read_source<DefaultReadable>("#(:default 2 3)")};
-    ASSERT_TRUE(complete);
-    EXPECT_PRED_FORMAT2(structurally_equal, (DefaultReadable{2, 3}), *complete);
+    EXPECT_PRED_FORMAT2(structurally_equal, (DefaultReadable{2, 3}), complete);
 }
 
 }
