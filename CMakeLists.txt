@@ -45,7 +45,7 @@ foreach(tool IN ITEMS lispb coj)
   set(tool_path "${PROJECT_SOURCE_DIR}/out/host-tools/bin/${tool}${CMAKE_EXECUTABLE_SUFFIX}")
 
   if (NOT EXISTS "${tool_path}")
-    message(FATAL "Tool missing: ${tool}\nUse CompileTools.ps1.")
+    message(FATAL "Tool missing: ${tool}\nUse ./scripts/CompileTools.ps1.")
   endif()
 
   set_target_properties(host-${tool} PROPERTIES

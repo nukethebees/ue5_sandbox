@@ -26,8 +26,8 @@ Run from the repository root using PowerShell 7. After initializing submodules, 
 
 | Action | Command |
 |---|---|
-| Initialize submodules | `./PowerShell/InitializeSubmodules.ps1` |
-| Install tools | `.\CompileTools.ps1 [--help]` |
+| Initialize submodules | `./scripts/InitializeSubmodules.ps1` |
+| Install tools | `.\scripts\CompileTools.ps1 [--help]` |
 | Regenerate presets | `python cmake/presets/generate.py` |
 | Regenerate code | `cmake --build --preset $p --target generate-code` |
 | Build the game library | `cmake --build --preset $p --target ioj` |

@@ -6,7 +6,7 @@ Run from the repository root in PowerShell 7. Replace angle-bracketed placeholde
 
 | Action | Command |
 |---|---|
-| Install or refresh the driver | `.\CompileTools.ps1 benchmark-tools` |
+| Install or refresh the driver | `.\scripts\CompileTools.ps1 benchmark-tools` |
 | Set the driver path | `$driver = './out/host-tools/bin/benchmark-tools.exe'` |
 | List commands | `& $driver --help` |
 | Show options for a command | `& $driver compare --help` |

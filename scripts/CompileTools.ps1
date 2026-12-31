@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $availableTools = @('lispb', 'coj', 'benchmark-tools')
 if ($Tools -contains '--help') {
-    'Usage: CompileTools.ps1 [--help] [tools...]'
+    'Usage: .\scripts\CompileTools.ps1 [--help] [tools...]'
     ''
     'Available tools:'
     foreach ($tool in $availableTools) {
@@ -22,13 +22,14 @@ if (-not $Tools) {
     $Tools = $availableTools
 }
 
-$hostPrefix = Join-Path $PSScriptRoot 'out/host-tools'
+$project_root = Split-Path -Parent $PSScriptRoot
+$hostPrefix = Join-Path $project_root 'out/host-tools'
 $bin = Join-Path $hostPrefix 'bin'
-$workspace = Join-Path $PSScriptRoot 'tools/rust'
+$workspace = Join-Path $project_root 'tools/rust'
 $cargoTarget = Join-Path $workspace 'target'
 New-Item -ItemType Directory -Path $bin -Force | Out-Null
 
-Push-Location $PSScriptRoot
+Push-Location $project_root
 try {
     switch ($Tools) {
         'lispb' {

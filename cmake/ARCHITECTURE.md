@@ -5,7 +5,7 @@ flowchart TD
     C[CMake] --> L[ioj.lib]
     C --> CLI[Configuration-specific LispB CLI]
     CLI --> Tests[Python CLI tests]
-    S[CompileTools.ps1] -->|Release install| B[host-lispb]
+    S[scripts/CompileTools.ps1] -->|Release install| B[host-lispb]
     S -->|Cargo Release| J[host-coj]
     S -->|Cargo Release| Driver[host-benchmark-tools]
     Driver --> Workloads[Benchmark workloads]

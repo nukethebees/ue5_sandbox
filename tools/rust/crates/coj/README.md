@@ -1,6 +1,6 @@
 # coj
 
-From the repository root, run `.\CompileTools.ps1 coj` to install or refresh `.\out\host-tools\bin\coj.exe`. See [worktree setup](../../../../README.md#commands).
+From the repository root, run `.\scripts\CompileTools.ps1 coj` to install or refresh `.\out\host-tools\bin\coj.exe`. See [worktree setup](../../../../README.md#commands).
 
 | Command | Purpose |
 |---|---|
