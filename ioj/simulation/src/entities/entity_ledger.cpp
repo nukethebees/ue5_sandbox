@@ -1,6 +1,6 @@
 #include <ioj/sim/entities/entity_ledger.h>
 
-#include <ioj/diagnostics.h>
+#include <ioj/require.h>
 #include <ioj/sim/entities/team_table.h>
 
 #include <algorithm>
@@ -38,9 +38,7 @@ void EntityLedger::record_spawns_impl(TeamTable& teams,
                                       Teams const initial_teams,
                                       std::span<EntityId> const ids) {
     auto const count{ids.size()};
-    if (!is_valid(type)) {
-        fatal_error("Cannot allocate an entity ID with an invalid type");
-    }
+    require(is_valid(type), "Cannot allocate an entity ID with an invalid type");
 
     assert(is_team_agent(type));
     auto& issued{issued_counts_[type]};

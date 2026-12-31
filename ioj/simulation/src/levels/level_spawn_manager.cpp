@@ -2,6 +2,7 @@
 
 #include <ioj/diagnostics.h>
 #include <ioj/profiling/scope.h>
+#include <ioj/require.h>
 #include <ioj/sim/capital_ships/spawn_interface.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/fighters/sim.h>
@@ -30,9 +31,8 @@ LevelSpawnManager::LevelSpawnManager(VirtualArray<settings::FighterLaunchPoint>&
     , max_live_carrier_fighters_per_team_{team_count == 0 ? 0
                                                           : max_live_carrier_fighters / team_count}
     , clearance_buffer_{clearance_buffer} {
-    if (!std::in_range<SpawnRequestCount>(launch_points_.size())) {
-        fatal_error("Fighters per carrier launch exceeds 65535");
-    }
+    require(std::in_range<SpawnRequestCount>(launch_points_.size()),
+            "Fighters per carrier launch exceeds 65535");
 }
 
 void LevelSpawnManager::initialise(std::uint32_t const entity_count) noexcept {

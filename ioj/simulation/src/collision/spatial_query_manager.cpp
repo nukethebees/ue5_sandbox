@@ -1,12 +1,12 @@
 #include "ioj/sim/collision/spatial_query_manager.h"
 
 #include <ioj/constrained_numbers.h>
-#include <ioj/diagnostics.h>
 #include <ioj/enum_array.h>
 #include <ioj/frame_array.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/math_types.h>
 #include <ioj/profiling/scope.h>
+#include <ioj/require.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/collision/cell_coord.h>
 #include <ioj/sim/collision/collision_data.h>
@@ -749,9 +749,8 @@ void SpatialQueryManager::write_entity_bounds(EntityId const id, WorldAabb const
     auto const row_stride{spec.dimensions.x()};
     auto const plane_stride{row_stride * spec.dimensions.y()};
     auto const [min_coord, max_coord]{to_cell_coord_bounds(spec, bounds.min, bounds.max)};
-    if (!is_cell_coord_in_bounds(spec, min_coord) || !is_cell_coord_in_bounds(spec, max_coord)) {
-        fatal_error("Entity AABB outside of grid");
-    }
+    require(is_cell_coord_in_bounds(spec, min_coord) && is_cell_coord_in_bounds(spec, max_coord),
+            "Entity AABB outside of grid");
 
     entity_cell_data_.reserve(entity_cell_data_.size() + 1);
     auto const row{entity_cell_data_.unchecked_add_uninitialised(1)};
