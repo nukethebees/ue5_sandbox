@@ -102,27 +102,9 @@ function(ioj_link_private_libraries)
   endforeach()
 endfunction()
 
-add_subdirectory(third_party EXCLUDE_FROM_ALL)
-
 option(IOJ_ENABLE_PROFILING "Enable Tracy in standalone ioj targets" ON)
-set(IOJ_WITH_TRACY ${IOJ_ENABLE_PROFILING})
-if(IOJ_WITH_TRACY)
-  set(TRACY_ENABLE ON)
-  set(TRACY_ON_DEMAND OFF)
-  set(TRACY_ONLY_LOCALHOST ON)
-  set(TRACY_NO_BROADCAST ON)
-  set(TRACY_NO_CRASH_HANDLER ON)
-  set(TRACY_STATIC OFF)
-  set(TRACY_MANUAL_LIFETIME ON)
 
-  find_package(Threads REQUIRED)
-  add_subdirectory(third_party/tracy EXCLUDE_FROM_ALL)
-  ioj_apply_abi(TracyClient)
-  target_link_libraries(TracyClient PRIVATE "$<BUILD_LOCAL_INTERFACE:ioj::asan>")
-
-  target_compile_options(TracyClient PRIVATE -Wno-format -Wno-unused-value)
-  set_target_properties(TracyClient PROPERTIES OUTPUT_NAME ioj-tracy)
-endif()
+add_subdirectory(third_party EXCLUDE_FROM_ALL)
 
 add_custom_target(ioj-tests
   DEPENDS

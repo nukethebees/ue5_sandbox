@@ -90,3 +90,27 @@ foreach(google_benchmark_target IN ITEMS benchmark benchmark_main)
   )
   ioj_apply_abi(${google_benchmark_target})
 endforeach()
+
+if(IOJ_ENABLE_PROFILING)
+  set(TRACY_ENABLE ON)
+  set(TRACY_ON_DEMAND OFF)
+  set(TRACY_ONLY_LOCALHOST ON)
+  set(TRACY_NO_BROADCAST ON)
+  set(TRACY_NO_CRASH_HANDLER ON)
+  set(TRACY_STATIC ON)
+  set(TRACY_MANUAL_LIFETIME ON)
+
+  find_package(Threads REQUIRED)
+  add_subdirectory(tracy EXCLUDE_FROM_ALL)
+  ioj_apply_abi(TracyClient)
+  target_link_libraries(TracyClient
+    PRIVATE
+      "$<BUILD_LOCAL_INTERFACE:ioj::asan>"
+  )
+  target_compile_options(TracyClient
+    PRIVATE
+      -Wno-format
+      -Wno-unused-value
+  )
+  set_target_properties(TracyClient PROPERTIES OUTPUT_NAME ioj-tracy)
+endif()

@@ -7,7 +7,7 @@ target_include_directories(ioj-common
     include
 )
 
-if(IOJ_WITH_TRACY)
+if(IOJ_ENABLE_PROFILING)
   target_compile_definitions(ioj-common
     INTERFACE
       IOJ_WITH_TRACY
