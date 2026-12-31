@@ -6,7 +6,6 @@ target_sources(ioj-exceptions
   PRIVATE
     src/audio.cpp
 )
-# Unreal links ioj without the native application's SDL and miniaudio dependencies.
 set_source_files_properties(src/audio.cpp
   TARGET_DIRECTORY ioj
   PROPERTIES

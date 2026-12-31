@@ -10,12 +10,6 @@ target_link_libraries(sandbox-s7-third-party
     ioj::cxx
     ioj::march
 )
-if(IOJ_WITH_UNREAL)
-  target_link_libraries(sandbox-s7-third-party
-    PRIVATE
-      ioj::release_optimization
-  )
-endif()
 target_compile_definitions(sandbox-s7-third-party
   PUBLIC
     DISABLE_AUTOLOAD=1

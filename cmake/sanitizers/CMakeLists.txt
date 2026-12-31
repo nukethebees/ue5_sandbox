@@ -23,11 +23,6 @@ if(NOT IOJ_ENABLE_ASAN)
   return()
 endif()
 
-if(IOJ_WITH_UNREAL)
-  message(FATAL_ERROR
-    "IOJ_ENABLE_ASAN is supported only for standalone configurations.")
-endif()
-
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR
     "IOJ_ENABLE_ASAN is supported only for Windows x64 configurations.")

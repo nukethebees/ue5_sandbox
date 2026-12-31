@@ -12,7 +12,7 @@ target_link_libraries(ioj-core-benchmarks
     benchmark::benchmark_main
 )
 
-if(IOJ_IS_CLANG_CL AND NOT IOJ_WITH_UNREAL)
+if(IOJ_IS_CLANG_CL)
   function(ioj_add_virtual_array_benchmark target)
     add_executable(${target} EXCLUDE_FROM_ALL)
     set_target_properties(${target} PROPERTIES UNITY_BUILD OFF)

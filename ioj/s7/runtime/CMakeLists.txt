@@ -15,7 +15,4 @@ target_sources(ioj-exceptions
     ${runtime_exception_sources}
 )
 
-ioj_unreal_optimized_sources(
-  ${runtime_exception_sources}
-)
 ioj_link_private_libraries(sandbox-s7-third-party)

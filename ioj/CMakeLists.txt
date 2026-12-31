@@ -78,14 +78,9 @@ target_link_libraries(ioj-common
     ioj::core_headers
     TBB::tbb
 )
-if(UE_CONFIGURATION STREQUAL "Shipping")
-  set(shipping 1)
-else()
-  set(shipping 0)
-endif()
 target_compile_definitions(ioj-common
   INTERFACE
-    IOJ_SHIPPING=${shipping}
+    IOJ_SHIPPING=0
 )
 
 add_library(ioj STATIC)
@@ -137,15 +132,8 @@ endfunction()
 
 add_subdirectory(third_party EXCLUDE_FROM_ALL)
 
-if(IOJ_WITH_UNREAL)
-  set(IOJ_WITH_TRACY OFF)
-  if(IOJ_SHIPPING_BENCHMARKING OR UE_CONFIGURATION MATCHES "^(Debug|DebugGame|Development)$")
-    set(IOJ_WITH_TRACY ON)
-  endif()
-else()
-  option(IOJ_ENABLE_PROFILING "Enable Tracy in standalone ioj targets" ON)
-  set(IOJ_WITH_TRACY ${IOJ_ENABLE_PROFILING})
-endif()
+option(IOJ_ENABLE_PROFILING "Enable Tracy in standalone ioj targets" ON)
+set(IOJ_WITH_TRACY ${IOJ_ENABLE_PROFILING})
 if(IOJ_WITH_TRACY)
   set(TRACY_ENABLE ON)
   set(TRACY_ON_DEMAND OFF)
@@ -194,17 +182,6 @@ function(ioj_test target label)
   add_dependencies(ioj-tests ${target})
 endfunction()
 
-function(ioj_unreal_optimized_sources)
-  if(IOJ_WITH_UNREAL)
-    set_source_files_properties(${ARGN}
-      TARGET_DIRECTORY ioj
-      PROPERTIES
-        SKIP_PRECOMPILE_HEADERS ON
-        COMPILE_OPTIONS "${release_optimization_options}"
-    )
-  endif()
-endfunction()
-
 add_subdirectory(profiling)
 add_subdirectory(lispb)
 add_subdirectory(core)
@@ -237,19 +214,3 @@ if(WIN32)
   list(APPEND static_check_roots "${CMAKE_CURRENT_SOURCE_DIR}/app")
 endif()
 ioj_add_generated_static_checks(ioj ${static_check_roots})
-
-if(IOJ_WITH_UNREAL)
-  set(configuration "${UE_CONFIGURATION}")
-  if(IOJ_SHIPPING_BENCHMARKING)
-    set(configuration ShippingBenchmarking)
-  endif()
-  set(ioj_output "${PROJECT_SOURCE_DIR}/out/ioj/${UE_PLATFORM}/${configuration}")
-  set(outputs ioj tbb hwy)
-  if(IOJ_WITH_TRACY)
-    list(APPEND outputs TracyClient)
-  endif()
-  set_target_properties(${outputs} PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY "${ioj_output}"
-    RUNTIME_OUTPUT_DIRECTORY "${ioj_output}"
-  )
-endif()

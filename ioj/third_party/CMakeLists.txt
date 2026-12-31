@@ -76,21 +76,6 @@ target_link_libraries(hwy
 )
 ioj_apply_abi(hwy)
 
-if(IOJ_WITH_UNREAL)
-  add_library(cpu_features STATIC EXCLUDE_FROM_ALL)
-  add_library(CpuFeatures::cpu_features ALIAS cpu_features)
-  target_sources(cpu_features
-    PRIVATE
-      cpu_features/src/impl_x86_windows.c
-  )
-  set_property(TARGET cpu_features PROPERTY C_STANDARD 99)
-  target_include_directories(cpu_features
-    PUBLIC
-      "${CMAKE_CURRENT_SOURCE_DIR}/cpu_features/include"
-  )
-  ioj_apply_abi(cpu_features)
-endif()
-
 set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
 set(BENCHMARK_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
 set(BENCHMARK_ENABLE_DOXYGEN OFF CACHE BOOL "" FORCE)
