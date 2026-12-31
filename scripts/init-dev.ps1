@@ -15,7 +15,7 @@ function set_path([string]$path) {
     }
 }
 
-$projectPaths = 'IOJ_ROOT', 'VULKAN_SDK'
+$projectPaths = 'IOJ_ROOT', 'VULKAN_SDK', 'LLVM_ROOT'
 $missing = foreach ($name in $projectPaths) {
     if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
         $name
