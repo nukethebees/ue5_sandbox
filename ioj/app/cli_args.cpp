@@ -1,7 +1,6 @@
 #include "app/cli_args.h"
 
 #include <ioj/expected.h>
-#include <ioj/file_manager.h>
 #include <ioj/game_version.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/settings/launch_display_mode.h>
@@ -79,22 +78,6 @@ auto add_option(CLI::App& app, std::string name, Vector<T, N>& value, std::strin
         std::move(name), value, std::move(description));
 }
 
-auto add_path_option(CLI::App& app,
-                     std::string name,
-                     FileManager& files,
-                     FileId& id,
-                     std::string description) -> CLI::Option* {
-    return app
-        .add_option(
-            std::move(name),
-            [&](CLI::results_t const& values) {
-                id = files.register_path(values.front());
-                return true;
-            },
-            std::move(description))
-        ->type_name("PATH");
-}
-
 void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
     app.set_version_flag("--version", std::string{game_version()});
     app.add_option(
@@ -126,12 +109,12 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
 
     auto* const play{
         app.add_subcommand("play", "Play a level from its authored viewpoint")->fallthrough()};
-    add_path_option(*play, "level", args.files, args.play.level, "S7 level path")->required();
+    play->add_option("level", args.play.level, "S7 level path");
     play->callback([&] { args.command = CliCommand::Play; });
 
     auto* const observe{
         app.add_subcommand("observe", "Watch a level in the battle viewer")->fallthrough()};
-    add_path_option(*observe, "level", args.files, args.observe.level, "S7 level path")->required();
+    observe->add_option("level", args.observe.level, "S7 level path");
     add_option(*observe,
                "--position",
                args.observe.camera.position,
@@ -147,11 +130,8 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
         args.observe.camera.orientation = {orientation.x(), orientation.y(), orientation.z()};
     });
 
-    add_path_option(app,
-                    "--user-dir",
-                    args.files,
-                    args.user_directory,
-                    "Use this directory for saves and personal preferences");
+    app.add_option(
+        "--user-dir", args.user_directory, "Use this directory for saves and personal preferences");
 }
 }
 
@@ -167,8 +147,7 @@ auto parse_cli_args(int argc, char** argv) noexcept -> CliResult try {
     auto* const benchmark{
         app.add_subcommand("benchmark", "Run a level for a fixed simulation duration")
             ->fallthrough()};
-    add_path_option(*benchmark, "--level", args.files, args.benchmark.level_path, "S7 level path")
-        ->required();
+    benchmark->add_option("--level", args.benchmark.level_path, "S7 level path");
     benchmark
         ->add_option("--seconds", args.benchmark.simulated_seconds, "In-game seconds to simulate")
         ->required();
@@ -217,7 +196,6 @@ auto parse_cli_args(int argc, char** argv) noexcept -> CliResult try {
     return std::unexpected{1};
 }
 }
-
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
