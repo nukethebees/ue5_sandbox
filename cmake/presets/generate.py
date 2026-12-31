@@ -18,7 +18,7 @@ GENERATED_VENDOR = {
     }
 }
 
-PRESET_FILE = PRESET_DIRECTORY.parent.parent / "CMakePresets.json"
+PRESET_FILE = PRESET_DIRECTORY / "CMakePresets.json"
 
 
 def make_document() -> dict[str, Any]:
