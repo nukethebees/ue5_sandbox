@@ -22,7 +22,6 @@ set(core_sources
 )
 set(core_exception_sources
   src/display_name.cpp
-  src/diff_report.cpp
 )
 target_sources(ioj
   PRIVATE

@@ -8,4 +8,3 @@ See [Commands](../README.md#commands) to build and test the simulation.
 | Load a level | [Level loading](../GAME_ARCHITECTURE.md#level-loading) |
 | Generate schemas or SoA types | [Lispb](lispb/README.md) |
 | Configure the game or user preferences | [S7 settings](../LevelScripts/README.md#settings) |
-| Compare typed values | [Structural diff](core/docs/structural-diff.md) |
