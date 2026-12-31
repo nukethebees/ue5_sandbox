@@ -211,7 +211,7 @@ auto run_game(CliArgs args,
                 requested_mode, args.initial_window_size, settings.saved_display())}) {
             if (display->mode == GameWindowMode::Windowed) {
                 if (auto result{
-                        window->restore_position(args.files,
+                        window->restore_position(files,
                                                  files.register_path(position_path.as_view()),
                                                  args.initial_window_position)};
                     !result) {
