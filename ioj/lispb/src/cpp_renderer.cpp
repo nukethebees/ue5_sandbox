@@ -3,6 +3,7 @@
 #include <ioj/frame_array.h>
 #include <ioj/index_span.h>
 #include <ioj/is_any.h>
+#include <ioj/require.h>
 #include <ioj/string_storage.h>
 #include <ioj/string_view.h>
 #include <ioj/strings.h>
@@ -169,7 +170,7 @@ auto CppRenderer::render(CppFileDefinition const& file) -> ErrorOr<ioj::IndexSpa
 
     if (!file_nodes.empty()) {
         output_ += "\n\n";
-        RETURN_IF_ERROR(append_nodes(file_nodes, ctx));
+        ioj::require(append_nodes(file_nodes, ctx) == DiagnosticId{}, "C++ file emission failed");
     }
 
     while (output_.size() > first && output_.back() == '\n') {
