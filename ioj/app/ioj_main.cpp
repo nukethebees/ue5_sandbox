@@ -119,7 +119,7 @@ auto game_project_directory(ApplicationErrors& errors) noexcept
     -> std::expected<std::string_view, ErrorHandle> {
     auto const base{SDL_GetBasePath()};
     if (!base) {
-        return std::unexpected{errors.fatal(ApplicationErrorKind::LocateFiles, SDL_GetError())};
+        return std::unexpected{errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError())};
     }
 
     // SDL includes the trailing separator in its UTF-8 executable directory.
@@ -251,11 +251,11 @@ auto run_game(CliArgs args,
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     SdlLifetime const sdl;
     if (!SDL_Init(SDL_INIT_VIDEO)) {
-        return errors.fatal(InitializeSdl, SDL_GetError());
+        return errors.fatal(SdlError, SDL_GetError());
     }
 
     if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
-        return errors.fatal(InitializeSdl, SDL_GetError());
+        return errors.fatal(SdlError, SDL_GetError());
     }
 
     auto requested_mode{args.launch_display_mode};
@@ -267,12 +267,12 @@ auto run_game(CliArgs args,
     try {
         auto window{Window::create()};
         if (!window) {
-            return errors.fatal(ConfigureWindow, window.error());
+            return errors.fatal(SdlError, window.error());
         }
 
         auto desktop{window->desktop_resolution()};
         if (!desktop) {
-            return errors.fatal(ConfigureWindow, desktop.error());
+            return errors.fatal(SdlError, desktop.error());
         }
 
         s7::S7Sources sources;
@@ -294,13 +294,13 @@ auto run_game(CliArgs args,
                                                  files.register_path(position_path.as_view()),
                                                  args.initial_window_position)};
                     !result) {
-                    return errors.fatal(ConfigureWindow, result.error());
+                    return errors.fatal(SdlError, result.error());
                 }
             }
 
             auto actual{window->configure(*display)};
             if (!actual) {
-                return errors.fatal(ConfigureWindow, actual.error());
+                return errors.fatal(SdlError, actual.error());
             }
 
             settings.set_running_display(*actual);

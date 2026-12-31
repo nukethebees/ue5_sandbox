@@ -193,7 +193,7 @@ void Application::start_presentation() {
         auto const& video{settings_.applied().video};
         WindowDisplaySettings const previous{video.window_mode, video.resolution};
         if (auto result{window_.show(settings_)}; !result) {
-            errors_.fatal(ApplicationErrorKind::ConfigureWindow, result.error());
+            errors_.fatal(ApplicationErrorKind::SdlError, result.error());
             return;
         }
         menu_.settings_draft().set_running_display(previous, {video.window_mode, video.resolution});
@@ -463,7 +463,7 @@ auto Application::dispatch_commands(DispatchContext context,
                     continue;
                 }
                 if (auto result{window_.toggle_fullscreen()}; !result) {
-                    errors_.warn(ApplicationErrorKind::ConfigureWindow, result.error());
+                    errors_.warn(ApplicationErrorKind::SdlError, result.error());
                     continue;
                 }
                 [[fallthrough]];
@@ -471,7 +471,7 @@ auto Application::dispatch_commands(DispatchContext context,
                 auto const& video{settings_.applied().video};
                 WindowDisplaySettings const previous{video.window_mode, video.resolution};
                 if (auto result{window_.synchronize_resize(settings_)}; !result) {
-                    errors_.fatal(ApplicationErrorKind::SynchronizeViewport, result.error());
+                    errors_.fatal(ApplicationErrorKind::SdlError, result.error());
                     return DispatchResult::Leave;
                 }
 
