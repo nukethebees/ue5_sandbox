@@ -2,7 +2,7 @@
   "Roots": [
     "lispb",
     "ioj",
-    "tools",
+    "tools"
   ],
   "Extensions": [
     ".lispb",
