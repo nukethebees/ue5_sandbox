@@ -26,7 +26,6 @@
 | `:unlock-all-levels` | `bool` | |
 | `:start-levels-paused` | `bool` | |
 | `:print-save-data` | `bool` | |
-| `:frame-log-footer` | `bool` | |
 | `:observer` | `ObserverSettings` | |
 
 ## `game-settings-state`

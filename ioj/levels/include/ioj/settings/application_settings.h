@@ -21,7 +21,6 @@ struct ApplicationSettings {
     bool unlock_all_levels{false};
     bool start_levels_paused{false};
     bool print_save_data{false};
-    bool frame_log_footer{false};
     ObserverSettings observer{};
 };
 } // namespace ioj
@@ -36,10 +35,9 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<ApplicationSettings> {
     static constexpr std::string_view tag{"application"};
-    static constexpr std::array<std::string_view, 5> field_names{"unlock-all-levels",
+    static constexpr std::array<std::string_view, 4> field_names{"unlock-all-levels",
                                                                  "start-levels-paused",
                                                                  "print-save-data",
-                                                                 "frame-log-footer",
                                                                  "observer"};
 };
 } // namespace ioj::s7

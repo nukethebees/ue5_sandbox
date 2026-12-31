@@ -138,7 +138,7 @@
 (define observer (ioj-constructor :observer #(:max-speed :speed-step) #f))
 (define application
   (ioj-constructor :application
-    #(:unlock-all-levels :start-levels-paused :print-save-data :frame-log-footer :observer) #f))
+    #(:unlock-all-levels :start-levels-paused :print-save-data :observer) #f))
 
 (define (with-defaults constructor arguments . defaults)
   (let ((keys ()))
