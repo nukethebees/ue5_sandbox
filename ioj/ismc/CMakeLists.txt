@@ -32,4 +32,3 @@ set_source_files_properties(src/packing_highway.cpp
 )
 
 add_subdirectory(tests)
-add_subdirectory(benchmarks)
