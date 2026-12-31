@@ -30,7 +30,6 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 include(cmake/llvm_tools.cmake)
 option(IOJ_ENABLE_ASAN "Instrument ioj targets with AddressSanitizer" OFF)
 option(IOJ_ENABLE_CLANG_TIDY "Configure upstream clang-tidy audits for ioj targets" OFF)
-option(IOJ_BUILD_DEVELOPER_TOOLS "Configure developer applications and their test/build dependencies" ON)
 
 enable_testing()
 
@@ -39,19 +38,15 @@ include("cmake/runtime_dependencies.cmake")
 include("cmake/compiler_options.cmake")
 include("cmake/generated_static_checks.cmake")
 
-foreach(tool IN ITEMS lispb coj)
-  add_executable(host-${tool} IMPORTED)
+add_executable(host-lispb IMPORTED)
+set(lispb_path "${PROJECT_SOURCE_DIR}/out/host-tools/bin/lispb${CMAKE_EXECUTABLE_SUFFIX}")
+if(NOT EXISTS "${lispb_path}")
+  message(STATUS "Tool missing: lispb\nUse ./scripts/CompileTools.ps1 lispb.")
+endif()
 
-  set(tool_path "${PROJECT_SOURCE_DIR}/out/host-tools/bin/${tool}${CMAKE_EXECUTABLE_SUFFIX}")
-
-  if (NOT EXISTS "${tool_path}")
-    message(FATAL "Tool missing: ${tool}\nUse ./scripts/CompileTools.ps1.")
-  endif()
-
-  set_target_properties(host-${tool} PROPERTIES
-    IMPORTED_LOCATION "${PROJECT_SOURCE_DIR}/out/host-tools/bin/${tool}${CMAKE_EXECUTABLE_SUFFIX}"
-  )
-endforeach()
+set_target_properties(host-lispb PROPERTIES
+  IMPORTED_LOCATION "${lispb_path}"
+)
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_subdirectory(cmake)
@@ -61,4 +56,3 @@ if(IOJ_ENABLE_ASAN)
 endif()
 
 add_subdirectory(ioj)
-add_subdirectory(tools)

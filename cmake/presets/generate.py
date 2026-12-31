@@ -40,7 +40,6 @@ def make_document() -> dict[str, Any]:
             "toolchainFile": "${sourceDir}/cmake/toolchains/windows-clang-cl.cmake",
             "cacheVariables": {
                 "IOJ_ENABLE_PROFILING": True,
-                "IOJ_BUILD_DEVELOPER_TOOLS": True,
                 "CMAKE_UNITY_BUILD_BATCH_SIZE": "8",
                 "CMAKE_C_COMPILER_LAUNCHER": "ccache;compiler_check=content",
                 "CMAKE_CXX_COMPILER_LAUNCHER": "ccache;compiler_check=content;sloppiness=pch_defines,time_macros",
@@ -57,7 +56,7 @@ def make_document() -> dict[str, Any]:
         {
             "name": "build-base",
             "hidden": True,
-            "targets": ["ioj-tests", "ioj-soa-benchmarks", "developer-tools-build"],
+            "targets": ["ioj-tests", "ioj-soa-benchmarks"],
         }
     ]
     document["testPresets"] = [
