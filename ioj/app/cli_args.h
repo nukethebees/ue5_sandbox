@@ -11,6 +11,12 @@
 #include <expected>
 #include <optional>
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#pragma clang diagnostic ignored "-Wioj-bool-member"
+#endif
+
 namespace ioj {
 enum class CliCommand : std::uint8_t { MainMenu, Play, Observe, Benchmark, Reset };
 
@@ -29,10 +35,7 @@ struct ObserveArgs {
     levels::ObserverCameraPose camera;
 };
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
+
 struct CliArgs {
     FileManager files;
     CliCommand command{CliCommand::MainMenu};
@@ -44,21 +47,17 @@ struct CliArgs {
     std::optional<LaunchDisplayMode> launch_display_mode;
     std::optional<ScreenResolution> initial_window_size;
     PlayerResets resets{};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-bool-member"
-#endif
     bool profiling{};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
+
 };
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
+
 
 using CliResult = std::expected<CliArgs, int>;
 
 // Print CLI11 help or diagnostics and return the associated exit status on early exit.
 auto parse_cli_args(int argc, char** argv) noexcept -> CliResult;
 }
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
