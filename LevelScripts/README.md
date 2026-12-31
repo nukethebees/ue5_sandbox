@@ -29,7 +29,7 @@ Strict constructors require all arguments. [LispB schemas](../lispb/schema/) req
 
 Import helpers from [records.scm](Libraries/records.scm). To override damage independently, use `(copy-with scene (:settings (:fighters (:laser (:damage 20)))))`. Use `(deep-copy scene)` without overrides. `(record-ref config :fighters :laser :damage)` reads the stored value and `(record-set! config :fighters :laser :damage 40)` mutates it. Setters and constructors copy replacements.
 
-Carrier launches share `:max-live-auto-spawned-fighters` across teams, including future spawns. Explicit fighter entities bypass the cap. Minefields distribute stationary mines evenly inside a sphere or world-axis-aligned box. Each collision box must fit. The game caps excess counts with a warning.
+Carrier launches share `:max-live-auto-spawned-fighters` across teams, including future spawns. Explicit fighter entities bypass the cap. Minefields distribute stationary mines evenly inside a sphere or world-axis-aligned box. Each collision box must fit. Excess counts terminate level loading.
 
 ```scheme
 :mines (list (mine-placement :position #(10000 0 0)))
