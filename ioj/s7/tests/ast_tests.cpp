@@ -15,17 +15,21 @@ TEST(S7SourcesTest, RetainsDistinctSnapshotsAcrossGrowth) {
     std::string const original{"a\0b", 3};
     auto const a{sources.files().register_path("a.scm")};
     auto const first{sources.insert(a, original)};
+    ASSERT_TRUE(first);
+    auto const first_view{sources.source(*first)};
+
     auto const empty{sources.insert(sources.files().register_path("empty.scm"), "")};
     auto const other{sources.insert(sources.files().register_path("b.scm"), original)};
     std::string const replacement(4096, 'x');
     auto const changed{sources.insert(a, replacement)};
-    ASSERT_TRUE(first && empty && other && changed);
+    ASSERT_TRUE(empty && other && changed);
 
     EXPECT_EQ(sources.insert(a, original), *first);
     EXPECT_EQ(sources.size(), 4u);
     EXPECT_NE(*first, *other);
     EXPECT_EQ(sources.path(*first), "a.scm");
-    EXPECT_EQ(sources.source(*first), original);
+    ASSERT_EQ(sources.source(*first).data(), first_view.data());
+    EXPECT_EQ(first_view, original);
     EXPECT_TRUE(sources.source(*empty).empty());
     EXPECT_EQ(sources.source(*other), original);
     EXPECT_EQ(sources.source(*changed), replacement);
