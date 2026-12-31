@@ -1,16 +1,12 @@
 mod cli;
 mod compare;
-mod gpu;
 mod ioj;
-mod ismc;
-mod results;
 mod revision;
 mod support;
 #[cfg(test)]
 #[path = "../tests/unit/mod.rs"]
 mod tests;
 mod tracy;
-mod unreal;
 
 use clap::Parser;
 use cli::{Cli, Command};
@@ -24,16 +20,7 @@ fn dispatch_benchmark_command(args: &[String]) -> Result<()> {
     match cli.command {
         Command::Compare(options) => compare::run_ioj_comparison(&options, &args[1..]),
         Command::TracyReport(options) => tracy::generate_tracy_report(&options),
-        Command::SandboxIsmcReport(options) => ismc::regenerate_comparison_reports(&options),
         Command::IojSimulation(options) => ioj::run_simulation_benchmark(&root()?, &options, None),
-        Command::GpuStarfield(options) => gpu::run_starfield_benchmark(&root()?, &options),
-        Command::SandboxIsmc(options) => {
-            ismc::run_ismc_benchmark(&root()?, &options, &args[1..], false)
-        }
-        Command::SandboxIsmcRevisionAb(options) => {
-            ismc::run_ismc_benchmark(&root()?, &options, &args[1..], true)
-        }
-        Command::Spark(options) => unreal::run_spark_benchmark(&root()?, options),
     }
 }
 fn main() {
