@@ -20,6 +20,7 @@ target_sources(ioj-game
   PRIVATE
     cli_args.cpp
     headless.cpp
+    ioj_main.cpp
     "${IOJ_GAME_VERSION_DIR}/ioj.rc"
     main.cpp
     startup.cpp
