@@ -1,4 +1,0 @@
-{
-  "editor_cmd": "@UE_EDITOR_CMD_EXE@",
-  "project": "@IOJ_UPROJECT@"
-}

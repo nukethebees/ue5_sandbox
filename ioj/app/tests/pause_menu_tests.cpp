@@ -1,5 +1,4 @@
 #include "app/application_command_manager.h"
-#include "app/ioj_to_unreal_messages.h"
 #include "app/launch_request.h"
 #include <ioj/bridge/level_frame.h>
 #include <ioj/frame_array.h>
@@ -128,30 +127,6 @@ TEST(LevelFrame, EmptyLevelExposesEmptyViewsWithoutAllocatingColumns) {
     EXPECT_TRUE(frame.lasers.sources.empty());
     EXPECT_EQ(frame.lasers.sources.data(), nullptr);
     EXPECT_TRUE(frame.events.victims.empty());
-}
-
-TEST(LevelLifetime, QueuedSetupSurvivesPublicationAndBorrowsTheLevelPath) {
-    static_assert(!std::is_reference_v<decltype(presentation::LevelInit::setup)>);
-    std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
-    bridge::LevelFrameStorage frame_storage;
-    sim::LevelSim simulation{level_data(), simulation_tick_zero_result};
-    std::string const source_path{"LevelScripts/Étoile/level.scm"};
-    host::IojToUnrealMessages ioj_to_unreal;
-    auto const publish = [&] {
-        presentation::LevelPresentationSetup setup{};
-        setup.source_path = source_path;
-        setup.laser_reserve = 42;
-        ioj_to_unreal.initialize_level({bridge::level_init(setup, simulation),
-                                        bridge::level_frame(simulation, frame_storage)});
-    };
-    publish();
-
-    auto const messages{ioj_to_unreal.view()};
-    ASSERT_EQ(messages.initializations.size(), 1u);
-    auto const& setup{messages.initializations.front().level.setup};
-    EXPECT_EQ(setup.laser_reserve, 42);
-    EXPECT_EQ(setup.source_path, source_path);
-    EXPECT_EQ(setup.source_path.data(), source_path.data());
 }
 
 TEST(PauseMenu, PausedLaunchPointerSelectionPreservesPendingSettings) {
