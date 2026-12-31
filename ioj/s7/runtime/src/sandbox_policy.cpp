@@ -4,12 +4,11 @@
 #include <ioj/require.h>
 
 #include <algorithm>
-#include <string>
 #include <string_view>
 #include <utility>
 
 namespace ioj::s7::detail {
-inline constexpr std::string_view explicitly_disabled_bindings[]{
+inline constexpr char const* explicitly_disabled_bindings[]{
     "autoload",
     "call-with-input-file",
     "call-with-output-file",
@@ -352,8 +351,7 @@ void restrict_global_environment(s7_scheme& scheme, s7_pointer const disabled) {
     s7_for_each_symbol(&scheme, revoke_unapproved_binding, &bindings);
 
     for (auto const name : explicitly_disabled_bindings) {
-        auto const owned_name{std::string{name}};
-        auto const symbol{s7_make_symbol(&scheme, owned_name.c_str())};
+        auto const symbol{s7_make_symbol(&scheme, name)};
         s7_define(&scheme, s7_rootlet(&scheme), symbol, disabled);
         s7_symbol_force_set_initial_value(&scheme, symbol, disabled);
     }

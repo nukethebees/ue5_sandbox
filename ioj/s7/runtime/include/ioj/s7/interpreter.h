@@ -6,12 +6,11 @@
 #include <ioj/s7/sources.h>
 
 #include <memory>
-#include <string>
 #include <string_view>
 
 namespace ioj::s7 {
 
-// Own one isolated runtime. Returned text and AST data outlive this interpreter.
+// Own one isolated runtime. Returned ASTs outlive this interpreter.
 class Interpreter {
   public:
     Interpreter();
@@ -21,7 +20,6 @@ class Interpreter {
     Interpreter(Interpreter const&) = delete;
     auto operator=(Interpreter const&) -> Interpreter& = delete;
 
-    [[nodiscard]] auto evaluate(std::string_view expression) -> std::string;
     [[nodiscard]] auto evaluate_ast(std::string_view expression, AstLimits limits = {}) -> Ast;
     // Use the same source store for all imports on this interpreter.
     [[nodiscard]] auto import_ast(S7Sources& sources,

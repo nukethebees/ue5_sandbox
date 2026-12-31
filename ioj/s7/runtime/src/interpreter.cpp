@@ -7,10 +7,8 @@
 #include "value_operations.h"
 #include <ioj/require.h>
 
-#include <cstdlib>
 #include <memory>
 #include <new>
-#include <string>
 #include <utility>
 
 namespace ioj::s7 {
@@ -33,12 +31,6 @@ auto prepare_evaluation_body(s7_scheme* const scheme) -> s7_pointer {
             (host-catch #t (lambda () (eval-string *sandbox-s7-source* (rootlet))) on-error))))");
 }
 
-auto object_to_string(s7_scheme* const scheme, s7_pointer const value) -> std::string {
-    std::unique_ptr<char, decltype(&std::free)> const text{s7_object_to_c_string(scheme, value),
-                                                           &std::free};
-    require(text != nullptr, "S7 string conversion failed");
-    return std::string{text.get()};
-}
 }
 
 struct Interpreter::Impl {
@@ -122,12 +114,6 @@ auto Interpreter::Impl::ast(s7_pointer value, AstLimits limits) -> Ast {
     require(value != nullptr, "Missing S7 result");
     detail::GcProtection const protection{scheme_.get(), value};
     return detail::materialize_ast(*scheme_, value, limits);
-}
-
-auto Interpreter::evaluate(std::string_view const expression) -> std::string {
-    auto const value{impl_->evaluate_value(expression)};
-    detail::GcProtection const protection{impl_->scheme_.get(), value};
-    return detail::object_to_string(impl_->scheme_.get(), value);
 }
 
 auto Interpreter::Impl::evaluate_value(std::string_view expression) -> s7_pointer {
