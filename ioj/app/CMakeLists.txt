@@ -9,20 +9,17 @@ set_target_properties(ioj-game PROPERTIES
   OUTPUT_NAME ioj
 )
 
-target_include_directories(ioj-game
+target_include_directories(ioj-exceptions
   PRIVATE
     ..
     include
-    "$<${genex_rc}:${CMAKE_C_STANDARD_INCLUDE_DIRECTORIES}>"
 )
 
-target_sources(ioj-game
+target_sources(ioj-exceptions
   PRIVATE
     cli_args.cpp
     headless.cpp
     ioj_main.cpp
-    "${IOJ_GAME_VERSION_DIR}/ioj.rc"
-    main.cpp
     startup.cpp
     application.cpp
     application_command_manager.cpp
@@ -32,9 +29,30 @@ target_sources(ioj-game
     windows/system.cpp
     windows/system_capabilities.cpp
 )
-target_compile_definitions(ioj-game
+set_source_files_properties(startup.cpp
+  TARGET_DIRECTORY ioj-exceptions
+  PROPERTIES
+    COMPILE_DEFINITIONS ${sdl_main_definitions}
+)
+target_link_libraries(ioj-exceptions
   PRIVATE
-    ${sdl_main_definitions}
+    CLI11::CLI11
+    imgui
+    advapi32
+    shell32
+    ole32
+    uuid
+    user32
+)
+
+target_sources(ioj-game
+  PRIVATE
+    main.cpp
+    "${IOJ_GAME_VERSION_DIR}/ioj.rc"
+)
+target_include_directories(ioj-game
+  PRIVATE
+    "$<${genex_rc}:${CMAKE_C_STANDARD_INCLUDE_DIRECTORIES}>"
 )
 target_link_options(ioj-game
   PRIVATE
@@ -43,13 +61,5 @@ target_link_options(ioj-game
 target_link_libraries(ioj-game
   PRIVATE
     ioj
-    CLI11::CLI11
-    imgui
-    SDL3::SDL3-static
-    advapi32
-    shell32
-    ole32
-    uuid
-    user32
 )
 ioj_stage_runtime_dependencies(ioj-game)
