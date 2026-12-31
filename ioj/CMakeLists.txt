@@ -138,7 +138,6 @@ add_subdirectory(lispb)
 add_subdirectory(core)
 add_subdirectory(ismc)
 add_subdirectory(gfx)
-add_subdirectory(renderer)
 add_subdirectory(ui)
 add_subdirectory(input)
 add_subdirectory(s7)
@@ -151,6 +150,7 @@ if(WIN32)
   add_subdirectory(audio)
 endif()
 add_subdirectory(app)
+add_subdirectory(renderer)
 
 set(static_check_roots
   "${CMAKE_CURRENT_SOURCE_DIR}/core/include"
