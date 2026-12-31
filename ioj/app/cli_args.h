@@ -12,7 +12,6 @@
 #include <optional>
 
 namespace ioj {
-enum class CliTarget : std::uint8_t { Game, Headless };
 enum class CliCommand : std::uint8_t { MainMenu, Play, Observe, Benchmark, Reset };
 
 struct BenchmarkArgs {
@@ -61,5 +60,5 @@ struct CliArgs {
 using CliResult = std::expected<CliArgs, int>;
 
 // Print CLI11 help or diagnostics and return the associated exit status on early exit.
-auto parse_cli_args(int argc, char** argv, CliTarget target) -> CliResult;
+auto parse_cli_args(int argc, char** argv) -> CliResult;
 }

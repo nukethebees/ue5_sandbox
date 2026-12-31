@@ -1,42 +1,9 @@
-function(ioj_add_application_sources target)
-  target_sources(${target}
-    PRIVATE
-      cli_args.cpp
-      headless.cpp
-  )
-  target_include_directories(${target}
-    PRIVATE
-      ..
-      include
-  )
-  target_link_libraries(${target}
-    PRIVATE
-      ioj
-      CLI11::CLI11
-  )
-endfunction()
-
-add_executable(ioj-headless)
-ioj_add_application_sources(ioj-headless)
-target_sources(ioj-headless
-  PRIVATE
-    headless_main.cpp
-)
-target_link_libraries(ioj-headless
-  PRIVATE
-    ioj::warnings
-)
-ioj_stage_runtime_dependencies(ioj-headless)
-ioj_apply_abi(ioj-headless)
-set_target_properties(ioj-headless PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
-
 set(sdl_main_definitions SDL_MAIN_HANDLED)
 if(WIN32)
   add_subdirectory(tests)
 endif()
 
 add_executable(ioj-game WIN32)
-ioj_add_application_sources(ioj-game)
 add_dependencies(ioj-game game-version)
 set_target_properties(ioj-game PROPERTIES 
   OUTPUT_NAME ioj
@@ -44,11 +11,15 @@ set_target_properties(ioj-game PROPERTIES
 
 target_include_directories(ioj-game
   PRIVATE
+    ..
+    include
     "$<${genex_rc}:${CMAKE_C_STANDARD_INCLUDE_DIRECTORIES}>"
 )
 
 target_sources(ioj-game
   PRIVATE
+    cli_args.cpp
+    headless.cpp
     "${IOJ_GAME_VERSION_DIR}/ioj.rc"
     main.cpp
     startup.cpp
@@ -69,6 +40,8 @@ target_link_options(ioj-game
 )
 target_link_libraries(ioj-game
   PRIVATE
+    ioj
+    CLI11::CLI11
     imgui
     SDL3::SDL3-static
     advapi32

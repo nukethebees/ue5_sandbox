@@ -17,7 +17,6 @@
 #include <cstddef>
 #include <cstdio>
 #include <expected>
-#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -155,7 +154,7 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-exceptions"
 #endif
-auto parse_cli_args(int argc, char** argv, CliTarget target) -> CliResult {
+auto parse_cli_args(int argc, char** argv) -> CliResult {
     CLI::App app{"Isle of Jebbers"};
     argv = app.ensure_utf8(argv);
     CliArgs args{};
@@ -167,10 +166,8 @@ auto parse_cli_args(int argc, char** argv, CliTarget target) -> CliResult {
     auto* const benchmark{
         app.add_subcommand("benchmark", "Run a level for a fixed simulation duration")
             ->fallthrough()};
-    auto* const level{
-        add_path_option(
-            *benchmark, "--level", args.files, args.benchmark.level_path, "S7 level path")
-            ->required()};
+    add_path_option(*benchmark, "--level", args.files, args.benchmark.level_path, "S7 level path")
+        ->required();
     benchmark
         ->add_option("--seconds", args.benchmark.simulated_seconds, "In-game seconds to simulate")
         ->required();
@@ -186,23 +183,8 @@ auto parse_cli_args(int argc, char** argv, CliTarget target) -> CliResult {
             return args.launch_display_mode.has_value();
         },
         "Select the initial display mode")};
-    if (target == CliTarget::Headless) {
-        app.require_subcommand(1, 1);
-        display_mode->check(CLI::IsMember({"headless"}));
-        level->check([&args](std::string const& path) -> std::string {
-            if (auto file{args.files.open_read(args.files.register_path(path))}; !file) {
-                return std::format("{}: {} failed (Windows error {})",
-                                   path,
-                                   file.error().operation,
-                                   file.error().code);
-            }
-
-            return {};
-        });
-    } else {
-        display_mode->type_name("{headless,windowed,borderless}");
-        add_game_options(app, args, orientation);
-    }
+    display_mode->type_name("{headless,windowed,borderless}");
+    add_game_options(app, args, orientation);
 
     try {
         app.parse(argc, argv);
@@ -210,8 +192,8 @@ auto parse_cli_args(int argc, char** argv, CliTarget target) -> CliResult {
             args.launch_display_mode == LaunchDisplayMode::Headless) {
             throw CLI::ValidationError("--display-mode", "the main menu requires a visible window");
         }
-        if (target == CliTarget::Game && app.count("--window-position") &&
-            args.launch_display_mode && *args.launch_display_mode != LaunchDisplayMode::Windowed) {
+        if (app.count("--window-position") && args.launch_display_mode &&
+            *args.launch_display_mode != LaunchDisplayMode::Windowed) {
             throw CLI::ValidationError("--window-position", "requires a windowed display");
         }
         if (args.command == CliCommand::Benchmark &&

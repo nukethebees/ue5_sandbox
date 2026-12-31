@@ -15,7 +15,7 @@ flowchart TD
     B --> F
     B --> G[Generated inputs]
     L --> H[ioj-game / ioj.exe]
-    L --> T[ioj-headless, tests and benchmarks]
+    L --> T[tests and benchmarks]
     R[Shared oneTBB and optional Tracy runtimes] --> H
     R --> T
 ```

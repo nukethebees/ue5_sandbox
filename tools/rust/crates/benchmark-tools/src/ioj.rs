@@ -5,12 +5,12 @@ use std::{fs, path::Path, process::Command};
 
 pub const BENCHMARK_PRESET: &str = "win-x64-clangcl-release-unity";
 
-fn build_headless(root: &Path, preset: &str) -> Result<()> {
+fn build_game(root: &Path, preset: &str) -> Result<()> {
     run_process_inherited(root, "cmake", &["--preset", preset])?;
     run_process_inherited(
         root,
         "cmake",
-        &["--build", "--preset", preset, "--target", "ioj-headless"],
+        &["--build", "--preset", preset, "--target", "ioj-game"],
     )
 }
 
@@ -46,7 +46,7 @@ fn prepare_revision(root: &Path, target: &Path, owned: bool) -> Result<()> {
             revision::initialize_submodules(target, owned.then_some(root), Some(&modules))?;
         }
     }
-    build_headless(target, BENCHMARK_PRESET)
+    build_game(target, BENCHMARK_PRESET)
 }
 
 pub fn run_simulation_benchmark(
@@ -55,12 +55,16 @@ pub fn run_simulation_benchmark(
     logs: Option<&Path>,
 ) -> Result<()> {
     if !args.skip_build {
-        build_headless(root, &args.build_preset)?;
+        build_game(root, &args.build_preset)?;
     }
     let executable = root
         .join("out/build")
         .join(&args.build_preset)
-        .join("bin/ioj-headless.exe");
+        .join(if args.build_preset.contains("-asan") {
+            "bin/ioj.exe"
+        } else {
+            "ioj/app/ioj.exe"
+        });
     let level = resolve_absolute_path(&std::env::current_dir()?, &args.level)?;
     if !level.is_file() {
         return Err(format!("The level path does not exist: '{}'.", level.display()).into());
@@ -72,7 +76,7 @@ pub fn run_simulation_benchmark(
         command.arg("--profiling");
     }
     command
-        .args(["benchmark", "--level"])
+        .args(["--display-mode", "headless", "benchmark", "--level"])
         .arg(level)
         .arg("--seconds")
         .arg(args.seconds.to_string())

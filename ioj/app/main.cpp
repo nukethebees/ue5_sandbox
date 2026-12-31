@@ -19,7 +19,7 @@ auto main(int argc, char** argv) -> int {
 #endif
     try {
         attach_parent_console();
-        auto cli_args{parse_cli_args(argc, argv, CliTarget::Game)};
+        auto cli_args{parse_cli_args(argc, argv)};
         if (!cli_args) {
             return cli_args.error();
         }
