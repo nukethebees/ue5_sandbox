@@ -7,10 +7,14 @@
 #include "app/cli_args.h"
 #include "app/engine.h"
 #include "app/game_paths.h"
-#include "app/headless.h"
 #include "app/run_mode.h"
+#include <ioj/constrained_numbers.h>
+#include <ioj/duration.h>
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
+#include <ioj/levels/authoring/definition_catalog.h>
+#include <ioj/levels/authoring/level_parser.h>
+#include <ioj/levels/diagnostics.h>
 #include <ioj/paths.h>
 #include <ioj/profiles/profile_manager.h>
 #include <ioj/profiling/executable_lifetime.h>
@@ -18,6 +22,12 @@
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/window_position.h>
+#include <ioj/sim/levels/level_compilation.h>
+#include <ioj/sim/levels/level_result.h>
+#include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/levels/level_sim_init_data.h>
+#include <ioj/sim/levels/level_simulation_builder.h>
+#include <ioj/sim/time/sim_clock.h>
 #include <ioj/strings.h>
 
 #include <SDL3/SDL_error.h>
@@ -117,6 +127,58 @@ auto game_project_directory(ApplicationErrors& errors) noexcept
     return paths::parent(paths::parent(binary_directory));
 }
 
+auto compilation_error(levels::LevelCompilationErrors const& messages) -> std::string {
+    std::string result;
+    for (auto const& message : messages) {
+        if (!result.empty()) {
+            result.push_back('\n');
+        }
+        result.append(message);
+    }
+    return result;
+}
+
+auto run_headless(BenchmarkArgs const& args) -> std::expected<void, std::string> {
+    s7::S7Sources sources;
+    auto source{s7::S7FileIndex::Invalid};
+    auto definition{
+        levels::authoring::read_script_file(
+            sources, args.level_path, std::nullopt, "level-definition", nullptr, &source)
+            .and_then([&](s7::Ast const& ast) {
+                return levels::with_source_path(levels::authoring::parse_level(ast, ast.root),
+                                                sources.path(source));
+            })};
+    if (!definition) {
+        return std::unexpected{levels::format_diagnostics(definition.error())};
+    }
+
+    sim::LevelRunTiming const timing{.time_scale = PositiveFinite<double>::make(args.game_speed)};
+    auto built{sim::make_level_simulation_init_data(*definition, sim::LevelSimInitData{}, timing)};
+    if (!built) {
+        return std::unexpected{compilation_error(built.error())};
+    }
+
+    std::optional<sim::LevelResult> result;
+    sim::LevelSim simulation{std::move(*built), result};
+    if (result) {
+        return {};
+    }
+
+    auto const& clock{simulation.clock()};
+    auto const ticks{
+        levels::compile_timer_duration(Duration::make(args.simulated_seconds), clock.tick_rate())};
+    if (!ticks) {
+        return std::unexpected{compilation_error(ticks.error())};
+    }
+
+    simulation.queue_level_end(*ticks);
+    simulation.start();
+    while (!result) {
+        result = simulation.advance(clock.tick_period());
+    }
+    return {};
+}
+
 auto run_game(CliArgs args,
               std::string_view project_directory,
               Strings& strings,
@@ -144,7 +206,7 @@ auto run_game(CliArgs args,
 
     if (benchmark && args.launch_display_mode == LaunchDisplayMode::Headless) {
         try {
-            if (auto result{run_headless(args.benchmark, args.benchmark.level_path)}; !result) {
+            if (auto result{run_headless(args.benchmark)}; !result) {
                 return errors.fatal(LoadLevel, result.error());
             }
             return std::nullopt;

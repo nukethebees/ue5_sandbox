@@ -17,7 +17,6 @@ target_include_directories(ioj-exceptions
 target_sources(ioj-exceptions
   PRIVATE
     cli_args.cpp
-    headless.cpp
     ioj_main.cpp
     application.cpp
     application_command_manager.cpp
