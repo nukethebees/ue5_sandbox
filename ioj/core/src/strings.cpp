@@ -83,4 +83,32 @@ auto Strings::intern(std::string_view const text, IndexSpan source) noexcept -> 
     return id;
 }
 
+auto Strings::intern_joined(std::initializer_list<std::string_view> strs) noexcept -> StringId {
+    auto const first{bytes_.size()};
+    auto last{first};
+
+    for (auto const str : strs) {
+        last += static_cast<std::uint32_t>(str.size());
+    }
+
+    if (first == last) {
+        return {};
+    }
+
+    bytes_.reserve(last);
+    for (auto const str : strs) {
+        bytes_.unchecked_push_back(std::span{str});
+    }
+
+    auto const source{IndexSpan::from_half_open(first, last)};
+    auto const next{detail::external_string_id(slices_.size())};
+    auto const id{intern({bytes_.data() + first, source.count}, source)};
+
+    if (id != next) {
+        bytes_.remove_suffix(source.count);
+    }
+
+    return id;
+}
+
 }

@@ -9,6 +9,7 @@
 #include <ioj/virtual_array.h>
 
 #include <cstdint>
+#include <initializer_list>
 #include <limits>
 #include <span>
 #include <string_view>
@@ -27,6 +28,9 @@ class Strings {
 
     // Equal text, including source slices, shares one ID for the lifetime of the store.
     [[nodiscard]] auto intern(std::string_view text) noexcept -> StringId;
+    [[nodiscard]] auto intern_joined(std::initializer_list<std::string_view> strs) noexcept
+        -> StringId;
+
     [[nodiscard]] auto slice(StringId source, IndexSpan range) noexcept -> StringId;
 
     // Views own up to eight bytes. Longer views borrow repository storage
