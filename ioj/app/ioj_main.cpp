@@ -290,18 +290,18 @@ auto run_game(CliArgs args,
         if (auto display{initial_display(
                 requested_mode, args.initial_window_size, settings.saved_display())}) {
             if (display->mode == GameWindowMode::Windowed) {
-                if (auto result{
+                if (auto error{
                         window->restore_position(files,
                                                  files.register_path(position_path.as_view()),
-                                                 args.initial_window_position)};
-                    !result) {
-                    return errors.fatal(SdlError, result.error());
+                                                 args.initial_window_position,
+                                                 errors)}) {
+                    return error;
                 }
             }
 
-            auto actual{window->configure(*display)};
+            auto actual{window->configure(*display, errors)};
             if (!actual) {
-                return errors.fatal(SdlError, actual.error());
+                return actual.error();
             }
 
             settings.set_running_display(*actual);

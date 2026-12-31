@@ -10,7 +10,8 @@
 #include <SDL3/SDL_video.h>
 
 #include <expected>
-#include <string>
+#include <optional>
+#include <string_view>
 
 namespace ioj {
 class ApplicationErrors;
@@ -27,21 +28,23 @@ class Window {
     auto desktop_resolution(ApplicationErrors& errors) const noexcept
         -> std::expected<ScreenResolution, ErrorHandle>;
     auto sdl_window() const -> SDL_Window* { return window_; }
-    auto restore_position(FileManager const& files, FileId position_file, WindowPosition requested)
-        -> PlatformResult;
+    auto restore_position(FileManager const& files,
+                          FileId position_file,
+                          WindowPosition requested,
+                          ApplicationErrors& errors) noexcept -> std::optional<ErrorHandle>;
     auto save_position(FileManager& files, FileId position_file) -> PlatformResult;
     auto show(PlayerSettings& settings) -> PlatformResult;
     auto synchronize_resize(PlayerSettings& settings) -> PlatformResult;
     auto toggle_fullscreen() -> PlatformResult;
-    auto configure(WindowDisplaySettings requested)
-        -> std::expected<WindowDisplaySettings, std::string>;
+    auto configure(WindowDisplaySettings requested, ApplicationErrors& errors) noexcept
+        -> std::expected<WindowDisplaySettings, ErrorHandle>;
 
   private:
     explicit Window(SDL_Window* window) noexcept
         : window_{window} {}
     auto update_position() -> PlatformResult;
 
-    auto display() const -> std::expected<WindowDisplaySettings, std::string>;
+    auto display() const noexcept -> std::expected<WindowDisplaySettings, std::string_view>;
 
     SDL_Window* window_{};
     WindowPosition floating_position_;
