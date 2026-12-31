@@ -29,6 +29,7 @@
 #include <ioj/presentation/level_catalog.h>
 #include <ioj/presentation/level_presentation_systems.h>
 #include <ioj/profiling/scope.h>
+#include <ioj/require.h>
 #include <ioj/s7/sources.h>
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/launch_display_mode.h>
@@ -230,36 +231,24 @@ void Application::queue_direct_launch(CliArgs const& args) {
                           : args.command == CliCommand::Observe ? args.observe.level
                                                                 : args.play.level};
     auto source{s7::S7FileIndex::Invalid};
-    auto definition{levels::authoring::read_script_file(
-                        sources_, level_path, std::nullopt, "level-definition", nullptr, &source)
-                        .and_then([&](s7::Ast const& ast) {
-                            return levels::with_source_path(
-                                levels::authoring::parse_level(ast, ast.root),
-                                sources_.path(source));
-                        })};
-    if (!definition) {
-        errors_.fatal(ApplicationErrorKind::LoadLevel,
-                      levels::format_diagnostics(definition.error()));
-        return;
-    }
+    auto ast{levels::authoring::read_script_file(
+        sources_, level_path, std::nullopt, "level-definition", nullptr, &source)};
+    auto definition{levels::authoring::parse_level(ast, ast.root)};
     levels::LaunchOptions options;
     if (args.command == CliCommand::Observe) {
         options.observer_camera = args.observe.camera;
-    } else if (args.command == CliCommand::Benchmark && !definition->camera()) {
+    } else if (args.command == CliCommand::Benchmark && !definition.camera()) {
         options.observer_camera = levels::ObserverCameraPose{};
     }
 
-    if (options.observer_camera || definition->camera()) {
+    if (options.observer_camera || definition.camera()) {
         options.control_context = levels::ControlContext::Observer;
     }
     auto const count{level_definitions_.size() + 1};
-    if (count > LevelIndex::invalid) {
-        errors_.fatal(ApplicationErrorKind::LoadLevel, "Too many loaded levels (maximum 65535).");
-        return;
-    }
+    require(count <= LevelIndex::invalid, "Too many loaded levels");
     level_definitions_.reserve(count);
     level_sources_.reserve(count);
-    auto const handle{append_level(std::move(*definition), source)};
+    auto const handle{append_level(std::move(definition), source)};
     Duration duration;
     if (args.command == CliCommand::Benchmark) {
         options.requested_time_scale = levels::launch::TimeScale::make(args.benchmark.game_speed);
@@ -294,26 +283,11 @@ void Application::run_level_session(LaunchRequest request,
     sim::LevelRunTiming const timing{
         .time_scale = PositiveFinite<double>::make(options.requested_time_scale.get()),
     };
-    auto const report_errors = [this](levels::LevelCompilationErrors const& messages) {
-        std::string errors;
-        for (auto const& message : messages) {
-            errors.append(message).push_back('\n');
-        }
-
-        errors_.fatal(ApplicationErrorKind::InitializeLevel, errors);
-    };
-
-    // Build the level simulation.
     auto built{sim::make_level_simulation_init_data(definition, sim::LevelSimInitData{}, timing)};
-    if (!built) {
-        report_errors(built.error());
-        return;
-    }
-
     capture_exceptions(errors_, [&] {
         std::optional<sim::LevelResult> level_result;
         bridge::LevelFrameStorage frame_storage;
-        sim::LevelSim simulation{std::move(*built), level_result};
+        sim::LevelSim simulation{std::move(built), level_result};
         presentation::LevelPresentationSystems presentation;
         std::chrono::steady_clock::time_point previous_frame{};
 
@@ -322,12 +296,7 @@ void Application::run_level_session(LaunchRequest request,
             if (!level_result && request.duration.seconds() > 0.0) {
                 auto const ticks{levels::compile_timer_duration(request.duration,
                                                                 simulation.clock().tick_rate())};
-                if (!ticks) {
-                    report_errors(ticks.error());
-                    return;
-                }
-
-                simulation.queue_level_end(*ticks);
+                simulation.queue_level_end(ticks);
             }
 
             input_.set_camera_lock(run_mode_ == RunMode::Benchmark);
@@ -656,10 +625,7 @@ void Application::apply_menu(MenuUpdate update) {
 void Application::apply_preferences() {
     auto const& pending{menu_.settings_draft().pending()};
     auto const controls_changed{pending.controls != settings_.applied().controls};
-    if (auto saved{settings_.save_and_apply(files_, settings_path_, pending)}; !saved) {
-        errors_.warn(ApplicationErrorKind::SaveSettings, saved.error());
-        return;
-    }
+    settings_.save_and_apply(files_, settings_path_, pending);
 
     if (controls_changed) {
         input_.refresh_bindings(devices_);
@@ -675,64 +641,30 @@ void Application::publish_catalog() {
     FrameArray<char> buffer;
     auto const catalog_path{paths::join(files_.path(scripts_directory_), "catalog.scm", buffer)};
     auto loaded{levels::authoring::read_root_file(sources_, catalog_path)};
-    if (!loaded) {
-        menu_.clear_catalog();
-        errors_.warn(ApplicationErrorKind::LoadCatalog, levels::format_diagnostics(loaded.error()));
-        return;
-    }
-
-    auto const rows{bridge::make_catalog_rows(*loaded)};
-    auto const count{static_cast<std::size_t>(std::ranges::count_if(
-        rows.levels, [](auto const& row) { return row.metadata.has_value(); }))};
-    if (count > LevelIndex::invalid) {
-        menu_.clear_catalog();
-        errors_.warn(ApplicationErrorKind::LoadCatalog, "Too many levels (maximum 65535).");
-        return;
-    }
+    auto const rows{bridge::make_catalog_rows(loaded)};
+    auto const count{rows.levels.size()};
+    require(count <= LevelIndex::invalid, "Too many levels");
     VirtualArray<CatalogControl> entries;
-    auto& levels{loaded->levels};
-    auto const level_count{levels.entries.size()};
-    assert(rows.levels.size() == level_count);
-    for (auto const& entry : loaded->campaigns.entries) {
-        if (!entry.succeeded()) {
-            continue;
-        }
-
-        auto const& campaign{loaded->campaigns.definitions[entry.index]};
+    for (auto const& entry : loaded.campaigns.entries) {
+        auto const& campaign{loaded.campaigns.definitions[entry.index]};
         for (auto const& id : campaign.level_ids) {
-            auto const it{std::ranges::find_if(rows.levels, [&](auto const& row) {
-                return row.metadata && row.metadata->id == id;
-            })};
-            if (it != rows.levels.end()) {
-                entries.push_back({id.value, it->category, true});
-            }
+            auto const it{std::ranges::find_if(
+                rows.levels, [&](auto const& row) { return row.metadata.id == id; })};
+            require(it != rows.levels.end(), "Missing campaign level");
+            entries.push_back({id.value, it->category});
         }
     }
-    for (std::uint32_t i{}; i < level_count; ++i) {
-        auto const& row{rows.levels[i]};
-        if (!row.metadata) {
-            if (row.source != s7::S7FileIndex::Invalid) {
-                entries.push_back({std::string{sources_.path(row.source)}, row.category, false});
-            } else {
-                auto const& entry{levels.entries[i]};
-                auto const& diagnostics{levels.diagnostics[entry.index]};
-                auto const path{diagnostics.strings.view(diagnostics.errors[0].source_path)};
-                entries.push_back({std::string{path}, row.category, false});
-            }
-        } else if (!std::ranges::contains(entries, row.metadata->id.value, &CatalogControl::id)) {
-            entries.push_back({row.metadata->id.value, row.category, true});
+    for (auto const& row : rows.levels) {
+        if (!std::ranges::contains(entries, row.metadata.id.value, &CatalogControl::id)) {
+            entries.push_back({row.metadata.id.value, row.category});
         }
     }
     menu_.replace_catalog(std::move(entries), settings_.view());
 
-    auto const valid_count{static_cast<std::uint32_t>(count)};
-    level_definitions_.reserve(valid_count);
-    level_sources_.reserve(valid_count);
-    for (std::uint32_t i{}; i < level_count; ++i) {
-        auto const& row{rows.levels[i]};
-        if (row.metadata) {
-            append_level(std::move(levels.definitions[levels.entries[i].index]), row.source);
-        }
+    level_definitions_.reserve(count);
+    level_sources_.reserve(count);
+    for (auto const& entry : loaded.levels.entries) {
+        append_level(std::move(loaded.levels.definitions[entry.index]), entry.source);
     }
 }
 

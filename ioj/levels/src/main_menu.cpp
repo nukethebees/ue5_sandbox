@@ -172,7 +172,7 @@ auto MainMenu::content_targets(PlayerSettingsView const& settings,
             if (level.visible_in(category_)) {
                 targets.push_back(MenuTarget{level.id});
                 if (level.id == selected_level_) {
-                    can_launch = level.available;
+                    can_launch = true;
                 }
             }
         }

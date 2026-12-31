@@ -14,7 +14,6 @@
 #include <ioj/files.h>
 #include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/authoring/level_parser.h>
-#include <ioj/levels/diagnostics.h>
 #include <ioj/paths.h>
 #include <ioj/profiling/executable_lifetime.h>
 #include <ioj/s7/sources.h>
@@ -105,56 +104,30 @@ auto game_project_directory(ApplicationErrors& errors) noexcept
     return paths::parent(paths::parent(binary_directory));
 }
 
-auto compilation_error(levels::LevelCompilationErrors const& messages) -> std::string {
-    std::string result;
-    for (auto const& message : messages) {
-        if (!result.empty()) {
-            result.push_back('\n');
-        }
-        result.append(message);
-    }
-    return result;
-}
-
-auto run_headless(BenchmarkArgs const& args) -> std::expected<void, std::string> {
+void run_headless(BenchmarkArgs const& args) {
     s7::S7Sources sources;
-    auto source{s7::S7FileIndex::Invalid};
-    auto definition{
-        levels::authoring::read_script_file(
-            sources, args.level_path, std::nullopt, "level-definition", nullptr, &source)
-            .and_then([&](s7::Ast const& ast) {
-                return levels::with_source_path(levels::authoring::parse_level(ast, ast.root),
-                                                sources.path(source));
-            })};
-    if (!definition) {
-        return std::unexpected{levels::format_diagnostics(definition.error())};
-    }
+    auto ast{levels::authoring::read_script_file(
+        sources, args.level_path, std::nullopt, "level-definition")};
+    auto definition{levels::authoring::parse_level(ast, ast.root)};
 
     sim::LevelRunTiming const timing{.time_scale = PositiveFinite<double>::make(args.game_speed)};
-    auto built{sim::make_level_simulation_init_data(*definition, sim::LevelSimInitData{}, timing)};
-    if (!built) {
-        return std::unexpected{compilation_error(built.error())};
-    }
+    auto built{sim::make_level_simulation_init_data(definition, sim::LevelSimInitData{}, timing)};
 
     std::optional<sim::LevelResult> result;
-    sim::LevelSim simulation{std::move(*built), result};
+    sim::LevelSim simulation{std::move(built), result};
     if (result) {
-        return {};
+        return;
     }
 
     auto const& clock{simulation.clock()};
     auto const ticks{
         levels::compile_timer_duration(Duration::make(args.simulated_seconds), clock.tick_rate())};
-    if (!ticks) {
-        return std::unexpected{compilation_error(ticks.error())};
-    }
 
-    simulation.queue_level_end(*ticks);
+    simulation.queue_level_end(ticks);
     simulation.start();
     while (!result) {
         result = simulation.advance(clock.tick_period());
     }
-    return {};
 }
 
 auto run_game(CliArgs args,
@@ -183,14 +156,8 @@ auto run_game(CliArgs args,
     }
 
     if (benchmark && args.launch_display_mode == LaunchDisplayMode::Headless) {
-        try {
-            if (auto result{run_headless(args.benchmark)}; !result) {
-                return errors.fatal(LoadLevel, result.error());
-            }
-            return std::nullopt;
-        } catch (std::exception const& error) {
-            return errors.fatal(UnexpectedException, error.what());
-        }
+        run_headless(args.benchmark);
+        return std::nullopt;
     }
 
     auto const settings_path{strings.view(game_paths.preferences_path())};
@@ -233,15 +200,7 @@ auto run_game(CliArgs args,
     s7::S7Sources sources;
     PlayerSettings settings;
     auto const preferences{sources.files().register_path(settings_path.as_view())};
-    try {
-        if (auto result{settings.load(
-                sources, scripts_directory.as_view(), preferences, *desktop, requested_mode)};
-            !result) {
-            return errors.fatal(LoadSettings, result.error());
-        }
-    } catch (std::exception const& error) {
-        return errors.fatal(UnexpectedException, error.what());
-    }
+    settings.load(sources, scripts_directory.as_view(), preferences, *desktop, requested_mode);
 
     if (auto display{
             initial_display(requested_mode, args.initial_window_size, settings.saved_display())}) {

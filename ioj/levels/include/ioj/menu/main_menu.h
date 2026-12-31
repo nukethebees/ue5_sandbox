@@ -93,7 +93,6 @@ struct MenuUpdate {
 struct CatalogControl {
     std::string id;
     levels::authoring::LevelCatalogCategory category;
-    bool available;
 
     auto visible_in(levels::authoring::LevelCatalogCategory tab) const -> bool {
         return category == tab;
@@ -114,7 +113,6 @@ class MainMenu {
 
     auto settings_draft() -> GameSettingsEditState& { return draft_; }
     void remember_level(std::string id) { selected_level_ = std::move(id); }
-    void clear_catalog() { levels_.clear(); }
     void replace_catalog(VirtualArray<CatalogControl> entries, PlayerSettingsView const& settings);
 
     auto pause_item() const -> host::PauseMenuItem;

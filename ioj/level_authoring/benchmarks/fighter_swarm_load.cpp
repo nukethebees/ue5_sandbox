@@ -1,10 +1,9 @@
 #include "level_processing.h"
-#include <ioj/levels/diagnostics.h>
 #include <ioj/levels/entity_spawn_definition.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/rotator_types.h>
+#include <ioj/s7/ast.h>
 #include <ioj/s7/ast_limits.h>
-#include <ioj/s7/ast_result.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/interpreter_options.h>
 #include <ioj/s7/sources.h>
@@ -64,19 +63,13 @@ auto check_fighters(ioj::levels::LevelDefinition const& level) -> bool {
 auto run_phase(s7::Interpreter& interpreter,
                s7::S7Sources& sources,
                std::string_view procedure,
-               s7::AstLimits limits = {}) -> s7::AstResult {
+               s7::AstLimits limits = {}) -> s7::Ast {
     auto const source{std::format("(import \"FighterSwarmBenchmark/load-phases.scm\" {0}) "
                                   "(export result) (define result ({0}))",
                                   procedure)};
-    return interpreter.import_source_ast(sources, source, procedure, "result", limits);
+    return interpreter.import_source_ast(sources, source, "result", limits);
 }
 
-auto report_error(s7::AstDiagnostics const& diagnostics) -> int {
-    for (auto const& diagnostic : diagnostics) {
-        std::println(stderr, "{}: {}", diagnostic.node_path, diagnostic.message);
-    }
-    return 1;
-}
 }
 
 int main(int argc, char** argv) {
@@ -90,52 +83,33 @@ int main(int argc, char** argv) {
     s7::S7Sources sources;
     auto interpreter{std::make_unique<s7::Interpreter>(
         s7::InterpreterOptions{.script_library_root_utf8 = argv[1]})};
-    auto const ready{interpreter->import_ast(
+    [[maybe_unused]] auto const ready{interpreter->import_ast(
         sources, argv[1], "FighterSwarmBenchmark/load-phases.scm", "ready")};
-    if (!ready) {
-        return report_error(ready.error());
-    }
 
     auto const setup{Clock::now()};
-    auto const built{
+    [[maybe_unused]] auto const built{
         run_phase(*interpreter,
                   sources,
                   std::string_view{argv[2]} == "grid" ? "build-grid!" : "build-direct!")};
-    if (!built) {
-        return report_error(built.error());
-    }
 
     auto const formation{Clock::now()};
-    auto const constructed{run_phase(*interpreter, sources, "construct!")};
-    if (!constructed) {
-        return report_error(constructed.error());
-    }
+    [[maybe_unused]] auto const constructed{run_phase(*interpreter, sources, "construct!")};
 
     auto const constructed_at{Clock::now()};
     auto const ast{run_phase(*interpreter,
                              sources,
                              "finished-level",
                              {.max_nodes = 3'000'000, .max_child_indices = 3'000'000})};
-    if (!ast) {
-        return report_error(ast.error());
-    }
 
     auto const materialized{Clock::now()};
     interpreter.reset();
     auto const released{Clock::now()};
 
-    auto input{authoring::read_level_input(*ast, ast->root)};
-    if (!input) {
-        return report_error(input.error());
-    }
+    auto input{authoring::read_level_input(ast, ast.root)};
 
     auto const decoded{Clock::now()};
-    auto const level{authoring::detail::process_level(std::move(*input))};
+    auto const level{authoring::detail::process_level(std::move(input))};
     auto const finished{Clock::now()};
-    if (!level) {
-        std::println(stderr, "{}", ioj::levels::format_diagnostics(level.error()));
-        return 1;
-    }
 
     PROCESS_MEMORY_COUNTERS memory{};
     if (!GetProcessMemoryInfo(GetCurrentProcess(), &memory, sizeof(memory))) {
@@ -143,7 +117,7 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    if (!check_fighters(*level)) {
+    if (!check_fighters(level)) {
         return 1;
     }
 
@@ -159,6 +133,6 @@ int main(int argc, char** argv) {
                  milliseconds(decoded, finished),
                  milliseconds(start, finished),
                  static_cast<double>(memory.PeakWorkingSetSize) / 1048576.,
-                 ast->nodes.size());
+                 ast.nodes.size());
     return 0;
 }
