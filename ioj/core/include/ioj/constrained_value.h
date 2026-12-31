@@ -63,7 +63,7 @@ class ConstrainedValue {
     }
 
     // Require the value to satisfy the policy.
-    [[nodiscard]] static auto
+    [[nodiscard]] static constexpr auto
         make(value_type value,
              std::source_location const location = std::source_location::
                  current()) noexcept(std::is_nothrow_move_constructible_v<value_type> &&

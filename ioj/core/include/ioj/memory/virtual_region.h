@@ -1,10 +1,12 @@
 #pragma once
 
 #include <ioj/constrained_numbers.h>
+#include <ioj/require.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <utility>
 
 namespace ioj::memory {
 
@@ -25,14 +27,22 @@ class VirtualRegion {
     static constexpr PageCount max_capacity_pages{std::numeric_limits<PageCount>::max() /
                                                   pages_per_commitment * pages_per_commitment};
 
-    VirtualRegion() noexcept;
-    explicit VirtualRegion(Positive<PageCount> capacity) noexcept;
+    constexpr VirtualRegion() noexcept
+        : capacity_pages_{static_cast<PageCount>((1u << 30) / os_page_size)} {}
+
+    explicit constexpr VirtualRegion(Positive<PageCount> const capacity) noexcept {
+        require(capacity <= max_capacity_pages, "VirtualRegion page count overflows");
+        capacity_pages_ = round_up_pages(capacity);
+    }
     ~VirtualRegion() noexcept;
 
     VirtualRegion(VirtualRegion const&) = delete;
     auto operator=(VirtualRegion const&) -> VirtualRegion& = delete;
 
-    VirtualRegion(VirtualRegion&& other) noexcept;
+    constexpr VirtualRegion(VirtualRegion&& other) noexcept
+        : base_{std::exchange(other.base_, nullptr)}
+        , capacity_pages_{other.capacity_pages_}
+        , committed_pages_{std::exchange(other.committed_pages_, 0u)} {}
     auto operator=(VirtualRegion&& other) noexcept -> VirtualRegion&;
 
     auto data() const noexcept -> std::byte* { return base_; }
@@ -43,6 +53,11 @@ class VirtualRegion {
     void unchecked_ensure_committed(PageCount pages) noexcept;
 
   private:
+    static constexpr auto round_up_pages(PageCount const pages) noexcept -> PageCount {
+        constexpr auto unit{pages_per_commitment};
+        return (1 + (pages - 1) / unit) * unit;
+    }
+
     void release() noexcept;
 
     std::byte* base_{nullptr};

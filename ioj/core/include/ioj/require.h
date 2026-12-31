@@ -8,7 +8,7 @@ namespace detail {
 [[noreturn]] void require_failed(std::string_view message, std::source_location location) noexcept;
 }
 
-inline void
+constexpr void
     require(bool const condition,
             std::string_view const message,
             std::source_location const location = std::source_location::current()) noexcept {

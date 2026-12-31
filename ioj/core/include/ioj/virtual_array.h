@@ -31,13 +31,13 @@ class VirtualArray {
   public:
     using size_type = std::uint32_t;
 
-    VirtualArray() noexcept = default;
-    explicit VirtualArray(Positive<size_type> const capacity) noexcept
+    constexpr VirtualArray() noexcept = default;
+    explicit constexpr VirtualArray(Positive<size_type> const capacity) noexcept
         : region_{capacity_pages(capacity)} {}
     ~VirtualArray() noexcept { clear(); }
 
     VirtualArray(VirtualArray const&) = delete;
-    VirtualArray(VirtualArray&& other) noexcept
+    constexpr VirtualArray(VirtualArray&& other) noexcept
         : region_{std::move(other.region_)}
         , size_{std::exchange(other.size_, 0)}
         , capacity_{std::exchange(other.capacity_, 0)} {}
@@ -217,14 +217,14 @@ class VirtualArray {
             std::min<std::size_t>(bytes / sizeof(T), std::numeric_limits<size_type>::max()));
     }
 
-    static auto required_pages(size_type const element_count) noexcept
+    static constexpr auto required_pages(size_type const element_count) noexcept
         -> memory::VirtualRegion::PageCount {
         auto const bytes{element_count * sizeof(T)};
         return static_cast<memory::VirtualRegion::PageCount>(1 +
                                                              (bytes - 1) / memory::os_page_size);
     }
 
-    static auto capacity_pages(Positive<size_type> const element_count) noexcept
+    static constexpr auto capacity_pages(Positive<size_type> const element_count) noexcept
         -> Positive<memory::VirtualRegion::PageCount> {
         constexpr auto maximum{memory::VirtualRegion::max_capacity_pages * memory::os_page_size /
                                sizeof(T)};

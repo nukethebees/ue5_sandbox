@@ -12,11 +12,6 @@
 
 namespace ioj::memory {
 namespace {
-auto round_up_pages(VirtualRegion::PageCount const pages) noexcept -> VirtualRegion::PageCount {
-    constexpr auto unit{VirtualRegion::pages_per_commitment};
-    return (1 + (pages - 1) / unit) * unit;
-}
-
 auto reserve_with_flags(std::size_t const bytes, ULONG const flags) noexcept -> std::byte* {
     auto* const reservation{
         VirtualAlloc2(nullptr, nullptr, bytes, MEM_RESERVE | flags, PAGE_NOACCESS, nullptr, 0)};
@@ -56,22 +51,9 @@ void release_bytes(std::byte* const base) noexcept {
     }
 }
 
-VirtualRegion::VirtualRegion() noexcept
-    : capacity_pages_{static_cast<PageCount>((1u << 30) / os_page_size)} {}
-
-VirtualRegion::VirtualRegion(Positive<PageCount> const capacity) noexcept {
-    require(capacity <= max_capacity_pages, "VirtualRegion page count overflows");
-    capacity_pages_ = round_up_pages(capacity);
-}
-
 VirtualRegion::~VirtualRegion() noexcept {
     release();
 }
-
-VirtualRegion::VirtualRegion(VirtualRegion&& other) noexcept
-    : base_{std::exchange(other.base_, nullptr)}
-    , capacity_pages_{other.capacity_pages_}
-    , committed_pages_{std::exchange(other.committed_pages_, 0u)} {}
 
 auto VirtualRegion::operator=(VirtualRegion&& other) noexcept -> VirtualRegion& {
     if (this != &other) {
