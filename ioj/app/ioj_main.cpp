@@ -125,7 +125,9 @@ auto run_game(CliArgs args,
 
     FileManager files;
     GamePaths game_paths;
-    game_paths.setup(strings, files, errors, args, project_directory);
+    if (auto error{game_paths.setup(strings, files, errors, args, project_directory)}) {
+        return error;
+    }
 
     try {
         auto const benchmark{args.command == CliCommand::Benchmark};
@@ -147,10 +149,14 @@ auto run_game(CliArgs args,
             }
         }
 
-        auto profile_manager{ProfileManager::open(save_directory, scripts_directory)};
+        auto const save_directory{strings.view(game_paths.save_directory())};
+        auto const scripts_directory{strings.view(game_paths.scripts_directory())};
+        auto profile_manager{
+            ProfileManager::open(save_directory.as_view(), scripts_directory.as_view())};
         if (!profile_manager) {
-            return errors.fatal(OpenProfiles,
-                                std::format("{} in {}", profile_manager.error(), save_directory));
+            return errors.fatal(
+                OpenProfiles,
+                std::format("{} in {}", profile_manager.error(), save_directory.as_view()));
         }
 
         SDL_SetMainReady();
@@ -169,9 +175,6 @@ auto run_game(CliArgs args,
             return errors.fatal(InitializeSdl, SDL_GetError());
         }
 
-        FrameArray<char> position_buffer;
-        auto const position_path{
-            paths::join(paths::parent(settings_path), "window-position.txt", position_buffer)};
         auto window{Window::create()};
         if (!window) {
             return errors.fatal(ConfigureWindow, window.error());
@@ -182,11 +185,13 @@ auto run_game(CliArgs args,
             return errors.fatal(ConfigureWindow, desktop.error());
         }
 
+        auto const settings_path{strings.view(game_paths.preferences_path())};
+        auto const position_path{strings.view(game_paths.window_position_path())};
         s7::S7Sources sources;
         PlayerSettings settings;
         if (auto result{settings.load(sources,
-                                      scripts_directory,
-                                      sources.files().register_path(settings_path),
+                                      scripts_directory.as_view(),
+                                      sources.files().register_path(settings_path.as_view()),
                                       *desktop,
                                       requested_mode)};
             !result) {
@@ -196,9 +201,10 @@ auto run_game(CliArgs args,
         if (auto display{initial_display(
                 requested_mode, args.initial_window_size, settings.saved_display())}) {
             if (display->mode == GameWindowMode::Windowed) {
-                if (auto result{window->restore_position(args.files,
-                                                         args.files.register_path(position_path),
-                                                         args.initial_window_position)};
+                if (auto result{
+                        window->restore_position(args.files,
+                                                 args.files.register_path(position_path.as_view()),
+                                                 args.initial_window_position)};
                     !result) {
                     return errors.fatal(ConfigureWindow, result.error());
                 }
@@ -225,9 +231,9 @@ auto run_game(CliArgs args,
                                 std::move(settings),
                                 std::move(*profile_manager),
                                 std::move(game_paths),
-                                scripts_directory,
-                                settings_path,
-                                position_path,
+                                scripts_directory.as_view(),
+                                settings_path.as_view(),
+                                position_path.as_view(),
                                 args.command == CliCommand::Benchmark ? RunMode::Benchmark
                                                                       : RunMode::Play};
 
