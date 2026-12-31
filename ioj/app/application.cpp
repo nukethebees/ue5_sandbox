@@ -124,9 +124,6 @@ void Application::run_application_session(CliArgs const& args) {
     auto previous_input{std::chrono::steady_clock::now()};
     menu_.open(args.command == CliCommand::MainMenu ? MenuScreen::Main : MenuScreen::Closed);
     start_presentation();
-    if (errors_.has_fatal()) {
-        return;
-    }
 
     if (args.command != CliCommand::MainMenu) {
         queue_direct_launch(args);
@@ -178,10 +175,7 @@ void Application::start_presentation() {
     if (settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
         auto const& video{settings_.applied().video};
         WindowDisplaySettings const previous{video.window_mode, video.resolution};
-        if (auto result{window_.show(settings_)}; !result) {
-            errors_.fatal(ApplicationErrorKind::SdlError, result.error());
-            return;
-        }
+        window_.show(settings_);
         menu_.settings_draft().set_running_display(previous, {video.window_mode, video.resolution});
     }
 }
@@ -404,18 +398,12 @@ auto Application::dispatch_commands(DispatchContext context,
                 if (settings_.launch_display_mode() == LaunchDisplayMode::Headless) {
                     continue;
                 }
-                if (auto result{window_.toggle_fullscreen()}; !result) {
-                    errors_.warn(ApplicationErrorKind::SdlError, result.error());
-                    continue;
-                }
+                window_.toggle_fullscreen();
                 [[fallthrough]];
             case DispatchResult::SynchronizeResize: {
                 auto const& video{settings_.applied().video};
                 WindowDisplaySettings const previous{video.window_mode, video.resolution};
-                if (auto result{window_.synchronize_resize(settings_)}; !result) {
-                    errors_.fatal(ApplicationErrorKind::SdlError, result.error());
-                    return DispatchResult::Leave;
-                }
+                window_.synchronize_resize(settings_);
 
                 menu_.settings_draft().set_running_display(previous,
                                                            {video.window_mode, video.resolution});

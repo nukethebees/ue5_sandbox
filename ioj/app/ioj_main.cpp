@@ -8,6 +8,7 @@
 #include "app/engine.h"
 #include "app/game_paths.h"
 #include "app/run_mode.h"
+#include "app/window.h"
 #include <ioj/constrained_numbers.h>
 #include <ioj/duration.h>
 #include <ioj/file_manager.h>
@@ -187,41 +188,27 @@ auto run_game(CliArgs args,
         requested_mode = LaunchDisplayMode::Windowed;
     }
 
-    auto window{Window::create(errors)};
-    if (!window) {
-        return window.error();
-    }
-
-    auto desktop{window->desktop_resolution(errors)};
-    if (!desktop) {
-        return desktop.error();
-    }
+    auto window{Window::create()};
+    auto const desktop{window.desktop_resolution()};
 
     s7::S7Sources sources;
     PlayerSettings settings;
     auto const preferences{sources.files().register_path(settings_path.as_view())};
-    settings.load(sources, scripts_directory.as_view(), preferences, *desktop, requested_mode);
+    settings.load(sources, scripts_directory.as_view(), preferences, desktop, requested_mode);
 
     if (auto display{
             initial_display(requested_mode, args.initial_window_size, settings.saved_display())}) {
         if (display->mode == GameWindowMode::Windowed &&
             args.initial_window_position != WindowPosition{}) {
-            if (auto error{window->set_position(args.initial_window_position, errors)}) {
-                return error;
-            }
+            window.set_position(args.initial_window_position);
         }
 
-        auto actual{window->configure(*display, errors)};
-        if (!actual) {
-            return actual.error();
-        }
-
-        settings.set_running_display(*actual);
+        settings.set_running_display(window.configure(*display));
     }
 
     try {
         Application application{errors,
-                                std::move(*window),
+                                std::move(window),
                                 std::move(sources),
                                 std::move(settings),
                                 std::move(game_paths),

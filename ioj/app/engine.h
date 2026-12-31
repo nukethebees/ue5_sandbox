@@ -13,7 +13,6 @@
 namespace ioj {
 inline constexpr ScreenResolution startup_size{1280, 720};
 
-using PlatformResult = std::expected<void, std::string>;
 using FilesystemPathResult = std::expected<std::string_view, std::string>;
 
 auto local_app_data(FrameArray<char>& output) noexcept -> FilesystemPathResult;
