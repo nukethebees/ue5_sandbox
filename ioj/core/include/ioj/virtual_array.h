@@ -20,9 +20,13 @@ namespace ioj {
 // Grow without relocating existing elements.
 template <typename T>
 class VirtualArray {
+    static constexpr auto max_page_count{
+        std::numeric_limits<memory::VirtualRegion::PageCount>::max()};
+    static constexpr auto max_pages_in_size_t{std::numeric_limits<std::size_t>::max() /
+                                              memory::os_page_size};
+
     static_assert(alignof(T) <= memory::os_page_size);
-    static_assert(std::numeric_limits<memory::VirtualRegion::PageCount>::max() <=
-                  std::numeric_limits<std::size_t>::max() / memory::os_page_size);
+    static_assert(max_page_count <= max_pages_in_size_t);
 
   public:
     using size_type = std::uint32_t;
