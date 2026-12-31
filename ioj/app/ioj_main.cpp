@@ -50,7 +50,7 @@ auto reset_player_data(PlayerResets targets,
                        FileManager& files,
                        FileId settings_path,
                        FileId save_directory,
-                       ApplicationErrors& errors) -> std::optional<ErrorHandle> {
+                       ApplicationErrors& errors) noexcept -> std::optional<ErrorHandle> {
     if (targets.preferences()) {
         if (auto result{files.remove_file(settings_path)}; !result) {
             return errors.add_file_error(files.path(settings_path), result.error());
@@ -70,7 +70,7 @@ auto select_level(FileManager& files,
                   ApplicationErrors& errors,
                   FileId& id,
                   std::string_view project,
-                  bool benchmark) -> std::optional<ErrorHandle> {
+                  bool benchmark) noexcept -> std::optional<ErrorHandle> {
     auto const input{files.path(id)};
     auto const absolute{
         input.starts_with("\\\\") || input.starts_with("//") ||
