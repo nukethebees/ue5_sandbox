@@ -241,10 +241,9 @@ auto Application::present_menu_frame(DispatchContext context) -> DispatchResult 
 }
 
 void Application::queue_direct_launch(CliArgs const& args) {
-    auto const level_file{args.command == CliCommand::Benchmark ? args.benchmark.level_path
+    auto const level_path{args.command == CliCommand::Benchmark ? args.benchmark.level_path
                           : args.command == CliCommand::Observe ? args.observe.level
                                                                 : args.play.level};
-    auto const level_path{args.files.path(level_file)};
     auto source{s7::S7FileIndex::Invalid};
     auto definition{levels::authoring::read_script_file(
                         sources_, level_path, std::nullopt, "level-definition", nullptr, &source)

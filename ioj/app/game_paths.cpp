@@ -18,8 +18,7 @@ auto GamePaths::setup(Strings& strings,
                       ApplicationErrors& errors,
                       CliArgs const& args,
                       std::string_view project_directory) noexcept -> std::optional<ErrorHandle> {
-    auto const input{args.user_directory == FileId{} ? game_dir
-                                                     : args.files.path(args.user_directory)};
+    auto const input{args.user_directory.empty() ? game_dir : args.user_directory};
     FrameArray<char> user_buffer;
     auto const user{absolute_path(input, user_buffer)};
     if (!user) {
