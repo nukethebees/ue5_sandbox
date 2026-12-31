@@ -20,7 +20,6 @@ target_sources(ioj-exceptions
     cli_args.cpp
     headless.cpp
     ioj_main.cpp
-    startup.cpp
     application.cpp
     application_command_manager.cpp
     menu_ui.cpp
@@ -29,7 +28,7 @@ target_sources(ioj-exceptions
     windows/system.cpp
     windows/system_capabilities.cpp
 )
-set_source_files_properties(startup.cpp
+set_source_files_properties(ioj_main.cpp
   TARGET_DIRECTORY ioj-exceptions
   PROPERTIES
     COMPILE_DEFINITIONS ${sdl_main_definitions}
