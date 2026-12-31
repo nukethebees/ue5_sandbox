@@ -5,8 +5,670 @@
     "minor": 4,
     "patch": 2
   },
-  "include": [
-    "cmake/presets/ioj.json",
-    "cmake/presets/ioj-benchmarks.json"
+  "vendor": {
+    "nukethebees.dev/preset-generator": {
+      "generated": true,
+      "source": "cmake/presets/generate.py",
+      "warning": "Generated file. Do not edit manually."
+    }
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "architecture": {
+        "value": "x64",
+        "strategy": "external"
+      },
+      "toolset": {
+        "value": "host=x64,version=14.50.35717",
+        "strategy": "external"
+      },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "toolchainFile": "${sourceDir}/cmake/toolchains/windows-clang-cl.cmake",
+      "cacheVariables": {
+        "IOJ_ENABLE_PROFILING": true,
+        "IOJ_BUILD_DEVELOPER_TOOLS": true,
+        "CMAKE_UNITY_BUILD_BATCH_SIZE": "8",
+        "CMAKE_C_COMPILER_LAUNCHER": "ccache;compiler_check=content",
+        "CMAKE_CXX_COMPILER_LAUNCHER": "ccache;compiler_check=content;sloppiness=pch_defines,time_macros"
+      },
+      "vendor": {
+        "microsoft.com/VisualStudioSettings/CMake/1.0": {
+          "intelliSenseMode": "windows-clangcl-x64",
+          "intelliSenseOptions": {
+            "useCompilerDefaults": false
+          }
+        }
+      }
+    },
+    {
+      "name": "win-x64-clangcl-debug",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "IOJ_ENABLE_ASAN": false,
+        "CMAKE_UNITY_BUILD": false
+      }
+    },
+    {
+      "name": "win-x64-clangcl-debug-unity",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "IOJ_ENABLE_ASAN": false,
+        "CMAKE_UNITY_BUILD": true
+      }
+    },
+    {
+      "name": "win-x64-clangcl-debug-asan",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "IOJ_ENABLE_ASAN": true,
+        "CMAKE_UNITY_BUILD": false
+      }
+    },
+    {
+      "name": "win-x64-clangcl-debug-asan-unity",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "IOJ_ENABLE_ASAN": true,
+        "CMAKE_UNITY_BUILD": true
+      },
+      "environment": {
+        "ASAN_OPTIONS": "detect_odr_violation=0"
+      }
+    },
+    {
+      "name": "win-x64-clangcl-release",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "IOJ_ENABLE_ASAN": false,
+        "CMAKE_UNITY_BUILD": false
+      }
+    },
+    {
+      "name": "win-x64-clangcl-release-unity",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "IOJ_ENABLE_ASAN": false,
+        "CMAKE_UNITY_BUILD": true
+      }
+    },
+    {
+      "name": "win-x64-clangcl-release-asan",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "IOJ_ENABLE_ASAN": true,
+        "CMAKE_UNITY_BUILD": false
+      }
+    },
+    {
+      "name": "win-x64-clangcl-release-asan-unity",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "IOJ_ENABLE_ASAN": true,
+        "CMAKE_UNITY_BUILD": true
+      },
+      "environment": {
+        "ASAN_OPTIONS": "detect_odr_violation=0"
+      }
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "IOJ_ENABLE_ASAN": false,
+        "CMAKE_UNITY_BUILD": false
+      }
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-unity",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "IOJ_ENABLE_ASAN": false,
+        "CMAKE_UNITY_BUILD": true
+      }
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "IOJ_ENABLE_ASAN": true,
+        "CMAKE_UNITY_BUILD": false
+      }
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan-unity",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "IOJ_ENABLE_ASAN": true,
+        "CMAKE_UNITY_BUILD": true
+      },
+      "environment": {
+        "ASAN_OPTIONS": "detect_odr_violation=0"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "build-base",
+      "hidden": true,
+      "targets": [
+        "ioj-tests",
+        "ioj-soa-benchmarks",
+        "developer-tools-build"
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-debug",
+      "inherits": "build-base",
+      "configurePreset": "win-x64-clangcl-debug"
+    },
+    {
+      "name": "win-x64-clangcl-debug-unity",
+      "inherits": "build-base",
+      "configurePreset": "win-x64-clangcl-debug-unity"
+    },
+    {
+      "name": "win-x64-clangcl-debug-asan",
+      "inherits": "build-base",
+      "configurePreset": "win-x64-clangcl-debug-asan"
+    },
+    {
+      "name": "win-x64-clangcl-debug-asan-unity",
+      "inherits": "build-base",
+      "configurePreset": "win-x64-clangcl-debug-asan-unity"
+    },
+    {
+      "name": "win-x64-clangcl-release",
+      "inherits": "build-base",
+      "configurePreset": "win-x64-clangcl-release"
+    },
+    {
+      "name": "win-x64-clangcl-release-unity",
+      "inherits": "build-base",
+      "configurePreset": "win-x64-clangcl-release-unity"
+    },
+    {
+      "name": "win-x64-clangcl-release-asan",
+      "inherits": "build-base",
+      "configurePreset": "win-x64-clangcl-release-asan"
+    },
+    {
+      "name": "win-x64-clangcl-release-asan-unity",
+      "inherits": "build-base",
+      "configurePreset": "win-x64-clangcl-release-asan-unity"
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo",
+      "inherits": "build-base",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo"
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-unity",
+      "inherits": "build-base",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo-unity"
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan",
+      "inherits": "build-base",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo-asan"
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan-unity",
+      "inherits": "build-base",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo-asan-unity"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "test-base",
+      "hidden": true,
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "win-x64-clangcl-debug-test",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-debug"
+    },
+    {
+      "name": "win-x64-clangcl-debug-unity-test",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-debug-unity"
+    },
+    {
+      "name": "win-x64-clangcl-debug-asan-test",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-debug-asan"
+    },
+    {
+      "name": "win-x64-clangcl-debug-asan-unity-test",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-debug-asan-unity"
+    },
+    {
+      "name": "win-x64-clangcl-release-test",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-release"
+    },
+    {
+      "name": "win-x64-clangcl-release-unity-test",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-release-unity"
+    },
+    {
+      "name": "win-x64-clangcl-release-asan-test",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-release-asan"
+    },
+    {
+      "name": "win-x64-clangcl-release-asan-unity-test",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-release-asan-unity"
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-test",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo"
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-unity-test",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo-unity"
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan-test",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo-asan"
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan-unity-test",
+      "inherits": "test-base",
+      "configurePreset": "win-x64-clangcl-relwithdebinfo-asan-unity"
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "win-x64-clangcl-debug",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-debug"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-debug"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-debug-test",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-debug"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-debug"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-debug-test"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-debug-unity",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-debug-unity"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-debug-unity"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-debug-unity-test",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-debug-unity"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-debug-unity"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-debug-unity-test"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-debug-asan",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-debug-asan"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-debug-asan"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-debug-asan-test",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-debug-asan"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-debug-asan"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-debug-asan-test"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-debug-asan-unity",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-debug-asan-unity"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-debug-asan-unity"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-debug-asan-unity-test",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-debug-asan-unity"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-debug-asan-unity"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-debug-asan-unity-test"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-release",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-release"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-release"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-release-test",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-release"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-release"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-release-test"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-release-unity",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-release-unity"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-release-unity"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-release-unity-test",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-release-unity"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-release-unity"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-release-unity-test"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-release-asan",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-release-asan"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-release-asan"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-release-asan-test",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-release-asan"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-release-asan"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-release-asan-test"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-release-asan-unity",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-release-asan-unity"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-release-asan-unity"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-release-asan-unity-test",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-release-asan-unity"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-release-asan-unity"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-release-asan-unity-test"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-relwithdebinfo"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-relwithdebinfo"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-test",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-relwithdebinfo"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-relwithdebinfo"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-relwithdebinfo-test"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-unity",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-relwithdebinfo-unity"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-relwithdebinfo-unity"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-unity-test",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-relwithdebinfo-unity"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-relwithdebinfo-unity"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-relwithdebinfo-unity-test"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-relwithdebinfo-asan"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-relwithdebinfo-asan"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan-test",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-relwithdebinfo-asan"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-relwithdebinfo-asan"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-relwithdebinfo-asan-test"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan-unity",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-relwithdebinfo-asan-unity"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-relwithdebinfo-asan-unity"
+        }
+      ]
+    },
+    {
+      "name": "win-x64-clangcl-relwithdebinfo-asan-unity-test",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "win-x64-clangcl-relwithdebinfo-asan-unity"
+        },
+        {
+          "type": "build",
+          "name": "win-x64-clangcl-relwithdebinfo-asan-unity"
+        },
+        {
+          "type": "test",
+          "name": "win-x64-clangcl-relwithdebinfo-asan-unity-test"
+        }
+      ]
+    }
   ]
 }
