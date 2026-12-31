@@ -37,7 +37,6 @@ struct ObserveArgs {
 
 
 struct CliArgs {
-    FileManager files;
     CliCommand command{CliCommand::MainMenu};
     PlayArgs play;
     ObserveArgs observe;

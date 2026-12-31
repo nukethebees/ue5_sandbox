@@ -124,6 +124,7 @@ auto run_game(CliArgs args,
               ApplicationErrors& errors) -> std::optional<ErrorHandle> {
     using enum ApplicationErrorKind;
 
+    FileManager files;
     GamePaths game_paths;
     game_paths.setup(strings, errors);
 
