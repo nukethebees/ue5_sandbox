@@ -37,7 +37,7 @@ Carrier launches share `:max-live-auto-spawned-fighters` across teams, including
                   (minefield :position #(100000 0 0) :shape 'box :half-extents #(20000 10000 5000) :count 50))
 ```
 
-Run a saved level headlessly with `./out/build/ioj/bin/ioj-headless.exe benchmark --level LevelScripts/Batch_benchmark/Batch_benchmark.scm --seconds 10`.
+Run a saved level headlessly with `./out/build/win-x64-clangcl-release-unity/bin/ioj-headless.exe benchmark --level LevelScripts/Batch_benchmark/Batch_benchmark.scm --seconds 10`.
 
 [Level logic](docs/logic.md) · [Loading pipeline](../GAME_ARCHITECTURE.md#level-loading) · [Play and observe](../ioj/app/README.md)
 

@@ -38,14 +38,14 @@ The printed directory contains `manifest.json`, source diffs and either `prepara
 
 | Action | Command |
 |---|---|
-| Configure Release | `cmake --preset ioj-benchmark` |
-| Build the core benchmarks | `cmake --build out/build/ioj-benchmark --target ioj-core-benchmarks` |
-| Set the executable path | `$bench = './out/build/ioj-benchmark/ioj/core/benchmarks/ioj-core-benchmarks.exe'` |
+| Configure Release | `cmake --preset win-x64-clangcl-release-unity` |
+| Build the core benchmarks | `cmake --build out/build/win-x64-clangcl-release-unity --target ioj-core-benchmarks` |
+| Set the executable path | `$bench = './out/build/win-x64-clangcl-release-unity/ioj/core/benchmarks/ioj-core-benchmarks.exe'` |
 | List cases | `& $bench --benchmark_list_tests=true` |
 | Dry-run a selection | `& $bench --benchmark_filter='^virtual_array/multi_column/' --benchmark_dry_run=true` |
 | Create the output directory | `New-Item -ItemType Directory -Force .local/benchmarks` |
 | Measure and save JSON | `& $bench --benchmark_filter='^virtual_array/multi_column/' --benchmark_out=.local/benchmarks/core.json` |
-| Compare fighter loading | `cmake --build out/build/ioj-benchmark --target benchmark-fighter-swarm-load` |
+| Compare fighter loading | `cmake --build out/build/win-x64-clangcl-release-unity --target benchmark-fighter-swarm-load` |
 
 Fighter loading writes timings and peak memory to `.local/benchmarks/fighter-swarm-load/comparison.csv`.
 
@@ -54,9 +54,9 @@ Fighter loading writes timings and peak memory to `.local/benchmarks/fighter-swa
 | Action | Command |
 |---|---|
 | Measure rendering | `./ioj.exe benchmark --level <path> --seconds 20 --display-mode windowed` |
-| Build the standalone runner | `cmake --workflow --preset ioj-headless` |
-| Measure a headless level | `./out/build/ioj-benchmark/bin/ioj-headless.exe benchmark --level LevelScripts/Batch_benchmark/Batch_benchmark.scm --seconds 20` |
-| Profile a headless level | `./out/build/ioj-benchmark/bin/ioj-headless.exe --profiling benchmark --level $level --seconds 60` |
+| Build the standalone runner | `cmake --preset win-x64-clangcl-release-unity` then `cmake --build --preset win-x64-clangcl-release-unity --target ioj-headless` |
+| Measure a headless level | `./out/build/win-x64-clangcl-release-unity/bin/ioj-headless.exe benchmark --level LevelScripts/Batch_benchmark/Batch_benchmark.scm --seconds 20` |
+| Profile a headless level | `./out/build/win-x64-clangcl-release-unity/bin/ioj-headless.exe --profiling benchmark --level $level --seconds 60` |
 | Summarize simulation ticks | `& $driver tracy-report --trace .local/benchmarks/run.tracy --filter 'LevelSim::advance_tick' --sort p95` |
 
 Supply a positive duration in simulated seconds. Rendered benchmarks use the same elapsed time as gameplay, capped at 100 ms per frame. Headless runs supply one tick period per iteration. In both modes, `--game-speed` scales simulation time (integer 1–100, default 1). The level can end earlier through its own rules.

@@ -3,7 +3,9 @@
 Configure the database and select a subsystem.
 
 ```powershell
-cmake --preset win-x64-clangcl-debug-tidy
+cmake --preset win-x64-clangcl-debug -B out/build/win-x64-clangcl-debug/clang-tidy `
+  -DIOJ_ENABLE_CLANG_TIDY=ON -DIOJ_POLICY=OFF `
+  -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 ./out/host-tools/bin/coj.exe tidy --scope simulation --build-dir out/build/win-x64-clangcl-debug/clang-tidy
 ```
 

@@ -48,12 +48,12 @@ A `let` exposes its bindings only to its body, as in `((let ((op +)) op) 4f32 8f
 
 ## Format, generate and check
 
-Prepare both formatters with `.\CompileTools.ps1 lispb coj` from the repository root. `.\CompileTools.ps1 lispb` configures Release. In a fresh worktree, run `cmake --preset ioj` before the first `ioj` build.
+Prepare both formatters with `.\CompileTools.ps1 lispb coj` from the repository root. `.\CompileTools.ps1 lispb` configures Release. In a fresh worktree, run `cmake --preset win-x64-clangcl-debug-unity` before the first Debug Unity build.
 
 ```powershell
 .\out\host-tools\bin\coj.exe format-files .\out\host-tools\bin\lispb.exe --changed
-cmake --build --preset ioj --target generate-code
-cmake --build --preset ioj --target check-generated-code
+cmake --build --preset win-x64-clangcl-debug-unity --target generate-code
+cmake --build --preset win-x64-clangcl-debug-unity --target check-generated-code
 ```
 
 [Compiler architecture](ARCHITECTURE.md)

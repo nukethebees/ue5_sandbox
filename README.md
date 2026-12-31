@@ -28,9 +28,9 @@ Run from the repository root using PowerShell 7. After initializing submodules, 
 |---|---|
 | Initialize submodules | `./PowerShell/InitializeSubmodules.ps1` |
 | Install tools | `.\CompileTools.ps1 [--help]` |
-| CMake preset generator | `python cmake/presets/generate.py [--help]` |
-| Regenerate code | `cmake --workflow --preset generate-code` |
-| Build the standalone game library | `cmake --workflow --preset ioj-lean` |
-| Run simulation tests | `cmake --workflow --preset ioj-simulation-tests` |
-| Run all standalone tests | `cmake --workflow --preset ioj-tests` |
-| Run developer tool tests | `cmake --workflow --preset tool-tests` |
+| Regenerate presets | `python cmake/presets/generate.py` |
+| Regenerate code | `cmake --build --preset $p --target generate-code` |
+| Build the game library | `cmake --build --preset $p --target ioj` |
+| Build simulation tests | `cmake --build --preset $p --target ioj-simulation-tests` |
+| Run simulation tests | `ctest --preset "$p-test" -L '^ioj-simulation$' -LE soak` |
+| Run developer tool tests | `ctest --preset "$p-test" -L '^developer-tool$'` |

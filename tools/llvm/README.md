@@ -29,7 +29,7 @@ The production Release build uses a persistent ThinLTO cache in its build direct
 Set `LLVM_ROOT` before configuring the standalone build. CMake checks plugin activation during configuration.
 
 ```powershell
-cmake --preset ioj
+cmake --preset win-x64-clangcl-debug-unity
 ```
 
 [Ioj policy and CMake modes](../../docs/ioj-policy.md) · [Plugin architecture](policy/ARCHITECTURE.md) · [Upstream clang-tidy audits](../../docs/clang-tidy.md)
