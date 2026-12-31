@@ -6,7 +6,6 @@
 #include "ioj/levels/level_camera_definition.h"
 #include "ioj/levels/logic_definition.h"
 #include "ioj/levels/mine_placements.h"
-#include "ioj/s7/ast_result.h"
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/settings.h"
 #include "ioj/virtual_array.h"
@@ -36,8 +35,8 @@ struct LevelInput {
     VirtualArray<EntitySpawnDefinition> entities{};
 };
 struct CatalogInput {
-    VirtualArray<s7::ReadResult<std::string>> levels{};
-    VirtualArray<s7::ReadResult<std::string>> campaigns{};
+    VirtualArray<std::string> levels{};
+    VirtualArray<std::string> campaigns{};
 };
 } // namespace ioj::levels::authoring
 namespace ioj::s7 {

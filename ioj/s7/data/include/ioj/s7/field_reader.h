@@ -1,9 +1,9 @@
 #pragma once
 
+#include <ioj/require.h>
 #include <ioj/s7/reader.h>
 
 #include <algorithm>
-#include <cassert>
 #include <cstddef>
 #include <iterator>
 #include <optional>
@@ -13,7 +13,7 @@
 namespace ioj::s7 {
 template <typename T>
 auto take_field(std::optional<T>& staged) -> T {
-    assert(staged);
+    require(staged.has_value(), "Missing staged field");
     if constexpr (std::is_trivially_copy_constructible_v<T>) {
         return *staged;
     } else {
@@ -40,7 +40,7 @@ void read_record_field(DecodeContext context, T& destination) {
     }
 
     if constexpr (Construct) {
-        read_field(context, destination);
+        destination.emplace(read<typename T::value_type>(context.ast, context.node, context.mode));
     } else {
         decode_field(context, destination);
     }
