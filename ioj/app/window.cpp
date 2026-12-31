@@ -2,7 +2,6 @@
 
 #include <ioj/files.h>
 #include <ioj/frame_array.h>
-#include <ioj/host/messages.h>
 #include <ioj/paths.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/settings/game_window_mode.h>
@@ -111,8 +110,7 @@ auto Window::save_position(FileManager& files, FileId position_file) -> Platform
         });
 }
 
-auto Window::show(PlayerSettings& settings, host::IojToUnrealMessages& ioj_to_unreal)
-    -> PlatformResult {
+auto Window::show(PlayerSettings& settings) -> PlatformResult {
     if (!SDL_ShowWindow(window_) || !SDL_SyncWindow(window_)) {
         return std::unexpected{std::string{SDL_GetError()}};
     }
@@ -122,11 +120,10 @@ auto Window::show(PlayerSettings& settings, host::IojToUnrealMessages& ioj_to_un
         return std::unexpected{std::move(actual.error())};
     }
     settings.set_running_display(*actual);
-    return synchronize(ioj_to_unreal, host::ViewportOperation::Show, actual->resolution);
+    return update_position();
 }
 
-auto Window::synchronize_resize(PlayerSettings& settings, host::IojToUnrealMessages& ioj_to_unreal)
-    -> PlatformResult {
+auto Window::synchronize_resize(PlayerSettings& settings) -> PlatformResult {
     if (SDL_GetWindowFlags(window_) & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED)) {
         return {};
     }
@@ -136,7 +133,7 @@ auto Window::synchronize_resize(PlayerSettings& settings, host::IojToUnrealMessa
         return std::unexpected{std::move(actual.error())};
     }
     settings.set_running_display(*actual);
-    return synchronize(ioj_to_unreal, host::ViewportOperation::Resize, actual->resolution);
+    return update_position();
 }
 
 auto Window::toggle_fullscreen() -> PlatformResult {
@@ -164,9 +161,7 @@ auto Window::configure(WindowDisplaySettings requested)
     return actual;
 }
 
-auto Window::synchronize(host::IojToUnrealMessages& ioj_to_unreal,
-                         host::ViewportOperation operation,
-                         ScreenResolution resolution) -> PlatformResult {
+auto Window::update_position() -> PlatformResult {
     int x{};
     int y{};
     if (!SDL_GetWindowPosition(window_, &x, &y)) {
@@ -176,8 +171,6 @@ auto Window::synchronize(host::IojToUnrealMessages& ioj_to_unreal,
           (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MINIMIZED | SDL_WINDOW_MAXIMIZED))) {
         floating_position_ = {x, y};
     }
-
-    ioj_to_unreal.update_viewport({operation, x, y, resolution});
     return {};
 }
 

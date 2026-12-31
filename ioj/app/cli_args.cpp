@@ -147,7 +147,7 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
                     "--user-dir",
                     args.files,
                     args.user_directory,
-                    "Use this directory for Unreal saves and personal preferences");
+                    "Use this directory for saves and personal preferences");
 }
 }
 
@@ -155,7 +155,6 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-exceptions"
 #endif
-// Parse UTF-8 arguments before starting the engine.
 auto parse_cli_args(int argc, char** argv, CliTarget target) -> CliResult {
     CLI::App app{"Isle of Jebbers"};
     argv = app.ensure_utf8(argv);

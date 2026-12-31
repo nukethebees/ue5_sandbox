@@ -159,21 +159,7 @@ void run_game(CliArgs args, std::string_view project_directory, ApplicationError
 
         settings_path =
             paths::join(*local, "IsleOfJebbers/Config/preferences.scm", settings_buffer);
-        bool installed{shipping};
-        if (!installed) {
-            FrameArray<char> marker_buffer;
-            auto const marker{paths::join(paths::parent(project_directory),
-                                          "Engine/Build/InstalledProjectBuild.txt",
-                                          marker_buffer)};
-            auto const status{args.files.attributes(args.files.register_path(marker))};
-            if (!status && !is_missing(status.error())) {
-                errors.fatal(LocateFiles, file_message(marker, status.error()));
-                return;
-            }
-            installed = status && !status->directory();
-        }
-
-        save_directory = installed
+        save_directory = shipping
                            ? paths::join(*local, "Sandbox/Saved/SaveGames", saves_buffer)
                            : paths::join(project_directory, "Saved/SaveGames", saves_buffer);
     }
@@ -266,12 +252,6 @@ void run_game(CliArgs args, std::string_view project_directory, ApplicationError
                      profile_manager->active_records().size());
     }
 
-    auto arguments{
-        engine_arguments(project_directory, settings.launch_display_mode(), user_directory)};
-    if (settings.application().frame_log_footer) {
-        arguments += L" -IojFrameLogFooter";
-    }
-
     Application application{errors,
                             *std::pmr::new_delete_resource(),
                             std::move(*window),
@@ -283,6 +263,6 @@ void run_game(CliArgs args, std::string_view project_directory, ApplicationError
                             position_path,
                             args.command == CliCommand::Benchmark ? RunMode::Benchmark
                                                                   : RunMode::Play};
-    application.run(arguments, args);
+    application.run(args);
 }
 }

@@ -10,7 +10,6 @@
 #include <io.h>
 #include <knownfolders.h>
 #include <shlobj_core.h>
-#include <UnrealAgilitySDKLink.inl>
 
 #include <cstdint>
 #include <cstdio>

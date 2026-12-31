@@ -3,18 +3,14 @@
 #include "app/application_command.h"
 #include "app/application_command_manager.h"
 #include "app/application_errors.h"
-#include "app/engine.h"
 #include "app/input/input_system.h"
 #include "app/input/physical/physical_input_system.h"
-#include "app/ioj_to_unreal_messages.h"
 #include "app/launch_request.h"
 #include "app/menu_ui.h"
 #include "app/run_mode.h"
 #include "app/window.h"
 #include <ioj/audio.h>
 #include <ioj/file_manager.h>
-#include <ioj/host/message_views.h>
-#include <ioj/host/messages.h>
 #include <ioj/input/logical/actions.h>
 #include <ioj/levels/authoring/definition_reader.h>
 #include <ioj/levels/control_context.h>
@@ -56,36 +52,17 @@ class Application {
     Application(Application&&) = delete;
     auto operator=(Application const&) -> Application& = delete;
     auto operator=(Application&&) -> Application& = delete;
-    void run(std::wstring const& engine_command_line, CliArgs const& args);
+    void run(CliArgs const& args);
   private:
-    enum class PresentationPhase : std::uint8_t {
-        Starting,
-        AwaitingWorld,
-        Initializing,
-        Presenting,
-        Released,
-    };
-
-    void run_application_session(CliArgs const& args, host::UnrealToIojMessagesView& incoming);
+    void run_application_session(CliArgs const& args);
     void start_presentation();
-    void run_main_menu(host::UnrealToIojMessagesView& incoming,
-                       std::chrono::steady_clock::time_point& previous_input);
-    void run_level_editor(host::UnrealToIojMessagesView& incoming,
-                          std::chrono::steady_clock::time_point& previous_input);
-    auto present_menu_frame(host::UnrealToIojMessagesView& incoming, DispatchContext context)
-        -> DispatchResult;
+    void run_main_menu(std::chrono::steady_clock::time_point& previous_input);
+    void run_level_editor(std::chrono::steady_clock::time_point& previous_input);
+    auto present_menu_frame(DispatchContext context) -> DispatchResult;
     void queue_direct_launch(CliArgs const& args);
-    auto draw_menu() -> ImDrawData*;
-    void tick_presentation(ImDrawData* menu, host::UnrealToIojMessagesView& incoming);
+    void draw_menu();
     void run_level_session(LaunchRequest request,
-                           host::UnrealToIojMessagesView& incoming,
                            std::chrono::steady_clock::time_point& previous_input);
-    void consume_reply(host::UnrealToIojMessagesView const& incoming,
-                       host::UnrealToIojMessageHandle handle);
-    void consume_level_replies(host::UnrealToIojMessagesView const& incoming,
-                               sim::LevelSim& simulation,
-                               levels::ControlContext context,
-                               std::chrono::steady_clock::time_point& previous_frame);
     auto dispatch_commands(DispatchContext context,
                            sim::LevelSim* simulation,
                            std::chrono::steady_clock::time_point* previous_frame,
@@ -125,11 +102,9 @@ class Application {
     MenuUi menu_ui_;
     ProfileManager profiles_;
     SaveGameBrowser profile_browser_;
-    host::IojToUnrealMessages ioj_to_unreal_messages_;
     PhysicalInputSystem devices_;
     InputSystem input_;
     Audio audio_;
-    PresentationPhase phase_{PresentationPhase::Starting};
     FileManager files_;
     FileId scripts_directory_;
     FileId settings_path_;
