@@ -126,7 +126,7 @@ auto run_game(CliArgs args,
 
     FileManager files;
     GamePaths game_paths;
-    game_paths.setup(strings, errors);
+    game_paths.setup(strings, files, errors, args, project_directory);
 
     try {
         auto const benchmark{args.command == CliCommand::Benchmark};
