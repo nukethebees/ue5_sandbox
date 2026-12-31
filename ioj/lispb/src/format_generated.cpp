@@ -3,11 +3,14 @@
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
 #include <ioj/frame_array.h>
+#include <ioj/index_span.h>
 #include <ioj/paths.h>
+#include <ioj/string_storage.h>
 #include <ioj/virtual_array.h>
 
 #include <lispb/diagnostics.h>
 #include <lispb/error_or.h>
+#include <lispb/indices.h>
 #include <lispb/output_files.h>
 
 #include <algorithm>
@@ -110,10 +113,9 @@ auto style_path(Diagnostics& diagnostics,
         diagnostics.add<DiagnosticKind::NoClangFormatFoundForGeneratedFile>({}, destination));
 }
 
-auto normalize_line_endings(std::string_view content) -> std::string {
-    std::string result;
+auto append_normalized(ioj::StringStorage& result, std::string_view content) -> ioj::IndexSpan {
+    auto const first{result.size()};
     auto const length{content.size()};
-    result.reserve(length);
 
     for (std::size_t index{}; index < length; ++index) {
         if (content[index] == '\r') {
@@ -127,7 +129,7 @@ auto normalize_line_endings(std::string_view content) -> std::string {
         }
     }
 
-    return result;
+    return ioj::IndexSpan::from_half_open(first, result.size());
 }
 
 auto quote_argument(std::string_view argument) -> std::string {
@@ -202,21 +204,20 @@ auto run_formatter(Diagnostics& diagnostics,
 
 }
 
-auto format_generated(Diagnostics& diagnostics,
-                      OutputFiles const& files,
-                      std::string_view project_root) -> ErrorOr<ioj::VirtualArray<std::string>> {
-    using Result = ErrorOr<ioj::VirtualArray<std::string>>;
+auto format_generated(Diagnostics& diagnostics, OutputFiles& files, std::string_view project_root)
+    -> DiagnosticId {
+    using Result = DiagnosticId;
 
     auto const file_count{files.paths.size()};
     if (file_count == 0) {
-        return ok<Result>();
+        return {};
     }
 
     ioj::FrameArray<char> root_buffer;
     auto const root{ioj::temporary_directory(root_buffer)};
     if (!root) {
-        return err<Result>(diagnostics.add<DiagnosticKind::CannotResolvePath>(
-            {}, "temporary directory", describe_file_error(root.error())));
+        return diagnostics.add<DiagnosticKind::CannotResolvePath>(
+            {}, "temporary directory", describe_file_error(root.error()));
     }
 
     FormatTemporaries batch;
@@ -238,10 +239,10 @@ auto format_generated(Diagnostics& diagnostics,
         auto const input{
             create_temporary(diagnostics, batch, *root, ioj::paths::filename(destination))};
         RETURN_IF_ERROR(input);
-        if (auto written{batch.files.write(*input, files.contents[index])}; !written) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::CannotWriteTemporaryClangFormatInput>(
-                    {}, batch.files.path(*input), describe_file_error(written.error())));
+        if (auto written{batch.files.write(*input, files.storage.view(files.contents[index]))};
+            !written) {
+            return diagnostics.add<DiagnosticKind::CannotWriteTemporaryClangFormatInput>(
+                {}, batch.files.path(*input), describe_file_error(written.error()));
         }
     }
 
@@ -267,28 +268,30 @@ auto format_generated(Diagnostics& diagnostics,
         std::ranges::replace(contents, '\\', '/');
 
         if (auto written{batch.files.write(*list, contents)}; !written) {
-            return err<Result>(
-                diagnostics.add<DiagnosticKind::CannotWriteTemporaryClangFormatFileList>(
-                    {}, batch.files.path(*list), describe_file_error(written.error())));
+            return diagnostics.add<DiagnosticKind::CannotWriteTemporaryClangFormatFileList>(
+                {}, batch.files.path(*list), describe_file_error(written.error()));
         }
 
         RETURN_IF_ERROR(run_formatter(diagnostics, batch.files, *list, style));
     }
 
-    ioj::VirtualArray<std::string> formatted;
+    ioj::StringStorage storage;
+    ioj::VirtualArray<ioj::IndexSpan> formatted;
     formatted.reserve(file_count);
     ioj::FrameArray<char> buffer;
     for (std::uint32_t index{}; index < file_count; ++index) {
         auto const input{batch.paths[index]};
         auto const content{batch.files.read(input, buffer)};
         if (!content) {
-            return err<Result>(diagnostics.add<DiagnosticKind::CannotReadFormattedGeneratedOutput>(
-                {}, batch.files.path(input), describe_file_error(content.error())));
+            return diagnostics.add<DiagnosticKind::CannotReadFormattedGeneratedOutput>(
+                {}, batch.files.path(input), describe_file_error(content.error()));
         }
-        formatted.push_back(normalize_line_endings(*content));
+        formatted.push_back(append_normalized(storage, *content));
     }
 
-    return ok<Result>(std::move(formatted));
+    files.storage = std::move(storage);
+    files.contents = std::move(formatted);
+    return {};
 }
 
 }

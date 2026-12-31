@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ioj/index_span.h>
+#include <ioj/string_storage.h>
 
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/expr.h>
@@ -19,7 +20,6 @@
 #include <cstdint>
 #include <optional>
 #include <span>
-#include <string>
 #include <vector>
 
 namespace lispb::cpp {
@@ -29,7 +29,8 @@ class CppIR;
 class CppRenderer {
   public:
     CppRenderer(CppIR const& ir, Diagnostics& diagnostics);
-    auto render(CppFileDefinition const& file) -> ErrorOr<std::string>;
+    auto render(CppFileDefinition const& file) -> ErrorOr<ioj::IndexSpan>;
+    auto output() noexcept -> ioj::StringStorage& { return output_; }
 
   private:
     enum class IntegerEmission : std::uint8_t { preserve_type, initializer, conversion };
@@ -111,6 +112,6 @@ class CppRenderer {
     CppIR const& ir_;
     Diagnostics& diagnostics_;
     RenderState state_;
-    std::string output_;
+    ioj::StringStorage output_;
 };
 }

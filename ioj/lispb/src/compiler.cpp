@@ -205,7 +205,7 @@ auto Compiler::compile(std::span<std::string_view const> sources, std::string_vi
 
         auto const path{strings_.view(interpreter.exports.constructor_paths[row])};
         rendered->paths.push_back(rendered->files.register_path(path.as_view()));
-        rendered->contents.push_back(std::move(*constructors));
+        rendered->contents.push_back(rendered->storage.append(*constructors));
     }
 
     return rendered;

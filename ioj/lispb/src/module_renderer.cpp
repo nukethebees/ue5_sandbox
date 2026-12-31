@@ -48,9 +48,10 @@ auto ModuleRenderer::render_files(std::span<CppFileDefinition const> files)
         RETURN_IF_ERROR(render_result);
 
         result.paths.push_back(result.files.register_path(path.as_view()));
-        result.contents.push_back(std::move(*render_result));
+        result.contents.push_back(*render_result);
     }
 
+    result.storage = std::move(renderer.output());
     return ok<Result>(std::move(result));
 }
 

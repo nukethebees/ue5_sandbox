@@ -1,11 +1,12 @@
 #include <lispb/cpp_string.h>
 
-#include <string>
+#include <ioj/string_storage.h>
+
 #include <string_view>
 
 namespace lispb::cpp {
 
-void append_escaped_cpp_string(std::string& result, std::string_view const value) {
+void append_escaped_cpp_string(ioj::StringStorage& result, std::string_view const value) {
     for (auto const character : value) {
         switch (character) {
             case '\\':

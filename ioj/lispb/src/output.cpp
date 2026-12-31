@@ -99,7 +99,7 @@ auto compare_files(Diagnostics& diagnostics,
             return err<Result>(diagnostics.add<DiagnosticKind::CannotReadFile>(
                 {}, destination, message(current.error())));
         }
-        if (!current || *current != files.contents[index]) {
+        if (!current || *current != files.storage.view(files.contents[index])) {
             result.outdated.push_back({index, result.files.register_path(*relative), id});
         }
     }
@@ -122,7 +122,8 @@ auto publish(Diagnostics& diagnostics,
                 {}, parent, message(created.error()));
         }
 
-        auto const written{comparison->files.write(row.destination, files.contents[row.index])};
+        auto const written{comparison->files.write(row.destination,
+                                                   files.storage.view(files.contents[row.index]))};
         if (!written) {
             return diagnostics.add<DiagnosticKind::CannotWriteGeneratedFile>(
                 {}, path, message(written.error()));
