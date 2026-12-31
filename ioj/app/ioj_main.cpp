@@ -66,8 +66,11 @@ auto reset_player_data(PlayerResets targets,
     return std::nullopt;
 }
 
-auto select_level(FileManager& files, FileId& id, std::string_view project, bool benchmark)
-    -> std::optional<ErrorHandle> {
+auto select_level(FileManager& files,
+                  ApplicationErrors& errors,
+                  FileId& id,
+                  std::string_view project,
+                  bool benchmark) -> std::optional<ErrorHandle> {
     auto const input{files.path(id)};
     auto const absolute{
         input.starts_with("\\\\") || input.starts_with("//") ||
@@ -130,13 +133,14 @@ auto run_game(CliArgs args,
             auto& level{benchmark                             ? args.benchmark.level_path
                         : args.command == CliCommand::Observe ? args.observe.level
                                                               : args.play.level};
-            if (auto result{select_level(args.files, level, project_directory, benchmark)};
-                !result) {
-                return errors.fatal(LoadLevel, result.error());
+            auto level_id{files.register_path(level)};
+            if (auto error{select_level(files, errors, level_id, project_directory, benchmark)}) {
+                return error;
             }
 
+            level = files.path(level_id);
             if (benchmark && args.launch_display_mode == LaunchDisplayMode::Headless) {
-                if (auto result{run_headless(args.benchmark, args.files.path(level))}; !result) {
+                if (auto result{run_headless(args.benchmark, level)}; !result) {
                     return errors.fatal(LoadLevel, result.error());
                 }
                 return std::nullopt;
