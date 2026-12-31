@@ -359,7 +359,6 @@ auto remove_entry(FileManager& files, FileId id, FileAttributes attributes) noex
 }
 
 auto FileManager::remove_tree(FileId id) noexcept -> std::expected<void, FileError> {
-    auto const name{path(id)};
     auto const status{attributes(id)};
 
     if (!status) {
