@@ -33,4 +33,11 @@ Run from the repository root using PowerShell 7. After initializing submodules, 
 | Build the game library | `cmake --build --preset $p --target ioj` |
 | Build simulation tests | `cmake --build --preset $p --target ioj-simulation-tests` |
 | Run simulation tests | `ctest --preset "$p-test" -L '^ioj-simulation$' -LE soak` |
-| Run developer tool tests | `ctest --preset "$p-test" -L '^developer-tool$'` |
+
+Run Rust tests from `tools/rust` so rustup selects the pinned toolchain.
+
+| Action | Command |
+|---|---|
+| Test all Rust crates | `cargo test --locked --workspace` |
+| Test coj | `cargo test --locked -p coj` |
+| Test benchmark-tools | `cargo test --locked -p benchmark-tools` |

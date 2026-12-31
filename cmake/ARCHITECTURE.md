@@ -6,8 +6,10 @@ flowchart TD
     C --> CLI[Configuration-specific LispB CLI]
     CLI --> Tests[Python CLI tests]
     S[scripts/CompileTools.ps1] -->|Release install| B[host-lispb]
-    S -->|Cargo Release| J[host-coj]
-    S -->|Cargo Release| Driver[host-benchmark-tools]
+    S -->|Release build| Cargo
+    Cargo --> J[host-coj]
+    Cargo --> Driver[host-benchmark-tools]
+    Cargo -->|cargo test| RustTests[Rust workspace tests]
     Driver --> Workloads[Benchmark workloads]
     J --> F[Formatting]
     B --> F
