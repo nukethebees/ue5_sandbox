@@ -23,6 +23,11 @@
 #include <system_error>
 #include <utility>
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-exceptions"
+#endif
+
 namespace ioj {
 namespace {
 template <typename T>
@@ -150,10 +155,6 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
 }
 }
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
 auto parse_cli_args(int argc, char** argv) noexcept -> CliResult try {
     CLI::App app{"Isle of Jebbers"};
     argv = app.ensure_utf8(argv);
@@ -215,7 +216,9 @@ auto parse_cli_args(int argc, char** argv) noexcept -> CliResult try {
     std::fputs("Unexpected error parsing command-line arguments.\n", stderr);
     return std::unexpected{1};
 }
+}
+
+
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-}
