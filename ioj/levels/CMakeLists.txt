@@ -18,7 +18,6 @@ target_sources(ioj-exceptions
     src/collision_grid_validation.cpp
     src/configuration_validation.cpp
     src/campaign_definition.cpp
-    src/diagnostics.cpp
     src/game_settings_edit_state.cpp
     src/main_menu.cpp
     src/team_check.cpp

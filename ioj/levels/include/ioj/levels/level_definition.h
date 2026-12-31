@@ -1,12 +1,10 @@
 #pragma once
 
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/levels/diagnostics.h>
 #include <ioj/levels/level_definition_components.h>
 #include <ioj/virtual_array.h>
 
 #include <cstddef>
-#include <expected>
 #include <optional>
 #include <span>
 #include <utility>
@@ -30,8 +28,7 @@ class LevelDefinition {
         , settings_{std::move(components.settings)}
         , grid_spec_{grid_spec} {}
   public:
-    [[nodiscard]] static auto make(LevelDefinitionComponents definition)
-        -> std::expected<LevelDefinition, Diagnostics>;
+    [[nodiscard]] static auto make(LevelDefinitionComponents definition) -> LevelDefinition;
 
     [[nodiscard]] auto metadata() const -> LevelMetadata const& { return metadata_; }
     [[nodiscard]] auto unlock_level_ids() const -> std::span<LevelId const> {
