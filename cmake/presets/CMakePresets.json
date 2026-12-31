@@ -168,11 +168,7 @@
   "buildPresets": [
     {
       "name": "build-base",
-      "hidden": true,
-      "targets": [
-        "ioj-tests",
-        "ioj-soa-benchmarks"
-      ]
+      "hidden": true
     },
     {
       "name": "win-x64-clangcl-debug",

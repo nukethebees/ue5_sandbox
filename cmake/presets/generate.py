@@ -56,7 +56,6 @@ def make_document() -> dict[str, Any]:
         {
             "name": "build-base",
             "hidden": True,
-            "targets": ["ioj-tests", "ioj-soa-benchmarks"],
         }
     ]
     document["testPresets"] = [
