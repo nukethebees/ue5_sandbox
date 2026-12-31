@@ -269,8 +269,6 @@ auto run_game(CliArgs args,
         requested_mode = LaunchDisplayMode::Windowed;
     }
 
-    auto const position_path{strings.view(game_paths.window_position_path())};
-
     auto window{Window::create(errors)};
     if (!window) {
         return window.error();
@@ -296,11 +294,9 @@ auto run_game(CliArgs args,
 
     if (auto display{
             initial_display(requested_mode, args.initial_window_size, settings.saved_display())}) {
-        if (display->mode == GameWindowMode::Windowed) {
-            if (auto error{window->restore_position(files,
-                                                    files.register_path(position_path.as_view()),
-                                                    args.initial_window_position,
-                                                    errors)}) {
+        if (display->mode == GameWindowMode::Windowed &&
+            args.initial_window_position != WindowPosition{}) {
+            if (auto error{window->set_position(args.initial_window_position, errors)}) {
                 return error;
             }
         }
@@ -329,7 +325,6 @@ auto run_game(CliArgs args,
                                 std::move(game_paths),
                                 scripts_directory.as_view(),
                                 settings_path.as_view(),
-                                position_path.as_view(),
                                 benchmark ? RunMode::Benchmark : RunMode::Play};
 
         application.run(args);

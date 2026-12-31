@@ -153,7 +153,6 @@ auto PhysicalInputSystem::poll() -> WindowInputEvents {
                 }
                 break;
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
-            case SDL_EVENT_WINDOW_MOVED:
                 window.set_viewport_changed(true);
                 break;
             default:

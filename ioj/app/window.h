@@ -2,7 +2,6 @@
 
 #include "app/application_error.h"
 #include "app/engine.h"
-#include <ioj/file_manager.h>
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/window_display_settings.h>
 #include <ioj/settings/window_position.h>
@@ -28,11 +27,8 @@ class Window {
     auto desktop_resolution(ApplicationErrors& errors) const noexcept
         -> std::expected<ScreenResolution, ErrorHandle>;
     auto sdl_window() const -> SDL_Window* { return window_; }
-    auto restore_position(FileManager const& files,
-                          FileId position_file,
-                          WindowPosition requested,
-                          ApplicationErrors& errors) noexcept -> std::optional<ErrorHandle>;
-    auto save_position(FileManager& files, FileId position_file) -> PlatformResult;
+    auto set_position(WindowPosition requested, ApplicationErrors& errors) noexcept
+        -> std::optional<ErrorHandle>;
     auto show(PlayerSettings& settings) -> PlatformResult;
     auto synchronize_resize(PlayerSettings& settings) -> PlatformResult;
     auto toggle_fullscreen() -> PlatformResult;
@@ -42,11 +38,9 @@ class Window {
   private:
     explicit Window(SDL_Window* window) noexcept
         : window_{window} {}
-    auto update_position() -> PlatformResult;
 
     auto display() const noexcept -> std::expected<WindowDisplaySettings, std::string_view>;
 
     SDL_Window* window_{};
-    WindowPosition floating_position_;
 };
 }

@@ -26,9 +26,6 @@ class GamePaths {
     [[nodiscard]] auto scripts_directory() const noexcept -> StringId { return scripts_directory_; }
     [[nodiscard]] auto save_directory() const noexcept -> StringId { return save_directory_; }
     [[nodiscard]] auto preferences_path() const noexcept -> StringId { return preferences_path_; }
-    [[nodiscard]] auto window_position_path() const noexcept -> StringId {
-        return window_position_path_;
-    }
 
   private:
     StringId user_directory_{};
@@ -36,6 +33,5 @@ class GamePaths {
     StringId save_directory_{};
 
     StringId preferences_path_{};
-    StringId window_position_path_{};
 };
 }

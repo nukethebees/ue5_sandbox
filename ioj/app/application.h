@@ -46,7 +46,6 @@ class Application {
                 GamePaths game_paths,
                 std::string_view scripts_directory,
                 std::string_view settings_path,
-                std::string_view position_path,
                 RunMode run_mode);
     Application(Application const&) = delete;
     Application(Application&&) = delete;
@@ -108,7 +107,6 @@ class Application {
     GamePaths game_paths_;
     FileId scripts_directory_;
     FileId settings_path_;
-    FileId position_path_;
     VirtualArray<levels::LevelDefinition> level_definitions_;
     VirtualArray<s7::S7FileIndex> level_sources_;
     std::uint16_t level_generation_{};

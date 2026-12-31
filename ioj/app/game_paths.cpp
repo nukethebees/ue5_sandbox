@@ -33,7 +33,6 @@ auto GamePaths::setup(Strings& strings,
     scripts_directory_ = strings.intern_joined({project_directory, "/LevelScripts"});
     save_directory_ = strings.intern_joined({*user, "/Saved/SaveGames"});
     preferences_path_ = strings.intern_joined({*user, "/Config/preferences.scm"});
-    window_position_path_ = strings.intern_joined({*user, "/Config/window-position.txt"});
 
     return std::nullopt;
 }

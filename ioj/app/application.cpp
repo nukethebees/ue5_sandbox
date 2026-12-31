@@ -99,7 +99,6 @@ Application::Application(ApplicationErrors& errors,
                          GamePaths game_paths,
                          std::string_view scripts_directory,
                          std::string_view settings_path,
-                         std::string_view position_path,
                          RunMode run_mode)
     : errors_{errors}
     , window_{std::move(window)}
@@ -111,7 +110,6 @@ Application::Application(ApplicationErrors& errors,
     , game_paths_{std::move(game_paths)}
     , scripts_directory_{files_.register_path(scripts_directory)}
     , settings_path_{files_.register_path(settings_path)}
-    , position_path_{files_.register_path(position_path)}
     , run_mode_{run_mode} {
     menu_.settings_draft().initialize(settings_.applied(), settings_.defaults());
 }
@@ -123,12 +121,6 @@ void Application::run(CliArgs const& args) {
     }
 
     capture_exceptions(errors_, [&] { run_application_session(args); });
-
-    capture_exceptions(errors_, [&] {
-        if (auto saved{window_.save_position(files_, position_path_)}; !saved) {
-            errors_.fatal(ApplicationErrorKind::SaveSettings, saved.error());
-        }
-    });
 }
 
 /* **************************************** */

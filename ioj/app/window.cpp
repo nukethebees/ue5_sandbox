@@ -1,9 +1,6 @@
 #include "app/window.h"
 
 #include "app/application_errors.h"
-#include <ioj/files.h>
-#include <ioj/frame_array.h>
-#include <ioj/paths.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/player_settings.h>
@@ -11,15 +8,10 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_video.h>
 
-#include <charconv>
-#include <cstddef>
-#include <cstdio>
 #include <expected>
-#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 
 namespace ioj {
@@ -32,8 +24,7 @@ Window::~Window() {
 }
 
 Window::Window(Window&& other) noexcept
-    : window_{std::exchange(other.window_, nullptr)}
-    , floating_position_{other.floating_position_} {}
+    : window_{std::exchange(other.window_, nullptr)} {}
 
 auto Window::create(ApplicationErrors& errors) noexcept -> std::expected<Window, ErrorHandle> {
     IOJ_PROFILE_SCOPE("Window::create");
@@ -58,100 +49,12 @@ auto Window::desktop_resolution(ApplicationErrors& errors) const noexcept
     return ScreenResolution{mode->w, mode->h};
 }
 
-namespace {
-auto read_coordinate(std::string_view& input, int& coordinate) noexcept -> bool {
-    auto const start{input.find_first_not_of(" \t\n\r\f\v")};
-    if (start == std::string_view::npos) {
-        return false;
-    }
-    input.remove_prefix(start);
-    if (input.front() == '+') {
-        input.remove_prefix(1);
-        if (input.empty() || input.front() == '-') {
-            return false;
-        }
-    }
-
-    auto const parsed{std::from_chars(input.data(), input.data() + input.size(), coordinate)};
-    if (parsed.ec != std::errc{}) {
-        return false;
-    }
-    input.remove_prefix(static_cast<std::size_t>(parsed.ptr - input.data()));
-    return true;
-}
-}
-
-auto Window::restore_position(FileManager const& files,
-                              FileId position_file,
-                              WindowPosition requested,
-                              ApplicationErrors& errors) noexcept -> std::optional<ErrorHandle> {
-    if (requested == WindowPosition{}) {
-        auto const path{files.path(position_file)};
-        FrameArray<char> buffer;
-        auto const contents{files.read(position_file, buffer)};
-        if (!contents) {
-            if (!is_missing(contents.error())) {
-                auto const operation{contents.error().operation};
-                buffer.resize_uninitialised(
-                    static_cast<FrameArray<char>::size_type>(path.size() + operation.size() + 64));
-                std::snprintf(buffer.data(),
-                              buffer.size(),
-                              "Cannot read %.*s: %.*s failed (Windows error %u)",
-                              static_cast<int>(path.size()),
-                              path.data(),
-                              static_cast<int>(operation.size()),
-                              operation.data(),
-                              contents.error().code);
-                errors.warn(ApplicationErrorKind::LoadSettings, buffer.data());
-            }
-            return {};
-        }
-
-        auto input{*contents};
-        if (!read_coordinate(input, requested.x) || !read_coordinate(input, requested.y) ||
-            input.find_first_not_of(" \t\n\r\f\v") != std::string_view::npos) {
-            buffer.resize_uninitialised(static_cast<FrameArray<char>::size_type>(path.size() + 32));
-            std::snprintf(buffer.data(),
-                          buffer.size(),
-                          "Invalid window coordinates in %.*s",
-                          static_cast<int>(path.size()),
-                          path.data());
-            errors.warn(ApplicationErrorKind::LoadSettings, buffer.data());
-            return {};
-        }
-    }
-
+auto Window::set_position(WindowPosition requested, ApplicationErrors& errors) noexcept
+    -> std::optional<ErrorHandle> {
     if (!SDL_SetWindowPosition(window_, requested.x, requested.y) || !SDL_SyncWindow(window_)) {
         return errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError());
     }
     return {};
-}
-
-auto Window::save_position(FileManager& files, FileId position_file) -> PlatformResult {
-    auto const flags{SDL_GetWindowFlags(window_)};
-    if (flags & (SDL_WINDOW_HIDDEN | SDL_WINDOW_FULLSCREEN)) {
-        return {};
-    }
-
-    if (!(flags & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_MAXIMIZED)) &&
-        !SDL_GetWindowPosition(window_, &floating_position_.x, &floating_position_.y)) {
-        return std::unexpected{std::string{SDL_GetError()}};
-    }
-
-    if (floating_position_ == WindowPosition{}) {
-        return {};
-    }
-
-    auto const path{files.path(position_file)};
-    return files.create_directories(files.register_path(paths::parent(path)))
-        .and_then([&] {
-            return files.write(position_file,
-                               std::format("{} {}\n", floating_position_.x, floating_position_.y));
-        })
-        .transform_error([path](FileError error) {
-            return std::format(
-                "{}: {} failed (Windows error {})", path, error.operation, error.code);
-        });
 }
 
 auto Window::show(PlayerSettings& settings) -> PlatformResult {
@@ -164,7 +67,7 @@ auto Window::show(PlayerSettings& settings) -> PlatformResult {
         return std::unexpected{std::string{actual.error()}};
     }
     settings.set_running_display(*actual);
-    return update_position();
+    return {};
 }
 
 auto Window::synchronize_resize(PlayerSettings& settings) -> PlatformResult {
@@ -177,7 +80,7 @@ auto Window::synchronize_resize(PlayerSettings& settings) -> PlatformResult {
         return std::unexpected{std::string{actual.error()}};
     }
     settings.set_running_display(*actual);
-    return update_position();
+    return {};
 }
 
 auto Window::toggle_fullscreen() -> PlatformResult {
@@ -207,19 +110,6 @@ auto Window::configure(WindowDisplaySettings requested, ApplicationErrors& error
                                             "SDL did not apply the requested client size")};
     }
     return *actual;
-}
-
-auto Window::update_position() -> PlatformResult {
-    int x{};
-    int y{};
-    if (!SDL_GetWindowPosition(window_, &x, &y)) {
-        return std::unexpected{std::string{SDL_GetError()}};
-    }
-    if (!(SDL_GetWindowFlags(window_) &
-          (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MINIMIZED | SDL_WINDOW_MAXIMIZED))) {
-        floating_position_ = {x, y};
-    }
-    return {};
 }
 
 auto Window::display() const noexcept -> std::expected<WindowDisplaySettings, std::string_view> {
