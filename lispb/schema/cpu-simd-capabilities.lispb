@@ -1,8 +1,0 @@
-(import packed-flags packed-flags)
-
-(packed-record cpu-simd-capabilities
-  (packed-flags available sse sse2 sse3 ssse3 sse4-1 sse4-2 sse4a avx avx2 avx-vnni avx512-f
-    avx512-cd avx512-bw avx512-dq avx512-vl amx-tile amx-bf16 amx-int8 amx-fp16))
-
-(export-cpp
-  (header "ioj/core/include/ioj/cpu_simd_capabilities.h" (namespace "ioj" cpu-simd-capabilities)))

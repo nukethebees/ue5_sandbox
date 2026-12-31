@@ -174,7 +174,6 @@ set(sandbox_code
   ${schema}/string-id.lispb
   ${schema}/application-error.lispb
   ${schema}/application-command.lispb
-  ${schema}/cpu-simd-capabilities.lispb
   ${schema}/s7-presentation-settings.lispb
   ${schema}/s7-starfield-settings.lispb
   ${schema}/simulation-settings.lispb

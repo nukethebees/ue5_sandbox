@@ -3,12 +3,8 @@
 #include "app/windows/system.h"
 #include <ioj/frame_array.h>
 
-#include <cpu_features_macros.h>
 #include <SDL3/SDL_cpuinfo.h>
 #include <SDL3/SDL_platform.h>
-#ifdef CPU_FEATURES_ARCH_X86
-#include <cpuinfo_x86.h>
-#endif
 
 #include <array>
 #include <cstddef>
@@ -20,38 +16,6 @@
 
 namespace ioj {
 namespace {
-void query_cpu_capabilities(SystemCapabilities& result) {
-#ifdef CPU_FEATURES_ARCH_X86
-    auto const cpu{cpu_features::GetX86Info()};
-    result.cpu_vendor = cpu.vendor;
-    result.cpu_brand = cpu.brand_string;
-    auto const& features{cpu.features};
-    auto& simd{result.cpu_simd};
-    simd.set_available(true);
-    simd.set_sse(features.sse != 0);
-    simd.set_sse2(features.sse2 != 0);
-    simd.set_sse3(features.sse3 != 0);
-    simd.set_ssse3(features.ssse3 != 0);
-    simd.set_sse4_1(features.sse4_1 != 0);
-    simd.set_sse4_2(features.sse4_2 != 0);
-    simd.set_sse4a(features.sse4a != 0);
-    simd.set_avx(features.avx != 0);
-    simd.set_avx2(features.avx2 != 0);
-    simd.set_avx_vnni(features.avx_vnni != 0);
-    simd.set_avx512_f(features.avx512f != 0);
-    simd.set_avx512_cd(features.avx512cd != 0);
-    simd.set_avx512_bw(features.avx512bw != 0);
-    simd.set_avx512_dq(features.avx512dq != 0);
-    simd.set_avx512_vl(features.avx512vl != 0);
-    simd.set_amx_tile(features.amx_tile != 0);
-    simd.set_amx_bf16(features.amx_bf16 != 0);
-    simd.set_amx_int8(features.amx_int8 != 0);
-    simd.set_amx_fp16(features.amx_fp16 != 0);
-#else
-    result.cpu_simd = {};
-#endif
-}
-
 auto query_windows_platform_capabilities() -> WindowsMemoryCapabilities {
     WindowsMemoryCapabilities capabilities;
 
@@ -175,7 +139,6 @@ auto query_system_capabilities() -> SystemCapabilities {
     result.operating_system_subversion = std::format("{} (build {})",
                                                      windows_version_value("DisplayVersion"),
                                                      windows_version_value("CurrentBuildNumber"));
-    query_cpu_capabilities(result);
     result.logical_core_count = static_cast<std::uint32_t>(SDL_GetNumLogicalCPUCores());
     result.physical_core_count = physical_core_count();
     MEMORYSTATUSEX memory{sizeof(MEMORYSTATUSEX)};

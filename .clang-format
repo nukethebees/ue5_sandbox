@@ -74,7 +74,7 @@ IncludeCategories:
   - Regex: '^["<][Ww]indows\.h[">]$'
     Priority: 3
   # Third-party libraries and platform APIs, regardless of include delimiters.
-  - Regex: '^["<](benchmark/|gtest/|gmock/|CLI/|SDL3/|tracy/|sys/|wrl/|cpuinfo_[^/]*\.h|s7\.h|HandmadeMath\.h|[Ww]indows\.h|winsock2\.h|unistd\.h|malloc\.h|DbgHelp\.h|Psapi\.h|sddl\.h|taskschd\.h|tlhelp32\.h|unknwn\.h)'
+  - Regex: '^["<](benchmark/|gtest/|gmock/|CLI/|SDL3/|tracy/|sys/|wrl/|s7\.h|HandmadeMath\.h|[Ww]indows\.h|winsock2\.h|unistd\.h|malloc\.h|DbgHelp\.h|Psapi\.h|sddl\.h|taskschd\.h|tlhelp32\.h|unknwn\.h)'
     Priority: 4
   # C++ standard headers have no path or extension; include C standard headers too.
   - Regex: '^<([a-z0-9_]+|assert\.h|ctype\.h|errno\.h|fenv\.h|float\.h|inttypes\.h|iso646\.h|limits\.h|locale\.h|math\.h|setjmp\.h|signal\.h|std[a-z]+\.h|string\.h|time\.h|uchar\.h|wchar\.h|wctype\.h)>$'
