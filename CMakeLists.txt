@@ -5,9 +5,6 @@ project(IsleOfJebbers
   LANGUAGES C CXX
 )
 
-include("${PROJECT_SOURCE_DIR}/cmake/compiler_options.cmake")
-include("${PROJECT_SOURCE_DIR}/cmake/generated_static_checks.cmake")
-
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_VERSION VERSION_LESS 24)
   message(FATAL_ERROR "Ioj targets require Clang 24 or later.")
 endif()
@@ -36,10 +33,21 @@ option(IOJ_ENABLE_CLANG_TIDY "Configure upstream clang-tidy audits for ioj targe
 option(IOJ_BUILD_DEVELOPER_TOOLS "Configure developer applications and their test/build dependencies" ON)
 
 enable_testing()
-include(cmake/game_version.cmake)
-include(cmake/runtime_dependencies.cmake)
+
+include("cmake/game_version.cmake")
+include("cmake/runtime_dependencies.cmake")
+include("cmake/compiler_options.cmake")
+include("cmake/generated_static_checks.cmake")
+
 foreach(tool IN ITEMS lispb coj)
   add_executable(host-${tool} IMPORTED)
+
+  set(tool_path "${PROJECT_SOURCE_DIR}/out/host-tools/bin/${tool}${CMAKE_EXECUTABLE_SUFFIX}")
+
+  if (NOT EXISTS "${tool_path}")
+    message(FATAL "Tool missing: ${tool}\nUse CompileTools.ps1.")
+  endif()
+
   set_target_properties(host-${tool} PROPERTIES
     IMPORTED_LOCATION "${PROJECT_SOURCE_DIR}/out/host-tools/bin/${tool}${CMAKE_EXECUTABLE_SUFFIX}"
   )

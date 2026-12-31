@@ -185,3 +185,4 @@ if(WIN32)
   list(APPEND static_check_roots "${CMAKE_CURRENT_SOURCE_DIR}/app")
 endif()
 ioj_add_generated_static_checks(ioj ${static_check_roots})
+
