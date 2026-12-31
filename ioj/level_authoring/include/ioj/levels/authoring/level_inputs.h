@@ -36,7 +36,6 @@ struct LevelInput {
 };
 struct CatalogInput {
     VirtualArray<std::string> levels{};
-    VirtualArray<std::string> campaigns{};
 };
 } // namespace ioj::levels::authoring
 namespace ioj::s7 {
@@ -63,7 +62,7 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<levels::authoring::CatalogInput> {
     static constexpr std::string_view tag{"catalog"};
-    static constexpr std::array<std::string_view, 2> field_names{"levels", "campaigns"};
+    static constexpr std::array<std::string_view, 1> field_names{"levels"};
 };
 } // namespace ioj::s7
 

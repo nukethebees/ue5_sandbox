@@ -8,7 +8,6 @@ target_sources(ioj-exceptions
     s7/src/settings_parser.cpp
     s7/src/level_parser.cpp
     s7/src/level_processing.cpp
-    s7/src/campaign_parser.cpp
     src/identifiers.cpp
     src/definition_catalog.cpp
     s7/src/player_settings.cpp

@@ -1,6 +1,6 @@
 # Author a level
 
-Copy [DevThreeSecondFailure](DevThreeSecondFailure/DevThreeSecondFailure.scm) to `LevelName/LevelName.scm`. Choose a unique `:id`, export `level-definition` and register the path in [catalog.scm](catalog.scm). To join a [campaign](Campaigns/), add the ID to its level list. Imports resolve from `LevelScripts/` and expose only declared exports. Supply `:settings` from [level-defaults.scm](Settings/level-defaults.scm) or a modified copy.
+Copy [DevThreeSecondFailure](DevThreeSecondFailure/DevThreeSecondFailure.scm) to `LevelName/LevelName.scm`. Choose a unique `:id`, export `level-definition` and register the path in [catalog.scm](catalog.scm). Imports resolve from `LevelScripts/` and expose only declared exports. Supply `:settings` from [level-defaults.scm](Settings/level-defaults.scm) or a modified copy.
 
 ```scheme
 (import "Libraries/constructors.scm" level entity)
@@ -19,7 +19,7 @@ The [public constructors](Libraries/constructors.scm) accept keywords once in an
 
 | Call | Required keywords | Defaults |
 | --- | --- | --- |
-| `catalog` | None | Empty levels and campaigns |
+| `catalog` | None | Empty levels |
 | `entity` | `:archetype`, `:team`, `:position` | Zero rotation and spawn time, absent ID and overrides |
 | `level` | `:id`, `:title`, `:settings` | Empty description, collections and fresh logic, absent par time, player and camera |
 | `minefield` | `:position`, `:shape`, `:count` | Zero half-extents and radius |

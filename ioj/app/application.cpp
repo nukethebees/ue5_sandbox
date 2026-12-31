@@ -633,19 +633,9 @@ void Application::publish_catalog() {
     auto const count{rows.levels.size()};
     require(count <= LevelIndex::invalid, "Too many levels");
     VirtualArray<CatalogControl> entries;
-    for (auto const& entry : loaded.campaigns.entries) {
-        auto const& campaign{loaded.campaigns.definitions[entry.index]};
-        for (auto const& id : campaign.level_ids) {
-            auto const it{std::ranges::find_if(
-                rows.levels, [&](auto const& row) { return row.metadata.id == id; })};
-            require(it != rows.levels.end(), "Missing campaign level");
-            entries.push_back({id.value, it->category});
-        }
-    }
+    entries.reserve(count);
     for (auto const& row : rows.levels) {
-        if (!std::ranges::contains(entries, row.metadata.id.value, &CatalogControl::id)) {
-            entries.push_back({row.metadata.id.value, row.category});
-        }
+        entries.push_back({row.metadata.id.value, row.category});
     }
     menu_.replace_catalog(std::move(entries), settings_.view());
 

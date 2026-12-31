@@ -1,9 +1,7 @@
 #include <ioj/levels/authoring/definition_catalog.h>
 
-#include <ioj/ascii.h>
 #include <ioj/files.h>
 #include <ioj/frame_array.h>
-#include <ioj/levels/authoring/campaign_parser.h>
 #include <ioj/levels/authoring/level_inputs_reader.h>
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/levels/level_catalog_category.h>
@@ -11,19 +9,16 @@
 #include <ioj/require.h>
 #include <ioj/s7/interpreter.h>
 
-#include <algorithm>
 #include <cstdint>
 #include <span>
 #include <string_view>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 
 namespace ioj::levels::authoring {
 namespace {
 enum class Visit : std::uint8_t { Unvisited, Active, Complete };
-void validate_catalog(DefinitionStorage<LevelDefinition> const& levels,
-                      DefinitionStorage<CampaignDefinition> const& campaigns) {
+void validate_catalog(DefinitionStorage<LevelDefinition> const& levels) {
     auto const& definitions{levels.definitions};
     FrameArray<Visit> states;
     states.resize(definitions.size());
@@ -64,14 +59,6 @@ void validate_catalog(DefinitionStorage<LevelDefinition> const& levels,
             }
         }
     }
-
-    std::unordered_set<CampaignId> ids;
-    for (auto const& campaign : campaigns.definitions) {
-        require(ids.insert(campaign.id).second, "Duplicate campaign id");
-        for (auto const& id : campaign.level_ids) {
-            require(indices.contains(id), "Unavailable campaign level");
-        }
-    }
 }
 }
 
@@ -80,36 +67,9 @@ auto catalog_category(LevelDefinition const& definition) noexcept -> LevelCatalo
                                                  : LevelCatalogCategory::Playable;
 }
 
-DefinitionCatalog::DefinitionCatalog(DefinitionStorage<LevelDefinition> level_entries,
-                                     DefinitionStorage<CampaignDefinition> campaign_entries)
-    : levels{std::move(level_entries)}
-    , campaigns{std::move(campaign_entries)} {
-    validate_catalog(levels, campaigns);
-    std::ranges::stable_sort(campaigns.entries, [&](auto const& lhs, auto const& rhs) {
-        auto const& left{campaigns.definitions[lhs.index]};
-        auto const& right{campaigns.definitions[rhs.index]};
-        if (equals_ignore_case(left.title, right.title)) {
-            return left.id.value < right.id.value;
-        }
-        return std::ranges::lexicographical_compare(
-            left.title, right.title, std::ranges::less{}, ioj::tolower, ioj::tolower);
-    });
-}
-
-namespace {
-template <typename Definition, typename Decode>
-void read_entry(DefinitionStorage<Definition>& storage,
-                s7::S7Sources& sources,
-                s7::Interpreter& interpreter,
-                std::string_view root,
-                std::string_view path,
-                char const* export_name,
-                Decode decode) {
-    auto source{s7::S7FileIndex::Invalid};
-    auto ast{interpreter.import_ast(sources, root, path, export_name, &source)};
-    storage.append(source, decode(ast));
-}
-
+DefinitionCatalog::DefinitionCatalog(DefinitionStorage<LevelDefinition> level_entries)
+    : levels{std::move(level_entries)} {
+    validate_catalog(levels);
 }
 
 auto read_root_file(s7::S7Sources& sources,
@@ -124,20 +84,12 @@ auto read_root_file(s7::S7Sources& sources,
     auto ast{interpreter.import_ast(sources, root, paths::filename(*full_path), "catalog")};
     auto catalog{s7::read<CatalogInput>(ast, ast.root)};
     DefinitionStorage<LevelDefinition> levels;
-    DefinitionStorage<CampaignDefinition> campaigns;
     for (auto const& entry : catalog.levels) {
-        read_entry(
-            levels, sources, interpreter, root, entry, "level-definition", [](s7::Ast const& ast) {
-                return parse_level(ast, ast.root);
-            });
+        auto source{s7::S7FileIndex::Invalid};
+        auto level_ast{interpreter.import_ast(sources, root, entry, "level-definition", &source)};
+        levels.append(source, parse_level(level_ast, level_ast.root));
     }
-    for (auto const& entry : catalog.campaigns) {
-        read_entry(
-            campaigns, sources, interpreter, root, entry, "campaign", [](s7::Ast const& ast) {
-                return parse_campaign(ast, ast.root);
-            });
-    }
-    return {std::move(levels), std::move(campaigns)};
+    return DefinitionCatalog{std::move(levels)};
 }
 
 auto read_script_file(s7::S7Sources& sources,

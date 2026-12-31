@@ -19,17 +19,6 @@ struct LevelId {
 
     std::string value{};
 };
-struct CampaignId {
-    CampaignId() = default;
-    explicit CampaignId(std::string text)
-        : value{std::move(text)} {}
-
-    auto operator<=>(CampaignId const&) const = default;
-
-    [[nodiscard]] auto empty() const noexcept -> bool { return value.empty(); }
-
-    std::string value{};
-};
 struct EntityId {
     EntityId() = default;
     explicit EntityId(std::string text)
@@ -45,7 +34,7 @@ struct EntityId {
 
 namespace ioj::levels {
 template <typename T>
-concept Identifier = ioj::SameAsAny<T, LevelId, CampaignId, EntityId>;
+concept Identifier = ioj::SameAsAny<T, LevelId, EntityId>;
 }
 
 namespace std {

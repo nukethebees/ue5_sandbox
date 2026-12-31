@@ -17,7 +17,7 @@
 (import "Libraries/records.scm" ioj-constructor ioj-logic-record ioj-register-record)
 
 (export aiming-cursor application attachment-transform attack-distance-band-value audio-settings bright-star-settings
-        camera campaign capital-ship-definition capital-ship-sim-config capital-presentation catalog
+        camera capital-ship-definition capital-ship-sim-config capital-presentation catalog
         overlap-response-config collision-visualization controls-settings dust-lane-settings entity
         entity-definitions entity-geometry entity-overlay explosion
         explosion-effect fighters fighter-presentation flight-bindings galactic-band-settings
@@ -42,7 +42,6 @@
 (ioj-register-record :start-timer #(:timer :seconds))
 
 (define camera (ioj-constructor :camera #(:target-entity-ids :offset-direction :distance) #f))
-(define campaign (ioj-constructor :campaign #(:id :title :level-ids) #f))
 (define level-completed (ioj-constructor :level-completed #(:level-id) #t))
 (define strict-entity
   (ioj-constructor :entity
@@ -52,7 +51,7 @@
   (ioj-constructor :level
     #(:id :title :description :par-time :unlock :player :camera :settings :logic
       :mines :minefields :entities) #f))
-(define strict-catalog (ioj-constructor :catalog #(:levels :campaigns) #f))
+(define strict-catalog (ioj-constructor :catalog #(:levels) #f))
 
 (define laser
   (ioj-constructor :laser
@@ -143,7 +142,7 @@
     (apply constructor arguments)))
 
 (define (catalog . args)
-  (with-defaults strict-catalog args :levels () :campaigns ()))
+  (with-defaults strict-catalog args :levels ()))
 
 (define (entity . args)
   (with-defaults strict-entity args

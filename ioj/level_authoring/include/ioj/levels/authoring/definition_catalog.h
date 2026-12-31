@@ -1,6 +1,5 @@
 #pragma once
 #include <ioj/levels/authoring/definition_entry.h>
-#include <ioj/levels/campaign_definition.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/s7/ast.h>
 #include <ioj/s7/sources.h>
@@ -27,11 +26,9 @@ struct DefinitionStorage {
 };
 
 struct DefinitionCatalog {
-    DefinitionCatalog(DefinitionStorage<LevelDefinition> level_entries,
-                      DefinitionStorage<CampaignDefinition> campaign_entries);
+    explicit DefinitionCatalog(DefinitionStorage<LevelDefinition> level_entries);
 
     DefinitionStorage<LevelDefinition> levels;
-    DefinitionStorage<CampaignDefinition> campaigns;
 };
 
 // Each read evaluates the selected file and its imports in a fresh interpreter.
