@@ -5,6 +5,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
@@ -60,8 +61,9 @@ TEST(IojSparks, GpuPlansContainSelectionIndicesAndBoundedAllocations) {
     ASSERT_EQ(pending.bursts.size(), 2u);
     EXPECT_EQ(pending.bursts[0].allocation, (Vector<std::uint32_t, 4>{12345, 0, 5, 0}));
     EXPECT_EQ(pending.bursts[1].allocation, (Vector<std::uint32_t, 4>{12346, 5, 5, 5}));
-    EXPECT_EQ(pending.selection_indices,
-              (std::vector<std::uint32_t>{10, 30, 50, 70, 90, 10, 30, 50, 70, 90}));
+    EXPECT_TRUE(
+        std::ranges::equal(pending.selection_indices,
+                           (std::vector<std::uint32_t>{10, 30, 50, 70, 90, 10, 30, 50, 70, 90})));
     EXPECT_EQ(pending.upload_bytes(), 232u);
     EXPECT_EQ(storage.append_bursts(bursts, 0.f, pending).replaced_slots, 10);
     EXPECT_EQ(pending.bursts[2].allocation.w(), 10u);

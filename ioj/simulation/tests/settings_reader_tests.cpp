@@ -27,7 +27,7 @@ TEST(SimulationSettingsReader, AppliesNestedOverridesIncludingExplicitDefaults) 
         (:fighters (:speed {}) (:laser (:damage 31)))))",
                                                                       defaults.fighters.speed))};
     ASSERT_TRUE(source);
-    auto expected{defaults};
+    auto& expected{*loaded_settings};
     expected.fighters.laser.damage = 31;
     expected.fighters.laser.max_distance = ::ioj::PositiveFinite<float>::make(50000);
     expected.turrets.laser.damage = 23;
@@ -75,7 +75,7 @@ TEST(SimulationSettingsReader, AppliesSharedCarrierAndTurretGeometry) {
 }
 
 TEST(SimulationSettingsReader, InheritsAuthoredSettingsAndComposesLogic) {
-    auto const base{load_settings()};
+    auto base{load_settings()};
     ASSERT_TRUE(base);
 
     auto const level{ioj::levels::authoring::tests::read_test_level(R"(
@@ -94,9 +94,11 @@ TEST(SimulationSettingsReader, InheritsAuthoredSettingsAndComposesLogic) {
     }
 
     ASSERT_TRUE(validate_settings(level->settings()));
-    auto expected{*base};
+    auto& expected{*base};
+    auto const damage{expected.fighters.laser.damage};
     expected.fighters.laser.damage = 77;
     EXPECT_PRED_FORMAT2(structurally_equal, expected, level->settings());
+    expected.fighters.laser.damage = damage;
     EXPECT_EQ(level->logic().timer_count, 1);
     EXPECT_EQ(level->logic().rules.size(), 1u);
     auto const inherited{ioj::levels::authoring::tests::read_test_level(R"(

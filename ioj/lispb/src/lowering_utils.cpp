@@ -6,14 +6,14 @@
 #include <lispb/cpp/nodes.h>
 #include <lispb/type_id.h>
 
-#include <cstddef>
+#include <cstdint>
 
 namespace lispb::cpp::detail {
 
 auto lower_posts(LoweringContext& ctx, TypeId type) -> Nodes {
     Nodes result;
     auto const count{ctx.output.post_targets.size()};
-    for (std::size_t index{}; index < count; ++index) {
+    for (std::uint32_t index{}; index < count; ++index) {
         if (ctx.output.post_targets[index] == type) {
             result.push_back(ctx.ir.raw(ctx.output.post_fragments[index]));
         }

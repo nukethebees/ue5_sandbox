@@ -2,10 +2,10 @@
 
 #include "ioj/s7/record_schema.h"
 #include "ioj/settings/geometry_shapes.h"
+#include <ioj/virtual_array.h>
 
 #include <array>
 #include <string_view>
-#include <vector>
 namespace ioj::settings {
 struct EntityGeometry {
     static constexpr std::array<std::string_view, 12> member_names{"player_ship",
@@ -27,7 +27,7 @@ struct EntityGeometry {
     MeshBounds turret{};
     MeshBounds missile{};
     MeshBounds mine{};
-    std::vector<ioj::settings::FighterLaunchPoint> fighter_launch_points{};
+    VirtualArray<ioj::settings::FighterLaunchPoint> fighter_launch_points{};
     float fighter_fire_point_distance{0.0f};
     AttachmentTransform player_body{};
     AttachmentTransform player_left_socket{};

@@ -2,6 +2,7 @@
 #include "cpp_requests.h"
 #include <ioj/index.h>
 #include <ioj/strings.h>
+#include <ioj/virtual_array.h>
 
 #include <lispb/cpp/indices.h>
 #include <lispb/indices.h>
@@ -32,9 +33,9 @@ struct CppExport {
     };
 
     std::map<TypeId, Representation> representations;
-    std::vector<ResolvedHeader> headers;
-    std::vector<TypeId> post_targets;
-    std::vector<StringId> post_fragments;
+    ioj::VirtualArray<ResolvedHeader> headers;
+    ioj::VirtualArray<TypeId> post_targets;
+    ioj::VirtualArray<StringId> post_fragments;
 
     auto lower_type(CppTypes& types, TypeId id, HeaderId owner) const -> CppTypeId;
     auto representation(TypeId id) const -> Representation;

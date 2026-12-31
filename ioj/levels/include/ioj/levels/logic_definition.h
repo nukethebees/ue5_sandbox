@@ -6,7 +6,6 @@
 
 #include <cstdint>
 #include <string>
-#include <vector>
 namespace ioj::levels {
 struct LatchDefinition {
     auto operator==(LatchDefinition const&) const -> bool = default;
@@ -16,12 +15,12 @@ struct LatchDefinition {
 struct SpawnGroupDefinition {
     auto operator==(SpawnGroupDefinition const&) const -> bool = default;
     std::string name;
-    std::vector<EntityId> entities;
+    VirtualArray<EntityId> entities;
 };
 struct EventRule {
     auto operator==(EventRule const&) const -> bool = default;
     ExprIndex when{};
-    std::vector<EffectRef> effects;
+    VirtualArray<EffectRef> effects;
 };
 struct LogicDefinition {
     auto operator==(LogicDefinition const&) const -> bool = default;

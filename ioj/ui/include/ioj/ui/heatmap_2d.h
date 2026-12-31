@@ -4,6 +4,7 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/frame_array.h>
 #include <ioj/min_max.h>
+#include <ioj/virtual_array.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -76,8 +77,8 @@ struct MeshVertex {
 };
 
 struct MeshBatch {
-    std::vector<MeshVertex> vertices;
-    std::vector<std::uint16_t> indices;
+    VirtualArray<MeshVertex> vertices;
+    VirtualArray<std::uint16_t> indices;
 };
 
 [[nodiscard]] auto is_valid_color_stops(std::span<ColorStop const> stops) noexcept -> bool;
@@ -89,7 +90,7 @@ void build_cell_geometry(Data const& data,
                          Vector2f plot_size,
                          FrameArray<CellGeometry>& result);
 [[nodiscard]] auto build_mesh_batches(std::span<CellGeometry const> cells, Vector2f plot_origin)
-    -> std::vector<MeshBatch>;
+    -> VirtualArray<MeshBatch>;
 
 class Data {
   public:

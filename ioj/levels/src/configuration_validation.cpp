@@ -249,7 +249,7 @@ void validate_configuration(settings::Settings const& settings,
 
     auto const& points{settings.entity_geometry.fighter_launch_points};
     auto const count{points.size()};
-    for (std::size_t index{}; index < count; ++index) {
+    for (std::uint32_t index{}; index < count; ++index) {
         auto const& point{points[index]};
         if (!is_finite(point.position)) {
             errors.add(

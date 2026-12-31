@@ -1,11 +1,12 @@
 #pragma once
+#include <ioj/virtual_array.h>
+
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/error_or.h>
 #include <lispb/output_files.h>
 
 #include <span>
 #include <string_view>
-#include <vector>
 
 namespace lispb {
 class Constants;
@@ -26,7 +27,7 @@ struct ModuleLowerer {
     auto lower_modules(CppExport output,
                        TypeLayouts layouts,
                        S7Exports const& exports,
-                       Constants const& constants) -> ErrorOr<std::vector<CppFileDefinition>>;
+                       Constants const& constants) -> ErrorOr<ioj::VirtualArray<CppFileDefinition>>;
 };
 
 struct ModuleRenderer {

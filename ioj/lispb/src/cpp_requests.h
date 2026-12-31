@@ -1,4 +1,6 @@
 #pragma once
+#include <ioj/virtual_array.h>
+
 #include <lispb/indices.h>
 #include <lispb/source_span.h>
 #include <lispb/type_id.h>
@@ -33,8 +35,8 @@ struct HeaderRequest {
 
 struct Requests {
     std::map<TypeId, Mapping> mappings;
-    std::vector<HeaderRequest> headers;
-    std::vector<TypeId> post_targets;
-    std::vector<StringId> post_fragments;
+    ioj::VirtualArray<HeaderRequest> headers;
+    ioj::VirtualArray<TypeId> post_targets;
+    ioj::VirtualArray<StringId> post_fragments;
 };
 }

@@ -5,11 +5,12 @@
 #include <ioj/sim/levels/simulation_settings.h>
 
 #include <stdexcept>
+#include <utility>
 
 namespace ioj::sim::tests {
 auto make_fixture() -> SimulationFixture {
     static auto const settings{[] {
-        auto const loaded{levels::authoring::tests::load_settings()};
+        auto loaded{levels::authoring::tests::load_settings()};
         if (!loaded) {
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -20,7 +21,7 @@ auto make_fixture() -> SimulationFixture {
 #pragma clang diagnostic pop
 #endif
         }
-        return *loaded;
+        return std::move(*loaded);
     }()};
 
     SimulationFixture fixture;

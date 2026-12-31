@@ -3,6 +3,7 @@
 #include <ioj/frame_array.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <utility>
@@ -99,19 +100,19 @@ void build_cell_geometry(Data const& data,
 }
 
 auto build_mesh_batches(std::span<CellGeometry const> const cells, Vector2f const plot_origin)
-    -> std::vector<MeshBatch> {
+    -> VirtualArray<MeshBatch> {
     if (cells.empty() || !is_finite(plot_origin)) {
         return {};
     }
     auto const batch_count{(cells.size() + maximum_cells_per_batch - 1) / maximum_cells_per_batch};
-    std::vector<MeshBatch> result;
-    result.reserve(batch_count);
+    VirtualArray<MeshBatch> result;
+    result.reserve(static_cast<std::uint32_t>(batch_count));
     for (std::size_t batch_index{}; batch_index < batch_count; ++batch_index) {
         auto const first{batch_index * maximum_cells_per_batch};
         auto const count{std::min<std::size_t>(maximum_cells_per_batch, cells.size() - first)};
         auto& batch{result.emplace_back()};
-        batch.vertices.reserve(count * 4);
-        batch.indices.reserve(count * 6);
+        batch.vertices.reserve(static_cast<std::uint32_t>(count * 4));
+        batch.indices.reserve(static_cast<std::uint32_t>(count * 6));
         for (std::size_t local{}; local < count; ++local) {
             auto const& cell{cells[first + local]};
             auto const top_left{
@@ -123,13 +124,12 @@ auto build_mesh_batches(std::span<CellGeometry const> const cells, Vector2f cons
             batch.vertices.push_back({{bottom_right.x(), top_left.y()}, {1.0f, 0.0f}, cell.color});
             batch.vertices.push_back({bottom_right, {1.0f, 1.0f}, cell.color});
             batch.vertices.push_back({{top_left.x(), bottom_right.y()}, {0.0f, 1.0f}, cell.color});
-            batch.indices.insert(batch.indices.end(),
-                                 {base,
-                                  static_cast<std::uint16_t>(base + 1),
-                                  static_cast<std::uint16_t>(base + 2),
-                                  base,
-                                  static_cast<std::uint16_t>(base + 2),
-                                  static_cast<std::uint16_t>(base + 3)});
+            batch.indices.push_back(std::array{base,
+                                               static_cast<std::uint16_t>(base + 1),
+                                               static_cast<std::uint16_t>(base + 2),
+                                               base,
+                                               static_cast<std::uint16_t>(base + 2),
+                                               static_cast<std::uint16_t>(base + 3)});
         }
     }
     return result;

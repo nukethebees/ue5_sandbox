@@ -103,7 +103,7 @@ void validate_logic(LogicDefinition const& logic,
             error(path + ".entities", "Spawn group must contain entities");
         }
         auto const entity_count{group.entities.size()};
-        for (std::size_t j{}; j < entity_count; ++j) {
+        for (std::uint32_t j{}; j < entity_count; ++j) {
             auto const& id{group.entities[j]};
             auto const location{std::format("{}.entities[{}]", path, j)};
             require_entity(id, location);

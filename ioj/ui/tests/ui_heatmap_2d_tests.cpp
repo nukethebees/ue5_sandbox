@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <limits>
 #include <vector>
 
@@ -78,12 +79,14 @@ TEST(Heatmap2D, RestartsIndicesForTheFirstCellAfterAMaximumSizeBatch) {
 
     ASSERT_EQ(batches.size(), 2);
     ASSERT_EQ(batches[0].vertices.size(), maximum_cells_per_batch * 4U);
-    EXPECT_EQ(batches[0].vertices.front().position, origin);
+    EXPECT_EQ(batches[0].vertices[0].position, origin);
     EXPECT_EQ(batches[0].indices.size(), maximum_cells_per_batch * 6U);
-    EXPECT_EQ(batches[0].indices.back(), std::numeric_limits<std::uint16_t>::max());
+    EXPECT_EQ(batches[0].indices[batches[0].indices.size() - 1],
+              std::numeric_limits<std::uint16_t>::max());
     ASSERT_EQ(batches[1].vertices.size(), 4);
     ASSERT_EQ(batches[1].indices.size(), 6);
-    EXPECT_EQ(batches[1].indices, (std::vector<std::uint16_t>{0U, 1U, 2U, 0U, 2U, 3U}));
+    EXPECT_TRUE(std::ranges::equal(batches[1].indices,
+                                   (std::vector<std::uint16_t>{0U, 1U, 2U, 0U, 2U, 3U})));
 }
 
 TEST(Heatmap2D, ReservesAxisLabelsOrUsesBarePaddedArea) {

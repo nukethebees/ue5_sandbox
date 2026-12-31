@@ -53,8 +53,10 @@ auto make_battle() -> SimulationScenario {
 
 auto make_unspawned_battle() -> LevelSimInitData {
     auto data{make_battle()};
-    data.logic.spawn_groups.push_back({.name = "first", .entities = {data.entities[0].id}});
-    data.logic.spawn_groups.push_back({.name = "second", .entities = {data.entities[1].id}});
+    data.logic.spawn_groups.emplace_back().name = "first";
+    data.logic.spawn_groups[0].entities.push_back(data.entities[0].id);
+    data.logic.spawn_groups.emplace_back().name = "second";
+    data.logic.spawn_groups[1].entities.push_back(data.entities[1].id);
     return std::move(data).compile();
 }
 
@@ -137,7 +139,8 @@ TEST(IojSimulation, FighterAndTurretFireClearOfTheirLaunchers) {
     auto const target{add_turret_spawn(data, {20000.f, 20000.f, 0.f}, {}, Team::Red)};
     data.logic.expressions.push_back(
         data.logic.payloads.add(levels::EntityDestroyedExpr{data.entities[target].id}));
-    data.logic.rules.push_back({0, {data.logic.payloads.add(levels::WinEffect{Team::Blue})}});
+    data.logic.rules.emplace_back().effects.push_back(
+        data.logic.payloads.add(levels::WinEffect{Team::Blue}));
 
     WorldlessSimulationTest harness{std::move(data).compile()};
     auto& simulation{harness.simulation()};
@@ -231,7 +234,8 @@ TEST(IojSimulation, PlayerlessVictoryStopsAtTheTimerDeadline) {
     data.logic.expressions.push_back(data.logic.payloads.add(levels::TimerElapsedExpr{0}));
     data.logic.initial_effects.push_back(
         data.logic.payloads.add(levels::StartTimerEffect{0, NonNegativeFinite<double>{0.2}}));
-    data.logic.rules.push_back({0, {data.logic.payloads.add(levels::WinEffect{Team::Blue})}});
+    data.logic.rules.emplace_back().effects.push_back(
+        data.logic.payloads.add(levels::WinEffect{Team::Blue}));
     auto compiled{std::move(data).compile()};
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{std::move(compiled), simulation_tick_zero_result};

@@ -120,7 +120,7 @@ static auto read_effect(LogicPayloadStore& store,
     std::unreachable();
 }
 
-template <typename Storage = std::vector<EffectRef>>
+template <typename Storage = VirtualArray<EffectRef>>
 static auto read_effects(
     LogicPayloadStore& store, Ast const& ast, NodeIndex node, std::string_view path, ReadMode mode)
     -> ReadResult<Storage> {
@@ -144,7 +144,7 @@ struct TypeReader<SpawnGroupDefinition> {
             return ioj::err<ReadResult<SpawnGroupDefinition>>(std::move(fields.error()));
         }
         auto name{read_symbol(ast, (*fields)[0].index, field_path(path, "name"))};
-        auto entities{s7::read<std::vector<EntityId>>(
+        auto entities{s7::read<VirtualArray<EntityId>>(
             ast, (*fields)[1].index, field_path(path, "entities"), mode)};
         if (!name) {
             return ioj::err<ReadResult<SpawnGroupDefinition>>(std::move(name.error()));

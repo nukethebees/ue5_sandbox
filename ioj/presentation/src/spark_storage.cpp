@@ -137,7 +137,7 @@ auto SparkStorage::append_bursts(std::span<SparkBurst const> const bursts,
             }
             pending.selection_indices.push_back(
                 static_cast<std::uint32_t>(flattened - burst_start));
-            ++pending.bursts.back().allocation.z();
+            ++pending.bursts[pending.bursts.size() - 1].allocation.z();
             cursor_ = (cursor_ + 1) % capacity();
         }
     }

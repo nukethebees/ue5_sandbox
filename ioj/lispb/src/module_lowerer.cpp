@@ -4,6 +4,7 @@
 #include "lowering_context.h"
 #include "s7_exports.h"
 #include "type_layouts.h"
+#include <ioj/virtual_array.h>
 
 #include <lispb/cpp/cpp_file_definition.h>
 #include <lispb/cpp/cpp_ir.h>
@@ -73,8 +74,8 @@ auto ModuleLowerer::lower_modules(CppExport output,
                                   TypeLayouts layouts,
                                   S7Exports const& exports,
                                   Constants const& constants)
-    -> ErrorOr<std::vector<CppFileDefinition>> {
-    using Result = ErrorOr<std::vector<CppFileDefinition>>;
+    -> ErrorOr<ioj::VirtualArray<CppFileDefinition>> {
+    using Result = ErrorOr<ioj::VirtualArray<CppFileDefinition>>;
     for (auto const type : exports.types) {
         if (output.owner(type) == HeaderId{}) {
             return err<Result>(diagnostics.add<DiagnosticKind::MissingCppOwner>(
@@ -87,7 +88,7 @@ auto ModuleLowerer::lower_modules(CppExport output,
     auto& headers{ctx.output.headers};
     auto const header_count{headers.size()};
     std::vector<std::vector<detail::DeclarationEmission>> emissions(header_count);
-    for (std::size_t row{}; row < header_count; ++row) {
+    for (std::uint32_t row{}; row < header_count; ++row) {
         auto& declarations{headers[row].declarations};
         emissions[row].reserve(declarations.size());
         declarations.clear();
@@ -117,7 +118,7 @@ auto ModuleLowerer::lower_modules(CppExport output,
         }
     }
 
-    std::vector<CppFileDefinition> result;
+    ioj::VirtualArray<CppFileDefinition> result;
     for (std::uint32_t row{}; row < header_count; ++row) {
         ctx.header = HeaderId{row};
         for (auto& file :

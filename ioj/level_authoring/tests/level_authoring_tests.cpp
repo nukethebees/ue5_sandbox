@@ -430,7 +430,7 @@ TEST(IojSettings, DecodesPresentationLayersIntoExistingNativeValues) {
           (:soft-target (:opacity 0.5) (:pulse-duration 0.3)))
         (:fighter-debug-locations #t))))")};
     ASSERT_TRUE(source) << format_diagnostics(source.error());
-    auto expected{initial};
+    auto& expected{initial};
     auto& presentation{expected.presentation};
     presentation.player_ship.boost_effect_colour_intensity = 75;
     presentation.entity_overlay.bar_size_pixels = {32, 6};
@@ -850,7 +850,7 @@ TEST(IojLevelAuthoringReader, RootControlsImportsAndPreservesFailuresAndSourcePa
               paths::join(root, "missing.scm", names[4]));
     ASSERT_TRUE(entries[2].succeeded());
     EXPECT_EQ(levels.definitions[entries[2].index].metadata().title, "Shared");
-    auto expected_settings{base};
+    auto& expected_settings{base};
     expected_settings.collision_grid.level_size = {2e9f, 2e9f, 2e9f};
     EXPECT_PRED_FORMAT2(
         structurally_equal, expected_settings, levels.definitions[entries[0].index].settings());
@@ -1108,8 +1108,10 @@ TEST(IojLevelAuthoringCollisionGrid, PreservesIndependentOverrides) {
     auto& base{*loaded_settings};
     base.fighters.speed = 7000.f;
     base.collision_grid.cell_size = {2500.f, 2500.f, 10000.f};
+    auto const grid{base.collision_grid};
     for (int mask{}; mask < 4; ++mask) {
-        auto expected{base};
+        auto& expected{base};
+        expected.collision_grid = grid;
         std::string fields;
         if ((mask & 1) != 0) {
             fields += " (:level-size #(20000 20000 20000))";
