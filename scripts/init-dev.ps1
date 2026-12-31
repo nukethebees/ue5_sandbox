@@ -1,3 +1,9 @@
+if ($args -contains '--help') {
+    Write-Output 'Usage: .\scripts\init-dev.ps1 [--help]'
+    Write-Output 'Checks IOJ_ROOT and VULKAN_SDK and adds the Vulkan SDK Bin directory to PATH.'
+    return
+}
+
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
