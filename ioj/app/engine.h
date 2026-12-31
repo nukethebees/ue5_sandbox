@@ -20,5 +20,5 @@ auto local_app_data(FrameArray<char>& output) noexcept -> FilesystemPathResult;
 
 auto initial_display(std::optional<LaunchDisplayMode> requested_mode,
                      std::optional<ScreenResolution> window_size,
-                     WindowDisplaySettings saved) -> std::optional<WindowDisplaySettings>;
+                     WindowDisplaySettings saved) noexcept -> std::optional<WindowDisplaySettings>;
 }

@@ -20,10 +20,14 @@ class ProfileManager {
     static auto open(std::string_view root, std::string_view script_root)
         -> std::expected<ProfileManager, std::string>;
     auto refresh() -> std::expected<void, std::string>;
-    auto profile_ids() const -> std::span<std::string const> { return profile_ids_; }
-    auto active_profile() const -> ProfileClass const& { return active_; }
-    auto active_profile_id() const -> std::string const& { return active_.profile_id.ref(); }
-    auto active_records() const -> std::span<ScoreRecord const> { return active_.score_records; }
+    auto profile_ids() const noexcept -> std::span<std::string const> { return profile_ids_; }
+    auto active_profile() const noexcept -> ProfileClass const& { return active_; }
+    auto active_profile_id() const noexcept -> std::string const& {
+        return active_.profile_id.ref();
+    }
+    auto active_records() const noexcept -> std::span<ScoreRecord const> {
+        return active_.score_records;
+    }
 
     auto create_profile(std::string display_name) -> CreateProfileResponse;
     auto activate_profile(std::string const& id) -> std::expected<void, std::string>;

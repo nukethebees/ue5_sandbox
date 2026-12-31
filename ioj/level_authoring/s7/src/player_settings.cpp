@@ -41,11 +41,11 @@ auto PlayerSettings::load(s7::S7Sources& sources,
     return {};
 }
 
-auto PlayerSettings::saved_display() const -> WindowDisplaySettings {
+auto PlayerSettings::saved_display() const noexcept -> WindowDisplaySettings {
     return {saved_settings_.video.window_mode, saved_settings_.video.resolution};
 }
 
-void PlayerSettings::set_running_display(WindowDisplaySettings display) {
+void PlayerSettings::set_running_display(WindowDisplaySettings display) noexcept {
     applied_settings_.video.window_mode = display.mode;
     applied_settings_.video.resolution = display.resolution;
 }

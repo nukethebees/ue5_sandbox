@@ -11,7 +11,7 @@
 namespace ioj {
 auto initial_display(std::optional<LaunchDisplayMode> requested_mode,
                      std::optional<ScreenResolution> window_size,
-                     WindowDisplaySettings saved) -> std::optional<WindowDisplaySettings> {
+                     WindowDisplaySettings saved) noexcept -> std::optional<WindowDisplaySettings> {
     if (!requested_mode) {
         return saved;
     }

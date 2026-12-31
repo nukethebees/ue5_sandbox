@@ -47,7 +47,7 @@ class ApplicationErrors {
         return handle;
     }
 
-    auto has_fatal() -> bool {
+    auto has_fatal() noexcept -> bool {
         while (checked_ < errors_.size()) {
             if (errors_[checked_].severity() == ApplicationErrorSeverity::Fatal) {
                 return true;
