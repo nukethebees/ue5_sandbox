@@ -1,4 +1,10 @@
-# Run from an x64 Visual Studio Native Tools prompt with the LLVM tools installed.
+# Run in tools/llvm from an x64 Visual Studio Native Tools prompt with bundled LLVM,
+# MSVC 14.52.37025 and Windows SDK 10.0.22621.0.
+# Set LLVM_ROOT to the install directory. Both workflows patch the adjacent
+# llvm-project checkout in place at the revision specified below.
+#
+# cmake --workflow --preset production
+# cmake --workflow --preset development
 cmake_minimum_required(VERSION 4.4.2)
 
 function(check_llvm_revision)

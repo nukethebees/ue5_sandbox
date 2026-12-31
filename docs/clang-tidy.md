@@ -9,7 +9,7 @@ cmake --preset win-x64-clangcl-debug -B out/build/win-x64-clangcl-debug/clang-ti
 ./out/host-tools/bin/coj.exe tidy --scope simulation --build-dir out/build/win-x64-clangcl-debug/clang-tidy
 ```
 
-Use `--scope app` for the host and input tests, or `--scope ioj` for the full audit. Include consumers when shared headers change. The upstream quality checks are selected in `ioj/.clang-tidy`. Use `./out/host-tools/bin/coj.exe policy` to audit the restrictions enforced during ordinary compilation. [Ioj policy](ioj-policy.md) · [LLVM setup](../tools/llvm/README.md)
+Use `--scope app` for the host and input tests, or `--scope ioj` for the full audit. Include consumers when shared headers change. The upstream quality checks are selected in `ioj/.clang-tidy`. Use `./out/host-tools/bin/coj.exe policy` to audit the restrictions enforced during ordinary compilation. [Ioj policy](ioj-policy.md) · [LLVM setup](../tools/llvm/CMakeLists.txt)
 
 To apply an upstream check's fixes to one translation unit, use the same compilation database and review the resulting diff.
 

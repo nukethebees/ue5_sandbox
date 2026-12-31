@@ -1,0 +1,47 @@
+{
+  "version": 9,
+  "configurePresets": [
+    {
+      "name": "production",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../../out/llvm",
+      "cacheVariables": { "LLVM_ENABLE_LTO": "Thin" }
+    },
+    {
+      "name": "development",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../../out/llvm-dev",
+      "cacheVariables": { "LLVM_ENABLE_LTO": "OFF" }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "production",
+      "configurePreset": "production",
+      "targets": ["llvm-install"]
+    },
+    {
+      "name": "development",
+      "configurePreset": "development",
+      "targets": ["llvm-compiler"]
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "production",
+      "displayName": "Build, audit and install the LLVM toolchain with ThinLTO",
+      "steps": [
+        { "type": "configure", "name": "production" },
+        { "type": "build", "name": "production" }
+      ]
+    },
+    {
+      "name": "development",
+      "displayName": "Build Clang without LTO for policy development",
+      "steps": [
+        { "type": "configure", "name": "development" },
+        { "type": "build", "name": "development" }
+      ]
+    }
+  ]
+}
