@@ -1,5 +1,4 @@
 #include <ioj/expr_kind.h>
-#include <ioj/levels/level_outcome.h>
 #include <ioj/levels/team.h>
 #include <ioj/sim/entities/entity_type.h>
 
@@ -55,12 +54,6 @@ TEST(IojEnums, TeamSerializedNames) {
     using enum Team;
     expect_serialized_names(std::array{White, Red, Green, Blue, Magenta, Yellow},
                             std::array{"white", "red", "green", "blue", "magenta", "yellow"});
-}
-
-TEST(IojEnums, LevelOutcomeSerializedNames) {
-    expect_serialized_names(
-        std::array{LevelOutcome::Victory, LevelOutcome::Defeat, LevelOutcome::Stopped},
-        std::array{"victory", "defeat", "stopped"});
 }
 
 } // namespace ioj::sim::tests

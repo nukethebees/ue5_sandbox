@@ -29,8 +29,8 @@ TEST(ApplicationErrors, FatalChecksPreserveDiagnosticHistory) {
     EXPECT_TRUE(errors.has_fatal());
     EXPECT_TRUE(errors.has_fatal());
 
-    errors.warn(ApplicationErrorKind::SaveProfile, "Busy");
-    errors.warn(ApplicationErrorKind::SaveProfile, "Profile not saved");
+    errors.warn(ApplicationErrorKind::SaveSettings, "Busy");
+    errors.warn(ApplicationErrorKind::SaveSettings, "Settings not saved");
     EXPECT_TRUE(errors.has_fatal());
 }
 
