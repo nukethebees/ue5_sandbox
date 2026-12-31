@@ -1,4 +1,3 @@
-set(sdl_main_definitions SDL_MAIN_HANDLED)
 if(WIN32)
   add_subdirectory(tests)
 endif()
