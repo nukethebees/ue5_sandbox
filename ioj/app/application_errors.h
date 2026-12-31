@@ -37,6 +37,16 @@ class ApplicationErrors {
         return add(kind, ApplicationErrorSeverity::Fatal, message);
     }
 
+    auto add_file_error(std::string_view path, FileError code) noexcept -> ErrorHandle {
+        auto const handle{ErrorHandle{errors_.size()}};
+        auto const id{strings_.intern(path)};
+
+        file_errors_.emplace_back(detail::FileError{id, code});
+        errors_.emplace_back(ApplicationErrorKind::FileError, ApplicationErrorSeverity::Fatal, id);
+
+        return handle;
+    }
+
     auto has_fatal() -> bool {
         while (checked_ < errors_.size()) {
             if (errors_[checked_].severity() == ApplicationErrorSeverity::Fatal) {
