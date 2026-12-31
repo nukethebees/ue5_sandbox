@@ -179,6 +179,21 @@ auto run_headless(BenchmarkArgs const& args) -> std::expected<void, std::string>
     return {};
 }
 
+auto open_profiles(std::string_view saves, std::string_view scripts, ApplicationErrors& errors)
+    -> std::expected<ProfileManager, ErrorHandle> {
+    try {
+        auto profiles{ProfileManager::open(saves, scripts)};
+        if (!profiles) {
+            return std::unexpected{errors.fatal(ApplicationErrorKind::OpenProfiles,
+                                                std::format("{} in {}", profiles.error(), saves))};
+        }
+        return std::move(*profiles);
+    } catch (std::exception const& error) {
+        return std::unexpected{
+            errors.fatal(ApplicationErrorKind::UnexpectedException, error.what())};
+    }
+}
+
 auto run_game(CliArgs args,
               std::string_view project_directory,
               Strings& strings,
@@ -226,31 +241,30 @@ auto run_game(CliArgs args,
     }
 
     auto const scripts_directory{strings.view(game_paths.scripts_directory())};
+    auto profile_manager{
+        open_profiles(save_directory.as_view(), scripts_directory.as_view(), errors)};
+    if (!profile_manager) {
+        return profile_manager.error();
+    }
+
+    SDL_SetMainReady();
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    SdlLifetime const sdl;
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        return errors.fatal(InitializeSdl, SDL_GetError());
+    }
+
+    if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
+        return errors.fatal(InitializeSdl, SDL_GetError());
+    }
+
+    auto requested_mode{args.launch_display_mode};
+    if (!requested_mode && args.initial_window_position != WindowPosition{}) {
+        requested_mode = LaunchDisplayMode::Windowed;
+    }
+
+    auto const position_path{strings.view(game_paths.window_position_path())};
     try {
-        auto profile_manager{
-            ProfileManager::open(save_directory.as_view(), scripts_directory.as_view())};
-        if (!profile_manager) {
-            return errors.fatal(
-                OpenProfiles,
-                std::format("{} in {}", profile_manager.error(), save_directory.as_view()));
-        }
-
-        SDL_SetMainReady();
-        SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-        SdlLifetime const sdl;
-        if (!SDL_Init(SDL_INIT_VIDEO)) {
-            return errors.fatal(InitializeSdl, SDL_GetError());
-        }
-
-        auto requested_mode{args.launch_display_mode};
-        if (!requested_mode && args.initial_window_position != WindowPosition{}) {
-            requested_mode = LaunchDisplayMode::Windowed;
-        }
-
-        if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
-            return errors.fatal(InitializeSdl, SDL_GetError());
-        }
-
         auto window{Window::create()};
         if (!window) {
             return errors.fatal(ConfigureWindow, window.error());
@@ -261,7 +275,6 @@ auto run_game(CliArgs args,
             return errors.fatal(ConfigureWindow, desktop.error());
         }
 
-        auto const position_path{strings.view(game_paths.window_position_path())};
         s7::S7Sources sources;
         PlayerSettings settings;
         if (auto result{settings.load(sources,
@@ -314,7 +327,7 @@ auto run_game(CliArgs args,
         application.run(args);
         return std::nullopt;
     } catch (std::exception const& error) {
-        return errors.fatal(ApplicationErrorKind::UnexpectedException, error.what());
+        return errors.fatal(UnexpectedException, error.what());
     }
 }
 }
