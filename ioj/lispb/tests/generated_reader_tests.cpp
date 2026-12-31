@@ -1,4 +1,4 @@
-#include <ioj/constrained_strings.h>
+#include <ioj/constrained_numbers.h>
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/record_reader.h>
 #include <ioj/testing/structural_diff.h>
@@ -37,8 +37,8 @@ struct RecursiveReadable {
 };
 
 struct ReadableChild {
-    static constexpr std::array<std::string_view, 2> member_names{"name", "count"};
-    ioj::NonEmptyString name;
+    static constexpr std::array<std::string_view, 2> member_names{"id", "count"};
+    ioj::Positive<int> id;
     int count{2};
 };
 
@@ -133,11 +133,10 @@ TEST(GeneratedS7Reader, ComposesRecordsContainersEnumsAndConstrainedValues) {
     static_assert(std::is_aggregate_v<ReadableRecord>);
     static_assert(!std::is_default_constructible_v<ReadableRecord>);
     auto const result{read_record_source(
-        R"(#(:record #(:child "root" 2) (#(:child "first" 0) #(:child "second" 2))
+        R"(#(:record #(:child 1 2) (#(:child 2 0) #(:child 3 2))
                    (1 2 3) #f :none 1 readable_name))")};
-    ReadableRecord const expected{.child = {.name = *ioj::NonEmptyString::try_make("root")},
-                                  .values = {{*ioj::NonEmptyString::try_make("first"), 0},
-                                             {*ioj::NonEmptyString::try_make("second")}},
+    ReadableRecord const expected{.child = {.id = ioj::Positive<int>{1}},
+                                  .values = {{ioj::Positive<int>{2}, 0}, {ioj::Positive<int>{3}}},
                                   .points = {1.f, 2.f, 3.f},
                                   .enabled = false,
                                   .maybe = std::nullopt,
@@ -146,7 +145,7 @@ TEST(GeneratedS7Reader, ComposesRecordsContainersEnumsAndConstrainedValues) {
 }
 
 TEST(GeneratedS7Reader, ChecksTagAndArityBeforeDecodingFields) {
-    for (auto source : {"'(:child :name \"name\" :count 2)",
+    for (auto source : {"'(:child :id 1 :count 2)",
                         "#()",
                         "#(child 1 2)",
                         "#(:wrong 1 2)",

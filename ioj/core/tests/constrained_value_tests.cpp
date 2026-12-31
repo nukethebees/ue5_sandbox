@@ -1,5 +1,4 @@
 #include <ioj/constrained_numbers.h>
-#include <ioj/constrained_strings.h>
 #include <ioj/constrained_value.h>
 #include <ioj/constrained_vectors.h>
 #include <ioj/vector.h>
@@ -21,8 +20,6 @@ static_assert(std::constructible_from<Vector<float, 3>, Vector<double, 3>>);
 static_assert(!std::constructible_from<FiniteVector<float, 3>, Vector<double, 3>>);
 static_assert(NonNegativeFinite<double>{0}.get() == 0);
 static_assert(!std::default_initializable<Positive<int>>);
-static_assert(!std::default_initializable<NonEmptyString>);
-static_assert(!noexcept(std::declval<NonEmptyString const&>().get()));
 
 namespace constrained_value_forwarding {
 inline constexpr auto is_positive = [](int const value) constexpr noexcept { return value > 0; };
@@ -48,15 +45,6 @@ TEST(ConstrainedValue, ForwardingPreservesCopyAndMoveConstruction) {
     Permissive const moved{std::move(copy)};
     EXPECT_EQ(moved.get(), 7);
 }
-}
-
-TEST(ConstrainedValue, OwnsNonEmptyStringsAndSupportsFormatting) {
-    EXPECT_FALSE(NonEmptyString::try_make(""));
-    std::string source(100, 'x');
-    auto const value{NonEmptyString::make(source)};
-    source.clear();
-    EXPECT_EQ(value.ref(), std::string(100, 'x'));
-    EXPECT_EQ(std::format("{}", value), value.ref());
 }
 
 TEST(ConstrainedValue, RejectsNonFiniteVectorComponents) {
