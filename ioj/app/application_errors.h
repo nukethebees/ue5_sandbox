@@ -1,14 +1,11 @@
 #pragma once
 
 #include "app/application_error.h"
-#include <ioj/enum_strings.h>
 #include <ioj/files.h>
 #include <ioj/string_view.h>
 #include <ioj/strings.h>
 #include <ioj/virtual_array.h>
 
-#include <cstdio>
-#include <print>
 #include <string_view>
 
 namespace ioj {
@@ -50,17 +47,7 @@ class ApplicationErrors {
         return false;
     }
 
-    void report() const {
-        for (auto const& error : errors_) {
-            if (error.severity() == ApplicationErrorSeverity::Warning) {
-                std::println(stderr, "{}", strings_.view(error.message()));
-                continue;
-            }
-
-            std::println(
-                stderr, "[{}] {}", to_string(error.kind()), strings_.view(error.message()));
-        }
-    }
+    void report() const;
 
   private:
     Strings& strings_;
