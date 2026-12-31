@@ -20,23 +20,21 @@ enum class ApplicationErrorKind : std::uint8_t {
     LocateFiles = 0,
     LoadSettings = 1,
     OpenProfiles = 2,
-    InitializeSdl = 3,
-    ConfigureWindow = 4,
-    SynchronizeViewport = 5,
-    StartEngine = 6,
-    TickEngine = 7,
-    ShutdownEngine = 8,
-    CriticalEngineFailure = 9,
-    LoadCatalog = 10,
-    LoadLevel = 11,
-    InitializeLevel = 12,
-    ReleaseLevelWorld = 13,
-    AwaitReadiness = 14,
-    SaveSettings = 15,
-    SaveProfile = 16,
-    SaveScore = 17,
-    UnexpectedException = 18,
-    FileError = 19,
+    SdlError = 3,
+    StartEngine = 4,
+    TickEngine = 5,
+    ShutdownEngine = 6,
+    CriticalEngineFailure = 7,
+    LoadCatalog = 8,
+    LoadLevel = 9,
+    InitializeLevel = 10,
+    ReleaseLevelWorld = 11,
+    AwaitReadiness = 12,
+    SaveSettings = 13,
+    SaveProfile = 14,
+    SaveScore = 15,
+    UnexpectedException = 16,
+    FileError = 17,
 };
 } // namespace ioj
 namespace ioj {
@@ -159,12 +157,12 @@ struct ErrorHandle : PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 3
 namespace ioj {
 template <>
 inline constexpr auto enum_strings<ApplicationErrorKind, Name>{PackedStrings{
-    "LocateFiles\000LoadSettings\000OpenProfiles\000InitializeSdl\000ConfigureWindow\000Synchronize"
-    "Viewport\000StartEngine\000TickEngine\000ShutdownEngine\000CriticalEngineFailure\000LoadCatalo"
-    "g\000LoadLevel\000InitializeLevel\000ReleaseLevelWorld\000AwaitReadiness\000SaveSettings\000Sa"
-    "veProfile\000SaveScore\000UnexpectedException\000FileError",
-    std::array<std::uint16_t, 21>{0,   12,  25,  38,  52,  68,  88,  100, 111, 126, 148,
-                                  160, 170, 186, 204, 219, 232, 244, 254, 274, 284}}};
+    "LocateFiles\000LoadSettings\000OpenProfiles\000SdlError\000StartEngine\000TickEngine\000Shutdo"
+    "wnEngine\000CriticalEngineFailure\000LoadCatalog\000LoadLevel\000InitializeLevel\000ReleaseLev"
+    "elWorld\000AwaitReadiness\000SaveSettings\000SaveProfile\000SaveScore\000UnexpectedException"
+    "\000FileError",
+    std::array<std::uint8_t, 19>{
+        0, 12, 25, 38, 47, 59, 70, 85, 107, 119, 129, 145, 163, 178, 191, 203, 213, 233, 243}}};
 } // namespace ioj
 namespace std {
 template <>
