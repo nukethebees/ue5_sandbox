@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/application_error.h"
 #include "app/engine.h"
 #include <ioj/file_manager.h>
 #include <ioj/settings/screen_resolution.h>
@@ -12,6 +13,7 @@
 #include <string>
 
 namespace ioj {
+class ApplicationErrors;
 class PlayerSettings;
 
 class Window {
@@ -21,7 +23,7 @@ class Window {
     auto operator=(Window const&) -> Window& = delete;
 
     Window(Window&& other) noexcept;
-    static auto create() -> std::expected<Window, std::string>;
+    static auto create(ApplicationErrors& errors) noexcept -> std::expected<Window, ErrorHandle>;
     auto desktop_resolution() const -> std::expected<ScreenResolution, std::string>;
     auto sdl_window() const -> SDL_Window* { return window_; }
     auto restore_position(FileManager const& files, FileId position_file, WindowPosition requested)
@@ -34,7 +36,7 @@ class Window {
         -> std::expected<WindowDisplaySettings, std::string>;
 
   private:
-    explicit Window(SDL_Window* window)
+    explicit Window(SDL_Window* window) noexcept
         : window_{window} {}
     auto update_position() -> PlatformResult;
 

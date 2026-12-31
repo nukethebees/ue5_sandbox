@@ -1,5 +1,6 @@
 #include "app/window.h"
 
+#include "app/application_errors.h"
 #include <ioj/files.h>
 #include <ioj/frame_array.h>
 #include <ioj/paths.h>
@@ -31,14 +32,14 @@ Window::Window(Window&& other) noexcept
     : window_{std::exchange(other.window_, nullptr)}
     , floating_position_{other.floating_position_} {}
 
-auto Window::create() -> std::expected<Window, std::string> {
+auto Window::create(ApplicationErrors& errors) noexcept -> std::expected<Window, ErrorHandle> {
     IOJ_PROFILE_SCOPE("Window::create");
     Window result{SDL_CreateWindow("Isle of Jebbers",
                                    startup_size.width,
                                    startup_size.height,
                                    SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_VULKAN)};
     if (!result.window_) {
-        return std::unexpected{std::string{SDL_GetError()}};
+        return std::unexpected{errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError())};
     }
 
     return result;
