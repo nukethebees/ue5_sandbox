@@ -44,6 +44,7 @@ class FrameArray {
     operator std::span<T const>() const noexcept { return view(); }
 
     auto size() const noexcept -> size_type { return size_; }
+    auto capacity() const noexcept -> size_type { return capacity_; }
     auto empty() const noexcept -> bool { return size_ == 0; }
 
     void reserve(size_type const count) noexcept {

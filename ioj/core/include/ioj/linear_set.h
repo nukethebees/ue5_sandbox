@@ -1,15 +1,16 @@
 #pragma once
 
+#include <ioj/frame_array.h>
 #include <ioj/linear_search.h>
+#include <ioj/memory/memory_resource.h>
 
 #include <algorithm>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
-#include <memory_resource>
+#include <cstdint>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 namespace ioj {
 
@@ -18,14 +19,14 @@ class LinearSet {
     static constexpr bool use_vectorisation{std::integral<T>};
 
   public:
+    LinearSet() noexcept = default;
+
     // The resource must outlive the set and its storage.
-    explicit LinearSet(std::pmr::memory_resource* const resource = std::pmr::get_default_resource())
+    explicit LinearSet(memory::MemoryResource* const resource) noexcept
         : values_(resource) {}
 
     LinearSet(LinearSet const&) = delete;
-    LinearSet(LinearSet&& other) noexcept
-        : values_(std::move(other.values_))
-        , count_(std::exchange(other.count_, 0)) {}
+    LinearSet(LinearSet&&) = delete;
 
     auto operator=(LinearSet const&) -> LinearSet& = delete;
     auto operator=(LinearSet&&) -> LinearSet& = delete;
@@ -41,12 +42,10 @@ class LinearSet {
     void reserve(std::size_t const count) noexcept {
         if constexpr (use_vectorisation) {
             if (count > values_.size()) {
-                constexpr auto block_size{detail::linear_block_size};
-                auto const blocks{(count + block_size - 1) / block_size};
-                values_.resize(blocks * block_size);
+                values_.resize(detail::linear_capacity(count, detail::linear_block_size));
             }
         } else {
-            values_.reserve(count);
+            values_.reserve(detail::linear_capacity(count));
         }
     }
 
@@ -100,7 +99,7 @@ class LinearSet {
         }
     }
 
-    std::pmr::vector<detail::LinearStorage<T>> values_;
-    std::size_t count_{};
+    FrameArray<detail::LinearStorage<T>> values_;
+    std::uint32_t count_{};
 };
 } // namespace ioj

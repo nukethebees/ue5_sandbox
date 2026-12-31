@@ -1,12 +1,22 @@
 #pragma once
 
+#include <ioj/require.h>
+
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <type_traits>
 
 namespace ioj::detail {
 inline constexpr std::size_t linear_block_size{32};
+
+inline auto linear_capacity(std::size_t const count, std::size_t const block_size = 1) noexcept
+    -> std::uint32_t {
+    require(count <= std::numeric_limits<std::uint32_t>::max() - (block_size - 1),
+            "Linear container capacity exceeded");
+    return static_cast<std::uint32_t>((count + block_size - 1) / block_size * block_size);
+}
 
 template <typename T>
 using LinearStorage = std::conditional_t<
