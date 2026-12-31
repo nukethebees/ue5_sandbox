@@ -8,7 +8,6 @@ target_link_libraries(ioj_defaults
   INTERFACE
     ioj::cxx
     ioj::march
-    ioj::abi
     ioj::asan
     ioj::werror
     "$<BUILD_LOCAL_INTERFACE:ioj::policy>"
@@ -90,7 +89,6 @@ foreach(target IN ITEMS ioj ioj-exceptions)
       ioj::core_pch
       ioj::warnings
   )
-  ioj_apply_abi(${target})
 endforeach()
 
 function(ioj_link_private_libraries)
@@ -130,7 +128,6 @@ function(ioj_test target label)
       GTest::gtest_main
   )
   ioj_stage_runtime_dependencies(${target})
-  ioj_apply_abi(${target})
   add_test(NAME ${target} COMMAND ${target})
   set_tests_properties(${target} PROPERTIES LABELS "unit;all;ioj;${label}")
   add_dependencies(ioj-tests ${target})

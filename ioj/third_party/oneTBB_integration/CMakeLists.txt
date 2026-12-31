@@ -8,7 +8,6 @@ set(TBB_DISABLE_HWLOC_AUTOMATIC_SEARCH ON CACHE BOOL "" FORCE)
 set(TBB_VERIFY_DEPENDENCY_SIGNATURE OFF CACHE BOOL "" FORCE)
 set(TBB_STRICT OFF CACHE BOOL "" FORCE)
 add_subdirectory(../oneTBB oneTBB SYSTEM EXCLUDE_FROM_ALL)
-ioj_apply_abi(tbb)
 target_link_libraries(tbb
   PRIVATE
     ioj::werror

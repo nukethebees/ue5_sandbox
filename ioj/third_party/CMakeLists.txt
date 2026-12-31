@@ -24,7 +24,6 @@ if(WIN32)
     PRIVATE
       ioj::asan
   )
-  ioj_apply_abi(miniaudio)
 
   add_library(imgui STATIC EXCLUDE_FROM_ALL)
   target_sources(imgui
@@ -42,7 +41,6 @@ if(WIN32)
     PRIVATE
       ioj::asan
   )
-  ioj_apply_abi(imgui)
 
   if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|x86_64)$")
     set(SDL_CPU_X64 ON CACHE BOOL "Detected architecture X64" FORCE)
@@ -61,7 +59,6 @@ foreach(google_test_target IN ITEMS gtest gtest_main)
     PRIVATE
       ioj::asan
   )
-  ioj_apply_abi(${google_test_target})
 endforeach()
 
 set(HWY_ENABLE_CONTRIB OFF CACHE BOOL "" FORCE)
@@ -74,7 +71,6 @@ target_link_libraries(hwy
   PRIVATE
     ioj::asan
 )
-ioj_apply_abi(hwy)
 
 set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
 set(BENCHMARK_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
@@ -88,7 +84,6 @@ foreach(google_benchmark_target IN ITEMS benchmark benchmark_main)
     PRIVATE
       "$<BUILD_LOCAL_INTERFACE:ioj::asan>"
   )
-  ioj_apply_abi(${google_benchmark_target})
 endforeach()
 
 if(IOJ_ENABLE_PROFILING)
@@ -102,7 +97,6 @@ if(IOJ_ENABLE_PROFILING)
 
   find_package(Threads REQUIRED)
   add_subdirectory(tracy EXCLUDE_FROM_ALL)
-  ioj_apply_abi(TracyClient)
   target_link_libraries(TracyClient
     PRIVATE
       "$<BUILD_LOCAL_INTERFACE:ioj::asan>"

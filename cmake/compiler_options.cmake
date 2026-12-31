@@ -11,17 +11,6 @@ if(IOJ_IS_CLANG_CL)
   )
 endif()
 
-add_library(ioj_abi INTERFACE)
-add_library(ioj::abi ALIAS ioj_abi)
-if(WIN32)
-  target_compile_definitions(ioj_abi INTERFACE _ITERATOR_DEBUG_LEVEL=0)
-endif()
-
-function(ioj_apply_abi target)
-  set_property(TARGET ${target} PROPERTY MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
-  target_link_libraries(${target} PUBLIC "$<BUILD_LOCAL_INTERFACE:ioj::abi>")
-endfunction()
-
 add_library(ioj_march INTERFACE)
 add_library(ioj::march ALIAS ioj_march)
 target_compile_definitions(ioj_march INTERFACE HWY_BASELINE_TARGETS=HWY_AVX2)

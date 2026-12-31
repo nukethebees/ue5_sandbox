@@ -31,7 +31,6 @@ target_link_libraries(ioj-soa-tests
     onecore
 )
 ioj_stage_runtime_dependencies(ioj-soa-tests)
-ioj_apply_abi(ioj-soa-tests)
 add_test(NAME ioj-soa-tests COMMAND ioj-soa-tests)
 set_tests_properties(ioj-soa-tests PROPERTIES LABELS "unit;all;ioj;ioj-soa")
 add_dependencies(ioj-tests ioj-soa-tests)

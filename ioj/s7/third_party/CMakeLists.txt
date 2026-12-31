@@ -31,7 +31,6 @@ target_compile_options(sandbox-s7-third-party
     -Wno-constant-logical-operand
     -Wno-inconsistent-dllimport
 )
-ioj_apply_abi(sandbox-s7-third-party)
 
 target_include_directories(sandbox-s7-third-party
   PUBLIC
