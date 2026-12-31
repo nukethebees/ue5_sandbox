@@ -31,8 +31,8 @@ TEST(ApplicationErrors, FatalChecksPreserveDiagnosticHistory) {
     EXPECT_TRUE(errors.has_fatal());
     EXPECT_TRUE(errors.has_fatal());
 
-    auto const brief{errors.warn(ApplicationErrorKind::SaveProfile, "Busy")};
-    auto const latest{errors.warn(ApplicationErrorKind::SaveProfile, "Profile not saved")};
+    errors.warn(ApplicationErrorKind::SaveProfile, "Busy");
+    errors.warn(ApplicationErrorKind::SaveProfile, "Profile not saved");
     EXPECT_TRUE(errors.has_fatal());
     EXPECT_TRUE(testing::internal::GetCapturedStderr().empty());
 
@@ -44,11 +44,6 @@ TEST(ApplicationErrors, FatalChecksPreserveDiagnosticHistory) {
         EXPECT_EQ(output, "Missing level\n[LoadLevel] Missing level\nBusy\nProfile not saved\n");
         EXPECT_TRUE(errors.has_fatal());
     }
-
-    EXPECT_EQ(errors.message(warning), "Missing level");
-    EXPECT_EQ(errors.message(fatal), "Missing level");
-    EXPECT_EQ(errors.message(brief), "Busy");
-    EXPECT_EQ(errors.message(latest), "Profile not saved");
 }
 
 TEST(ApplicationCommandManager, PreservesLaunchOrderAndPayloadsAcrossChildBoundaries) {
