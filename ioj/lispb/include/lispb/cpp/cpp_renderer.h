@@ -41,13 +41,12 @@ class CppRenderer {
     /* **************************************** */
     // Types and environments
     /* **************************************** */
-    auto append_type(std::string& output, CppTypeId type, RenderContext const& ctx) -> DiagnosticId;
+    auto append_type(CppTypeId type, RenderContext const& ctx) -> DiagnosticId;
     auto resolve_name(std::span<StringId const> components,
                       NameOrigin origin,
                       EnvironmentId environment) -> ErrorOr<ResolvedName>;
     auto alias_scope(SymbolBinding alias) -> ErrorOr<EnvironmentId>;
-    auto append_name(std::string& output, std::span<StringId const> components, NameOrigin origin)
-        -> DiagnosticId;
+    auto append_name(std::span<StringId const> components, NameOrigin origin) -> DiagnosticId;
     auto declaration_name(Syntax syntax) -> StringId;
     void declare_name(EnvironmentId environment, Syntax syntax, CppDeclarationId declaration);
 
@@ -68,65 +67,50 @@ class CppRenderer {
     // Expressions and declarations
     /* **************************************** */
     auto expr_precedence(Syntax syntax) -> int;
-    auto append_arguments(std::string& output,
-                          RenderContext const& ctx,
-                          ioj::IndexSpan range,
-                          int minimum) -> DiagnosticId;
-    auto append_expr(std::string& output,
-                     Syntax syntax,
-                     RenderContext const& ctx,
-                     int minimum = 0,
-                     bool equal = false) -> DiagnosticId;
+    auto append_arguments(RenderContext const& ctx, ioj::IndexSpan range, int minimum)
+        -> DiagnosticId;
+    auto append_expr(Syntax syntax, RenderContext const& ctx, int minimum = 0, bool equal = false)
+        -> DiagnosticId;
     auto expr_precedence(Expr expr) -> int;
 
     auto integer_constant(Expr value) const -> std::optional<IntegerConstant>;
     auto brace_integer_type(CppTypeId type, EnvironmentId scope) -> ErrorOr<IntegerType>;
-    auto append_integer_constant(std::string& output,
-                                 IntegerConstant value,
+    auto append_integer_constant(IntegerConstant value,
                                  IntegerEmission emission,
                                  TypeDestination destination,
                                  RenderContext const& ctx) -> ErrorOr<bool>;
 
-    auto append_initializer(std::string& output,
-                            Syntax value,
+    auto append_initializer(Syntax value,
                             CppTypeId destination,
                             RenderContext const& ctx,
                             int minimum = 0) -> DiagnosticId;
-    auto append_initializer_list(std::string& output,
-                                 ioj::IndexSpan elements,
+    auto append_initializer_list(ioj::IndexSpan elements,
                                  TypeDestination destination,
                                  RenderContext const& ctx) -> DiagnosticId;
-    auto append_wrapped_initializer(std::string& output,
-                                    Syntax value,
+    auto append_wrapped_initializer(Syntax value,
                                     TypeDestination destination,
                                     RenderContext const& ctx) -> DiagnosticId;
-    auto append_initializer(std::string& output,
-                            Syntax value,
+    auto append_initializer(Syntax value,
                             TypeDestination destination,
                             RenderContext const& ctx,
                             int minimum = 0) -> DiagnosticId;
     auto call_destinations(Syntax callee, ioj::IndexSpan arguments)
         -> ErrorOr<std::vector<TypeDestination>>;
     auto aggregate_members(TypeDestination type) -> ErrorOr<std::vector<SymbolBinding>>;
-    auto append_expr(std::string& output,
-                     Expr expr,
-                     RenderContext const& ctx,
-                     int minimum = 0,
-                     bool equal = false) -> DiagnosticId;
-
-    auto append_parameters(std::string& output,
-                           std::span<FunctionParameterId const> parameters,
-                           RenderContext const& ctx) -> DiagnosticId;
-    auto signature(std::uint32_t function_index,
-                   RenderContext const& ctx,
-                   EnvironmentId& environment) -> ErrorOr<std::string>;
-
-    auto append_node(std::string& output, NodeId node, RenderContext const& ctx) -> DiagnosticId;
-    auto append_nodes(std::string& output, std::span<NodeId const> values, RenderContext const& ctx)
+    auto append_expr(Expr expr, RenderContext const& ctx, int minimum = 0, bool equal = false)
         -> DiagnosticId;
+
+    auto append_parameters(std::span<FunctionParameterId const> parameters,
+                           RenderContext const& ctx) -> DiagnosticId;
+    auto append_signature(std::uint32_t function_index, RenderContext const& ctx)
+        -> ErrorOr<EnvironmentId>;
+
+    auto append_node(NodeId node, RenderContext const& ctx) -> DiagnosticId;
+    auto append_nodes(std::span<NodeId const> values, RenderContext const& ctx) -> DiagnosticId;
 
     CppIR const& ir_;
     Diagnostics& diagnostics_;
     RenderState state_;
+    std::string output_;
 };
 }
