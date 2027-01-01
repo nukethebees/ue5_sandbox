@@ -283,5 +283,12 @@ set(compilations
 )
 bee_add_target(generate-code compile ${compilations})
 bee_add_target(check-generated-code check ${compilations})
+bee_add_target(check-ioj-test-code check ${compilations})
+if(NOT IOJ_BEE_BOOTSTRAP)
+  foreach(group IN LISTS compilations)
+    add_dependencies(check-ioj-test-code generate-${group})
+  endforeach()
+endif()
+add_dependencies(ioj-tests check-ioj-test-code)
 
 add_subdirectory(benchmarks/soa)

@@ -1,10 +1,18 @@
 {
   "version": 12,
   "include": ["cmake/presets/CMakePresets.json"],
+  "configurePresets": [
+    {
+      "name": "win-x64-tooling",
+      "inherits": "win-x64-clangcl-release",
+      "cacheVariables": {"IOJ_BEE_BOOTSTRAP": true}
+    }
+  ],
   "buildPresets": [
     {
       "name": "win-x64-tooling",
       "inherits": "win-x64-clangcl-release",
+      "configurePreset": "win-x64-tooling",
       "targets": ["bee-executable"]
     }
   ],
@@ -12,6 +20,7 @@
     {
       "name": "win-x64-tooling",
       "inherits": "win-x64-clangcl-release",
+      "configurePreset": "win-x64-tooling",
       "filter": {"include": {"name": "^(BeeSourceFormatter|BeeModules)$"}}
     }
   ],
@@ -19,7 +28,7 @@
     {
       "name": "win-x64-tooling",
       "steps": [
-        {"type": "configure", "name": "win-x64-clangcl-release"},
+        {"type": "configure", "name": "win-x64-tooling"},
         {"type": "build", "name": "win-x64-tooling"},
         {"type": "test", "name": "win-x64-tooling"}
       ]

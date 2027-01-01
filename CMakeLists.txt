@@ -38,9 +38,10 @@ include("cmake/runtime_dependencies.cmake")
 include("cmake/compiler_options.cmake")
 include("cmake/generated_static_checks.cmake")
 
+option(IOJ_BEE_BOOTSTRAP "Build host Bee using checked-in generated headers" OFF)
 add_executable(host-bee IMPORTED)
 set(bee_path "${PROJECT_SOURCE_DIR}/out/host-tools/bin/bee${CMAKE_EXECUTABLE_SUFFIX}")
-if(NOT EXISTS "${bee_path}")
+if(NOT IOJ_BEE_BOOTSTRAP AND NOT EXISTS "${bee_path}")
   message(STATUS "Tool missing: bee\nUse ./scripts/CompileTools.ps1 bee.")
 endif()
 

@@ -36,7 +36,7 @@ try {
             cmake --workflow --preset win-x64-tooling
             if ($LASTEXITCODE) { throw 'Bee build failed' }
 
-            cmake --install out/build/win-x64-clangcl-release --component bee --prefix "$hostPrefix"
+            cmake --install out/build/win-x64-tooling --component bee --prefix "$hostPrefix"
             if ($LASTEXITCODE) { throw 'Bee installation failed' }
         }
         { $_ -in 'coj', 'benchmark-tools' } {

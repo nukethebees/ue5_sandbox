@@ -92,7 +92,6 @@ add_custom_target(ioj-tests
   DEPENDS
     bee-tests
     bee-generated-cpp-tests
-    check-generated-code
 )
 set_property(TARGET ioj-tests PROPERTY FOLDER "Ioj/Tests")
 
