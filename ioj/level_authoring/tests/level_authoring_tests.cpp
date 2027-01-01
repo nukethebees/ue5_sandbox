@@ -2,12 +2,12 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
-#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/authoring/game_configuration.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/levels/authoring/level_inputs.h>
 #include <ioj/levels/authoring/level_inputs_reader.h> // IWYU pragma: keep
 #include <ioj/levels/authoring/level_parser.h>
+#include <ioj/levels/authoring/script_file.h>
 #include <ioj/levels/entity_archetype.h>
 #include <ioj/levels/entity_spawn_definition.h>
 #include <ioj/levels/identifiers.h>
@@ -45,7 +45,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <initializer_list>
 #include <limits>
 #include <span>
 #include <string>
@@ -62,8 +61,6 @@ auto module_source(std::string_view name, std::string_view value) -> std::string
         imports = settings_imports;
     } else if (name == "level-definition") {
         imports = level_imports;
-    } else if (name == "catalog") {
-        imports = "(import \"Libraries/constructors.scm\" (catalog make-catalog))\n";
     }
     return std::format("{0}(export {1})\n(define {1} {2})\n", imports, name, value);
 }
@@ -76,27 +73,10 @@ auto player_entities() -> VirtualArray<EntitySpawnDefinition> {
     return entities;
 }
 
-auto checked_level(std::string id, std::initializer_list<LevelId> unlocks = {}) -> LevelDefinition {
-    VirtualArray<LevelId> unlock_ids;
-    unlock_ids.push_back(unlocks);
-    return LevelDefinition{LevelId{std::move(id)},
-                           std::move(unlock_ids),
-                           player_id,
-                           {},
-                           {},
-                           player_entities(),
-                           {},
-                           {},
-                           {}};
-}
 auto minimal_source() -> std::string {
     return R"((level :settings game-settings :id 'test :player 'player
       :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
         :position #(0 0 0) :rotation #(0 0 0)))))";
-}
-
-auto add_source(s7::S7Sources& sources, std::string_view path) -> s7::S7FileIndex {
-    return sources.insert(sources.files().register_path(path), {});
 }
 }
 
@@ -340,7 +320,7 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
 
 TEST(IojSettings, RequiresExplicitImportsAndCompleteSettings) {
     s7::S7Sources sources;
-    ModuleFixture missing{"value", "(catalog)"};
+    ModuleFixture missing{"value", "(screen-resolution 800 600)"};
     EXPECT_DEATH(
         static_cast<void>(read_script_file(sources, missing.path(), IOJ_LEVEL_SCRIPTS, "value")),
         "");
@@ -395,10 +375,10 @@ TEST(IojSettings, RejectsMalformedStarfieldRecordsAndInvalidEffectiveValues) {
 }
 
 TEST(IojLevelDefinition, VerifiesComponentsBeforeConstructionAndOwnsThem) {
-    auto level{checked_level("owned")};
+    LevelDefinition const level{LevelId{"owned"}, player_id, {}, {}, player_entities(), {}, {}, {}};
 
     EXPECT_DEATH(
-        static_cast<void>(LevelDefinition{LevelId{"owned"}, {}, player_id, {}, {}, {}, {}, {}, {}}),
+        static_cast<void>(LevelDefinition{LevelId{"owned"}, player_id, {}, {}, {}, {}, {}, {}}),
         "");
     EXPECT_EQ(level.id(), LevelId{"owned"});
     EXPECT_EQ(level.entities().size(), 1u);
@@ -533,18 +513,6 @@ TEST(IojLevelAuthoringReader, ReadsFileWithRootRelativeLibrary) {
     EXPECT_FALSE(module.imported);
     EXPECT_EQ(standalone.id(), LevelId{"loaded"});
 }
-TEST(IojLevelAuthoringReader, RejectsInvalidRootScripts) {
-    Strings strings;
-    s7::S7Sources sources;
-    TemporaryLevelDirectory directory;
-    FrameArray<char> root_buffer;
-    auto const root{paths::join(directory.path(), "catalog.scm", root_buffer)};
-    ASSERT_TRUE(write_files({{root, "(undefined-root-function)"}}));
-    EXPECT_DEATH(static_cast<void>(read_root_file(sources, root, strings)), "");
-    ASSERT_TRUE(write_files(
-        {{root, module_source("catalog", "(make-catalog :levels 42 :unexpected #t)")}}));
-    EXPECT_DEATH(static_cast<void>(read_root_file(sources, root, strings)), "");
-}
 TEST(IojLevelAuthoringFiles, ReadsEmptyBinaryAndLargeFilesWithExplicitErrors) {
     TemporaryLevelDirectory directory;
     FrameArray<char> path_buffer;
@@ -636,28 +604,14 @@ TEST(IojLevelAuthoringReader, OptionalPropertiesStillRejectMalformedValuesAndDup
 }
 TEST(IojLevelAuthoringReader, SharesAuthoredNamesAcrossLevelsAndLeavesAnonymousIdsEmpty) {
     Strings strings;
-    s7::S7Sources sources;
-    TemporaryLevelDirectory directory;
-    auto const root{directory.path()};
-    FrameArray<char> buffer;
     for (auto const name : {"first", "second"}) {
-        ASSERT_TRUE(write_files({{paths::join(root, std::format("{}.scm", name), buffer),
-                                  module_source("level-definition",
-                                                std::format(R"(
+        auto const definition{read_test_level(strings,
+                                              std::format(R"(
           (level :settings game-settings :id '{} :player 'player
             :entities (list
               (entity :id 'player :archetype 'player-fighter :team 'blue :position #(0 0 0))
               (entity :archetype 'static-turret :team 'red :position #(1 2 3)))))",
-                                                            name))}}));
-    }
-
-    auto const catalog_path{paths::join(root, "catalog.scm", buffer)};
-    ASSERT_TRUE(write_files(
-        {{catalog_path,
-          module_source("catalog", R"((make-catalog :levels '("first.scm" "second.scm")))")}}));
-    auto const catalog{read_root_file(sources, catalog_path, strings)};
-    ASSERT_EQ(catalog.levels.definitions.size(), 2u);
-    for (auto const& definition : catalog.levels.definitions) {
+                                                          name))};
         ASSERT_EQ(definition.entities().size(), 2u);
         EXPECT_EQ(definition.entities().front().id, EntityId{strings.intern("player")});
         EXPECT_TRUE(definition.entities().back().id.empty());
@@ -693,12 +647,12 @@ TEST(IojLevelAuthoringReader, DerivesDistinctTeamsIncludingScheduledSpawns) {
     entities.emplace_back(
         EntitySpawnDefinition{.archetype = EntityArchetype::CapitalShip, .team = Team::Blue});
     LevelDefinition const valid{
-        LevelId{"teams"}, {}, player_id, {}, {}, std::move(entities), {}, {}, {}};
+        LevelId{"teams"}, player_id, {}, {}, std::move(entities), {}, {}, {}};
     EXPECT_EQ(participating_team_count(valid), 2u);
     entities = player_entities();
     entities.push_back({.archetype = EntityArchetype::CapitalShip, .team = static_cast<Team>(255)});
     EXPECT_DEATH(static_cast<void>(LevelDefinition{
-                     LevelId{"teams"}, {}, player_id, {}, {}, std::move(entities), {}, {}, {}}),
+                     LevelId{"teams"}, player_id, {}, {}, std::move(entities), {}, {}, {}}),
                  "");
 }
 TEST(IojLevelAuthoringReader, RejectsUnknownTeamAndArchetypeIndependently) {
@@ -732,29 +686,15 @@ TEST(IojLevelAuthoringCollisionGrid, RejectsMalformedAndInvalidExplicitDimension
     }
 }
 
-TEST(IojLevelAuthoringCatalog, RejectsDuplicatesCyclesAndUnavailableDependencies) {
-    s7::S7Sources sources;
-    DefinitionStorage<LevelDefinition> levels;
-    levels.append(add_source(sources, "a.scm"), checked_level("a", {LevelId{"b"}}));
-    levels.append(add_source(sources, "b.scm"), checked_level("b", {LevelId{"a"}}));
-    EXPECT_DEATH(static_cast<void>(DefinitionCatalog(std::move(levels))), "");
-    DefinitionStorage<LevelDefinition> missing;
-    missing.append(add_source(sources, "d.scm"), checked_level("d", {LevelId{"missing"}}));
-    EXPECT_DEATH(static_cast<void>(DefinitionCatalog(std::move(missing))), "");
-    DefinitionStorage<LevelDefinition> duplicates;
-    duplicates.append(add_source(sources, "first.scm"), checked_level("same"));
-    duplicates.append(add_source(sources, "second.scm"), checked_level("same"));
-    EXPECT_DEATH(static_cast<void>(DefinitionCatalog(std::move(duplicates))), "");
-}
-
-TEST(IojLevelAuthoringFixtures, ReadsEveryCheckedInLevel) {
+TEST(IojLevelAuthoringFixtures, ReadsCheckedInLevelsDirectly) {
     Strings strings;
-    s7::S7Sources sources;
-    std::string_view const root{IOJ_LEVEL_SCRIPTS};
-    FrameArray<char> buffer;
-    auto catalog{read_root_file(sources, paths::join(root, "catalog.scm", buffer), strings)};
-    auto const benchmark_path{paths::join(root, "Batch_benchmark/Batch_benchmark.scm", buffer)};
-    static_cast<void>(load_level(strings, std::nullopt, benchmark_path));
-    EXPECT_FALSE(catalog.levels.definitions.empty());
+    for (auto const path : {IOJ_LEVEL_SCRIPTS "/Batch_benchmark/Batch_benchmark.scm",
+                            IOJ_LEVEL_SCRIPTS "/big_battle/big_battle.scm",
+                            IOJ_LEVEL_SCRIPTS "/defend_capital/defend_capital.scm",
+                            IOJ_LEVEL_SCRIPTS "/DevThreeSecondFailure/DevThreeSecondFailure.scm"}) {
+        SCOPED_TRACE(path);
+        auto const level{load_level(strings, std::nullopt, path)};
+        EXPECT_FALSE(level.id().empty());
+    }
 }
 }

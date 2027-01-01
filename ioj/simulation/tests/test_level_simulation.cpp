@@ -1,7 +1,6 @@
 #include "../../level_authoring/tests/module_fixture.h"
 #include "support/simulation_test_support.h"
 #include <ioj/duration.h>
-#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/sim/entities/entity_tables.h>
@@ -98,7 +97,6 @@ TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeome
                         .health = settings::PositiveHealth{Health{275}}});
 
     levels::LevelDefinition definition{levels::LevelId{"headless-player"},
-                                       {},
                                        player_id,
                                        {},
                                        {},

@@ -1,7 +1,7 @@
 #include "module_fixture.h"
-#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/levels/authoring/level_parser.h>
+#include <ioj/levels/authoring/script_file.h>
 #include <ioj/paths.h>
 #include <ioj/s7/reader.h>
 #include <ioj/strings.h>
@@ -39,15 +39,15 @@ TEST(SchemeRecords, NestedDataHasIndependentValueSemantics) {
     EXPECT_TRUE(decode_record<bool>(R"(
       (let* ((original game-settings) (second (deep-copy game-settings))
              (argument (list (vector (string-copy "hello"))))
-             (level-data (catalog :levels argument))
+             (level-data (level :id 'test :settings game-settings :entities argument))
              (cloned (deep-copy level-data)))
         (record-set! second :fighters :laser :damage 22)
         (string-set! (vector-ref (car argument) 0) 0 #\x)
         (and (equal? level-data cloned)
              (not (= (record-ref second :fighters :laser :damage)
                      (record-ref original :fighters :laser :damage)))
-             (begin (string-set! (vector-ref (car (record-ref cloned :levels)) 0) 1 #\x)
-                    (equal? (vector-ref (car (record-ref level-data :levels)) 0) "hello")))))"));
+             (begin (string-set! (vector-ref (car (record-ref cloned :entities)) 0) 1 #\x)
+                    (equal? (vector-ref (car (record-ref level-data :entities)) 0) "hello")))))"));
 }
 
 TEST(SchemeRecords, DefaultsAreIndependentAndOptionalKeywordsRemainOverridable) {
@@ -78,14 +78,15 @@ TEST(SchemeRecords, RecursiveOverridesEvaluateOnceInOrder) {
              (= (record-ref result :turrets :laser :damage) 3)
              (equal? (record-ref source :tick) (record-ref result :tick))
              (equal? (deep-copy source) (copy-with source))
-             (equal? (record-ref (copy-with (catalog) (:levels '(:foo 100))) :levels)
+             (equal? (record-ref (copy-with (level :id 'test :settings game-settings)
+                                             (:entities '(:foo 100))) :entities)
                      '(:foo 100)))))"));
 }
 
 TEST(SchemeRecords, RejectInvalidPathsAndSyntax) {
     for (auto source : {"(level :settings game-settings)",
-                        "(catalog :levels #f :levels ())",
-                        "(catalog :levels :none :levels ())",
+                        "(level :id 'test :settings game-settings :entities #f :entities ())",
+                        "(level :id 'test :settings game-settings :entities :none :entities ())",
                         "(copy-with game-settings (:bad))",
                         "(copy-with game-settings (:tick (:missing)))",
                         "(copy-with game-settings (:tick) (:tick))",

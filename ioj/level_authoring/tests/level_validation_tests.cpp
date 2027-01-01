@@ -34,7 +34,6 @@ auto camera_level(std::optional<LevelCameraDefinition> camera,
                   LogicDefinition logic = {},
                   EntityId player = {}) -> LevelDefinition {
     return LevelDefinition{std::move(id),
-                           {},
                            std::move(player),
                            std::move(camera),
                            std::move(logic),
@@ -45,15 +44,8 @@ auto camera_level(std::optional<LevelCameraDefinition> camera,
 }
 
 auto grid_level(settings::Settings settings) -> LevelDefinition {
-    return LevelDefinition{LevelId{"grid"},
-                           {},
-                           {},
-                           camera_settings(),
-                           {},
-                           level_entities(),
-                           {},
-                           {},
-                           std::move(settings)};
+    return LevelDefinition{
+        LevelId{"grid"}, {}, camera_settings(), {}, level_entities(), {}, {}, std::move(settings)};
 }
 }
 

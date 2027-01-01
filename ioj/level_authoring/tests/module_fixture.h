@@ -3,8 +3,8 @@
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
 #include <ioj/frame_array.h>
-#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/authoring/level_parser.h>
+#include <ioj/levels/authoring/script_file.h>
 #include <ioj/levels/authoring/settings_parser.h>
 #include <ioj/paths.h>
 #include <ioj/strings.h>
@@ -65,7 +65,7 @@ class ModuleFixture {
 };
 
 inline constexpr std::string_view level_imports{R"(
-(import "Libraries/constructors.scm" level entity camera level-completed mine-placement minefield)
+(import "Libraries/constructors.scm" level entity camera mine-placement minefield)
 (import "Libraries/records.scm" copy-with record-ref record-set!)
 (import "Libraries/logic.scm" logic on initially timer timer-elapsed start-timer stop win change-points
   all-of any-of not-of xor-of entity-destroyed entity-kills-reached entity-reached-position
@@ -160,11 +160,10 @@ inline auto read_test_value(std::string_view source) {
     s7::S7Sources sources;
     return read_script_file(
         sources,
-        ModuleFixture{
-            "value",
-            source,
-            std::format("{}\n(import \"Libraries/constructors.scm\" catalog screen-resolution)",
-                        level_imports)}
+        ModuleFixture{"value",
+                      source,
+                      std::format("{}\n(import \"Libraries/constructors.scm\" screen-resolution)",
+                                  level_imports)}
             .path(),
         IOJ_LEVEL_SCRIPTS,
         "value");

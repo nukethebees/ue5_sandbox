@@ -33,7 +33,6 @@ auto SimulationScenario::compile() && -> LevelSimInitData {
     }
 
     levels::LevelDefinition definition{levels::LevelId{"test-scenario"},
-                                       {},
                                        std::move(player_id),
                                        std::move(camera),
                                        std::move(logic),

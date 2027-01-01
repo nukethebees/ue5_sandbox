@@ -1,5 +1,4 @@
 #include "module_fixture.h"
-#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/strings.h>
 
 #include <gtest/gtest.h>
@@ -79,15 +78,5 @@ TEST(S7LevelDefinition, LexicalHandlesPreserveSharingAndLatchedRace) {
     EXPECT_EQ(logic.payloads.wins[logic.rules[0].effects[0].index()].team, Team::Blue);
     ASSERT_EQ(logic.rules[1].effects[0].kind(), EffectKind::Win);
     EXPECT_EQ(logic.payloads.wins[logic.rules[1].effects[0].index()].team, Team::Red);
-}
-
-TEST(S7LevelDefinition, DecodesDeclarativeUnlockCriteria) {
-    std::string source{scheduled_level};
-    source.insert(source.size() - 2,
-                  " :unlock (list (level-completed 'first-level) (level-completed 'second-level))");
-    Strings strings;
-    auto const result{ioj::levels::authoring::tests::read_test_level(strings, source)};
-    std::array const expected{LevelId{"first-level"}, LevelId{"second-level"}};
-    EXPECT_TRUE(std::ranges::equal(result.unlock_level_ids(), expected));
 }
 }
