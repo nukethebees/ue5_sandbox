@@ -14,6 +14,11 @@ struct SDL_Window;
 namespace ioj {
 enum class WindowInputMode : std::uint8_t { Pointer, RelativeMouse };
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-union"
+#endif
+
 class PhysicalInputSystem {
   public:
     explicit PhysicalInputSystem(SDL_Window& window);
@@ -29,14 +34,9 @@ class PhysicalInputSystem {
     auto focused() const -> bool;
   private:
     // SDL_Event is the SDL input ABI.
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-union"
-#endif
+
+    void collect(SDL_Window& window, SDL_Event const& event);
     void collect(SDL_Event const& event);
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 
     SDL_Window& window_;
     PhysicalInputBatch events_;
@@ -44,3 +44,7 @@ class PhysicalInputSystem {
     SDL_Gamepad* gamepad_{};
 };
 }
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
