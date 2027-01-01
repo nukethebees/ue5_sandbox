@@ -65,9 +65,15 @@ else()
   set(exceptions_disabled -fno-exceptions)
   set(exceptions_enabled -fexceptions)
 endif()
+
 target_compile_options(ioj
   PRIVATE
     ${exceptions_disabled}
+)
+
+target_compile_definitions(ioj
+  PRIVATE
+    IOJ_DEBUG_GPU=$<BOOL:${IOJ_DEBUG_GPU}>
 )
 
 option(IOJ_ENABLE_PROFILING "Enable Tracy in standalone ioj targets" ON)

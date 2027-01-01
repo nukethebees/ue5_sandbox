@@ -31,6 +31,15 @@ include(cmake/llvm_tools.cmake)
 option(IOJ_ENABLE_ASAN "Instrument ioj targets with AddressSanitizer" OFF)
 option(IOJ_ENABLE_CLANG_TIDY "Configure upstream clang-tidy audits for ioj targets" OFF)
 
+
+set(gpu_debug_default OFF)
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+  set(gpu_debug_default ON)
+endif()
+option(IOJ_DEBUG_GPU "Enable GPU debugging and validation" ${gpu_debug_default})
+
+option(IOJ_DEBUG_GPU "Enable GPU validation and debugging" OFF)
+
 enable_testing()
 
 include("cmake/game_version.cmake")
