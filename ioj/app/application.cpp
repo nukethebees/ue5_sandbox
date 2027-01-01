@@ -124,10 +124,9 @@ void Application::run(CliArgs const& args, levels::LevelDefinition const& defini
             presentation_->systems.update(simulation, visual_seconds);
         }
     } else {
+        auto const seconds{simulation.clock().tick_period()};
         while (!result) {
             IOJ_PROFILE_SCOPE("Application::run::frame");
-
-            auto const seconds{simulation.clock().tick_period()};
             result = simulation.advance(seconds);
         }
     }
