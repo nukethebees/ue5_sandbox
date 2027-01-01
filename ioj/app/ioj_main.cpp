@@ -1,6 +1,8 @@
 #include "ioj_main.h"
 
 #include "app/application.h"
+#include "app/application_error.h"
+#include "app/application_errors.h"
 #include "app/cli.h"
 #include "app/cli_args.h"
 #include "app/engine.h"
@@ -26,9 +28,8 @@
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_main.h>
 
-#include <cstdio>
+#include <expected>
 #include <optional>
-#include <print>
 #include <string_view>
 #include <utility>
 
@@ -38,20 +39,11 @@ struct SdlLifetime {
     ~SdlLifetime() { SDL_Quit(); }
 };
 
-auto file_failure(std::string_view path, FileError error) -> int {
-    std::println(stderr, "{}: {} failed (Windows error {})", path, error.operation, error.code);
-    return 1;
-}
-
-auto sdl_failure() -> int {
-    std::println(stderr, "[Fatal, SdlError] {}", SDL_GetError());
-    return 1;
-}
-
 auto select_level(FileManager& files,
+                  ApplicationErrors& errors,
                   std::string_view input,
                   std::string_view project,
-                  bool benchmark) -> std::optional<std::string_view> {
+                  bool benchmark) -> std::expected<std::string_view, ErrorHandle> {
     auto const id{files.register_path(input)};
     auto const absolute{
         input.starts_with("\\\\") || input.starts_with("//") ||
@@ -64,8 +56,7 @@ auto select_level(FileManager& files,
         if (!is_missing(file.error())) {
             auto const status{files.attributes(id)};
             if (!status || !status->directory()) {
-                file_failure(input, file.error());
-                return std::nullopt;
+                return std::unexpected{errors.add_file_error(input, file.error())};
             }
         }
 
@@ -73,28 +64,29 @@ auto select_level(FileManager& files,
         file = files.open_read(selected);
     }
     if (!file) {
-        file_failure(files.path(selected), file.error());
-        return std::nullopt;
+        return std::unexpected{errors.add_file_error(files.path(selected), file.error())};
     }
 
     FrameArray<char> buffer;
     auto const path{absolute_path(files.path(selected), buffer)};
     if (!path) {
-        file_failure(files.path(selected), path.error());
-        return std::nullopt;
+        return std::unexpected{errors.add_file_error(files.path(selected), path.error())};
     }
 
     return files.path(files.register_path(*path));
 }
 
-auto run_game(CliArgs const& args, std::string_view project_directory) -> int {
+auto run_game(CliArgs const& args,
+              std::string_view project_directory,
+              Strings& strings,
+              ApplicationErrors& errors) -> std::optional<ErrorHandle> {
     auto const input{args.user_directory.empty()
                          ? std::string_view{R"(%LOCALAPPDATA%/NukeTheBees/ioj)"}
                          : args.user_directory};
     FrameArray<char> user_buffer;
     auto const user{absolute_path(input, user_buffer)};
     if (!user) {
-        return file_failure(input, user.error());
+        return errors.add_file_error(input, user.error());
     }
 
     s7::S7Sources sources;
@@ -104,21 +96,20 @@ auto run_game(CliArgs const& args, std::string_view project_directory) -> int {
         files.register_path(paths::join(*user, "Config/preferences.scm", settings_buffer))};
     if (args.command == CliCommand::Reset) {
         if (auto result{files.remove_file(preferences)}; !result) {
-            return file_failure(files.path(preferences), result.error());
+            return errors.add_file_error(files.path(preferences), result.error());
         }
-        return 0;
+        return std::nullopt;
     }
 
     auto const benchmark{args.command == CliCommand::Benchmark};
     auto const level{benchmark                             ? args.benchmark.level_path
                      : args.command == CliCommand::Observe ? args.observe.level
                                                            : args.play.level};
-    auto const path{select_level(files, level, project_directory, benchmark)};
+    auto const path{select_level(files, errors, level, project_directory, benchmark)};
     if (!path) {
-        return 1;
+        return path.error();
     }
 
-    Strings strings;
     auto ast{levels::authoring::read_script_file(sources, *path, std::nullopt, "level-definition")};
     auto definition{levels::authoring::parse_level(ast, ast.root, strings)};
 
@@ -128,11 +119,11 @@ auto run_game(CliArgs const& args, std::string_view project_directory) -> int {
     if (args.launch_display_mode != LaunchDisplayMode::Headless) {
         SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
         if (!SDL_Init(SDL_INIT_VIDEO)) {
-            return sdl_failure();
+            return errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError());
         }
 
         if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
-            return sdl_failure();
+            return errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError());
         }
 
         auto requested_mode{args.launch_display_mode};
@@ -162,7 +153,7 @@ auto run_game(CliArgs const& args, std::string_view project_directory) -> int {
     }
 
     application.run(args, definition);
-    return 0;
+    return std::nullopt;
 }
 }
 
@@ -175,13 +166,19 @@ auto main(int argc, char** argv) -> int {
     }
 
     profiling::ExecutableLifetime const profiler{cli_args->profiling};
+    Strings strings;
+    ApplicationErrors errors{strings};
+
     auto const base{SDL_GetBasePath()};
     if (!base) {
-        return sdl_failure();
+        errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError());
+    } else {
+        // SDL includes the trailing separator in its UTF-8 executable directory.
+        auto const binary_directory{paths::parent(base)};
+        run_game(*cli_args, paths::parent(paths::parent(binary_directory)), strings, errors);
     }
 
-    // SDL includes the trailing separator in its UTF-8 executable directory.
-    auto const binary_directory{paths::parent(base)};
-    return run_game(*cli_args, paths::parent(paths::parent(binary_directory)));
+    errors.report();
+    return errors.has_fatal() ? 1 : 0;
 }
 }
