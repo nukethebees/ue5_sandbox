@@ -6,6 +6,8 @@
 #include <SDL3/SDL_vulkan.h>
 #include <vulkan/vulkan.h>
 
+#include <utility>
+
 namespace ioj {
 GpuInstance::GpuInstance() noexcept {
     Uint32 extension_count{};
@@ -38,6 +40,21 @@ GpuInstance::GpuInstance() noexcept {
 }
 
 GpuInstance::~GpuInstance() {
-    vkDestroyInstance(instance_, nullptr);
+    if (instance_) {
+        vkDestroyInstance(instance_, nullptr);
+    }
+}
+
+GpuInstance::GpuInstance(GpuInstance&& other) noexcept
+    : instance_{std::exchange(other.instance_, nullptr)} {}
+
+auto GpuInstance::operator=(GpuInstance&& other) noexcept -> GpuInstance& {
+    if (this != &other) {
+        if (instance_) {
+            vkDestroyInstance(instance_, nullptr);
+        }
+        instance_ = std::exchange(other.instance_, nullptr);
+    }
+    return *this;
 }
 }
