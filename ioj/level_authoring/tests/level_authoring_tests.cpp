@@ -182,7 +182,8 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
       (define preferences (copy-with base
         (:controls (:mouse-turn-sensitivity 2) (:invert-mouse-pitch #t)
           (:bindings (:Flight.Boost.KeyboardMouse 'B) (:Flight.FirePrimary.Gamepad 'Unbound))))))"}}));
-    EXPECT_EQ(read().controls.bindings[FlightMapping::FlightFirePrimaryGamepad],
+    auto const personal{read()};
+    EXPECT_EQ(personal.controls.bindings[FlightMapping::FlightFirePrimaryGamepad],
               PhysicalKey::Unbound);
 
     FrameArray<char> original;
