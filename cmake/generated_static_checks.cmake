@@ -14,21 +14,12 @@ if(CMAKE_SCRIPT_MODE_FILE)
   return()
 endif()
 
-function(ioj_add_generated_static_checks target groups)
+function(ioj_add_generated_static_checks target)
   set(patterns "")
   foreach(root IN LISTS ARGN)
     list(APPEND patterns "${root}/*.generated_static_checks.h")
   endforeach()
 
-  set(dependencies "")
-  if(NOT IOJ_BEE_BOOTSTRAP)
-    foreach(group IN LISTS groups)
-      get_target_property(stamp generate-${group} BEE_STAMP)
-      list(APPEND dependencies generate-${group} "${stamp}")
-    endforeach()
-  endif()
-
-  # Track removals between builds and discover new checks after generation.
   set(source "${CMAKE_CURRENT_BINARY_DIR}/${target}_generated_static_checks.cpp")
   file(GLOB_RECURSE existing CONFIGURE_DEPENDS ${patterns})
   file(CONFIGURE OUTPUT "${source}.list" CONTENT "@existing@" @ONLY)
@@ -37,7 +28,7 @@ function(ioj_add_generated_static_checks target groups)
     OUTPUT "${source}"
     COMMAND "${CMAKE_COMMAND}" "-Dpatterns=${patterns}" "-Dsource=${source}"
       -P "${CMAKE_CURRENT_FUNCTION_LIST_FILE}"
-    DEPENDS ${dependencies} "${CMAKE_CURRENT_FUNCTION_LIST_FILE}" "${source}.list"
+    DEPENDS "${CMAKE_CURRENT_FUNCTION_LIST_FILE}" "${source}.list"
     VERBATIM
   )
 

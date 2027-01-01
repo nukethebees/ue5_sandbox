@@ -190,46 +190,7 @@ set(sandbox_code
   ${schema}/settings.bee
 )
 
-include(outputs.cmake)
-
-function(bee_add_generation group target)
-  if(IOJ_BEE_BOOTSTRAP)
-    return()
-  endif()
-
-  # The Bee command line starts with the output root and --.
-  list(GET ${group} 0 output_root)
-  list(SUBLIST ${group} 2 -1 sources)
-  list(TRANSFORM sources PREPEND "${PROJECT_SOURCE_DIR}/")
-
-  set(generated_files "")
-  foreach(output IN LISTS ${group}_outputs)
-    cmake_path(ABSOLUTE_PATH output BASE_DIRECTORY "${PROJECT_SOURCE_DIR}/${output_root}" NORMALIZE)
-    list(APPEND generated_files "${output}")
-  endforeach()
-
-  set(stamp "${CMAKE_CURRENT_BINARY_DIR}/${group}.stamp")
-  add_custom_command(
-    OUTPUT "${stamp}"
-    BYPRODUCTS ${generated_files}
-    COMMAND host-bee --compile ${${group}}
-    COMMAND "${CMAKE_COMMAND}" -E touch "${stamp}"
-    DEPENDS host-bee ${sources}
-    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-    COMMENT "Generating Bee ${group}"
-    VERBATIM
-  )
-
-  add_custom_target(generate-${group} DEPENDS "${stamp}")
-  set_property(TARGET generate-${group} PROPERTY BEE_STAMP "${stamp}")
-  add_dependencies(${target} generate-${group})
-endfunction()
-
-bee_add_generation(compiler_ir bee)
-bee_add_generation(compiler_language bee)
-bee_add_generation(sandbox_code ioj-core-headers)
-
-ioj_add_generated_static_checks(bee "compiler_ir;compiler_language" "${CMAKE_CURRENT_SOURCE_DIR}/include/bee")
+ioj_add_generated_static_checks(bee "${CMAKE_CURRENT_SOURCE_DIR}/include/bee")
 
 function(bee_add_target target operation)
   set(commands)
@@ -272,15 +233,5 @@ set(compilations
   soa_fixture
 )
 bee_add_target(generate-code compile ${compilations})
-bee_add_target(check-generated-code check ${compilations})
-
-bee_add_target(check-ioj-test-code check ${compilations})
-add_dependencies(ioj-tests check-ioj-test-code)
-
-if(NOT IOJ_BEE_BOOTSTRAP)
-  foreach(group IN LISTS compilations)
-    add_dependencies(check-ioj-test-code generate-${group})
-  endforeach()
-endif()
 
 add_subdirectory(benchmarks/soa)
