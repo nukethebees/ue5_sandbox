@@ -190,55 +190,47 @@ set(sandbox_code
   ${schema}/settings.bee
 )
 
-function(bee_add_generation group)
+function(bee_add_generation group target visibility)
   if(IOJ_BEE_BOOTSTRAP)
     return()
   endif()
 
-  set(inputs ${${group}})
-  list(POP_FRONT inputs output_root separator)
-  set(sources ${inputs})
+  # Skip the output root and -- in the Bee command line.
+  list(SUBLIST ${group} 2 -1 sources)
   list(TRANSFORM sources PREPEND "${PROJECT_SOURCE_DIR}/")
+
   set(header "${CMAKE_CURRENT_BINARY_DIR}/${group}.stamp.h")
   add_custom_command(
     OUTPUT "${header}"
-    COMMAND host-bee --compile ${output_root} -- ${inputs}
+    COMMAND host-bee --compile ${${group}}
     COMMAND "${CMAKE_COMMAND}" -E touch "${header}"
     DEPENDS host-bee ${sources}
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
     COMMENT "Generating Bee ${group}"
     VERBATIM
   )
+
   add_custom_target(generate-${group} DEPENDS "${header}")
   set_property(TARGET generate-${group} PROPERTY BEE_HEADER "${header}")
-endfunction()
-
-function(bee_use_generation target visibility)
-  if(IOJ_BEE_BOOTSTRAP)
-    return()
-  endif()
+  add_dependencies(${target} generate-${group})
 
   # Ordering alone lets Ninja consider existing objects clean before Bee writes headers.
-  foreach(group IN LISTS ARGN)
-    add_dependencies(${target} generate-${group})
-    get_target_property(header generate-${group} BEE_HEADER)
-    if(IOJ_IS_CLANG_CL)
-      set(include_option "/FI${header}")
-    else()
-      set(include_option "SHELL:-include \"${header}\"")
-    endif()
-    target_compile_options(${target}
-      ${visibility}
-        "$<${genex_cxx}:${include_option}>"
-    )
-  endforeach()
+  if(IOJ_IS_CLANG_CL)
+    set(include_option "/FI${header}")
+  else()
+    set(include_option "SHELL:-include \"${header}\"")
+  endif()
+
+  target_compile_options(${target}
+    ${visibility}
+      "$<${genex_cxx}:${include_option}>"
+  )
 endfunction()
 
-bee_add_generation(compiler_ir)
-bee_add_generation(compiler_language)
-bee_add_generation(sandbox_code)
-bee_use_generation(ioj-core-headers INTERFACE sandbox_code)
-bee_use_generation(bee PUBLIC compiler_ir compiler_language)
+bee_add_generation(compiler_ir bee PUBLIC)
+bee_add_generation(compiler_language bee PUBLIC)
+bee_add_generation(sandbox_code ioj-core-headers INTERFACE)
+
 ioj_add_generated_static_checks(bee "compiler_ir;compiler_language" "${CMAKE_CURRENT_SOURCE_DIR}/include/bee")
 
 function(bee_add_target target operation)
@@ -283,12 +275,14 @@ set(compilations
 )
 bee_add_target(generate-code compile ${compilations})
 bee_add_target(check-generated-code check ${compilations})
+
 bee_add_target(check-ioj-test-code check ${compilations})
+add_dependencies(ioj-tests check-ioj-test-code)
+
 if(NOT IOJ_BEE_BOOTSTRAP)
   foreach(group IN LISTS compilations)
     add_dependencies(check-ioj-test-code generate-${group})
   endforeach()
 endif()
-add_dependencies(ioj-tests check-ioj-test-code)
 
 add_subdirectory(benchmarks/soa)

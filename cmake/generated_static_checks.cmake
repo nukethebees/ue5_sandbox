@@ -10,7 +10,6 @@ if(CMAKE_SCRIPT_MODE_FILE)
     string(APPEND includes "#include \"${header}\"\n")
   endforeach()
 
-  set(source "${CMAKE_CURRENT_BINARY_DIR}/${target}_generated_static_checks.cpp")
   file(CONFIGURE OUTPUT "${source}" CONTENT "@includes@" @ONLY)
   return()
 endif()
@@ -30,16 +29,18 @@ function(ioj_add_generated_static_checks target groups)
   endif()
 
   # Track removals between builds and discover new checks after generation.
-  file(GLOB_RECURSE existing CONFIGURE_DEPENDS ${patterns})
   set(source "${CMAKE_CURRENT_BINARY_DIR}/${target}_generated_static_checks.cpp")
+  file(GLOB_RECURSE existing CONFIGURE_DEPENDS ${patterns})
   file(CONFIGURE OUTPUT "${source}.list" CONTENT "@existing@" @ONLY)
+
   add_custom_command(
     OUTPUT "${source}"
-    COMMAND "${CMAKE_COMMAND}" "-Dpatterns=${patterns}" "-Dtarget=${target}"
+    COMMAND "${CMAKE_COMMAND}" "-Dpatterns=${patterns}" "-Dsource=${source}"
       -P "${CMAKE_CURRENT_FUNCTION_LIST_FILE}"
     DEPENDS ${dependencies} "${CMAKE_CURRENT_FUNCTION_LIST_FILE}" "${source}.list"
     VERBATIM
   )
+
   target_sources(${target}
     PRIVATE
       "${source}"

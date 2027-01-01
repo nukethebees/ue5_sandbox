@@ -10,8 +10,8 @@ bee_add_target(check-generated-ioj-soa-fixture check soa_fixture)
 
 set(core_sources "${PROJECT_SOURCE_DIR}/ioj/core/src")
 add_executable(ioj-soa-tests)
-bee_add_generation(soa_fixture)
-bee_use_generation(ioj-soa-tests PRIVATE soa_fixture)
+bee_add_generation(soa_fixture ioj-soa-tests PRIVATE)
+
 target_sources(ioj-soa-tests
   PRIVATE
     tests.cpp

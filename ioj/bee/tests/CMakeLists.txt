@@ -12,8 +12,8 @@ bee_add_target(generate-codegen-compile-fixture compile compile_fixture)
 bee_add_target(check-generated-codegen-compile-fixture check compile_fixture)
 
 add_library(codegen-generated-compile-fixture INTERFACE)
-bee_add_generation(compile_fixture)
-bee_use_generation(codegen-generated-compile-fixture INTERFACE compile_fixture)
+bee_add_generation(compile_fixture codegen-generated-compile-fixture INTERFACE)
+
 target_include_directories(codegen-generated-compile-fixture
   INTERFACE
     "${CODEGEN_COMPILE_FIXTURE_OUTPUT}"
