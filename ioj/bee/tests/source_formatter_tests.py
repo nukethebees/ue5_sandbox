@@ -22,9 +22,9 @@ class FormatterTests(unittest.TestCase):
         source = self.root / "sample.bee"
         original = b"(record   foo)"
         source.write_bytes(original)
-        (self.root / ".lispb-format").write_text("(format :line-length 0u32)")
+        (self.root / ".bee-format").write_text("(format :line-length 0u32)")
         error = self.fmt(source, status=2).stderr
-        self.assertIn(b".lispb-format:1:", error)
+        self.assertIn(b".bee-format:1:", error)
         self.assertIn(b"expected a positive integer", error)
         self.assertEqual(source.read_bytes(), original)
 
@@ -33,8 +33,8 @@ class FormatterTests(unittest.TestCase):
         directory.mkdir()
         source = directory / "input.bee"
         source.write_bytes(b'(record   foo :value (item   x) :other 0x001u32)\n\n\n(short   expr); keep\n')
-        (self.root / ".lispb-format").write_text("(format :line-length 0x18u32 :indent-width 0b11u32)")
-        (directory / ".lispb-format").write_text("(invalid)")
+        (self.root / ".bee-format").write_text("(format :line-length 0x18u32 :indent-width 0b11u32)")
+        (directory / ".bee-format").write_text("(invalid)")
         self.fmt(source)
         self.assertEqual(source.read_bytes(),
                          b'(record foo\n   :value (item x)\n   :other 0x001u32)\n\n(short expr) ; keep\n')
@@ -44,7 +44,7 @@ class FormatterTests(unittest.TestCase):
 
     def test_list_width_does_not_replace_leaf_width(self):
         source = self.root / "widths.bee"
-        (self.root / ".lispb-format").write_text("(format :line-length 16u32)")
+        (self.root / ".bee-format").write_text("(format :line-length 16u32)")
         source.write_bytes(b"(one two (three four))")
         for _ in range(2):
             self.fmt(source)
@@ -52,7 +52,7 @@ class FormatterTests(unittest.TestCase):
 
     def test_long_import(self):
         source = self.root / "imports.bee"
-        (self.root / ".lispb-format").write_text("(format :line-length 24u32)")
+        (self.root / ".bee-format").write_text("(format :line-length 24u32)")
         source.write_text("(import provider first second third)\n(import other single)\n")
         self.fmt(source)
         self.assertEqual(source.read_text(),
@@ -80,15 +80,15 @@ class FormatterTests(unittest.TestCase):
 
     def test_embedded(self):
         path = self.root / "example.cpp"
-        prefix = (b'// R"lispb(()lispb"\r\n/* R"lispb(()lispb" */\r\n'
-                  br'auto s = "R\"lispb( x )lispb\"";' + b'\r\n'
-                  b'auto other = R"x(R"lispb( ( x ) )lispb")x";\r\n')
-        block = b'    auto data = u8R"lispb(\r\n( foo   bar )\r\n)lispb";\r\n'
+        prefix = (b'// R"bee(()bee"\r\n/* R"bee(()bee" */\r\n'
+                  br'auto s = "R\"bee( x )bee\"";' + b'\r\n'
+                  b'auto other = R"x(R"bee( ( x ) )bee")x";\r\n')
+        block = b'    auto data = u8R"bee(\r\n( foo   bar )\r\n)bee";\r\n'
         path.write_bytes(prefix + block)
         self.fmt(path)
-        expected = prefix + b'    auto data = u8R"lispb(\r\n      (foo bar)\r\n    )lispb";\r\n'
+        expected = prefix + b'    auto data = u8R"bee(\r\n      (foo bar)\r\n    )bee";\r\n'
         self.assertEqual(path.read_bytes(), expected)
-        broken = block + b'auto invalid = R"lispb(()lispb";'
+        broken = block + b'auto invalid = R"bee(()bee";'
         path.write_bytes(broken)
         self.assertIn(b"example.cpp:4:", self.fmt(path, status=2).stderr)
         self.assertEqual(path.read_bytes(), broken)
@@ -99,8 +99,8 @@ class FormatterTests(unittest.TestCase):
                        "(format :line-length 999999999999u64)", "(format) (format)",
                        "(format :line-length 1e2f64)", "(format :indent-width -3i32)",
                        "(format :indent-width 3f64)"]:
-            (self.root / ".lispb-format").write_text(config)
-            self.assertIn(b".lispb-format", self.fmt(".", status=2).stderr)
+            (self.root / ".bee-format").write_text(config)
+            self.assertIn(b".bee-format", self.fmt(".", status=2).stderr)
 
     def test_numeric_spellings(self):
         source = self.root / "numbers.bee"

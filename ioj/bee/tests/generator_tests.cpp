@@ -5,13 +5,13 @@
 #include <ioj/paths.h>
 #include <ioj/strings.h>
 
-#include <lispb/compiler.h>
-#include <lispb/diagnostics.h>
-#include <lispb/error_or.h>
-#include <lispb/indices.h>
-#include <lispb/output.h>
-#include <lispb/output_files.h>
-#include <lispb/publication_options.h>
+#include <bee/compiler.h>
+#include <bee/diagnostics.h>
+#include <bee/error_or.h>
+#include <bee/indices.h>
+#include <bee/output.h>
+#include <bee/output_files.h>
+#include <bee/publication_options.h>
 
 #include <gtest/gtest.h>
 
@@ -23,7 +23,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::cpp {
+namespace bee::cpp {
 namespace {
 
 auto single_output(std::string_view path, std::string_view contents) -> OutputFiles {
@@ -76,7 +76,7 @@ TEST_P(InvalidDirectOutputPaths, RejectsPaths) {
     ioj::FrameArray<char> root;
     ioj::FrameArray<char> escape;
     auto const base{ioj::temporary_directory(temporary).value()};
-    auto const directory{ioj::paths::join(base, "lispb-direct-output-validation-test", root)};
+    auto const directory{ioj::paths::join(base, "bee-direct-output-validation-test", root)};
     OutputFiles files;
     switch (GetParam()) {
         case InvalidOutput::RelativeEscape:
@@ -162,4 +162,4 @@ TEST_F(OutputTest, FormatsHeadersBeforeWritingAndChecking) {
 }
 
 } // namespace
-} // namespace lispb::cpp
+} // namespace bee::cpp

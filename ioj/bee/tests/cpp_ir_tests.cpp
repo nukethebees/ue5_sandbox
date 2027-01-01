@@ -1,18 +1,18 @@
 #include "text_expectations.h"
 #include <ioj/strings.h>
 
-#include <lispb/cpp/binary_operator.h>
-#include <lispb/cpp/cpp_ir.h>
-#include <lispb/cpp/cpp_renderer.h>
-#include <lispb/cpp/cpp_types.h>
-#include <lispb/cpp/expr.h>
-#include <lispb/cpp/function_definition.h>
-#include <lispb/cpp/function_kind.h>
-#include <lispb/cpp/name_origin.h>
-#include <lispb/cpp/node_id.h>
-#include <lispb/cpp/unary_operator.h>
-#include <lispb/diagnostics.h>
-#include <lispb/error_or.h>
+#include <bee/cpp/binary_operator.h>
+#include <bee/cpp/cpp_ir.h>
+#include <bee/cpp/cpp_renderer.h>
+#include <bee/cpp/cpp_types.h>
+#include <bee/cpp/expr.h>
+#include <bee/cpp/function_definition.h>
+#include <bee/cpp/function_kind.h>
+#include <bee/cpp/name_origin.h>
+#include <bee/cpp/node_id.h>
+#include <bee/cpp/unary_operator.h>
+#include <bee/diagnostics.h>
+#include <bee/error_or.h>
 
 #include <gtest/gtest.h>
 
@@ -21,7 +21,7 @@
 #include <utility>
 #include <vector>
 
-namespace lispb::cpp {
+namespace bee::cpp {
 namespace {
 
 struct CppIRTest : testing::Test {

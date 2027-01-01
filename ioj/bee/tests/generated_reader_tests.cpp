@@ -6,7 +6,7 @@
 
 #include <string_view>
 
-namespace lispb::tests {
+namespace bee::tests {
 using namespace ioj::s7;
 using namespace codegen_compile_fixture;
 

@@ -5,8 +5,8 @@ set(soa_fixture
   ${soa_output}/schema/ioj-soa-fixture.bee
 )
 set(soa_fixture ${soa_fixture} PARENT_SCOPE)
-lispb_add_target(generate-ioj-soa-fixture compile soa_fixture)
-lispb_add_target(check-generated-ioj-soa-fixture check soa_fixture)
+bee_add_target(generate-ioj-soa-fixture compile soa_fixture)
+bee_add_target(check-generated-ioj-soa-fixture check soa_fixture)
 
 set(core_sources "${PROJECT_SOURCE_DIR}/ioj/core/src")
 add_executable(ioj-soa-tests)

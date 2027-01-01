@@ -147,7 +147,7 @@ fn repository_root_policy_handles_changed_files_and_extension_case() {
 }
 
 #[test]
-fn format_runs_clang_before_requesting_worktree_lispb() {
+fn format_runs_clang_before_requesting_worktree_bee() {
     let repo = fixture();
     fs::write(
         repo.path().join(".code-format.json"),
@@ -155,19 +155,19 @@ fn format_runs_clang_before_requesting_worktree_lispb() {
     )
     .unwrap();
     let source = repo.path().join("src/embedded.cpp");
-    fs::write(&source, "auto   value=R\"lispb(( x ))lispb\";\n").unwrap();
+    fs::write(&source, "auto   value=R\"bee(( x ))bee\";\n").unwrap();
 
-    let expect_missing_lispb = || {
+    let expect_missing_bee = || {
         let output = format(&repo, &[]);
         assert!(!output.status.success(), "{output:?}");
         let error = String::from_utf8_lossy(&output.stderr).replace('\\', "/");
-        assert!(error.contains("/out/host-tools/bin/lispb.exe"), "{error}");
+        assert!(error.contains("/out/host-tools/bin/bee.exe"), "{error}");
     };
-    expect_missing_lispb();
+    expect_missing_bee();
     let formatted = fs::read_to_string(&source).unwrap();
-    assert!(formatted.contains("auto value = R\"lispb("), "{formatted}");
+    assert!(formatted.contains("auto value = R\"bee("), "{formatted}");
 
     fs::remove_file(source).unwrap();
     fs::write(repo.path().join("src/input.bee"), "( x )\n").unwrap();
-    expect_missing_lispb();
+    expect_missing_bee();
 }

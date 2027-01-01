@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb::test_support {
+namespace bee::test_support {
 
 class TemporaryProject {
   public:

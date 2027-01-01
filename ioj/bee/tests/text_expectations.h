@@ -6,7 +6,7 @@
 #include <source_location>
 #include <string_view>
 
-namespace lispb::test_support {
+namespace bee::test_support {
 template <typename Fragments = std::initializer_list<std::string_view>>
 inline void
     expect_contains_all(std::string_view const text,

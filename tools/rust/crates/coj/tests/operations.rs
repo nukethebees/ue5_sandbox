@@ -66,11 +66,11 @@ full = os.environ['EXPECTED_SCOPE'] == 'ioj'
 for sep in ('/', '\\'):
     def selected(relative):
         return pattern.search(f'{ioj}/{relative}'.replace('/', sep)) is not None
-    assert selected('lispb/src/a.cpp')
-    for path in ('core_extra/a.cpp', 'lispb_extra/a.cpp', 'app/main.cpp',
+    assert selected('bee/src/a.cpp')
+    for path in ('core_extra/a.cpp', 'bee_extra/a.cpp', 'app/main.cpp',
                  'core/src/generated/example.cpp', 's7/third_party/s7_sandbox.cpp'):
         assert selected(path) == full, path
-    for path in ('third_party/a.cpp', 's7/third_party/s7/s7.cpp', 'lispb/include/a.h'):
+    for path in ('third_party/a.cpp', 's7/third_party/s7/s7.cpp', 'bee/include/a.h'):
         assert not selected(path), path
     assert not pattern.search(str(pathlib.Path.cwd().parent / 'tools' / 'a.cpp').replace(os.sep, sep))
 assert not list(build.glob('*.stamp'))
@@ -79,7 +79,7 @@ raise SystemExit(23)
 "#,
     )
     .unwrap();
-    for (scope, checks) in [("ioj", None), ("lispb", Some("-clang-analyzer-*"))] {
+    for (scope, checks) in [("ioj", None), ("bee", Some("-clang-analyzer-*"))] {
         let output = coj(root)
             .args(["tidy", "--scope", scope, "--jobs", "3", "--build-dir"])
             .arg(&build)

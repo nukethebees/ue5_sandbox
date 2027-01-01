@@ -1,7 +1,7 @@
 #include "temporary_project.h"
 
-#include <lispb/compiler.h>
-#include <lispb/diagnostics.h>
+#include <bee/compiler.h>
+#include <bee/diagnostics.h>
 
 #include <gtest/gtest.h>
 
@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace lispb {
+namespace bee {
 namespace {
 
 using K = DiagnosticKind;
@@ -22,7 +22,7 @@ void expect_rejected(std::string_view source,
         "validation", testing::UnitTest::GetInstance()->current_test_info()->name()};
     project.write("input.bee", source);
     constexpr std::string_view sources[]{"input.bee",
-                                         IOJ_PROJECT_SOURCE_DIR "/lispb/schema/common-scalars.bee"};
+                                         IOJ_PROJECT_SOURCE_DIR "/bee/schema/common-scalars.bee"};
 
     Compiler compiler;
     auto const result{compiler.compile(sources, project.root())};

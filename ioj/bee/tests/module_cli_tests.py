@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 EXECUTABLE = Path(sys.argv.pop(1)).resolve()
-COMMON_SCALARS = Path(__file__).resolve().parents[3] / "lispb/schema/common-scalars.bee"
+COMMON_SCALARS = Path(__file__).resolve().parents[3] / "bee/schema/common-scalars.bee"
 
 
 class ModuleTests(unittest.TestCase):
@@ -43,7 +43,7 @@ class ModuleTests(unittest.TestCase):
         self.assertIn("struct Other", (self.root / "Other.h").read_text())
 
         self.write("user.bee", "(import packed_flags size)")
-        self.invoke("--check", *sources, error="Unknown Lispb module: packed_flags")
+        self.invoke("--check", *sources, error="Unknown Bee module: packed_flags")
 
     def test_duplicate_stems(self):
         (self.root / "subdir").mkdir()
@@ -343,7 +343,7 @@ class ModuleTests(unittest.TestCase):
         self.write("a", "(import b y) (define x y)")
         self.write("b", "(import a x) (define y x)")
         self.invoke("--compile", "entry", "a", "b", error="cyclic declaration: x -> y -> x")
-        self.invoke("--compile", "a", error="Unknown Lispb module: b")
+        self.invoke("--compile", "a", error="Unknown Bee module: b")
         self.write("a", "(define start x) (define x y) (define y x)")
         self.invoke("--compile", "a", error="cyclic declaration: x -> y -> x")
         self.write("a", '(record a) (record b) (export-cpp (header "A.h" a) (header "A.h" b))')

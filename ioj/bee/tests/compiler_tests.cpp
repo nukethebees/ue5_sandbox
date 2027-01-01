@@ -6,22 +6,22 @@
 #include <ioj/paths.h>
 #include <ioj/strings.h>
 
-#include <lispb/compiler.h>
-#include <lispb/diagnostics.h>
-#include <lispb/form_id.h>
-#include <lispb/forms.h>
-#include <lispb/indices.h>
-#include <lispb/output.h>
-#include <lispb/publication_options.h>
-#include <lispb/reader.h>
-#include <lispb/source_location.h>
-#include <lispb/source_span.h>
-#include <lispb/sources.h>
-#include <lispb/syntax_indices.h>
-#include <lispb/token_kind.h>
-#include <lispb/tokens.h>
-#include <lispb/type_graph.h>
-#include <lispb/type_id.h>
+#include <bee/compiler.h>
+#include <bee/diagnostics.h>
+#include <bee/form_id.h>
+#include <bee/forms.h>
+#include <bee/indices.h>
+#include <bee/output.h>
+#include <bee/publication_options.h>
+#include <bee/reader.h>
+#include <bee/source_location.h>
+#include <bee/source_span.h>
+#include <bee/sources.h>
+#include <bee/syntax_indices.h>
+#include <bee/token_kind.h>
+#include <bee/tokens.h>
+#include <bee/type_graph.h>
+#include <bee/type_id.h>
 
 #include <gtest/gtest.h>
 
@@ -34,7 +34,7 @@
 #include <string_view>
 #include <utility>
 
-namespace lispb {
+namespace bee {
 namespace {
 
 TEST(TypeId, PreservesCanonicalTypeEncodings) {
@@ -242,8 +242,8 @@ TEST(InterpreterDeathTest, RequiresRepresentableIntermediateResults) {
 
 TEST(Compiler, EmitsEvaluatedDefaultsAndSplicedMembers) {
     Compiler compiler;
-    constexpr std::string_view sources[]{"ioj/lispb/tests/cases/values.bee",
-                                         "lispb/schema/common-scalars.bee"};
+    constexpr std::string_view sources[]{"ioj/bee/tests/cases/values.bee",
+                                         "bee/schema/common-scalars.bee"};
     auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
     ASSERT_TRUE(result);
     ASSERT_EQ(result->paths.size(), 1u);
@@ -457,8 +457,8 @@ TEST(Compiler, IdentifiesOffendingSyntaxPropertiesAndComputedOperands) {
 
 TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
     Compiler compiler;
-    constexpr std::string_view sources[]{"ioj/lispb/tests/cases/exports.bee",
-                                         "lispb/schema/common-scalars.bee"};
+    constexpr std::string_view sources[]{"ioj/bee/tests/cases/exports.bee",
+                                         "bee/schema/common-scalars.bee"};
     auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
     ASSERT_TRUE(result);
     ASSERT_EQ(result->paths.size(), 6u);

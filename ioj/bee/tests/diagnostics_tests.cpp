@@ -1,15 +1,15 @@
 #include <ioj/strings.h>
 
-#include <lispb/diagnostics.h>
-#include <lispb/error_or.h>
-#include <lispb/macro_expansions.h>
-#include <lispb/sources.h>
+#include <bee/diagnostics.h>
+#include <bee/error_or.h>
+#include <bee/macro_expansions.h>
+#include <bee/sources.h>
 
 #include <gtest/gtest.h>
 
 #include <memory>
 
-namespace lispb {
+namespace bee {
 namespace {
 using Kind = DiagnosticKind;
 static_assert(!FailureId::valid({}));
@@ -75,18 +75,18 @@ TEST(Diagnostics, RendersCausesOnceAlongsideIndependentErrors) {
     ioj::Strings strings;
     Sources sources{strings};
     Diagnostics diagnostics{strings};
-    auto cause{diagnostics.add<Kind::CannotOpenLispbSource>({}, "file", "missing")};
+    auto cause{diagnostics.add<Kind::CannotOpenBeeSource>({}, "file", "missing")};
     auto context{diagnostics.add_context<Kind::CannotLoadModule>({}, cause, "data")};
     diagnostics.add_context<Kind::CannotLoadModule>({}, context, "entry");
     diagnostics.add<Kind::ExpectedExpression>({});
-    diagnostics.add<Kind::CannotOpenLispbSource>({}, "a.lb", "busy");
+    diagnostics.add<Kind::CannotOpenBeeSource>({}, "a.lb", "busy");
     auto messages{diagnostics.render(sources, MacroExpansions{})};
     ASSERT_EQ(messages.size(), 5u);
     EXPECT_TRUE(messages[0].contains("entry"));
     EXPECT_TRUE(messages[1].contains("data"));
     EXPECT_TRUE(messages[2].contains("missing"));
     EXPECT_TRUE(messages[3].contains("expected an expression"));
-    EXPECT_EQ(messages[4], "error: Cannot open LispB source: a.lb (busy)");
+    EXPECT_EQ(messages[4], "error: Cannot open Bee source: a.lb (busy)");
 }
 }
 }
