@@ -143,8 +143,8 @@ flowchart TD
 
 ## Simulation property tables
 
-[Entity type groups](lispb/schema/ioj-entity-type.bee) define membership at compile time.
-[Table schemas](lispb/schema/batch-game.bee) define spatial columns.
+[Entity type groups](bee/schema/ioj-entity-type.bee) define membership at compile time.
+[Table schemas](bee/schema/batch-game.bee) define spatial columns.
 [HealthTable](ioj/simulation/include/ioj/sim/entities/health_table.h) and
 [TeamTable](ioj/simulation/include/ioj/sim/entities/team_table.h) each own an independent
 `VirtualArray` per participating type.

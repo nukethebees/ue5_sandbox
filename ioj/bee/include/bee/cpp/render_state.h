@@ -1,0 +1,21 @@
+#pragma once
+
+#include <bee/cpp/environments.h>
+#include <bee/cpp/node_environment_key.h>
+
+#include <unordered_map>
+
+namespace bee::cpp {
+// Own lookup state for one emission.
+struct RenderState {
+    Environments environments;
+    EnvironmentId current{environments.global()};
+    std::unordered_map<NodeEnvironmentKey, EnvironmentId> node_environments;
+
+    void clear();
+    // A node can be emitted in more than one enclosing scope.
+    static auto node_key(NodeId node, EnvironmentId parent) -> NodeEnvironmentKey {
+        return (static_cast<NodeEnvironmentKey>(parent.value) << 32) | node.value;
+    }
+};
+}

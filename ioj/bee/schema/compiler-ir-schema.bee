@@ -1,0 +1,123 @@
+(import packed-flags packed-flags)
+
+(import serialized-values serialized-values)
+
+(enum expr-kind
+  :enum-array true
+  (value invalid)
+  (value literal)
+  (value boolean-literal)
+  (value i8-literal)
+  (value i16-literal)
+  (value i32-literal)
+  (value i64-literal)
+  (value u8-literal)
+  (value u16-literal)
+  (value u32-literal)
+  (value u64-literal)
+  (value f32-literal)
+  (value f64-literal)
+  (value string-literal)
+  (value call)
+  (value member-access)
+  (value subscript)
+  (value binary)
+  (value unary)
+  (value static-cast)
+  (value initializer-list)
+  (value parenthesized)
+  (value symbol-reference)
+  (value size-of-type)
+  (value align-of-type))
+
+(enum binary-operator
+  :helpers (to-serialized-string)
+  (serialized-values
+    (equal "==")
+    (greater-equal ">=")
+    (subtract "-")
+    (logical-or "||")
+    (logical-and "&&")
+    (not-equal "!=")
+    (less "<")
+    (bitwise-or "|")
+    (less-equal "<=")
+    (three-way "<=>")
+    (add "+")
+    (multiply "*")
+    (divide "/")
+    (modulo "%")
+    (greater ">")
+    (assign "=")))
+
+(enum unary-operator
+  :helpers (to-display-string)
+  (value logical-not :display-name "!")
+  (value negate :display-name "-")
+  (value dereference :display-name "*")
+  (value address-of :display-name "&")
+  (value prefix-decrement :display-name "--"))
+
+(enum node-kind
+  (value invalid)
+  (value raw)
+  (value raw-lines)
+  (value line-comment)
+  (value if-stmt)
+  (value switch-stmt)
+  (value expr-stmt)
+  (value return-stmt)
+  (value variable-declaration-stmt)
+  (value static-assert)
+  (value access-specifier)
+  (value include)
+  (value include-dependencies)
+  (value forward-declaration)
+  (value using-declaration)
+  (value instance-member)
+  (value constexpr-member)
+  (value function)
+  (value enum)
+  (value struct)
+  (value namespace)
+  (value declaration-macro)
+  (value blank-line))
+
+(define integer-type-bits 8u32)
+(define signed-flag-bits 1u32)
+
+(enum integer-width
+  :bit-width (- integer-type-bits signed-flag-bits)
+  (value bits-8 :value 3u32)
+  (value bits-16 :value 4u32)
+  (value bits-32 :value 5u32)
+  (value bits-64 :value 6u32))
+(packed-record integer-type
+  :invalid-value 0xffu32
+  (member width integer-width)
+  (member is-signed bool))
+
+(packed-record function-flags (packed-flags is-constexpr is-nodiscard))
+
+(packed-record variable-flags (packed-flags is-inline is-constexpr))
+
+(packed-record symbol-binding-flags (packed-flags overloaded))
+
+(export-cpp
+  (header "expr_kind.h" (namespace "bee::cpp" expr-kind))
+  (header "binary_operator.h" (namespace "bee::cpp" binary-operator))
+  (header "unary_operator.h" (namespace "bee::cpp" unary-operator))
+  (header "node_kind.h" (namespace "bee::cpp" node-kind))
+  (post integer-type
+    #cpp{
+    [[nodiscard]] constexpr auto bit_width() const noexcept -> std::uint32_t {
+        assert(is_valid());
+        return std::uint32_t{1} << std::to_underlying(width());
+    }
+  }cpp#)
+  (header "integer_type.h"
+    (prelude "#include <utility>")
+    (namespace "bee::cpp" integer-width integer-type))
+  (header "function_flags.h" (namespace "bee::cpp" function-flags))
+  (header "variable_flags.h" (namespace "bee::cpp" variable-flags))
+  (header "symbol_binding_flags.h" (namespace "bee::cpp" symbol-binding-flags)))

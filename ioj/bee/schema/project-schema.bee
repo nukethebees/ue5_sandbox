@@ -1,0 +1,239 @@
+(import packed-flags packed-flags)
+
+(enum expr-kind
+  :enum-array true
+  (value export-cpp)
+  (value export-s7)
+  (value integer-literal)
+  (value float32-literal)
+  (value float64-literal)
+  (value boolean-literal)
+  (value enumeration)
+  (value record)
+  (value string-literal)
+  (value syntax)
+  (value type)
+  (value builtin-function)
+  (value export-config))
+(integer-scalar expr-local-idx :bit-width 32u32)
+(packed-record expr-id (member index expr-local-idx) (member kind expr-kind))
+(integer-scalar constant-id :bit-width 32u32)
+
+(enum builtin-function
+  :enum-array true
+  :helpers (traits to-serialized-string)
+  (value add :serialized-name "+")
+  (value subtract :serialized-name "-")
+  (value multiply :serialized-name "*")
+  (value divide :serialized-name "/")
+  (value export-cpp :serialized-name "export-cpp")
+  (value map :serialized-name "map")
+  (value map-header :serialized-name "map-header")
+  (value alignment :serialized-name "alignment")
+  (value header :serialized-name "header")
+  (value namespace :serialized-name "namespace")
+  (value prelude :serialized-name "prelude")
+  (value epilogue :serialized-name "epilogue")
+  (value post :serialized-name "post")
+  (value export-s7 :serialized-name "export-s7")
+  (value constructors :serialized-name "constructors")
+  (value readers :serialized-name "readers")
+  (value s7-type :serialized-name "s7-type")
+  (value form :serialized-name "form")
+  (value reader-includes :serialized-name "reader-includes")
+  (value allow-none :serialized-name "allow-none"))
+
+(integer-scalar type-local-idx :bit-width 24u32)
+(integer-scalar bit-width :minimum 1u32 :maximum 64u32)
+(enum floating-point-format (value ieee754-binary32) (value ieee754-binary64))
+(tagged-union type-id
+  (tag type-kind :bit-width 8u32 :enum-array true)
+  (case boolean)
+  (case export-cpp)
+  (case export-s7)
+  (case floating-point-scalar type-local-idx :groups (floating-point))
+  (case enumeration type-local-idx)
+  (case integer-scalar type-local-idx :groups (integer))
+  (case record type-local-idx)
+  (case table type-local-idx)
+  (case tagged-union type-local-idx)
+  (case enum-array type-local-idx)
+  (case signed-integer bit-width :groups (fundamental-integer integer))
+  (case unsigned-integer bit-width :groups (fundamental-integer integer))
+  (case floating-point floating-point-format :groups (floating-point))
+  (case nil))
+
+(enum form-kind
+  (value symbol :groups (leaf))
+  (value integer :groups (leaf))
+  (value float32 :groups (leaf))
+  (value float64 :groups (leaf))
+  (value boolean :groups (leaf))
+  (value string :groups (leaf))
+  (value raw-literal :groups (leaf))
+  (value list))
+(integer-scalar form-local-index :bit-width 24u32)
+(packed-record form-id
+  :invalid-value 0xffffffffu32
+  (member index form-local-index)
+  (member kind form-kind))
+
+(enum token-kind
+  (value symbol)
+  (value boolean)
+  (value integer)
+  (value float32)
+  (value float64)
+  (value property-prefix)
+  (value string)
+  (value raw-literal)
+  (value left-parenthesis)
+  (value right-parenthesis)
+  (value prefix)
+  (value end))
+
+(packed-record word-spelling (packed-flags logical-identifier))
+
+(defmacro keyword-values
+  (&rest entries)
+  `(splice
+    ,@(for/list
+      ((name spelling groups) entries)
+      `(value ,name :serialized-name ,spelling :groups ,groups))))
+
+(enum language-keyword
+  :helpers (try-parse-serialized to-serialized-string)
+  (keyword-values
+    (quote "quote" (reserved-macro-name))
+    (quasiquote "quasiquote" (reserved-macro-name))
+    (unquote "unquote" (reserved-macro-name))
+    (unquote-splicing "unquote-splicing" (reserved-macro-name))
+    (for-list "for/list" (reserved-macro-name))
+    (splice "splice" (reserved-macro-name))
+    (definition "define" (reserved-macro-name module-form))
+    (macro "defmacro" (reserved-macro-name module-form))
+    (import-names "import" (reserved-macro-name module-form))
+    (export-cpp "export-cpp" (reserved-macro-name))
+    (map "map" (reserved-macro-name))
+    (post "post" ())
+    (floating-point "floating-point" (reserved-macro-name type-declaration))
+    (bool "bool" (reserved-macro-name))
+    (include "include" (reserved-macro-name))
+    (rest "&rest" (reserved-macro-name))
+    (enum "enum" (type-declaration))
+    (integer-scalar "integer-scalar" (type-declaration))
+    (record "record" (type-declaration))
+    (packed-record "packed-record" (type-declaration))
+    (table "table" (type-declaration))
+    (tagged-union "tagged-union" (type-declaration))
+    (value "value" ())
+    (form "form" ())
+    (ieee754-binary32 "ieee754-binary32" (schema-float-format))
+    (ieee754-binary64 "ieee754-binary64" (schema-float-format))
+    (signed "signed" ())
+    (none "none" (schema-comparison))
+    (equality "equality" (schema-comparison))
+    (three-way "three-way" (schema-comparison))
+    (bit-width "bit-width" ())
+    (alignment "alignment" ())
+    (case "case" ())
+    (enum-accessor "enum-accessor" ())
+    (comparison "comparison" ())
+    (default "default" ())
+    (uninitialised "uninitialised" ())
+    (description "description" ())
+    (display-name "display-name" ())
+    (enum-array "enum-array" (type-declaration))
+    (index "index" ())
+    (format "format" ())
+    (generate-member-names "generate-member-names" ())
+    (header "header" (reserved-macro-name))
+    (helpers "helpers" ())
+    (invalid-value "invalid-value" ())
+    (maximum "maximum" ())
+    (minimum "minimum" ())
+    (namespace "namespace" (reserved-macro-name))
+    (prelude "prelude" ())
+    (epilogue "epilogue" ())
+    (export-s7 "export-s7" (reserved-macro-name))
+    (constructors "constructors" ())
+    (readers "readers" ())
+    (named "named" (s7-form))
+    (serialized-name "serialized-name" ())
+    (tag "tag" ())
+    (groups "groups" ())
+    (contiguous-groups "contiguous-groups" ())
+    (to-string "to-string" (schema-enum-helper schema-enum-helper-string-conversion))
+    (to-display-string "to-display-string"
+      (schema-enum-helper schema-enum-helper-string-conversion))
+    (to-serialized-string "to-serialized-string"
+      (schema-enum-helper schema-enum-helper-string-conversion))
+    (try-parse-serialized "try-parse-serialized" (schema-enum-helper))
+    (traits "traits" (schema-enum-helper))
+    (formatter "formatter" (schema-enum-helper))
+    (cycle-next "cycle-next" (schema-enum-helper))
+    (cycle-previous "cycle-previous" (schema-enum-helper))
+    (public "public" ())
+    (private "private" ())
+    (member "member" ())
+    (column "column" ())
+    (cpp "cpp" ())
+    (allow-none "allow-none" ())
+    (constructor "constructor" ())
+    (positional "positional" (s7-form))
+    (reader-includes "reader-includes" ())
+    (code "code" ())
+    (line-length "line-length" ())
+    (indent-width "indent-width" ())
+    ("true" "true" ())
+    ("false" "false" ())
+    (let "let" (reserved-macro-name))))
+
+(export-cpp
+  (header "expr_id.h" (namespace "bee" expr-kind expr-local-idx expr-id))
+  (header "constant_id.h" (namespace "bee" constant-id))
+  (header "builtin_function.h" (namespace "bee" builtin-function))
+  (post type-id
+    #cpp{
+    [[nodiscard]] constexpr auto metadata_row() const noexcept -> std::uint32_t {
+        switch (kind()) {
+            case TypeKind::FloatingPointScalar:
+                return floating_point_scalar().value();
+            case TypeKind::Enumeration:
+                return enumeration().value();
+            case TypeKind::IntegerScalar:
+                return integer_scalar().value();
+            case TypeKind::Record:
+                return record().value();
+            case TypeKind::Table:
+                return table().value();
+            case TypeKind::TaggedUnion:
+                return tagged_union().value();
+            case TypeKind::EnumArray:
+                return enum_array().value();
+            case TypeKind::Boolean:
+            case TypeKind::ExportCpp:
+            case TypeKind::ExportS7:
+            case TypeKind::SignedInteger:
+            case TypeKind::UnsignedInteger:
+            case TypeKind::FloatingPoint:
+            case TypeKind::Nil:
+                std::unreachable();
+        }
+
+        std::unreachable();
+    }
+  }cpp#)
+  (header "type_id.h"
+    (prelude "#include <utility>")
+    (namespace "bee" type-local-idx bit-width floating-point-format type-id))
+  (post form-id
+    #cpp{
+    [[nodiscard]] constexpr auto is_leaf() const noexcept -> bool {
+        return ::bee::is_leaf(kind());
+    }
+  }cpp#)
+  (header "form_id.h" (namespace "bee" form-kind form-local-index form-id))
+  (header "token_kind.h" (namespace "bee" token-kind))
+  (header "word_spelling.h" (namespace "bee" word-spelling))
+  (header "language_keyword.h" (namespace "bee" language-keyword)))

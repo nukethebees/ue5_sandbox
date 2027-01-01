@@ -5,7 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$availableTools = @('lispb', 'coj', 'benchmark-tools')
+$availableTools = @('bee', 'coj', 'benchmark-tools')
 if ($Tools -contains '--help') {
     'Usage: .\scripts\CompileTools.ps1 [--help] [tools...]'
     ''
@@ -32,12 +32,12 @@ New-Item -ItemType Directory -Path $bin -Force | Out-Null
 Push-Location $project_root
 try {
     switch ($Tools) {
-        'lispb' {
+        'bee' {
             cmake --workflow --preset win-x64-tooling
-            if ($LASTEXITCODE) { throw 'LispB build failed' }
+            if ($LASTEXITCODE) { throw 'Bee build failed' }
 
-            cmake --install out/build/win-x64-clangcl-release --component lispb --prefix "$hostPrefix"
-            if ($LASTEXITCODE) { throw 'LispB installation failed' }
+            cmake --install out/build/win-x64-clangcl-release --component bee --prefix "$hostPrefix"
+            if ($LASTEXITCODE) { throw 'Bee installation failed' }
         }
         { $_ -in 'coj', 'benchmark-tools' } {
             $package = $_.ToLowerInvariant()

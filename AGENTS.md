@@ -48,8 +48,8 @@ If a reference member would substantially simplify the code, ask the maintainer 
 * Include what you use through public dependency headers. 
 * Keep headers concise and comments limited to non-obvious contracts or implementation reasoning.
 * Put generated production code beside handwritten code.
-* For compiler/schema work, use the [LispB quickstart](ioj/lispb/README.md).
-* When removing or renaming LispB declarations, delete obsolete generated files.
+* For compiler/schema work, use the [Bee quickstart](ioj/bee/README.md).
+* When removing or renaming Bee declarations, delete obsolete generated files.
 * Only provide accessors for owned data
 * Prefer namespace-level types over nested types.
 
@@ -58,8 +58,8 @@ If a reference member would substantially simplify the code, ask the maintainer 
 * Drive all builds through CMake. Read [CMake's style](cmake/STYLE.md) before editing.
 * Limit sandbox access for Windows temporary files to the [worktree temporary directory](tools/README.md).
 * Run the smallest existing checks covering affected behavior.
-* Format changed C++ and LispB with `.\out\host-tools\bin\coj.exe format --changed`.
-  `.\scripts\CompileTools.ps1 lispb` configures Release. Run `cmake --preset win-x64-clangcl-debug-unity` before the first Debug Unity build in a fresh worktree.
+* Format changed C++ and Bee with `.\out\host-tools\bin\coj.exe format --changed`.
+  `.\scripts\CompileTools.ps1 bee` configures Release. Run `cmake --preset win-x64-clangcl-debug-unity` before the first Debug Unity build in a fresh worktree.
   Keep configuration and builds separate from formatting.
 
 # Testing

@@ -5,7 +5,7 @@
 #include <ioj/s7/writer.h>
 #include <ioj/string_storage.h>
 
-#include <lispb/sexpr_renderer.h>
+#include <bee/sexpr_renderer.h>
 
 #include <format>
 #include <string_view>
@@ -32,7 +32,7 @@ auto entity_form(s7::SExprIR& ir, EntitySpawnDefinition const& entity) -> s7::Ex
 auto emit_editable_level_source(std::string_view scene_path) -> std::string {
     s7::SExprIR ir;
     StringStorage output;
-    auto const path{lispb::SExprRenderer{ir}.render(output, ir.string(scene_path))};
+    auto const path{bee::SExprRenderer{ir}.render(output, ir.string(scene_path))};
     return std::format("(import {} (scene level-definition))\n(export level-definition)\n", path);
 }
 
@@ -76,6 +76,6 @@ auto emit_editor_level_source(LevelInput const& level) -> std::string {
 (define scene {})
 )SCM",
                        constructors,
-                       lispb::SExprRenderer{ir}.render(output, form.build()));
+                       bee::SExprRenderer{ir}.render(output, form.build()));
 }
 }

@@ -1,0 +1,66 @@
+#pragma once
+
+#include <ioj/frame_array.h>
+#include <ioj/index_span.h>
+#include <ioj/virtual_array.h>
+
+#include <bee/constant_id.h>
+#include <bee/form_id.h>
+#include <bee/indices.h>
+#include <bee/language_keyword.h>
+#include <bee/module_declarations.h>
+#include <bee/module_symbol_id.h>
+#include <bee/syntax_indices.h>
+
+#include <cassert>
+#include <optional>
+#include <span>
+
+namespace bee {
+class ModuleLookups {
+  public:
+    void begin_module();
+    void add_import(ModuleId provider, TokenId name_token);
+
+    auto register_symbols(Diagnostics& diagnostics,
+                          Tokens const& tokens,
+                          Forms const& forms,
+                          std::span<FormSpan const> root_form_spans,
+                          bool macros_only) -> DiagnosticId;
+    auto try_lookup(Tokens const& tokens, ModuleId consumer_module, StringId name) const
+        -> std::optional<ModuleSymbolId>;
+    auto check_imports(Diagnostics& diagnostics,
+                       Tokens const& tokens,
+                       std::span<StringId const> module_names) const -> DiagnosticId;
+
+    auto try_resolved(ModuleSymbolId id) const -> std::optional<ConstantId>;
+    void resolve(ModuleSymbolId id, ConstantId constant);
+
+    auto form(ModuleSymbolId id) const -> FormId { return symbol_table(id).forms()[id.index]; }
+    auto name(ModuleSymbolId id) const -> StringId { return symbol_table(id).names()[id.index]; }
+    auto keyword(ModuleSymbolId id) const -> LanguageKeyword {
+        return symbol_table(id).keywords()[id.index];
+    }
+
+    auto declarations(ModuleId module) const -> ModuleDeclarations const& {
+        assert(module.value < declarations_.size());
+        return declarations_[module.value];
+    }
+
+  private:
+    auto try_lookup_local(ModuleId module, StringId name) const -> std::optional<ModuleSymbolId>;
+
+    auto symbol_table(ModuleSymbolId id) const -> ModuleDeclarations const& {
+        auto const& table{declarations(id.owner)};
+        assert(id.index < table.size());
+        return table;
+    }
+
+    ioj::VirtualArray<ModuleDeclarations> declarations_;
+    ioj::VirtualArray<ioj::FrameArray<std::optional<ConstantId>>> resolved_;
+
+    ioj::VirtualArray<ioj::IndexSpan> module_import_spans_;
+    ioj::VirtualArray<ModuleId> import_providers_;
+    ioj::VirtualArray<TokenId> import_name_tokens_;
+};
+}

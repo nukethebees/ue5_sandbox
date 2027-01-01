@@ -1,0 +1,283 @@
+(defmacro diagnostic (group name message) `(value ,name :display-name ,message :groups (,group)))
+
+(enum diagnostic-kind
+  :helpers (to-display-string)
+  (value success :value 0u32 :display-name "Success")
+
+  (diagnostic diagnostic-char unexpected-character "unexpected character '{}'")
+
+  (diagnostic diagnostic-double-double float64-division-by-zero "{} / {}: division by zero")
+
+  (diagnostic diagnostic-float-float float32-division-by-zero "{} / {}: division by zero")
+
+  (diagnostic diagnostic-keyword expected-form "expected '{}' form")
+  (diagnostic diagnostic-keyword missing-required-property "missing required property ':{}'")
+
+  (diagnostic diagnostic-keyword-string requires-a-cpp-raw-literal-got
+    "{} requires a #cpp raw literal; got #{}")
+
+  (diagnostic diagnostic-keyword-uint64 positional-count "'{}' requires {} positional value{}")
+
+  (diagnostic diagnostic-magnitude integer-division-by-zero "{} / 0: division by zero")
+
+  (diagnostic diagnostic-no-arguments expected-import-module-name
+    "expected (import module name ...)")
+  (diagnostic diagnostic-no-arguments enum-string-table-exceeds-uint32-t-offsets
+    "Enum string table exceeds uint32_t offsets")
+  (diagnostic diagnostic-no-arguments clang-format-failed-for-generated-output
+    "clang-format failed for generated output")
+  (diagnostic diagnostic-no-arguments enum-description-must-fit-on-one-comment-line
+    "enum description must fit on one comment line")
+  (diagnostic diagnostic-no-arguments expected-enum-accessor-enum-enumerator
+    "expected :enum-accessor (Enum Enumerator)")
+  (diagnostic diagnostic-no-arguments expected-equality-or-three-way
+    "expected equality or three-way")
+  (diagnostic diagnostic-no-arguments duplicate-record-constructor "duplicate record constructor")
+  (diagnostic diagnostic-no-arguments invalid-constructor-subset-size
+    "constructor must name at least one but fewer than all members")
+  (diagnostic diagnostic-no-arguments tagged-union-has-more-than-one-tag
+    "tagged union has more than one tag")
+  (diagnostic diagnostic-no-arguments tagged-union-requires-at-least-one-case
+    "tagged union requires at least one case")
+  (diagnostic diagnostic-no-arguments integer-scalar-requires-bit-width-or-both-minimum-and-maximum
+    "integer scalar requires :bit-width or both :minimum and :maximum")
+  (diagnostic diagnostic-no-arguments bee-format-requires-one-format-form
+    ".bee-format requires one format form")
+  (diagnostic diagnostic-no-arguments expected-a-positive-integer "expected a positive integer")
+  (diagnostic diagnostic-no-arguments packed-record-does-not-support-native-record-member-names
+    "Packed record does not support native record member names")
+  (diagnostic diagnostic-no-arguments cpp-environment-id-capacity-exceeded
+    "C++ environment ID capacity exceeded")
+  (diagnostic diagnostic-no-arguments cpp-external-declaration-id-capacity-exceeded
+    "C++ external declaration ID capacity exceeded")
+  (diagnostic diagnostic-no-arguments expected-a-numeric-literal "expected a numeric literal")
+  (diagnostic diagnostic-no-arguments recursive-macro-expansion-or-expansion-limit-exceeded
+    "recursive macro expansion or expansion limit exceeded")
+  (diagnostic diagnostic-no-arguments unknown-evaluation-form "unknown evaluation form")
+  (diagnostic diagnostic-no-arguments splice-requires-a-sibling-expansion-context
+    "splice requires a sibling expansion context")
+  (diagnostic diagnostic-no-arguments quotation-requires-one-operand
+    "quotation requires one operand")
+  (diagnostic diagnostic-no-arguments unquote-outside-quasiquote "unquote outside quasiquote")
+  (diagnostic diagnostic-no-arguments unquote-splicing-requires-a-quasiquoted-list
+    "unquote-splicing requires a quasiquoted list")
+  (diagnostic diagnostic-no-arguments expected-for-list-pattern-sequence-body
+    "expected (for/list (pattern sequence) body)")
+  (diagnostic diagnostic-no-arguments expected-pattern-sequence-in-for-list
+    "expected (pattern sequence) in for/list")
+  (diagnostic diagnostic-no-arguments expected-a-distinct-binding-name-in-for-list
+    "expected a distinct binding name in for/list")
+  (diagnostic diagnostic-no-arguments for-list-requires-list-syntax "for/list requires list syntax")
+  (diagnostic diagnostic-no-arguments unquote-splicing-requires-one-operand
+    "unquote-splicing requires one operand")
+  (diagnostic diagnostic-no-arguments unquote-splicing-requires-list-syntax
+    "unquote-splicing requires list syntax")
+  (diagnostic diagnostic-no-arguments expected-a-property-or-nested-declaration
+    "expected a property or nested declaration")
+  (diagnostic diagnostic-no-arguments nested-declaration-must-begin-with-a-symbol
+    "nested declaration must begin with a symbol")
+  (diagnostic diagnostic-no-arguments invalid-numeric-literal
+    "invalid numeric literal (expected suffix i1 through i64, u1 through u64, f32 or f64)")
+  (diagnostic diagnostic-no-arguments float32-literal-out-of-range "float32 literal out of range")
+  (diagnostic diagnostic-no-arguments float64-literal-out-of-range "float64 literal out of range")
+  (diagnostic diagnostic-no-arguments invalid-floating-point-literal
+    "invalid floating-point literal")
+  (diagnostic diagnostic-no-arguments integer-literal-out-of-range "integer literal out of range")
+  (diagnostic diagnostic-no-arguments invalid-integer-literal "invalid integer literal")
+  (diagnostic diagnostic-no-arguments unterminated-text-literal "unterminated text literal")
+  (diagnostic diagnostic-no-arguments unsupported-text-escape "unsupported text escape")
+  (diagnostic diagnostic-no-arguments expected-defmacro-name-parameters-expression
+    "expected (defmacro name (parameters...) expression)")
+  (diagnostic diagnostic-no-arguments invalid-macro-name
+    "macro name must start with a lowercase letter and not name a built-in form")
+  (diagnostic diagnostic-no-arguments rest-requires-one-final-parameter
+    "&rest requires one final parameter")
+  (diagnostic diagnostic-no-arguments invalid-or-duplicate-macro-parameter
+    "invalid or duplicate macro parameter")
+  (diagnostic diagnostic-no-arguments invalid-binding-declaration "invalid binding declaration")
+  (diagnostic diagnostic-no-arguments macro-must-return-syntax "macro must return syntax")
+  (diagnostic diagnostic-no-arguments unexpected-binding-form
+    "unexpected binding form. Use define, defmacro and import only at the top level")
+  (diagnostic diagnostic-no-arguments expected-expression "expected an expression")
+  (diagnostic diagnostic-no-arguments reader-prefix-requires-an-operand
+    "reader prefix requires an operand")
+  (diagnostic diagnostic-no-arguments expected-closing-parenthesis "expected ')' after expression")
+  (diagnostic diagnostic-no-arguments expected-fmt-all-file "expected fmt all <file>")
+
+  (diagnostic diagnostic-string packed-projection-has-no-fixed-width-encoding
+    "Packed projection has no fixed-width encoding: {}")
+  (diagnostic diagnostic-string packed-cpp-owners-require-an-encoding-between-1-and-64
+    "Packed C++ owners require an encoding between 1 and 64 bits: {}")
+  (diagnostic diagnostic-string invalid-value-exceeds-the-owning-storage
+    "Invalid value exceeds the owning storage: {}")
+  (diagnostic diagnostic-string packed-enum-members-require-an-unsigned-encoding
+    "Packed enum members require an unsigned encoding: {}")
+  (diagnostic diagnostic-string tagged-union-discriminator-and-payload-exceed-the-encoding
+    "Tagged union discriminator and payload exceed the encoding: {}")
+  (diagnostic diagnostic-string unknown-top-level-bee-declaration
+    "unknown top-level Bee declaration '{}'")
+  (diagnostic diagnostic-string invalid-s7-field-name "Invalid S7 field name '{}'")
+  (diagnostic diagnostic-string duplicate-s7-field-name "Duplicate S7 field name: {}")
+  (diagnostic diagnostic-string no-clang-format-found-for-generated-file
+    "No .clang-format found for generated file: {}")
+  (diagnostic diagnostic-string invalid-logical-identifier "Invalid logical identifier '{}'")
+  (diagnostic diagnostic-string duplicate-s7-record-tag "Duplicate S7 record tag '{}'")
+  (diagnostic diagnostic-string duplicate-s7-record-function "Duplicate S7 record function '{}'")
+  (diagnostic diagnostic-string duplicate-generated-output-path
+    "Duplicate generated output path: {}")
+  (diagnostic diagnostic-string generated-output-path-is-outside-the-output-root
+    "Generated output path is outside the output root: {}")
+  (diagnostic diagnostic-string duplicate-module "duplicate module '{}'")
+  (diagnostic diagnostic-string must-be-a-list "{} must be a list")
+  (diagnostic diagnostic-string unterminated-raw-string "{}: unterminated raw string")
+  (diagnostic diagnostic-string missing-or-unsupported-input "missing or unsupported input: {}")
+  (diagnostic diagnostic-string expected-type-got "expected type, got {}")
+  (diagnostic diagnostic-string expected-enumerator-symbol "'{}' expects a quoted enumerator symbol")
+  (diagnostic diagnostic-string conflicting-scalar-descriptions-for-cpp-type
+    "Conflicting scalar descriptions for C++ type '{}'")
+  (diagnostic diagnostic-string must-not-be-empty "{} must not be empty")
+  (diagnostic diagnostic-string unsupported-type-default "{} has no zero-argument default")
+  (diagnostic diagnostic-string has-an-invalid-or-duplicate-helper
+    "{} has an invalid or duplicate helper")
+  (diagnostic diagnostic-string enum-formatter-requires-the-to-string-helper
+    "Enum '{}' formatter requires the to-string helper")
+  (diagnostic diagnostic-string must-have-values "{} must have values")
+  (diagnostic diagnostic-string enum-cycling-requires-real-values-with-known-unique-codes
+    "{} cycling requires unique codes")
+  (diagnostic diagnostic-string enum-string-conversions-require-known-unique-codes
+    "Enum '{}' string conversions require unique codes")
+  (diagnostic diagnostic-string aliases-with-the-same-numeric-value-must-have-identical-groups
+    "{} aliases with the same numeric value must have identical groups")
+  (diagnostic diagnostic-string is-unknown "{} is unknown")
+  (diagnostic diagnostic-string has-a-gap-in-its-numeric-values "{} has a gap in its numeric values")
+  (diagnostic diagnostic-string index-must-be-an-enum-with-enum-array-true
+    "{} index must be an enum with :enum-array true")
+  (diagnostic diagnostic-string cannot-contain-another-enum-array
+    "{} cannot contain another enum-array")
+  (diagnostic diagnostic-string generated-member-names-conflicts-with-member-name
+    "Generated member_names conflicts with member name: {}")
+  (diagnostic diagnostic-string enum-accessor-requires-a-declared-enum
+    "{} enum-accessor requires a declared enum")
+  (diagnostic diagnostic-string tagged-union-needs-unique-nonnegative-numeric-tag-codes
+    "Tagged union '{}' needs unique nonnegative numeric tag codes")
+  (diagnostic diagnostic-string minimum-exceeds-maximum "{} minimum exceeds maximum")
+  (diagnostic diagnostic-string unsigned-domain-contains-a-negative-value
+    "{} unsigned domain contains a negative value")
+  (diagnostic diagnostic-string is-negative-in-an-unsigned-domain
+    "{} is negative in an unsigned domain")
+  (diagnostic diagnostic-string domain-does-not-fit-the-supported-1-64-bit-range
+    "{} domain does not fit the supported 1-64-bit range")
+  (diagnostic diagnostic-string table-must-have-columns "Table '{}' must have columns")
+  (diagnostic diagnostic-string single-allocation-flattened-leaf-name-collision
+    "Single-allocation flattened leaf name collision: {}")
+  (diagnostic diagnostic-string duplicate-binding "duplicate binding '{}'")
+  (diagnostic diagnostic-string cyclic-declaration "cyclic declaration: {}")
+  (diagnostic diagnostic-string unbound-symbol "unbound symbol '{}'")
+  (diagnostic diagnostic-string expected-callable-got "expected callable, got {}")
+  (diagnostic diagnostic-string expected-number-got "expected number, got {}")
+  (diagnostic diagnostic-string must-be-true-or-false "{} must be 'true' or 'false'")
+  (diagnostic diagnostic-string is-out-of-range "{} is out of range")
+  (diagnostic diagnostic-string property-requires-a-value "property ':{}' requires a value")
+  (diagnostic diagnostic-string duplicate-property "duplicate property ':{}'")
+  (diagnostic diagnostic-string duplicate-export-option "duplicate export option '{}'")
+  (diagnostic diagnostic-string unknown-property "unknown property ':{}'")
+  (diagnostic diagnostic-string unexpected-nested-declaration "unexpected nested declaration '{}'")
+  (diagnostic diagnostic-string must-be-text-or-a-symbol "{} must be text or a symbol")
+  (diagnostic diagnostic-string unknown-action "Unknown action: {}")
+  (diagnostic diagnostic-string unknown-bee-module "Unknown Bee module: {}")
+  (diagnostic diagnostic-string cannot-load-module "Cannot load module {}")
+  (diagnostic diagnostic-string enum-domain-overflow
+    "{}: Enum value domain does not fit its signedness within the supported 64-bit analysis range.")
+
+  (diagnostic diagnostic-string-double expected-integer-got-float64 "{} must be an integer, got {}")
+
+  (diagnostic diagnostic-string-float expected-integer-got-float32 "{} must be an integer, got {}")
+
+  (diagnostic diagnostic-string-int32-int32-int32 must-be-in-the-range-got
+    "{} must be in the range {}..{}, got {}")
+
+  (diagnostic diagnostic-string-magnitude has-duplicate-code-value "{} has duplicate code value: {}")
+
+  (diagnostic diagnostic-string-string incompatible-operand "incompatible operand {1} for {0}")
+  (diagnostic diagnostic-string-string expected-value "expected a '{}' value, got {}")
+  (diagnostic diagnostic-string-string unknown-enumerator "enum '{}' has no enumerator '{}'")
+  (diagnostic diagnostic-string-string invalid-export "Invalid {} export '{}'")
+  (diagnostic diagnostic-string-string invalid-mapped-alignment "Invalid alignment for '{}' ({})")
+  (diagnostic diagnostic-string-string unsupported-physical-layout
+    "Unsupported physical layout for {} ({})")
+  (diagnostic diagnostic-string-string invalid-table-layout "Invalid layout for {} ({})")
+  (diagnostic diagnostic-string-string tagged-union-payload-has-no-fixed-width-encoding
+    "Tagged union payload '{}' has no fixed-width encoding: {}")
+  (diagnostic diagnostic-string-string module-does-not-define "module '{}' does not define '{}'")
+  (diagnostic diagnostic-string-string cannot-launch-clang-format
+    "Cannot launch clang-format: {} ({})")
+  (diagnostic diagnostic-string-string cannot-write-temporary-clang-format-input
+    "Cannot write temporary clang-format input: {} ({})")
+  (diagnostic diagnostic-string-string cannot-write-temporary-clang-format-file-list
+    "Cannot write temporary clang-format file list: {} ({})")
+  (diagnostic diagnostic-string-string cannot-read-formatted-generated-output
+    "Cannot read formatted generated output: {} ({})")
+  (diagnostic diagnostic-string-string cannot-write-generated-file
+    "Cannot write generated file: {} ({})")
+  (diagnostic diagnostic-string-string record-has-ambiguous-field
+    "Record '{}' has ambiguous field '{}'")
+  (diagnostic diagnostic-string-string unmatched-constructor-member
+    "Record '{}' constructor member '{}' is unknown or out of order")
+  (diagnostic diagnostic-string-string cannot-open "cannot open {} ({})")
+  (diagnostic diagnostic-string-string cannot-write "cannot write {} ({})")
+  (diagnostic diagnostic-string-string missing-cpp-owner
+    "Logical layout schema '{}' has no C++ owner for {}")
+  (diagnostic diagnostic-string-string collides-with-generated-api
+    "{} collides with generated API: {}")
+  (diagnostic diagnostic-string-string must-be-a-cpp-identifier "{} must be a C++ identifier: {}")
+  (diagnostic diagnostic-string-string must-not-be-a-reserved-cpp-identifier
+    "{} must not be a reserved C++ identifier: {}")
+  (diagnostic diagnostic-string-string must-be-a-qualified-cpp-identifier
+    "{} must be a qualified C++ identifier: {}")
+  (diagnostic diagnostic-string-string contains-duplicate-name "{} contains duplicate name: {}")
+  (diagnostic diagnostic-string-string value-requires-a-serialized-name
+    "{} value '{}' requires a serialized name")
+  (diagnostic diagnostic-string-string unknown-accessor-enumerator
+    "{} unknown accessor enumerator {}")
+  (diagnostic diagnostic-string-string duplicate-enum-accessor-key
+    "{} duplicate enum-accessor key {}")
+  (diagnostic diagnostic-string-string has-duplicate-code "{} has duplicate code: {}")
+  (diagnostic diagnostic-string-string generated-cpp-name-collision-in-module
+    "Generated C++ name collision in module '{}': {}")
+  (diagnostic diagnostic-string-string must-be-an-integer-got "{} must be an integer, got {}")
+  (diagnostic diagnostic-string-string unknown-keyword "unknown {} '{}'")
+  (diagnostic diagnostic-string-string unterminated-raw-literal-expected
+    "unterminated raw literal '#{}{{'; expected '{}'")
+  (diagnostic diagnostic-string-string cannot-open-bee-source "Cannot open Bee source: {} ({})")
+  (diagnostic diagnostic-string-string cannot-resolve-path "Cannot resolve path: {} ({})")
+  (diagnostic diagnostic-string-string cannot-create-directory "Cannot create directory: {} ({})")
+  (diagnostic diagnostic-string-string cannot-inspect-path "Cannot inspect path: {} ({})")
+  (diagnostic diagnostic-string-string cannot-read-file "Cannot read file: {} ({})")
+  (diagnostic diagnostic-string-string implicit-enumerator-overflow
+    "{}: Implicit value for enumerator '{}' overflows the supported 64-bit analysis range.")
+
+  (diagnostic diagnostic-string-string-uint64
+    enum-array-enum-value-must-have-the-zero-based-contiguous
+    "Enum-array enum '{}' value '{}' must have the zero-based contiguous code {}")
+
+  (diagnostic diagnostic-string-uint32-uint32 insufficient-enum-bit-width
+    "Enum '{}' known value domain requires at least {} bits but its semantic bit width is {}")
+  (diagnostic diagnostic-string-uint32-uint32 bit-width-is-smaller-than-the-required-bits
+    "{} {}-bit width is smaller than the required {} bits")
+
+  (diagnostic diagnostic-string-uint64 requires-a-nonnegative-integer-got
+    "{} requires a nonnegative integer, got -{}")
+  (diagnostic diagnostic-string-uint64 macro-expects-arguments "macro '{}' expects {} arguments")
+  (diagnostic diagnostic-string-uint64 type-expects-one-argument "'{}' expects one argument, got {}")
+  (diagnostic diagnostic-string-uint64 invalid-record-arity
+    "invalid argument count {1} for record '{0}'")
+
+  (diagnostic diagnostic-string-uint64-uint64 expects-at-least-operands-got
+    "{} expects at least {} operands, got {}")
+
+  (diagnostic diagnostic-uint64 for-list-expects-a-row-with-fields
+    "for/list expects a row with {} fields")
+  (diagnostic diagnostic-uint64 evaluation-depth-limit-exceeded
+    "evaluation depth limit of {} exceeded"))
+
+(export-cpp (header "diagnostic_kind.h" (namespace "bee" diagnostic-kind)))

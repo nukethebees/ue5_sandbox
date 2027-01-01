@@ -1,0 +1,15 @@
+#pragma once
+
+#include <ioj/virtual_array.h>
+
+#include <bee/cpp/indices.h>
+#include <bee/indices.h>
+
+namespace bee::cpp::ir {
+
+struct Parameters {
+    ioj::VirtualArray<CppTypeId> type;
+    ioj::VirtualArray<StringId> name;
+};
+
+} // namespace bee::cpp::ir

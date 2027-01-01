@@ -64,7 +64,7 @@ IncludeCategories:
   - Regex: '^["<]ioj/'
     Priority: 1
     CaseSensitive: true
-  - Regex: '^["<](sandbox/|codegen/|lispb/|kernel_codegen/)'
+  - Regex: '^["<](sandbox/|codegen/|bee/|kernel_codegen/)'
     Priority: 2
     CaseSensitive: true
   # Winsock2 precedes Windows.h, which precedes SDK extensions such as sddl.h.

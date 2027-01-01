@@ -1,0 +1,121 @@
+#pragma once
+
+#include <ioj/index_span.h>
+#include <ioj/string_view.h>
+#include <ioj/strings.h>
+#include <ioj/virtual_array.h>
+
+#include <bee/cpp/cpp_type_part.h>
+#include <bee/cpp/cpp_type_shape.h>
+#include <bee/cpp/indices.h>
+#include <bee/cpp/integer_type.h>
+#include <bee/cpp/standard_types.h>
+#include <bee/indices.h>
+
+#include <concepts>
+#include <cstdint>
+#include <initializer_list>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
+
+namespace bee::cpp {
+
+class CppIR;
+class CppRenderer;
+
+class CppTypes {
+  public:
+    explicit CppTypes(ioj::Strings& strings);
+    CppTypes(CppTypes const&) = delete;
+    auto operator=(CppTypes const&) -> CppTypes& = delete;
+
+    auto standard_types() const -> StandardTypes const& { return std; }
+
+    // Reuse a complete metadata match; equal spellings alone never identify types.
+    auto intern(std::string_view spelling, std::span<StringId const> dependencies = {})
+        -> CppTypeId;
+    auto intern(std::string_view spelling, std::initializer_list<std::string_view> dependencies)
+        -> CppTypeId;
+    template <std::same_as<StringId> Id>
+    auto intern(std::string_view spelling, std::initializer_list<Id> dependencies) -> CppTypeId {
+        return intern(spelling, std::span<StringId const>{dependencies});
+    }
+
+    // Resolve names from the enclosing scope unless a global origin is supplied.
+    auto named(std::string_view spelling, std::span<StringId const> dependencies = {}) -> CppTypeId;
+    auto named(std::string_view spelling, std::initializer_list<std::string_view> dependencies)
+        -> CppTypeId;
+    template <std::same_as<StringId> Id>
+    auto named(std::string_view spelling, std::initializer_list<Id> dependencies) -> CppTypeId {
+        return named(spelling, std::span<StringId const>{dependencies});
+    }
+
+    auto named(std::string_view spelling,
+               NameOrigin origin,
+               std::span<StringId const> dependencies = {}) -> CppTypeId;
+    auto named(std::string_view spelling,
+               NameOrigin origin,
+               std::initializer_list<std::string_view> dependencies) -> CppTypeId;
+    template <std::same_as<StringId> Id>
+    auto named(std::string_view spelling, NameOrigin origin, std::initializer_list<Id> dependencies)
+        -> CppTypeId {
+        return named(spelling, origin, std::span<StringId const>{dependencies});
+    }
+
+    // Structure a simple qualified identifier at an authored type boundary; otherwise retain it
+    // raw.
+    auto reference(CppTypeId type) -> CppTypeId;
+
+    auto decorate(CppTypeId base, std::string_view prefix, std::string_view suffix) -> CppTypeId;
+    auto nested_type(CppTypeId owner, std::string_view member) -> CppTypeId;
+    auto nested_type(CppTypeId owner, StringId member) -> CppTypeId;
+    auto template_type(CppTypeId primary, std::span<CppTypeId const> arguments) -> CppTypeId;
+    auto template_type(CppTypeId primary, std::initializer_list<CppTypeId> arguments) -> CppTypeId {
+        return template_type(primary, std::span<CppTypeId const>{arguments});
+    }
+
+    auto with_dependencies(CppTypeId base, std::span<StringId const> dependencies) -> CppTypeId;
+
+    // Expression-dependent types have no spelling until rendered in their enclosing scope.
+    auto spelling(CppTypeId type) const -> ioj::StringView;
+    auto unqualified_type(CppTypeId type) const -> CppTypeId;
+    auto integer_type(CppTypeId type) const -> IntegerType;
+    auto spelling_id(CppTypeId type) const -> StringId;
+    auto dependencies(CppTypeId type) const -> std::span<StringId const>;
+
+  private:
+    friend CppIR, CppRenderer;
+    static auto intern_dependencies(ioj::Strings& strings,
+                                    std::initializer_list<std::string_view> dependencies)
+        -> std::vector<StringId>;
+    auto decltype_type(Syntax operand, std::span<StringId const> dependencies) -> CppTypeId;
+    auto template_type(Syntax expression, std::span<StringId const> dependencies) -> CppTypeId;
+    void initialise_standard_types();
+    auto compose(std::span<CppTypePart const> parts,
+                 CppTypeId initializer_element_type,
+                 CppTypeId unqualified_type = {}) -> CppTypeId;
+    auto append(StringId spelling, std::span<StringId const> dependencies, CppTypeShape shape)
+        -> CppTypeId;
+    auto find(StringId spelling, std::span<StringId const> dependencies, CppTypeShape shape) const
+        -> std::optional<CppTypeId>;
+    auto intern_shape(std::string_view spelling,
+                      std::span<StringId const> dependencies,
+                      CppTypeShape shape) -> CppTypeId;
+
+    ioj::Strings& strings_;
+    ioj::VirtualArray<StringId> spellings_;
+    ioj::VirtualArray<CppTypeShape> shapes_;
+    ioj::VirtualArray<StringId> name_components_;
+    ioj::VirtualArray<CppTypePart> parts_;
+    ioj::VirtualArray<ioj::IndexSpan> dependencies_;
+    ioj::VirtualArray<StringId> dependency_uses_;
+    std::unordered_multimap<std::uint32_t, CppTypeId> types_by_spelling_;
+
+  public:
+    StandardTypes std;
+};
+
+} // namespace bee::cpp

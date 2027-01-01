@@ -51,7 +51,7 @@ fn is_cpp(path: &Path) -> bool {
     })
 }
 
-fn is_lispb(path: &Path) -> bool {
+fn is_bee(path: &Path) -> bool {
     path.extension()
         .is_some_and(|ext| ext.eq_ignore_ascii_case("bee"))
 }
@@ -132,7 +132,7 @@ pub fn run(args: Arguments) -> Result<i32, String> {
             threads.push(scope.spawn(move || {
                 let mut failed = false;
                 for path in chunk {
-                    if is_lispb(path) {
+                    if is_bee(path) {
                         continue;
                     }
                     if args.verbose {
@@ -162,26 +162,27 @@ pub fn run(args: Arguments) -> Result<i32, String> {
         return Ok(1);
     }
 
-    let lispb = root.join("out/host-tools/bin/lispb.exe");
+    let bee = root.join("out/host-tools/bin/bee.exe");
     for path in &files {
-        if !is_lispb(path) {
+        if !is_bee(path) {
             if !is_cpp(path) {
                 continue;
             }
+            let marker = b"\"bee(";
             if !fs::read(root.join(path))
                 .map_err(|e| e.to_string())?
-                .windows(7)
-                .any(|s| s == b"\"lispb(")
+                .windows(marker.len())
+                .any(|s| s == marker)
             {
                 continue;
             }
         }
-        let status = Command::new(&lispb)
+        let status = Command::new(&bee)
             .current_dir(&root)
             .args(["fmt", "all"])
             .arg(path)
             .status()
-            .map_err(|e| format!("{}: {e}", lispb.display()))?;
+            .map_err(|e| format!("{}: {e}", bee.display()))?;
         if !status.success() {
             return Ok(status.code().unwrap_or(1));
         }

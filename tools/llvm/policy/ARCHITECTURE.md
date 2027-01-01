@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-    JSON["restrictions.json"] -->|configure dependency| Build["CMake · ioj and LispB host"]
+    JSON["restrictions.json"] -->|configure dependency| Build["CMake · ioj and Bee host"]
     Build -->|config + config-sha256| Driver["Clang with -add-plugin ioj-policy"]
     Audit["Audit or self-audit · syntax-only"] -->|current config| Driver
     Driver --> Action["PolicyAction · validate and index"]

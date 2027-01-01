@@ -1,0 +1,43 @@
+#include <bee/cpp_string.h>
+
+#include <ioj/string_storage.h>
+
+#include <string_view>
+
+namespace bee::cpp {
+
+void append_escaped_cpp_string(ioj::StringStorage& result, std::string_view const value) {
+    for (auto const character : value) {
+        switch (character) {
+            case '\\':
+                result += "\\\\";
+                break;
+            case '"':
+                result += "\\\"";
+                break;
+            case '\n':
+                result += "\\n";
+                break;
+            case '\r':
+                result += "\\r";
+                break;
+            case '\t':
+                result += "\\t";
+                break;
+            default: {
+                auto const byte{static_cast<unsigned char>(character)};
+                if (byte < 32 || byte == 127) {
+                    result += '\\';
+                    result += static_cast<char>('0' + ((byte >> 6) & 7));
+                    result += static_cast<char>('0' + ((byte >> 3) & 7));
+                    result += static_cast<char>('0' + (byte & 7));
+                } else {
+                    result += character;
+                }
+                break;
+            }
+        }
+    }
+}
+
+}

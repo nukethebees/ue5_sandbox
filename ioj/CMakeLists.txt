@@ -116,8 +116,8 @@ endif()
 
 add_custom_target(ioj-tests
   DEPENDS
-    lispb-tests
-    lispb-generated-cpp-tests
+    bee-tests
+    bee-generated-cpp-tests
     check-generated-code
 )
 set_property(TARGET ioj-tests PROPERTY FOLDER "Ioj/Tests")
@@ -144,7 +144,7 @@ function(ioj_test target label)
 endfunction()
 
 add_subdirectory(profiling)
-add_subdirectory(lispb)
+add_subdirectory(bee)
 add_subdirectory(core)
 add_subdirectory(ismc)
 add_subdirectory(gfx)

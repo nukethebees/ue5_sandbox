@@ -1,0 +1,245 @@
+#pragma once
+
+#include "cpp_requests.h"
+#include "s7_exports.h"
+#include <ioj/enum_array.h>
+#include <ioj/frame_array.h>
+#include <ioj/index.h>
+#include <ioj/index_span.h>
+#include <ioj/linear_map.h>
+#include <ioj/strings.h>
+#include <ioj/virtual_array.h>
+
+#include <bee/builtin_function.h>
+#include <bee/constant_id.h>
+#include <bee/constants.h>
+#include <bee/error_or.h>
+#include <bee/expr_id.h>
+#include <bee/exprs.h>
+#include <bee/form_id.h>
+#include <bee/indices.h>
+#include <bee/integer_scalars.h>
+#include <bee/language_keyword.h>
+#include <bee/module_symbol_id.h>
+#include <bee/s7_export_flags.h>
+#include <bee/signed_magnitude.h>
+#include <bee/syntax_indices.h>
+#include <bee/type_graph.h>
+#include <bee/type_id.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <vector>
+
+namespace bee {
+class ModuleLookups;
+struct Enumerators;
+struct RecordMember;
+
+struct LexicalFrame {
+    ioj::Index<LexicalFrame> parent;
+    ioj::IndexSpan bindings;
+};
+
+struct EvalContext {
+    static constexpr unsigned max_depth{128};
+
+    EvalContext() = default;
+    EvalContext(EvalContext const&) = delete;
+    EvalContext(EvalContext&&) = delete;
+    auto operator=(EvalContext const&) -> EvalContext& = delete;
+    auto operator=(EvalContext&&) -> EvalContext& = delete;
+
+    Exprs exprs;
+    ioj::FrameArray<LexicalFrame> frames;
+    ioj::FrameArray<StringId> binding_names;
+    ioj::FrameArray<ExprId> binding_values;
+    ioj::FrameArray<ModuleSymbolId> active;
+    unsigned depth{};
+};
+
+class Interpreter {
+  public:
+    Interpreter(Diagnostics& diagnostics,
+                ioj::Strings& strings,
+                Tokens const& tokens,
+                Forms const& forms,
+                ModuleLookups& module_lookups);
+
+    auto run(std::span<FormSpan const> root_form_spans) -> DiagnosticId;
+    auto constants() const -> Constants const& { return constants_; }
+
+    TypeGraph graph;
+    cpp::Requests requests;
+    S7Exports exports;
+
+  private:
+    using ExportOptions = ioj::EnumArray<bool, BuiltinFunction>;
+
+    struct CppNamespace {
+        StringId name;
+        std::vector<TypeId> declarations;
+    };
+
+    struct CppMap {
+        TypeId target;
+        cpp::Mapping mapping;
+    };
+
+    struct CppPost {
+        TypeId target;
+        StringId fragment;
+    };
+
+    struct S7Type {
+        TypeId target;
+        S7ExportFlags flags;
+        std::vector<StringId> includes;
+        std::vector<std::uint32_t> allows_none;
+    };
+
+    struct S7Group {
+        StringId path;
+        std::vector<ioj::Index<S7Type>> types;
+    };
+
+    auto eval(EvalContext& context, FormId form) -> ErrorOr<ExprId>;
+    auto apply(EvalContext& context, FormId form, ExprId head, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+    auto apply_scalar(EvalContext& context, FormId form, TypeId type, ExprId argument)
+        -> ErrorOr<ExprId>;
+    auto apply_enum(EvalContext& context, FormId form, TypeId type, ExprId argument)
+        -> ErrorOr<ExprId>;
+    auto apply_record(EvalContext& context,
+                      FormId form,
+                      TypeId type,
+                      std::span<ExprId const> arguments) -> ErrorOr<ExprId>;
+    auto apply_arithmetic(EvalContext& context,
+                          FormId form,
+                          BuiltinFunction op,
+                          std::span<ExprId const> operands) -> ErrorOr<ExprId>;
+    auto lookup_value(EvalContext& context, FormId form) -> ErrorOr<ExprId>;
+    auto eval_let(EvalContext& context, FormId form) -> ErrorOr<ExprId>;
+    auto resolve_symbol(EvalContext& context, ModuleSymbolId id) -> ErrorOr<ConstantId>;
+    auto integer(EvalContext& context, FormId form, std::string_view purpose)
+        -> ErrorOr<SignedMagnitude>;
+    auto integer_value(EvalContext const& context, ExprId id, FormId form, std::string_view purpose)
+        -> ErrorOr<SignedMagnitude>;
+    auto spelling(EvalContext const& context, ExprId id) const -> StringId;
+    auto boolean(EvalContext& context, FormId form, std::string_view purpose) -> ErrorOr<bool>;
+    auto bounded_integer_value(EvalContext const& context,
+                               ExprId id,
+                               FormId form,
+                               std::string_view purpose) -> ErrorOr<int>;
+
+    auto operands(FormId form, LanguageKeyword kind, std::size_t required)
+        -> ErrorOr<std::span<FormId const>>;
+    auto keyword(FormId form, std::string_view purpose, bool (*allowed)(LanguageKeyword) noexcept)
+        -> ErrorOr<LanguageKeyword>;
+    auto enum_helpers(FormId list) -> ErrorOr<std::vector<LanguageKeyword>>;
+    auto width(EvalContext& context, FormId form, std::string_view purpose) -> ErrorOr<BitWidth>;
+    auto identifier_list(FormId form, LanguageKeyword key) -> ErrorOr<std::vector<StringId>>;
+    auto evaluate_type(EvalContext& context, FormId form) -> ErrorOr<TypeId>;
+    auto type_value(EvalContext const& context, ExprId id, FormId form) -> ErrorOr<TypeId>;
+
+    auto analyze_type(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
+    auto analyze_soa(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
+    auto analyze_enumerator(EvalContext& context,
+                            ModuleSymbolId symbol,
+                            FormId form,
+                            Enumerators& enumerators) -> DiagnosticId;
+    auto analyze_enum_array(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
+    auto collect_cases(EvalContext& context, ModuleSymbolId symbol, Enumerators& enumerators)
+        -> ErrorOr<FormId>;
+    auto analyze_enum(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
+    auto analyze_record_member(EvalContext& context,
+                               FormId form,
+                               bool packed,
+                               std::optional<TypeId>& accessor_enum,
+                               std::vector<RecordMember>& members) -> DiagnosticId;
+    auto analyze_record(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
+    auto analyze_integer_code(EvalContext& context, FormId form) -> ErrorOr<NamedCode>;
+    auto analyze_integer_scalar(EvalContext& context, ModuleSymbolId symbol) -> ErrorOr<TypeId>;
+    auto analyze_floating_point(ModuleSymbolId symbol) -> ErrorOr<TypeId>;
+
+    auto resolve_enum(TypeId id, TypeId owner, std::optional<std::uint8_t> requested_width)
+        -> DiagnosticId;
+    auto resolve_record(TypeId record) -> DiagnosticId;
+    auto analyze_constructor(TypeId record, FormId constructor) -> DiagnosticId;
+    auto resolve_table(TypeId type) -> DiagnosticId;
+    auto resolve_width(TypeId type) -> DiagnosticId;
+
+    auto require_operands(FormId form,
+                          BuiltinFunction op,
+                          std::size_t count,
+                          std::size_t required,
+                          bool exact = false) -> DiagnosticId;
+    auto
+        incompatible_operand(EvalContext const& context, BuiltinFunction op, ExprId id, FormId form)
+            -> FailureId;
+    auto nonempty_string(EvalContext const& context,
+                         BuiltinFunction op,
+                         ExprId id,
+                         FormId form,
+                         std::string_view purpose) -> ErrorOr<StringId>;
+    auto unique_option(ExportOptions& seen, BuiltinFunction op, FormId form) -> DiagnosticId;
+    auto apply_export_option(EvalContext& context,
+                             FormId form,
+                             BuiltinFunction op,
+                             std::span<ExprId const> arguments) -> ErrorOr<ExprId>;
+    auto apply_export_lines(EvalContext& context,
+                            FormId form,
+                            BuiltinFunction op,
+                            std::span<ExprId const> arguments) -> ErrorOr<ExprId>;
+
+    auto cpp_fragment(EvalContext const& context, BuiltinFunction op, ExprId id, FormId form)
+        -> ErrorOr<StringId>;
+    auto append_cpp_declaration(EvalContext const& context,
+                                ExprId id,
+                                FormId form,
+                                std::vector<TypeId>& declarations) -> DiagnosticId;
+    auto apply_namespace(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+    auto apply_header(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+    auto apply_map(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+    auto apply_post(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+
+    auto apply_export_cpp(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+
+    auto validate_enum_array_keys(TypeId enumeration) -> DiagnosticId;
+    auto s7_target(EvalContext const& context, ExprId id, FormId form) -> ErrorOr<TypeId>;
+    auto apply_s7_type(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+    auto apply_s7_group(EvalContext& context,
+                        FormId form,
+                        BuiltinFunction op,
+                        std::span<ExprId const> arguments) -> ErrorOr<ExprId>;
+    auto apply_export_s7(EvalContext& context, FormId form, std::span<ExprId const> arguments)
+        -> ErrorOr<ExprId>;
+
+    Diagnostics& diagnostics_;
+    ioj::Strings& strings_;
+    Tokens const& tokens_;
+    Forms const& forms_;
+    ModuleLookups& module_lookups_;
+
+    ioj::EnumArray<StringId, BuiltinFunction> builtin_names_;
+    ioj::LinearMap<StringId, TypeId> builtin_types_;
+    Constants constants_;
+    ioj::VirtualArray<std::vector<StringId>> export_lines_;
+    ioj::VirtualArray<CppNamespace> cpp_namespaces_;
+    ioj::VirtualArray<cpp::HeaderRequest> cpp_headers_;
+    ioj::VirtualArray<CppMap> cpp_maps_;
+    ioj::VirtualArray<CppPost> cpp_posts_;
+    ioj::VirtualArray<S7ExportFlags> s7_forms_;
+    ioj::VirtualArray<S7Type> s7_types_;
+    ioj::VirtualArray<S7Group> s7_groups_;
+};
+}

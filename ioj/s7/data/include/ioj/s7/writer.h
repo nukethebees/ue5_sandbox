@@ -11,8 +11,8 @@
 #include <ioj/vector.h>
 #include <ioj/virtual_array.h>
 
-#include <lispb/form_builder.h>
-#include <lispb/sexpr_ir.h>
+#include <bee/form_builder.h>
+#include <bee/sexpr_ir.h>
 
 #include <array>
 #include <concepts>
@@ -22,8 +22,8 @@
 #include <vector>
 
 namespace ioj::s7 {
-using lispb::Expr;
-using lispb::SExprIR;
+using bee::Expr;
+using bee::SExprIR;
 
 template <Record T>
 void for_each_record_field(auto&& visit, T const& value, auto const&... others) {

@@ -38,14 +38,14 @@ include("cmake/runtime_dependencies.cmake")
 include("cmake/compiler_options.cmake")
 include("cmake/generated_static_checks.cmake")
 
-add_executable(host-lispb IMPORTED)
-set(lispb_path "${PROJECT_SOURCE_DIR}/out/host-tools/bin/lispb${CMAKE_EXECUTABLE_SUFFIX}")
-if(NOT EXISTS "${lispb_path}")
-  message(STATUS "Tool missing: lispb\nUse ./scripts/CompileTools.ps1 lispb.")
+add_executable(host-bee IMPORTED)
+set(bee_path "${PROJECT_SOURCE_DIR}/out/host-tools/bin/bee${CMAKE_EXECUTABLE_SUFFIX}")
+if(NOT EXISTS "${bee_path}")
+  message(STATUS "Tool missing: bee\nUse ./scripts/CompileTools.ps1 bee.")
 endif()
 
-set_target_properties(host-lispb PROPERTIES
-  IMPORTED_LOCATION "${lispb_path}"
+set_target_properties(host-bee PROPERTIES
+  IMPORTED_LOCATION "${bee_path}"
 )
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)

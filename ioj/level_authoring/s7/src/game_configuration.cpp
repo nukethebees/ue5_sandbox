@@ -17,7 +17,7 @@
 #include <ioj/settings/video_settings_reader.h>
 #include <ioj/string_storage.h>
 
-#include <lispb/sexpr_renderer.h>
+#include <bee/sexpr_renderer.h>
 
 #include <cmath>
 #include <concepts>
@@ -134,7 +134,7 @@ auto save_user_settings(FileManager& files,
             return changed;
         }};
     overrides(overrides, form, state, defaults);
-    lispb::SExprRenderer renderer{ir};
+    bee::SExprRenderer renderer{ir};
     StringStorage output;
     auto const path{files.path(personal_file)};
     auto const parent{paths::parent(path)};

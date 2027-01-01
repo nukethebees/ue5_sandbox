@@ -5,14 +5,14 @@
     {
       "name": "win-x64-tooling",
       "inherits": "win-x64-clangcl-release",
-      "targets": ["lispb-executable"]
+      "targets": ["bee-executable"]
     }
   ],
   "testPresets": [
     {
       "name": "win-x64-tooling",
       "inherits": "win-x64-clangcl-release",
-      "filter": {"include": {"name": "^(LispBSourceFormatter|LispBModules)$"}}
+      "filter": {"include": {"name": "^(BeeSourceFormatter|BeeModules)$"}}
     }
   ],
   "workflowPresets": [

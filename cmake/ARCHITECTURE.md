@@ -3,9 +3,9 @@
 ```mermaid
 flowchart TD
     C[CMake] --> L[ioj.lib]
-    C --> CLI[Configuration-specific LispB CLI]
+    C --> CLI[Configuration-specific Bee CLI]
     CLI --> Tests[Python CLI tests]
-    S[scripts/CompileTools.ps1] -->|Release install| B[host-lispb]
+    S[scripts/CompileTools.ps1] -->|Release install| B[host-bee]
     S -->|Release build| Cargo
     Cargo --> J[host-coj]
     Cargo --> Driver[host-benchmark-tools]
