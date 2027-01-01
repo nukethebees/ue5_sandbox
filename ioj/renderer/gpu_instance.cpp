@@ -2,17 +2,15 @@
 
 #include <ioj/require.h>
 
-#include <SDL3/SDL_error.h>
-#include <SDL3/SDL_vulkan.h>
 #include <vulkan/vulkan.h>
 
+#include <cstdint>
+#include <span>
 #include <utility>
 
 namespace ioj {
-GpuInstance::GpuInstance() noexcept {
-    Uint32 extension_count{};
-    auto const extensions{SDL_Vulkan_GetInstanceExtensions(&extension_count)};
-    require(extensions != nullptr, SDL_GetError());
+GpuInstance::GpuInstance(ExtensionsView extensions) noexcept {
+    std::uint32_t extension_count{static_cast<std::uint32_t>(extensions.size())};
 
     VkApplicationInfo const application{
         .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
@@ -32,7 +30,7 @@ GpuInstance::GpuInstance() noexcept {
         .enabledLayerCount = {},
         .ppEnabledLayerNames = {},
         .enabledExtensionCount = extension_count,
-        .ppEnabledExtensionNames = extensions,
+        .ppEnabledExtensionNames = extensions.data(),
     };
 
     auto const result{vkCreateInstance(&info, nullptr, &instance_)};

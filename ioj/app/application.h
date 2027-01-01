@@ -37,9 +37,7 @@ class GamePaths;
 struct Presentation {
     Window window;
     PlayerSettings settings;
-    GpuInstance gpu_instance;
     Renderer renderer;
-    GpuDevice gpu_device;
     PhysicalInputSystem devices{*window.sdl_window()};
     InputSystem input{settings.application().observer};
     presentation::LevelPresentationSystems systems;
@@ -68,9 +66,14 @@ class Application {
     Strings strings_{};
     ApplicationErrors errors_{strings_};
     CliArgs cli_args_{};
-    std::optional<Presentation> presentation_;
     ApplicationCommandManager commands_;
     VirtualArray<levels::LevelDefinition> level_definitions_;
+
+    // GPU
+    GpuInstance gpu_instance_;
+    [[maybe_unused]] GpuDevice gpu_device_;
+
+    std::optional<Presentation> presentation_;
 };
 }
 

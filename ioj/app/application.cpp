@@ -22,6 +22,7 @@
 #include <ioj/presentation/level_presentation_systems.h>
 #include <ioj/profiling/executable_lifetime.h>
 #include <ioj/profiling/scope.h>
+#include <ioj/require.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/player_settings.h>
@@ -39,6 +40,7 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_vulkan.h>
 
 #include <algorithm>
 #include <chrono>
@@ -289,6 +291,14 @@ auto Application::run_setup(int argc, char** argv) noexcept -> int {
         }
 
         presentation_.emplace(std::move(window), std::move(settings));
+
+        Uint32 count{};
+        auto const names{SDL_Vulkan_GetInstanceExtensions(&count)};
+        require(names != nullptr, SDL_GetError());
+
+        gpu_instance_ = GpuInstance{{names, count}};
+    } else {
+        gpu_instance_ = GpuInstance{GpuInstance::ExtensionsView{}};
     }
 
     return 0;

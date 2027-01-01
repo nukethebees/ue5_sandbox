@@ -2,10 +2,15 @@
 
 #include <ioj/vulkan_fwd.h>
 
+#include <span>
+
 namespace ioj {
 class GpuInstance {
   public:
-    GpuInstance() noexcept;
+    using ExtensionsView = std::span<char const* const>;
+
+    GpuInstance() noexcept = default;
+    explicit GpuInstance(ExtensionsView extensions) noexcept;
 
     ~GpuInstance();
 
@@ -18,6 +23,6 @@ class GpuInstance {
     auto handle() const noexcept -> VkInstance { return instance_; }
 
   private:
-    VkInstance instance_{};
+    VkInstance instance_{nullptr};
 };
 }
