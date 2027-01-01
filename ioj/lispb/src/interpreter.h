@@ -31,7 +31,6 @@
 #include <cstdint>
 #include <optional>
 #include <span>
-#include <string>
 #include <string_view>
 #include <vector>
 
@@ -129,7 +128,7 @@ class Interpreter {
         -> ErrorOr<SignedMagnitude>;
     auto integer_value(EvalContext const& context, ExprId id, FormId form, std::string_view purpose)
         -> ErrorOr<SignedMagnitude>;
-    auto spelling(EvalContext const& context, ExprId id) const -> std::string;
+    auto spelling(EvalContext const& context, ExprId id) const -> StringId;
     auto boolean(EvalContext& context, FormId form, std::string_view purpose) -> ErrorOr<bool>;
     auto bounded_integer_value(EvalContext const& context,
                                ExprId id,

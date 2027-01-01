@@ -741,49 +741,57 @@ auto Interpreter::integer_value(EvalContext const& context,
     return ok<Result>(context.exprs.integer(id));
 }
 
-auto Interpreter::spelling(EvalContext const& context, ExprId id) const -> std::string {
+auto Interpreter::spelling(EvalContext const& context, ExprId id) const -> StringId {
     auto const type{context.exprs.type(id)};
     if (type.kind() == TypeKind::IntegerScalar || type.kind() == TypeKind::FloatingPointScalar) {
-        auto const name{strings_.view(graph.name(type))};
-        return std::string{name.as_view()};
+        return graph.name(type);
     }
 
+    // Room for a signed 64-bit magnitude or shortest round-trip double, plus the type suffix.
+    char buffer[64];
     switch (id.kind()) {
         case ExprKind::ExportCpp:
-            return std::string{to_serialized_string(BuiltinFunction::ExportCpp)};
+            return builtin_names_[BuiltinFunction::ExportCpp];
         case ExprKind::ExportS7:
-            return std::string{to_serialized_string(BuiltinFunction::ExportS7)};
+            return builtin_names_[BuiltinFunction::ExportS7];
         case ExprKind::ExportConfig:
-            return std::string{to_serialized_string(context.exprs.export_config(id).operation)};
+            return builtin_names_[context.exprs.export_config(id).operation];
         case ExprKind::BooleanLiteral:
-            return context.exprs.boolean(id) ? "true" : "false";
+            return strings_.intern(context.exprs.boolean(id) ? "true" : "false");
         case ExprKind::Enumeration: {
             auto const row{context.exprs.enumerator(id)};
-            return std::format("({} '{})",
-                               strings_.view(graph.name(type)),
-                               strings_.view(graph.enums().enumerator_name[row]));
-        }
-        case ExprKind::Record: {
             auto const name{strings_.view(graph.name(type))};
-            return std::string{name.as_view()};
+            auto const enumerator{strings_.view(graph.enums().enumerator_name[row])};
+            return strings_.intern_joined({"(", name.as_view(), " '", enumerator.as_view(), ")"});
         }
+        case ExprKind::Record:
+            return graph.name(type);
         case ExprKind::StringLiteral:
-            return "string";
+            return strings_.intern("string");
         case ExprKind::Syntax:
-            return "quoted syntax";
+            return strings_.intern("quoted syntax");
         case ExprKind::Type:
-            return "type";
+            return strings_.intern("type");
         case ExprKind::BuiltinFunction:
-            return std::string{to_serialized_string(context.exprs.builtin_function(id))};
-        case ExprKind::IntegerLiteral:
-            return std::format("{}{}{}",
-                               to_string(context.exprs.integer(id)),
-                               graph.is_signed_integer(type) ? 'i' : 'u',
-                               graph.bit_width(type));
-        case ExprKind::Float32Literal:
-            return format_float_literal(context.exprs.float32(id));
-        case ExprKind::Float64Literal:
-            return format_float_literal(context.exprs.float64(id));
+            return builtin_names_[context.exprs.builtin_function(id)];
+        case ExprKind::IntegerLiteral: {
+            auto const value{context.exprs.integer(id)};
+            auto const end{std::format_to(buffer,
+                                          "{}{}{}{}",
+                                          value.negative ? "-" : "",
+                                          value.magnitude,
+                                          graph.is_signed_integer(type) ? 'i' : 'u',
+                                          graph.bit_width(type))};
+            return strings_.intern({buffer, end});
+        }
+        case ExprKind::Float32Literal: {
+            auto const end{std::format_to(buffer, "{}f32", context.exprs.float32(id))};
+            return strings_.intern({buffer, end});
+        }
+        case ExprKind::Float64Literal: {
+            auto const end{std::format_to(buffer, "{}f64", context.exprs.float64(id))};
+            return strings_.intern({buffer, end});
+        }
     }
 
     std::unreachable();
