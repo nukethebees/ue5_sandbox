@@ -33,7 +33,6 @@ class PlayerSettings {
 
   private:
     LaunchDisplayMode launch_display_mode_{};
-
     ApplicationSettings application_settings_{};
     GameSettingsState applied_settings_{};
 };
