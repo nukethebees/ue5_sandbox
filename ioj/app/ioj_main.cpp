@@ -105,11 +105,11 @@ auto game_project_directory(ApplicationErrors& errors) noexcept
     return paths::parent(paths::parent(binary_directory));
 }
 
-void run_headless(BenchmarkArgs const& args) {
+void run_headless(BenchmarkArgs const& args, Strings& strings) {
     s7::S7Sources sources;
     auto ast{levels::authoring::read_script_file(
         sources, args.level_path, std::nullopt, "level-definition")};
-    auto definition{levels::authoring::parse_level(ast, ast.root)};
+    auto definition{levels::authoring::parse_level(ast, ast.root, strings)};
 
     sim::LevelRunTiming const timing{.time_scale = PositiveFinite<double>::make(args.game_speed)};
     auto built{sim::make_level_simulation_init_data(definition, sim::LevelSimInitData{}, timing)};
@@ -157,7 +157,7 @@ auto run_game(CliArgs args,
     }
 
     if (benchmark && args.launch_display_mode == LaunchDisplayMode::Headless) {
-        run_headless(args.benchmark);
+        run_headless(args.benchmark, strings);
         return std::nullopt;
     }
 
@@ -213,7 +213,7 @@ auto run_game(CliArgs args,
                                 std::move(settings),
                                 benchmark ? RunMode::Benchmark : RunMode::Play};
 
-        application.run(args);
+        application.run(args, strings);
         return std::nullopt;
     } catch (std::exception const& error) {
         return errors.fatal(UnexpectedException, error.what());

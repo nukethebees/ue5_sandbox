@@ -8,6 +8,7 @@
 #include <ioj/paths.h>
 #include <ioj/require.h>
 #include <ioj/s7/interpreter.h>
+#include <ioj/strings.h>
 
 #include <cstdint>
 #include <span>
@@ -73,6 +74,7 @@ DefinitionCatalog::DefinitionCatalog(DefinitionStorage<LevelDefinition> level_en
 
 auto read_root_file(s7::S7Sources& sources,
                     std::string_view path,
+                    Strings& strings,
                     std::optional<std::string_view> script_root) -> DefinitionCatalog {
     FrameArray<char> absolute;
     auto const full_path{absolute_path(path, absolute)};
@@ -86,7 +88,7 @@ auto read_root_file(s7::S7Sources& sources,
     for (auto const& entry : catalog.levels) {
         auto source{s7::S7FileIndex::Invalid};
         auto level_ast{interpreter.import_ast(sources, root, entry, "level-definition", &source)};
-        levels.append(source, parse_level(level_ast, level_ast.root));
+        levels.append(source, parse_level(level_ast, level_ast.root, strings));
     }
     return DefinitionCatalog{std::move(levels)};
 }

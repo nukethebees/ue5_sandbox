@@ -19,6 +19,7 @@
 #include <ioj/s7/sources.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/strings.h>
 #include <ioj/virtual_array.h>
 
 #include <chrono>
@@ -38,14 +39,14 @@ class Application {
     Application(Application&&) = delete;
     auto operator=(Application const&) -> Application& = delete;
     auto operator=(Application&&) -> Application& = delete;
-    void run(CliArgs const& args);
+    void run(CliArgs const& args, Strings& strings);
   private:
-    void run_application_session(CliArgs const& args);
+    void run_application_session(CliArgs const& args, Strings& strings);
     void start_presentation();
     void run_main_menu(std::chrono::steady_clock::time_point& previous_input);
     void run_level_editor(std::chrono::steady_clock::time_point& previous_input);
     auto present_menu_frame(DispatchContext context) -> DispatchResult;
-    void queue_direct_launch(CliArgs const& args);
+    void queue_direct_launch(CliArgs const& args, Strings& strings);
     void draw_menu();
     void run_level_session(LaunchRequest request,
                            std::chrono::steady_clock::time_point& previous_input);

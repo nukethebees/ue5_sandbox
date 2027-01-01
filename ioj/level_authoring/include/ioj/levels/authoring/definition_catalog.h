@@ -3,6 +3,7 @@
 #include <ioj/levels/level_definition.h>
 #include <ioj/s7/ast.h>
 #include <ioj/s7/sources.h>
+#include <ioj/strings.h>
 #include <ioj/virtual_array.h>
 
 #include <optional>
@@ -35,6 +36,7 @@ struct DefinitionCatalog {
 // Catalog entries are relative to the catalog directory, also the default library.
 [[nodiscard]] auto read_root_file(s7::S7Sources& sources,
                                   std::string_view path,
+                                  Strings& strings,
                                   std::optional<std::string_view> script_root = std::nullopt)
     -> DefinitionCatalog;
 

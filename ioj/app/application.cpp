@@ -34,6 +34,7 @@
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/time/sim_clock.h>
+#include <ioj/strings.h>
 #include <ioj/virtual_array.h>
 
 #include <algorithm>
@@ -87,25 +88,25 @@ Application::Application(ApplicationErrors& errors,
     , input_{settings_.applied().controls, settings_.application().observer}
     , run_mode_{run_mode} {}
 
-void Application::run(CliArgs const& args) {
+void Application::run(CliArgs const& args, Strings& strings) {
     if (run_mode_ == RunMode::Play &&
         settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
         audio_.initialize();
     }
 
-    capture_exceptions(errors_, [&] { run_application_session(args); });
+    capture_exceptions(errors_, [&] { run_application_session(args, strings); });
 }
 
 /* **************************************** */
 // Game loop
 /* **************************************** */
-void Application::run_application_session(CliArgs const& args) {
+void Application::run_application_session(CliArgs const& args, Strings& strings) {
     auto previous_input{std::chrono::steady_clock::now()};
     screen_ = args.command == CliCommand::MainMenu ? MenuScreen::Main : MenuScreen::Closed;
     start_presentation();
 
     if (args.command != CliCommand::MainMenu) {
-        queue_direct_launch(args);
+        queue_direct_launch(args, strings);
         if (errors_.has_fatal()) {
             return;
         }
@@ -192,14 +193,14 @@ auto Application::present_menu_frame(DispatchContext context) -> DispatchResult 
     return errors_.has_fatal() ? DispatchResult::Leave : after_frame;
 }
 
-void Application::queue_direct_launch(CliArgs const& args) {
+void Application::queue_direct_launch(CliArgs const& args, Strings& strings) {
     auto const level_path{args.command == CliCommand::Benchmark ? args.benchmark.level_path
                           : args.command == CliCommand::Observe ? args.observe.level
                                                                 : args.play.level};
     auto source{s7::S7FileIndex::Invalid};
     auto ast{levels::authoring::read_script_file(
         sources_, level_path, std::nullopt, "level-definition", nullptr, &source)};
-    auto definition{levels::authoring::parse_level(ast, ast.root)};
+    auto definition{levels::authoring::parse_level(ast, ast.root, strings)};
     levels::LaunchOptions options;
     if (args.command == CliCommand::Observe) {
         options.observer_camera = args.observe.camera;
