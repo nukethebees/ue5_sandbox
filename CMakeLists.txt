@@ -38,8 +38,6 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif()
 option(IOJ_DEBUG_GPU "Enable GPU debugging and validation" ${gpu_debug_default})
 
-option(IOJ_DEBUG_GPU "Enable GPU validation and debugging" OFF)
-
 enable_testing()
 
 include("cmake/game_version.cmake")
