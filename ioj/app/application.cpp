@@ -334,14 +334,14 @@ auto Application::run_setup(int argc, char** argv) noexcept -> int {
             .surfaceCapabilities = {},
         };
 
-        auto const& caps{capabilities.surfaceCapabilities};
-        require(caps.currentExtent.width != 0 && caps.currentExtent.height != 0,
-                "Cannot create a swapchain for a zero-sized window");
-
         auto const result{vkGetPhysicalDeviceSurfaceCapabilities2KHR(
             physical_device, &surface_info, &capabilities)};
 
         require(result == VK_SUCCESS, "Failed to query Vulkan surface capabilities");
+
+        auto const& caps{capabilities.surfaceCapabilities};
+        require(caps.currentExtent.width != 0 && caps.currentExtent.height != 0,
+                "Cannot create a swapchain for a zero-sized window");
 
         VkSurfaceFormat2KHR surface_format{
             .sType = VK_STRUCTURE_TYPE_SURFACE_FORMAT_2_KHR,
