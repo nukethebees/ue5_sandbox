@@ -8,10 +8,13 @@ set_target_properties(ioj-game PROPERTIES
   OUTPUT_NAME ioj
 )
 
-target_include_directories(ioj-exceptions
-  PRIVATE
-    ..
-)
+foreach(target IN ITEMS ioj ioj-exceptions)
+  target_include_directories(${target}
+    PRIVATE
+      ..
+      include
+  )
+endforeach()
 
 target_sources(ioj-exceptions
   PRIVATE
@@ -19,11 +22,6 @@ target_sources(ioj-exceptions
 )
 target_link_libraries(ioj-exceptions PRIVATE CLI11::CLI11)
 
-target_include_directories(ioj
-  PRIVATE
-    ..
-    include
-)
 target_sources(ioj
   PRIVATE
     ioj_main.cpp
