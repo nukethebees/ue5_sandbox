@@ -105,7 +105,8 @@ TEST(FlightInput, ReboundPauseAndViewerControlsAreIsolatedFromFlight) {
     EXPECT_EQ(state.axes_1d[Axis1dAction::Accelerate], 0.f);
     settings.bindings[FlightMapping::GeneralPauseKeyboardMouse] = PhysicalKey::NonUsHash;
     input.reset(state);
-    input.button(state, PhysicalKey::NonUsHash, ButtonState::Pressed, settings, InputContext::Menu);
+    input.button(
+        state, PhysicalKey::NonUsHash, ButtonState::Pressed, settings, InputContext::Inactive);
     EXPECT_TRUE(state.held.pause());
 }
 
