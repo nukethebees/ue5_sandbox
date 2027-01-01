@@ -13,7 +13,12 @@ flowchart TD
     Driver --> Workloads[Benchmark workloads]
     J --> F[Formatting]
     B --> F
-    B --> G[Generated inputs]
+    Schemas[Ordered Bee inputs] --> G[Per-group generation]
+    B --> G
+    G --> L
+    G --> CLI
+    G --> Fixtures[Fixture tests]
+    B --> Check[Read-only check-generated-code]
     L --> H[ioj-game / ioj.exe]
     L --> T[tests and benchmarks]
     R[Optional Tracy runtime] --> H

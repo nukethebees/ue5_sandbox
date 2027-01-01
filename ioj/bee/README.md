@@ -48,7 +48,9 @@ A `let` exposes its bindings only to its body, as in `((let ((op +)) op) 4f32 8f
 
 ## Format, generate and check
 
-Prepare both formatters with `.\scripts\CompileTools.ps1 bee coj` from the repository root. `.\scripts\CompileTools.ps1 bee` configures Release. In a fresh worktree, run `cmake --preset win-x64-clangcl-debug-unity` before the first Debug Unity build.
+Prepare both formatters with `.\scripts\CompileTools.ps1 bee coj`. The tooling preset builds Release Bee from checked-in headers. Configure a fresh Debug Unity tree with `cmake --preset win-x64-clangcl-debug-unity`.
+
+Building consumers regenerates affected schema groups after input or host Bee changes. Use `generate-code` to force all groups or `check-generated-code` alone to report stale files without writing them.
 
 ```powershell
 .\out\host-tools\bin\coj.exe format --changed
