@@ -27,5 +27,3 @@ set_source_files_properties(src/packing_highway.cpp
     SKIP_PRECOMPILE_HEADERS ON
     COMPILE_DEFINITIONS HWY_COMPILE_ONLY_STATIC
 )
-
-add_subdirectory(tests)

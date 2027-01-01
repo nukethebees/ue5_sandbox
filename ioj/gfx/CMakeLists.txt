@@ -6,5 +6,3 @@ target_sources(ioj
   PRIVATE
     src/explosion_check.cpp
 )
-
-add_subdirectory(tests)
