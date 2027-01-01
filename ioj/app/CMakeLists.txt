@@ -41,6 +41,7 @@ target_sources(ioj
     application.cpp
     application_errors.cpp
     engine.cpp
+    game_paths.cpp
     window.cpp
     windows/system.cpp
 )

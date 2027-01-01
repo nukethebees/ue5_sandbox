@@ -6,6 +6,7 @@
 #include "app/cli.h"
 #include "app/cli_args.h"
 #include "app/engine.h"
+#include "app/game_paths.h"
 #include "app/window.h"
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
@@ -23,7 +24,6 @@
 #include <ioj/strings.h>
 
 #include <SDL3/SDL_error.h>
-#include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_main.h>
@@ -76,24 +76,16 @@ auto select_level(FileManager& files,
     return files.path(files.register_path(*path));
 }
 
-auto run_game(CliArgs const& args,
-              std::string_view project_directory,
-              Strings& strings,
-              ApplicationErrors& errors) -> std::optional<ErrorHandle> {
-    auto const directory{strings.view(args.user_directory)};
-    auto const input{directory.empty() ? std::string_view{R"(%LOCALAPPDATA%/NukeTheBees/ioj)"}
-                                       : directory.as_view()};
-    FrameArray<char> user_buffer;
-    auto const user{absolute_path(input, user_buffer)};
-    if (!user) {
-        return errors.add_file_error(input, user.error());
-    }
-
+auto run_game(CliArgs const& args, Strings& strings, ApplicationErrors& errors)
+    -> std::optional<ErrorHandle> {
     s7::S7Sources sources;
     auto& files{sources.files()};
-    FrameArray<char> settings_buffer;
-    auto const preferences{
-        files.register_path(paths::join(*user, "Config/preferences.scm", settings_buffer))};
+    auto const game_paths{GamePaths::create(strings, files, errors, args)};
+    if (!game_paths) {
+        return game_paths.error();
+    }
+
+    auto const preferences{game_paths->preferences_path};
     if (args.command == CliCommand::Reset) {
         if (auto result{files.remove_file(preferences)}; !result) {
             return errors.add_file_error(files.path(preferences), result.error());
@@ -106,8 +98,11 @@ auto run_game(CliArgs const& args,
                      : args.command == CliCommand::Observe ? args.observe.level
                                                            : args.play.level};
     auto const input_level{strings.view(level)};
-    auto const path{
-        select_level(files, errors, input_level.as_view(), project_directory, benchmark)};
+    auto const path{select_level(files,
+                                 errors,
+                                 input_level.as_view(),
+                                 files.path(game_paths->project_directory),
+                                 benchmark)};
     if (!path) {
         return path.error();
     }
@@ -136,10 +131,12 @@ auto run_game(CliArgs const& args,
         auto window{Window::create()};
         auto const desktop{window.desktop_resolution()};
 
-        FrameArray<char> scripts_buffer;
-        auto const scripts{paths::join(project_directory, "LevelScripts", scripts_buffer)};
         PlayerSettings settings;
-        settings.load(sources, scripts, preferences, desktop, requested_mode);
+        settings.load(sources,
+                      files.path(game_paths->scripts_directory),
+                      preferences,
+                      desktop,
+                      requested_mode);
 
         if (auto display{
                 initial_display(requested_mode, args.initial_window_size, settings.display())}) {
@@ -171,14 +168,7 @@ auto main(int argc, char** argv) -> int {
     profiling::ExecutableLifetime const profiler{cli_args->profiling};
     ApplicationErrors errors{strings};
 
-    auto const base{SDL_GetBasePath()};
-    if (!base) {
-        errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError());
-    } else {
-        // SDL includes the trailing separator in its UTF-8 executable directory.
-        auto const binary_directory{paths::parent(base)};
-        run_game(*cli_args, paths::parent(paths::parent(binary_directory)), strings, errors);
-    }
+    run_game(*cli_args, strings, errors);
 
     errors.report();
     return errors.has_fatal() ? 1 : 0;
