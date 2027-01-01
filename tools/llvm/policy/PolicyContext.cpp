@@ -105,16 +105,12 @@ SourceOwnership PolicyContext::classify(FileID file) const {
     }
 
     source.origin = SourceOrigin::first_party;
-    if (relative.starts_with("bee/")) {
-        source.subsystem = Subsystem::bee;
-    } else if (relative.starts_with("simulation/")) {
+    if (relative.starts_with("simulation/")) {
         source.subsystem = Subsystem::simulation;
     }
 
-    if (relative.starts_with("bee/tests/")) {
-        source.test_scope = TestScope::bee_tests;
-    } else if (relative.starts_with("tests/") || relative.starts_with("testing/") ||
-               relative.contains("/tests/") || relative.contains("/testing/")) {
+    if (relative.starts_with("tests/") || relative.starts_with("testing/") ||
+        relative.contains("/tests/") || relative.contains("/testing/")) {
         source.test_scope = TestScope::test;
     }
 
@@ -193,11 +189,6 @@ void PolicyContext::report(SourceLocation location,
                            unsigned index,
                            llvm::StringRef name) {
     if (!is_first_party(location)) {
-        return;
-    }
-    if ((rule == diag::warn_ioj_union || rule == diag::warn_ioj_union_declaration ||
-         rule == diag::warn_ioj_union_access) &&
-        translation_unit(location).is_bee_tests()) {
         return;
     }
 

@@ -38,8 +38,8 @@ file. Rebuild Clang when changing plugin logic or diagnostics.
 | --- | --- |
 | `bool` and `std::optional` fields | Except union members and lambda captures |
 | Virtual functions | Except tests and direct overrides of `std::pmr::memory_resource` |
-| Exceptions | Except Bee |
-| Union declarations, union types and member access | Except Bee tests |
+| Exceptions | All first-party code |
+| Union declarations, union types and member access | All first-party code |
 
 Simulation also warns about calls in C-style `for` conditions and constructing views or calling view accessors inside loops.
 

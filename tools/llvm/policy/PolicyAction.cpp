@@ -433,9 +433,7 @@ class PolicyVisitor final : public RecursiveASTVisitor<PolicyVisitor> {
     }
 
     bool exception(SourceLocation location) {
-        if (!expansion_owner(location).is_bee()) {
-            context_.report(location, diag::warn_ioj_exceptions);
-        }
+        context_.report(location, diag::warn_ioj_exceptions);
         return true;
     }
 

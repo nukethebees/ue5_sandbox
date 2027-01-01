@@ -28,8 +28,8 @@ struct PolicyOptions {
 
 enum class TranslationUnitKind : std::uint8_t { ordinary, cmake_unity };
 enum class SourceOrigin : std::uint8_t { unknown, first_party, third_party, system };
-enum class Subsystem : std::uint8_t { ordinary, simulation, bee };
-enum class TestScope : std::uint8_t { production, test, bee_tests };
+enum class Subsystem : std::uint8_t { ordinary, simulation };
+enum class TestScope : std::uint8_t { production, test };
 enum class SourceRole : std::uint8_t { header, implementation };
 
 struct SourceOwnership {
@@ -38,9 +38,7 @@ struct SourceOwnership {
         return origin == SourceOrigin::third_party || origin == SourceOrigin::system;
     }
     bool is_simulation() const { return subsystem == Subsystem::simulation; }
-    bool is_bee() const { return subsystem == Subsystem::bee; }
-    bool is_test() const { return test_scope != TestScope::production; }
-    bool is_bee_tests() const { return test_scope == TestScope::bee_tests; }
+    bool is_test() const { return test_scope == TestScope::test; }
     bool is_implementation() const { return role == SourceRole::implementation; }
 
     SourceOrigin origin{SourceOrigin::unknown};
