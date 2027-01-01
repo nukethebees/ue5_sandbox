@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 EXECUTABLE = Path(sys.argv.pop(1)).resolve()
-COMMON_SCALARS = Path(__file__).resolve().parents[3] / "bee/schema/common-scalars.bee"
+COMMON_SCALARS = Path(__file__).resolve().parents[3] / "bee/common-scalars.bee"
 
 
 class ModuleTests(unittest.TestCase):

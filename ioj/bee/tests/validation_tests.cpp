@@ -22,7 +22,7 @@ void expect_rejected(std::string_view source,
         "validation", testing::UnitTest::GetInstance()->current_test_info()->name()};
     project.write("input.bee", source);
     constexpr std::string_view sources[]{"input.bee",
-                                         IOJ_PROJECT_SOURCE_DIR "/bee/schema/common-scalars.bee"};
+                                         IOJ_PROJECT_SOURCE_DIR "/bee/common-scalars.bee"};
 
     Compiler compiler;
     auto const result{compiler.compile(sources, project.root())};

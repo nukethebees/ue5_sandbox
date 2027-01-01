@@ -243,7 +243,7 @@ TEST(InterpreterDeathTest, RequiresRepresentableIntermediateResults) {
 TEST(Compiler, EmitsEvaluatedDefaultsAndSplicedMembers) {
     Compiler compiler;
     constexpr std::string_view sources[]{"ioj/bee/tests/cases/values.bee",
-                                         "bee/schema/common-scalars.bee"};
+                                         "bee/common-scalars.bee"};
     auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
     ASSERT_TRUE(result);
     ASSERT_EQ(result->paths.size(), 1u);
@@ -458,7 +458,7 @@ TEST(Compiler, IdentifiesOffendingSyntaxPropertiesAndComputedOperands) {
 TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
     Compiler compiler;
     constexpr std::string_view sources[]{"ioj/bee/tests/cases/exports.bee",
-                                         "bee/schema/common-scalars.bee"};
+                                         "bee/common-scalars.bee"};
     auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
     ASSERT_TRUE(result);
     ASSERT_EQ(result->paths.size(), 6u);
