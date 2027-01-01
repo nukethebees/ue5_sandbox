@@ -107,7 +107,10 @@ void Application::run(CliArgs const& args, levels::LevelDefinition const& defini
                                 frame);
     }
 
-    simulation.start();
+    if (benchmark || !settings_.application().start_levels_paused) {
+        simulation.start();
+    }
+
     auto previous_input{std::chrono::steady_clock::now()};
     auto previous_frame{previous_input};
     while (!result) {
