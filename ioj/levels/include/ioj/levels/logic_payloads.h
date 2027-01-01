@@ -9,10 +9,10 @@
 #include "ioj/points.h"
 #include "ioj/s7/record_schema.h"
 #include <ioj/expr_kind.h>
+#include <ioj/virtual_array.h>
 
 #include <array>
 #include <string_view>
-#include <vector>
 namespace ioj::levels {
 struct EntityDestroyedExpr {
     bool operator==(EntityDestroyedExpr const&) const = default;
@@ -28,7 +28,7 @@ struct EntityReachedPositionExpr {
 };
 struct EntityKillsReachedExpr {
     bool operator==(EntityKillsReachedExpr const&) const = default;
-    std::vector<ioj::levels::EntityId> entities{};
+    VirtualArray<EntityId> entities{};
     ioj::KillCount kills{};
     static constexpr ExprKind type() { return ExprKind::EntityKillsReached; }
 };

@@ -9,7 +9,6 @@
 #include <array>
 #include <type_traits>
 #include <utility>
-#include <vector>
 namespace ioj::s7 {
 using namespace levels;
 
@@ -38,7 +37,7 @@ static auto read_expression(LogicPayloadStore& store, Ast const& ast, NodeIndex 
     require(type.has_value(), "Unknown expression constructor");
     if (is_composite(*type)) {
         require(values.size() == 2, "Expected an expression with a list of children");
-        auto children{s7::read<std::vector<ExprIndex>>(ast, values[1], mode)};
+        auto children{s7::read<VirtualArray<ExprIndex>>(ast, values[1], mode)};
         auto const add = [&]<typename T>(std::type_identity<T>) {
             return store.add(T{std::move(children)});
         };
