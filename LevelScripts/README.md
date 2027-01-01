@@ -24,7 +24,7 @@ The [public constructors](Libraries/constructors.scm) accept keywords once in an
 | `minefield` | `:position`, `:shape`, `:count` | Zero half-extents and radius |
 | `video-settings` | All except `:resolution` | Absent resolution |
 
-Strict constructors require all arguments. [Bee schemas](../bee/schema/) requesting `constructors` generate Scheme constructors and native readers. A `readers` request generates only readers. Constructor tags use unique Bee type names. The public module registers logic tags and native readers check complete records.
+Strict constructors require all arguments. [Bee schemas](../bee/) requesting `constructors` generate Scheme constructors and native readers. A `readers` request generates only readers. Constructor tags use unique Bee type names. The public module registers logic tags and native readers check complete records.
 
 Import helpers from [records.scm](Libraries/records.scm). To override damage independently, use `(copy-with scene (:settings (:fighters (:laser (:damage 20)))))`. Use `(deep-copy scene)` without overrides. `(record-ref config :fighters :laser :damage)` reads the stored value and `(record-set! config :fighters :laser :damage 40)` mutates it. Setters and constructors copy replacements.
 

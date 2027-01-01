@@ -123,7 +123,7 @@ target_link_libraries(bee-form-output
 )
 target_link_libraries(ioj PUBLIC bee-form-output)
 
-set(schema bee/schema)
+set(schema bee)
 set(compiler_schema ioj/bee/schema)
 set(compiler_output ioj/bee/include/bee)
 set(fixture_output ioj/bee/tests/compile_fixture/generated)

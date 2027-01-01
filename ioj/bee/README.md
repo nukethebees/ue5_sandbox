@@ -1,6 +1,6 @@
 # Bee
 
-Edit a [schema](../../bee/schema/) or add a file to the [CMake source list](CMakeLists.txt).
+Edit a [schema](../../bee/) or add a file to the [CMake source list](CMakeLists.txt).
 This example generates `game::Point`.
 
 ```lisp
@@ -10,7 +10,7 @@ This example generates `game::Point`.
 ```
 
 `coordinate` is an alias for `f32`. The game compilation includes
-[`common-scalars.bee`](../../bee/schema/common-scalars.bee) for standard C++ mappings.
+[`common-scalars.bee`](../../bee/common-scalars.bee) for standard C++ mappings.
 For a standalone compilation without that file, add `(map f32 "float")`
 inside `export-cpp`. Only `export-cpp` and `export-s7` register requests.
 
