@@ -6,12 +6,13 @@ include("${CMAKE_CURRENT_LIST_DIR}/windows_environment.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/../llvm_tools.cmake")
 ioj_find_llvm_tool(IOJ_CLANG_CL_EXECUTABLE clang-cl)
+ioj_find_llvm_tool(CMAKE_LINKER_LLD lld-link)
+
+set(CMAKE_LINKER_TYPE LLD)
 
 if(NOT LLVM_ROOT STREQUAL "")
   ioj_find_llvm_tool(IOJ_LLVM_LIB_EXECUTABLE llvm-lib)
   set(CMAKE_AR "${IOJ_LLVM_LIB_EXECUTABLE}" CACHE FILEPATH "" FORCE)
-  # Do not pick up LLVM linker/manifest tools from another installation on PATH.
-  set(CMAKE_LINKER "${msvc_toolchain_directory}/bin/Hostx64/x64/link.exe" CACHE FILEPATH "" FORCE)
   set(CMAKE_MT "${msvc_sdk_directory}/bin/${windows_WindowsSDKVersion}/x64/mt.exe" CACHE FILEPATH "" FORCE)
 endif()
 
