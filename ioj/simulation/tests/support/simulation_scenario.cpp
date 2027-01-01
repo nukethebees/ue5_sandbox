@@ -29,16 +29,15 @@ auto SimulationScenario::compile() && -> LevelSimInitData {
         camera->target_entity_ids.push_back(entities[0].id);
     }
 
-    levels::LevelDefinition definition{
-        {.id = levels::LevelId{"test-scenario"}, .title = "Test scenario"},
-        {},
-        std::move(player_id),
-        std::move(camera),
-        std::move(logic),
-        std::move(entities),
-        {},
-        {},
-        {}};
+    levels::LevelDefinition definition{levels::LevelId{"test-scenario"},
+                                       {},
+                                       std::move(player_id),
+                                       std::move(camera),
+                                       std::move(logic),
+                                       std::move(entities),
+                                       {},
+                                       {},
+                                       {}};
     levels::compile_level(definition, runtime);
     return std::move(runtime);
 }

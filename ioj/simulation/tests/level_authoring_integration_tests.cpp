@@ -12,7 +12,7 @@ namespace ioj::sim::tests {
 namespace {
 TEST(MineAuthoring, RejectsMinefieldsExceedingTheirGeometricFit) {
     auto const definition{levels::authoring::tests::read_test_level(R"(
-      (level :id 'mines-test :title "Mines"
+      (level :id 'mines-test
         :player 'pilot
         :entities (list (entity :id 'pilot :archetype 'player-fighter :team 'blue :position #(0 0 0)))
         :settings (copy-with game-settings (:entity-geometry
@@ -29,7 +29,7 @@ TEST(MineAuthoring, RejectsMinefieldsExceedingTheirGeometricFit) {
 void expect_fighter_kill_from_objective(std::string_view const win_condition) {
     auto const definition{
         ioj::levels::authoring::tests::read_test_level(std::format(R"(
-      (level :id 'fighter-kill :title "Fighter kill"
+      (level :id 'fighter-kill
         :camera (camera :target-entity-ids '(blue-capital) :offset-direction #(-1 0 0) :distance 1000)
         :settings (copy-with game-settings
           (:fighters (:max-live-auto-spawned-fighters 2)
@@ -79,7 +79,7 @@ TEST(LevelAuthoringIntegration, BlueFighterAttacksTheValueOfALatchedWinCondition
 
 TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnce) {
     auto const definition{ioj::levels::authoring::tests::read_test_level(R"(
-      (level :settings game-settings :id 'reserves :title "Reserves"
+      (level :settings game-settings :id 'reserves
         :camera (camera :target-entity-ids '(hero) :offset-direction #(-1 0 0) :distance 1000)
         :entities (list
           (entity :id 'hero :archetype 'capital-ship :team 'blue :position #(-20000 0 0) :initial-spawn-delay 60)
@@ -114,7 +114,7 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnce) {
 
 TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverrides) {
     auto definition{ioj::levels::authoring::tests::read_test_level(R"(
-      (level :id 'authored-spawns :title "Authored spawns"
+      (level :id 'authored-spawns
         :settings game-settings
         :camera (camera :target-entity-ids '(wing) :offset-direction #(-1 0 0) :distance 1000)
         :entities (list

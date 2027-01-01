@@ -81,7 +81,7 @@ TEST(SchemeRecords, RecursiveOverridesEvaluateOnceInOrder) {
 }
 
 TEST(SchemeRecords, RejectInvalidPathsAndSyntax) {
-    for (auto source : {"(level :title \"Missing id\")",
+    for (auto source : {"(level :settings game-settings)",
                         "(catalog :levels #f :levels ())",
                         "(catalog :levels :none :levels ())",
                         "(copy-with game-settings (:bad))",
@@ -122,8 +122,8 @@ TEST(SchemeRecords, ConstructorsAndSettersCopyEntityCollectionsIntoSchemaSlots) 
       (let* ((position (vector 1 2 3))
              (entity-value (entity :position position :team 'blue :archetype 'fighter))
              (items (list entity-value))
-             (first (level :settings game-settings :entities items :title "Example" :id 'example))
-             (second (level :settings game-settings :id 'second :title "Second")))
+             (first (level :settings game-settings :entities items :id 'example))
+             (second (level :settings game-settings :id 'second)))
         (record-set! second :entities (record-ref first :entities))
         (vector-set! position 0 42)
         (record-set! entity-value :team 'red)
@@ -136,7 +136,7 @@ TEST(SchemeRecords, ConstructorsAndSettersCopyEntityCollectionsIntoSchemaSlots) 
 TEST(SchemeRecords, MinePlacementsPreserveFieldDefinitions) {
     LevelInput input{};
     input.id = LevelId{"field"};
-    input.title = "Field";
+
     input.mines.push_back({{123, 456, 789}});
     input.minefields.push_back({{1000, 2000, 3000}, MinefieldShape::Box, {100, 200, 300}, 0, 7});
     input.minefields.push_back({{4000, 5000, 6000}, MinefieldShape::Sphere, {}, 1000, 12});
@@ -167,7 +167,7 @@ TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {
               "level-definition)\n");
     LevelInput input{};
     input.id = LevelId{"example"};
-    input.title = "Example";
+
     input.player = EntityId{"ship"};
     input.entities.push_back(
         {.id = input.player, .archetype = EntityArchetype::PlayerFighter, .team = Team::Blue});

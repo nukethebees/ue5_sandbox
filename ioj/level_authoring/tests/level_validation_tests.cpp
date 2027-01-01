@@ -25,16 +25,12 @@ auto level_entities() -> VirtualArray<EntitySpawnDefinition> {
     return entities;
 }
 
-auto camera_metadata() -> LevelMetadata {
-    return {.id = LevelId{"camera"}, .title = "Camera"};
-}
-
 auto camera_level(std::optional<LevelCameraDefinition> camera,
                   VirtualArray<EntitySpawnDefinition> entities = level_entities(),
-                  LevelMetadata metadata = camera_metadata(),
+                  LevelId id = LevelId{"camera"},
                   LogicDefinition logic = {},
                   EntityId player = {}) -> LevelDefinition {
-    return LevelDefinition{std::move(metadata),
+    return LevelDefinition{std::move(id),
                            {},
                            std::move(player),
                            std::move(camera),
@@ -46,7 +42,7 @@ auto camera_level(std::optional<LevelCameraDefinition> camera,
 }
 
 auto grid_level(settings::Settings settings) -> LevelDefinition {
-    return LevelDefinition{{.id = LevelId{"grid"}, .title = "Grid"},
+    return LevelDefinition{LevelId{"grid"},
                            {},
                            {},
                            camera_settings(),
@@ -56,33 +52,6 @@ auto grid_level(settings::Settings settings) -> LevelDefinition {
                            {},
                            std::move(settings)};
 }
-}
-
-TEST(LevelDefinition, ParTimeRequiresAPositivePlayerLevelTarget) {
-    auto const player_level = [](float seconds) {
-        auto entities{level_entities()};
-        entities[0].archetype = EntityArchetype::PlayerFighter;
-        return LevelDefinition{
-            {.id = LevelId{"player"}, .title = "Player", .par_time_seconds = seconds},
-            {},
-            EntityId{"blue"},
-            {},
-            {},
-            std::move(entities),
-            {},
-            {},
-            {}};
-    };
-    static_cast<void>(player_level(45.f));
-    for (float const seconds : {0.f, -1.f, std::numeric_limits<float>::infinity()}) {
-        SCOPED_TRACE(seconds);
-        EXPECT_DEATH(static_cast<void>(player_level(seconds)), "");
-    }
-    EXPECT_DEATH(static_cast<void>(camera_level(
-                     camera_settings(),
-                     level_entities(),
-                     {.id = LevelId{"camera"}, .title = "Camera", .par_time_seconds = 45.f})),
-                 "");
 }
 
 TEST(LevelDefinition, ValidatesResolvedCollisionGridSettings) {
@@ -116,9 +85,8 @@ TEST(LevelDefinition, DuplicateAuthoredEntityIdFailsValidation) {
 }
 
 TEST(LevelDefinition, RejectsMissingIdentityInvalidArchetypesAndNonfinitePlacement) {
-    EXPECT_DEATH(
-        static_cast<void>(camera_level(camera_settings(), level_entities(), {.title = "Camera"})),
-        "");
+    EXPECT_DEATH(static_cast<void>(camera_level(camera_settings(), level_entities(), LevelId{})),
+                 "");
 
     auto entities{level_entities()};
     entities[0].archetype = static_cast<EntityArchetype>(255);
@@ -134,7 +102,7 @@ TEST(LevelDefinition, LogicEntityReferencesAreValidated) {
     logic.expressions.push_back(logic.payloads.add(AllExpr{}));
     logic.expressions.push_back(logic.payloads.add(EntityDestroyedExpr{EntityId{"missing"}}));
     EXPECT_DEATH(static_cast<void>(camera_level(
-                     camera_settings(), level_entities(), camera_metadata(), std::move(logic))),
+                     camera_settings(), level_entities(), LevelId{"camera"}, std::move(logic))),
                  "");
 }
 
@@ -143,7 +111,7 @@ TEST(LevelDefinition, CameraAndPlayerAreMutuallyExclusive) {
     entities[0].archetype = EntityArchetype::PlayerFighter;
     EXPECT_DEATH(
         static_cast<void>(camera_level(
-            camera_settings(), std::move(entities), camera_metadata(), {}, EntityId{"blue"})),
+            camera_settings(), std::move(entities), LevelId{"camera"}, {}, EntityId{"blue"})),
         "");
     EXPECT_DEATH(static_cast<void>(camera_level(std::nullopt)), "");
 }

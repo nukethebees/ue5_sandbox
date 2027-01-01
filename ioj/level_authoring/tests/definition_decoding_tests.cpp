@@ -11,7 +11,6 @@ namespace {
 constexpr char scheduled_level[]{R"(
 (level :settings game-settings
   :id 'scheduled-example
-  :title "Scheduled Example"
   :camera (camera :target-entity-ids '(hero) :distance 1000 :offset-direction #(-1 0 0))
   :logic (logic (on :when (entity-destroyed 'enemy) :do (win 'blue)))
   :entities (list
@@ -30,9 +29,9 @@ TEST(S7LevelDefinition, DecodesScheduledSpawnsAndRules) {
               EntityId{"enemy"});
 }
 
-TEST(S7LevelDefinition, DecodesPlayerLevelMetadataAndPlacement) {
+TEST(S7LevelDefinition, DecodesPlayerLevelIdAndPlacement) {
     auto const result{ioj::levels::authoring::tests::read_test_level(R"(
-      (level :settings game-settings :id 'player-level :title "Player Level" :par-time 75.5 :player 'player
+      (level :settings game-settings :id 'player-level :player 'player
         :logic (logic (on :when (entity-destroyed 'enemy) :do (win 'blue)))
         :entities (list
           (entity :id 'player :archetype 'player-fighter :team 'blue
@@ -40,9 +39,7 @@ TEST(S7LevelDefinition, DecodesPlayerLevelMetadataAndPlacement) {
           (entity :id 'enemy :archetype 'capital-ship :team 'red
             :position #(-1000 0 0) :rotation #(0 180 0))))
     )")};
-    EXPECT_EQ(result.metadata().id, LevelId{"player-level"});
-    EXPECT_EQ(result.metadata().title, "Player Level");
-    EXPECT_EQ(result.metadata().par_time_seconds, 75.5f);
+    EXPECT_EQ(result.id(), LevelId{"player-level"});
     EXPECT_EQ(result.player_entity_id(), EntityId{"player"});
     EXPECT_EQ(result.entity(EntityId{"player"}).position, (Vector3f{100., 200., 300.}));
     EXPECT_EQ(result.entity(EntityId{"player"}).rotation, (Rotator3d{0., 45., 0.}));
@@ -53,7 +50,7 @@ TEST(S7LevelDefinition, DecodesPlayerLevelMetadataAndPlacement) {
 
 TEST(S7LevelDefinition, LexicalHandlesPreserveSharingAndLatchedRace) {
     auto const result{ioj::levels::authoring::tests::read_test_level(R"(
-      (level :settings game-settings :id 'race :title "Race" :player 'player
+      (level :settings game-settings :id 'race :player 'player
         :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue :position #(0 0 0)))
         :logic (logic
           (let* ((deadline (timer))

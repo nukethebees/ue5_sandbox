@@ -65,7 +65,7 @@ auto make_scheduled_battle() -> SimulationScenario {
     data.runtime.capital_ships.max_health = ::ioj::settings::PositiveHealth::make(Health{100});
     data.runtime.clock_settings.tick_rate = Frequency::make(10.0);
     auto definition{ioj::levels::authoring::tests::read_test_level(R"(
-        (level :settings game-settings :id 'scheduled-battle :title "Scheduled Battle"
+        (level :settings game-settings :id 'scheduled-battle
           :camera (camera :target-entity-ids '(hero) :offset-direction #(-1 0 0) :distance 1000)
           :entities (list
             (entity :id 'hero :archetype 'capital-ship :team 'blue :position #(-1000 0 0))
@@ -92,16 +92,15 @@ TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeome
                         .position = {1200.0, 200.0, 0.0},
                         .health = settings::PositiveHealth{Health{275}}});
 
-    levels::LevelDefinition definition{
-        {.id = levels::LevelId{"headless-player"}, .title = "Headless player"},
-        {},
-        levels::EntityId{"player"},
-        {},
-        {},
-        std::move(entities),
-        {},
-        {},
-        std::move(settings)};
+    levels::LevelDefinition definition{levels::LevelId{"headless-player"},
+                                       {},
+                                       levels::EntityId{"player"},
+                                       {},
+                                       {},
+                                       std::move(entities),
+                                       {},
+                                       {},
+                                       std::move(settings)};
     auto const fixture{make_fixture()};
     LevelSimInitData geometry{make_simulation_data(fixture)};
     geometry.player = fixture.player;
@@ -115,7 +114,7 @@ TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeome
     EXPECT_EQ(built.player->body_transform, fixture.player.body_transform);
     EXPECT_EQ(built.fighters.speed, 1234.f);
     EXPECT_EQ(built.clock_settings.tick_rate.hz(), 30.0);
-    EXPECT_EQ(built.level_metadata.id.value, "headless-player");
+    EXPECT_EQ(built.level_id.value, "headless-player");
 
     std::optional<ioj::sim::LevelResult> simulation_tick_zero_result;
     LevelSim simulation{std::move(built), simulation_tick_zero_result};
@@ -184,7 +183,7 @@ TEST(IojSimulation, TiltedCarrierLaunchesInWorldZAboveItsCollisionBounds) {
 
 TEST(IojSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
     auto definition{ioj::levels::authoring::tests::read_test_level(R"(
-      (level :settings game-settings :id 'geometry :title "Geometry"
+      (level :settings game-settings :id 'geometry
         :camera (camera :target-entity-ids '(capital) :offset-direction #(-1 0 0) :distance 1000)
         :entities (list (entity :id 'capital :archetype 'capital-ship :team 'blue
                                :position #(2000000 0 0) :spawn-time-seconds 5))))")};
