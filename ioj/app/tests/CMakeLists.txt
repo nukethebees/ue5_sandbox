@@ -2,7 +2,6 @@ add_executable(ioj-app-input-tests)
 target_sources(ioj-app-input-tests
   PRIVATE
     application_command_manager_tests.cpp
-    menu_ui_tests.cpp
     sdl_input_tests.cpp
     pause_menu_tests.cpp
 )

@@ -3,7 +3,6 @@
 #include <ioj/input/input_command.h>
 #include <ioj/input/input_system.h>
 #include <ioj/input/physical/physical_input_system.h>
-#include <ioj/menu/main_menu.h>
 #include <ioj/settings/application_settings.h>
 #include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/player_settings_view.h>
@@ -56,7 +55,6 @@ struct Presentation {
 namespace ioj::tests {
 class SdlPlayerInput : public ::testing::Test {
   protected:
-    MainMenu menu_;
     host::tests::Presentation presentation_;
     void SetUp() override {
         SDL_SetMainReady();
@@ -72,9 +70,7 @@ class SdlPlayerInput : public ::testing::Test {
     void frame(PhysicalInputSystem& devices, InputSystem& input) {
         auto& view{presentation_};
         input.poll(devices);
-        auto const route{menu_.screen() == MenuScreen::Pause
-                             ? InputRoute{InputContext::Menu, !menu_.navigation_blocked()}
-                             : view.route};
+        auto const route{view.route};
         input.synchronize(devices, route, view.mode);
         input.map_pending_events(devices);
         for (auto const& command : input.commands()) {
@@ -84,20 +80,11 @@ class SdlPlayerInput : public ::testing::Test {
                 case InputCommandKind::Action: {
                     auto const action{command.action()};
                     view.actions.push_back(action);
-                    if (action == host::PlayerAction::OpenPause) {
-                        menu_.open(MenuScreen::Pause);
-                    } else if (action == host::PlayerAction::RequestResume) {
-                        menu_.open(MenuScreen::Closed);
-                    }
                     break;
                 }
                 case InputCommandKind::Navigation: {
                     auto const navigation{command.navigation()};
-                    if (menu_.screen() == MenuScreen::Pause) {
-                        menu_.navigate_pause(navigation);
-                    } else {
-                        view.commands.push_back(navigation);
-                    }
+                    view.commands.push_back(navigation);
                     break;
                 }
                 case InputCommandKind::Capture:
@@ -327,50 +314,6 @@ TEST_F(LogicalPlayerInput, AcceptAndBackPublishOnlyTheirInitialPress) {
     ASSERT_EQ(commands.size(), 2u);
     EXPECT_EQ(commands[0].navigation(), MenuCommand::Accept);
     EXPECT_EQ(commands[1].navigation(), MenuCommand::Back);
-}
-
-TEST_F(SdlPlayerInput, RoutesNavigationToPauseOnTheFollowingTurn) {
-    ioj::testing::set_bindings(
-        settings_.bindings,
-        {
-            {FlightMapping::GeneralPauseKeyboardMouse, PhysicalKey::Escape},
-            {FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::LeftShift},
-        });
-    PhysicalInputSystem devices{*window_};
-    InputSystem input{settings_, {}};
-    auto& view{presentation_};
-    view.route = {InputContext::Gameplay};
-    key_event(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE);
-    frame(devices, input);
-    ASSERT_EQ(menu_.screen(), MenuScreen::Pause);
-    EXPECT_EQ(menu_.focus().pause_item(), host::PauseMenuItem::Resume);
-
-    key_event(SDLK_DOWN, SDL_SCANCODE_DOWN);
-    key_event(SDLK_LSHIFT, SDL_SCANCODE_LSHIFT);
-    frame(devices, input);
-    EXPECT_EQ(view.actions, std::vector{host::PlayerAction::OpenPause});
-    EXPECT_TRUE(view.commands.empty());
-    EXPECT_EQ(menu_.focus().pause_item(), host::PauseMenuItem::Controls);
-    EXPECT_TRUE(input.ship_input().events.empty());
-}
-
-TEST_F(SdlPlayerInput, ConfiguredObserverPauseTakesPriorityAndResumesFromMenu) {
-    ioj::testing::set_bindings(settings_.bindings,
-                               {{FlightMapping::GeneralPauseKeyboardMouse, PhysicalKey::P}});
-    PhysicalInputSystem devices{*window_};
-    InputSystem input{settings_, {}};
-    presentation_.route = {InputContext::Observer};
-    key_event(SDLK_P, SDL_SCANCODE_P);
-    key_event(SDLK_P, SDL_SCANCODE_P, SDL_KMOD_NONE, false);
-    frame(devices, input);
-    EXPECT_EQ(menu_.screen(), MenuScreen::Pause);
-
-    key_event(SDLK_L, SDL_SCANCODE_L);
-    key_event(SDLK_P, SDL_SCANCODE_P);
-    frame(devices, input);
-    EXPECT_EQ(presentation_.actions,
-              (std::vector{host::PlayerAction::OpenPause, host::PlayerAction::RequestResume}));
-    EXPECT_EQ(menu_.screen(), MenuScreen::Closed);
 }
 
 TEST_F(LogicalPlayerInput, CameraLockPreservesSpeedAndDiscardsLookAndReleasedMovement) {

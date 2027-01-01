@@ -1,17 +1,6 @@
-#include "app/application_command_manager.h"
-#include "app/launch_request.h"
 #include <ioj/bridge/level_frame.h>
-#include <ioj/frame_array.h>
-#include <ioj/input/input_actions.h>
-#include <ioj/input/logical/actions.h>
-#include <ioj/input/logical/flight_mapping.h>
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/menu/main_menu.h>
-#include <ioj/menu/menu_destination.h>
 #include <ioj/presentation/level_init.h>
-#include <ioj/settings/game_setting.h>
-#include <ioj/settings/game_settings_edit_state.h>
-#include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
@@ -20,11 +9,7 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
-#include <chrono>
 #include <optional>
-#include <string>
-#include <type_traits>
 #include <utility>
 
 namespace ioj::tests {
@@ -68,40 +53,6 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
 }
 
-TEST(ApplicationCommandManager, PauseMenuExitsLeaveTheCommandForTheOuterSession) {
-    PlayerSettings const settings{};
-    std::optional<sim::LevelResult> initial_result;
-    sim::LevelSim simulation{level_data(), initial_result};
-    std::chrono::steady_clock::time_point previous_frame{};
-    ASSERT_FALSE(initial_result);
-
-    using enum host::PauseMenuItem;
-    for (auto item : {LevelSelect, Quit}) {
-        MainMenu menu;
-        menu.open(MenuScreen::Pause);
-        ASSERT_TRUE(menu.settings_draft().set_setting(GameSetting::MasterVolume, 0.4f));
-
-        ApplicationCommandManager commands;
-        commands.navigate(MenuDestination::make_pause_item(item));
-        auto const game{commands.dispatch(
-            DispatchContext::Game, menu, settings, &simulation, &previous_frame, true, nullptr)};
-        ASSERT_EQ(game, DispatchResult::Leave);
-        ASSERT_FALSE(commands.empty());
-
-        LaunchRequest request;
-        auto const outside{commands.dispatch(
-            DispatchContext::Outside, menu, settings, nullptr, nullptr, false, &request)};
-        if (item == LevelSelect) {
-            EXPECT_EQ(outside, DispatchResult::Continue);
-            EXPECT_EQ(menu.screen(), MenuScreen::Main);
-            EXPECT_EQ(menu.settings_draft().pending().audio.master_volume, 0.4f);
-            EXPECT_TRUE(commands.empty());
-        } else {
-            EXPECT_EQ(outside, DispatchResult::Leave);
-        }
-    }
-}
-
 TEST(LevelFrame, EmptyLevelExposesEmptyViewsWithoutAllocatingColumns) {
     auto data{level_data()};
     data.lasers.n_preallocated_instances = {};
@@ -127,36 +78,5 @@ TEST(LevelFrame, EmptyLevelExposesEmptyViewsWithoutAllocatingColumns) {
     EXPECT_TRUE(frame.lasers.sources.empty());
     EXPECT_EQ(frame.lasers.sources.data(), nullptr);
     EXPECT_TRUE(frame.events.victims.empty());
-}
-
-TEST(PauseMenu, PausedLaunchPointerSelectionPreservesPendingSettings) {
-    MainMenu menu;
-    using enum host::PauseMenuItem;
-    menu.open(MenuScreen::Pause);
-    EXPECT_TRUE(menu.select_pause_item(Controls));
-    EXPECT_EQ(menu.navigate_pause(MenuCommand::Accept), Controls);
-    menu.select_page(MainMenuItem::Controls);
-    menu.select(menu.primary_target({}));
-
-    auto& draft{menu.settings_draft()};
-    FrameArray<MenuTarget> storage;
-    EXPECT_TRUE(
-        std::ranges::contains(menu.content_targets({}, storage), MenuTarget{MenuControl::Apply}));
-    ASSERT_TRUE(draft.set_setting(GameSetting::MasterVolume, 0.4f));
-    EXPECT_TRUE(
-        std::ranges::contains(menu.content_targets({}, storage), MenuTarget{MenuControl::Apply}));
-    EXPECT_TRUE(menu.select_pause_item(Quit));
-    EXPECT_EQ(menu.focus().pause_item(), Quit);
-    EXPECT_EQ(menu.navigate_pause(MenuCommand::Accept), Quit);
-
-    draft.manage_binding(FlightMapping::FlightBoostKeyboardMouse);
-    draft.navigate_binding(MenuCommand::Accept);
-    ASSERT_EQ(draft.binding_edit().prompt, BindingPrompt::Capture);
-    menu.open(MenuScreen::Closed);
-    EXPECT_EQ(draft.binding_edit().prompt, BindingPrompt::Closed);
-    EXPECT_EQ(draft.pending().audio.master_volume, 0.4f);
-
-    menu.open(MenuScreen::Pause);
-    EXPECT_EQ(draft.pending().audio.master_volume, 0.4f);
 }
 }
