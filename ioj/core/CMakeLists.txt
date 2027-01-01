@@ -3,7 +3,6 @@ set(core_sources
   src/file_manager.cpp
   src/files.cpp
   src/paths.cpp
-  src/fixed_tick.cpp
   src/linear_search_vectorised.cpp
   "${IOJ_GAME_VERSION_DIR}/game_version.cpp"
   src/math_types_check.cpp
