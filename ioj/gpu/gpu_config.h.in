@@ -1,0 +1,6 @@
+
+#pragma once
+
+namespace ioj {
+inline constexpr bool gpu_debug{@gpu_debug_in@};
+}

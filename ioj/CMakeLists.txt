@@ -59,11 +59,6 @@ target_link_libraries(ioj
     ioj::no-exceptions
 )
 
-target_compile_definitions(ioj
-  PRIVATE
-    IOJ_DEBUG_GPU=$<BOOL:${IOJ_DEBUG_GPU}>
-)
-
 option(IOJ_ENABLE_PROFILING "Enable Tracy in standalone ioj targets" ON)
 
 add_subdirectory(third_party EXCLUDE_FROM_ALL)
@@ -121,6 +116,7 @@ add_subdirectory(simulation)
 add_subdirectory(presentation)
 add_subdirectory(level_authoring)
 add_subdirectory(app)
+add_subdirectory(gpu)
 add_subdirectory(renderer)
 
 set(static_check_roots
