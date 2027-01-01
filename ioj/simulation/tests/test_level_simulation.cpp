@@ -13,6 +13,7 @@
 #include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/player/player_input_kind.h>
 #include <ioj/sim/testing/entity_observations.h>
+#include <ioj/strings.h>
 #include <ioj/virtual_array.h>
 
 #include <algorithm>
@@ -53,6 +54,8 @@ auto make_battle() -> SimulationScenario {
 
 auto make_unspawned_battle() -> LevelSimInitData {
     auto data{make_battle()};
+    data.entities[0].id = levels::EntityId{data.strings.intern("first")};
+    data.entities[1].id = levels::EntityId{data.strings.intern("second")};
     data.logic.spawn_groups.emplace_back().name = "first";
     data.logic.spawn_groups[0].entities.push_back(data.entities[0].id);
     data.logic.spawn_groups.emplace_back().name = "second";
@@ -64,7 +67,7 @@ auto make_scheduled_battle() -> SimulationScenario {
     auto data{make_battle_config()};
     data.runtime.capital_ships.max_health = ::ioj::settings::PositiveHealth::make(Health{100});
     data.runtime.clock_settings.tick_rate = Frequency::make(10.0);
-    auto definition{ioj::levels::authoring::tests::read_test_level(R"(
+    auto definition{ioj::levels::authoring::tests::read_test_level(data.strings, R"(
         (level :settings game-settings :id 'scheduled-battle
           :camera (camera :target-entity-ids '(hero) :offset-direction #(-1 0 0) :distance 1000)
           :entities (list
@@ -85,8 +88,10 @@ TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeome
     auto settings{levels::authoring::tests::load_settings()};
     settings.tick.tick_rate = Frequency::make(30.);
     settings.fighters.speed = 1234.f;
+    Strings strings;
+    levels::EntityId const player_id{strings.intern("player")};
     VirtualArray<levels::EntitySpawnDefinition> entities;
-    entities.push_back({.id = levels::EntityId{"player"},
+    entities.push_back({.id = player_id,
                         .archetype = levels::EntityArchetype::PlayerFighter,
                         .team = Team::Blue,
                         .position = {1200.0, 200.0, 0.0},
@@ -94,7 +99,7 @@ TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeome
 
     levels::LevelDefinition definition{levels::LevelId{"headless-player"},
                                        {},
-                                       levels::EntityId{"player"},
+                                       player_id,
                                        {},
                                        {},
                                        std::move(entities),
@@ -131,13 +136,13 @@ TEST(IojSimulation, BuildsAndControlsAHeadlessPlayerFromNativeDefinitionAndGeome
 TEST(IojSimulation, FighterAndTurretFireClearOfTheirLaunchers) {
     SimulationScenario data{make_fixture().data};
     data.entities.push_back({
-        .id = levels::EntityId{"fighter"},
         .archetype = levels::EntityArchetype::Fighter,
         .team = Team::Blue,
         .position = {},
         .rotation = {0., 45., 0.},
     });
     auto const target{add_turret_spawn(data, {20000.f, 20000.f, 0.f}, {}, Team::Red)};
+    data.entities[target].id = levels::EntityId{data.strings.intern("turret")};
     data.logic.expressions.push_back(
         data.logic.payloads.add(levels::EntityDestroyedExpr{data.entities[target].id}));
     data.logic.rules.emplace_back().effects.push_back(
@@ -182,7 +187,8 @@ TEST(IojSimulation, TiltedCarrierLaunchesInWorldZAboveItsCollisionBounds) {
 }
 
 TEST(IojSimulation, NativeStartupRejectsFutureSpawnsOutsideGrid) {
-    auto definition{ioj::levels::authoring::tests::read_test_level(R"(
+    Strings strings;
+    auto definition{ioj::levels::authoring::tests::read_test_level(strings, R"(
       (level :settings game-settings :id 'geometry
         :camera (camera :target-entity-ids '(capital) :offset-direction #(-1 0 0) :distance 1000)
         :entities (list (entity :id 'capital :archetype 'capital-ship :team 'blue

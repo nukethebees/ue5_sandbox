@@ -4,6 +4,7 @@
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/run_outcome.h>
+#include <ioj/strings.h>
 
 #include <format>
 #include <optional>
@@ -11,7 +12,8 @@
 namespace ioj::sim::tests {
 namespace {
 TEST(MineAuthoring, RejectsMinefieldsExceedingTheirGeometricFit) {
-    auto const definition{levels::authoring::tests::read_test_level(R"(
+    Strings strings;
+    auto const definition{levels::authoring::tests::read_test_level(strings, R"(
       (level :id 'mines-test
         :player 'pilot
         :entities (list (entity :id 'pilot :archetype 'player-fighter :team 'blue :position #(0 0 0)))
@@ -27,8 +29,10 @@ TEST(MineAuthoring, RejectsMinefieldsExceedingTheirGeometricFit) {
 }
 
 void expect_fighter_kill_from_objective(std::string_view const win_condition) {
+    Strings strings;
     auto const definition{
-        ioj::levels::authoring::tests::read_test_level(std::format(R"(
+        ioj::levels::authoring::tests::read_test_level(strings,
+                                                       std::format(R"(
       (level :id 'fighter-kill
         :camera (camera :target-entity-ids '(blue-capital) :offset-direction #(-1 0 0) :distance 1000)
         :settings (copy-with game-settings
@@ -78,7 +82,8 @@ TEST(LevelAuthoringIntegration, BlueFighterAttacksTheValueOfALatchedWinCondition
 }
 
 TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnce) {
-    auto const definition{ioj::levels::authoring::tests::read_test_level(R"(
+    Strings strings;
+    auto const definition{ioj::levels::authoring::tests::read_test_level(strings, R"(
       (level :settings game-settings :id 'reserves
         :camera (camera :target-entity-ids '(hero) :offset-direction #(-1 0 0) :distance 1000)
         :entities (list
@@ -113,7 +118,8 @@ TEST(LevelAuthoringIntegration, ExplicitGroupsSpawnOnce) {
 }
 
 TEST(LevelAuthoringIntegration, SpawnEventsPreserveOverrides) {
-    auto definition{ioj::levels::authoring::tests::read_test_level(R"(
+    Strings strings;
+    auto definition{ioj::levels::authoring::tests::read_test_level(strings, R"(
       (level :id 'authored-spawns
         :settings game-settings
         :camera (camera :target-entity-ids '(wing) :offset-direction #(-1 0 0) :distance 1000)

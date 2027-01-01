@@ -135,7 +135,6 @@ TEST(FighterLiveCap, TeamPartitionsAndRemainders) {
     auto mixed{make_cap_battle(one_capital, 2, 2)};
     for (int i{}; i < 3; ++i) {
         mixed.entities.push_back({
-            .id = levels::EntityId{std::to_string(i)},
             .archetype = levels::EntityArchetype::Fighter,
             .team = Team::White,
             .position = {2000., 1000. * i, 0.},

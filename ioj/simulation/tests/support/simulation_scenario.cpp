@@ -26,6 +26,9 @@ auto SimulationScenario::compile() && -> LevelSimInitData {
             .offset_direction = {-1., 0., 0.},
             .distance = 1000.,
         };
+        if (entities[0].id.empty()) {
+            entities[0].id = levels::EntityId{strings.intern("camera-target")};
+        }
         camera->target_entity_ids.push_back(entities[0].id);
     }
 

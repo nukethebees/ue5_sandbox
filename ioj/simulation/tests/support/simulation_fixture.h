@@ -3,6 +3,7 @@
 #include <ioj/levels/logic_definition.h>
 #include <ioj/rigid_transform3f.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/strings.h>
 #include <ioj/virtual_array.h>
 
 namespace ioj::sim::tests {
@@ -17,6 +18,7 @@ struct SimulationScenario {
     auto compile() && -> LevelSimInitData;
 
     LevelSimInitData runtime;
+    Strings strings;
     VirtualArray<levels::EntitySpawnDefinition> entities;
     levels::LogicDefinition logic;
 };

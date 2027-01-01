@@ -1,7 +1,6 @@
 #include "worldless_simulation_test.h"
 
 #include <optional>
-#include <string>
 #include <utility>
 
 namespace ioj::sim::tests {
@@ -41,7 +40,7 @@ auto make_player_spawn(SimulationFixture const& fixture, RigidTransform3f transf
 auto add_player_spawn(SimulationScenario& data, player::PlayerSpawnData spawn) -> std::uint32_t {
     auto const index{static_cast<std::uint32_t>(data.entities.size())};
     data.entities.push_back({
-        .id = levels::EntityId{"entity-" + std::to_string(index)},
+        .id = levels::EntityId{data.strings.intern("player")},
         .archetype = levels::EntityArchetype::PlayerFighter,
         .team = spawn.team,
         .position = spawn.transform.location,
@@ -58,7 +57,6 @@ auto add_capital_spawn(SimulationScenario& data,
                        std::optional<settings::PositiveHealth> health) -> std::uint32_t {
     auto const index{static_cast<std::uint32_t>(data.entities.size())};
     data.entities.push_back({
-        .id = levels::EntityId{"entity-" + std::to_string(index)},
         .archetype = levels::EntityArchetype::CapitalShip,
         .team = team,
         .position = Vector3f{location},
@@ -76,7 +74,6 @@ auto add_turret_spawn(SimulationScenario& data,
                       std::optional<NonNegative<std::int32_t>> laser_damage) -> std::uint32_t {
     auto const index{static_cast<std::uint32_t>(data.entities.size())};
     data.entities.push_back({
-        .id = levels::EntityId{"entity-" + std::to_string(index)},
         .archetype = levels::EntityArchetype::StaticTurret,
         .team = team,
         .position = Vector3f{location},
