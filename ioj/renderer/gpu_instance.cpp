@@ -40,9 +40,7 @@ GpuInstance::GpuInstance() noexcept {
 }
 
 GpuInstance::~GpuInstance() {
-    if (instance_) {
-        vkDestroyInstance(instance_, nullptr);
-    }
+    vkDestroyInstance(instance_, nullptr);
 }
 
 GpuInstance::GpuInstance(GpuInstance&& other) noexcept
@@ -50,9 +48,7 @@ GpuInstance::GpuInstance(GpuInstance&& other) noexcept
 
 auto GpuInstance::operator=(GpuInstance&& other) noexcept -> GpuInstance& {
     if (this != &other) {
-        if (instance_) {
-            vkDestroyInstance(instance_, nullptr);
-        }
+        vkDestroyInstance(instance_, nullptr);
         instance_ = std::exchange(other.instance_, nullptr);
     }
     return *this;
