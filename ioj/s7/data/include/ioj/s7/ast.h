@@ -3,6 +3,7 @@
 #include <ioj/s7/node.h>
 #include <ioj/s7/node_index.h>
 #include <ioj/s7/ratio.h>
+#include <ioj/string_storage.h>
 #include <ioj/virtual_array.h>
 
 #include <span>
@@ -14,7 +15,7 @@ namespace ioj::s7 {
 struct Ast {
     VirtualArray<Node> nodes{};
     VirtualArray<NodeIndex> child_indices{};
-    VirtualArray<char> text_bytes{};
+    StringStorage text_bytes{};
     VirtualArray<std::uint8_t> booleans{};
     VirtualArray<std::int64_t> integers{};
     VirtualArray<Ratio> ratios{};

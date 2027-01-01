@@ -3,12 +3,13 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/frame_array.h>
 #include <ioj/require.h>
+#include <ioj/string_storage.h>
 #include <ioj/virtual_array.h>
 
 #include <s7.h>
 
 #include <algorithm>
-#include <span>
+#include <string_view>
 #include <utility>
 
 namespace ioj::s7::detail {
@@ -19,7 +20,7 @@ auto make_ast(AstLimits const limits) -> Ast {
     auto const bytes{Positive<std::uint32_t>::make(std::max(1U, limits.max_text_bytes))};
     return {.nodes = VirtualArray<Node>{nodes},
             .child_indices = VirtualArray<NodeIndex>{edges},
-            .text_bytes = VirtualArray<char>{bytes},
+            .text_bytes = StringStorage{bytes},
             .booleans = VirtualArray<std::uint8_t>{nodes},
             .integers = VirtualArray<std::int64_t>{nodes},
             .ratios = VirtualArray<Ratio>{nodes},
@@ -88,9 +89,9 @@ class Materializer {
             }
             require(text.size() <= limits_.max_text_bytes - ast_.text_bytes.size(),
                     "AST text limit exceeded");
-            node.offset = ast_.text_bytes.size();
-            node.count = static_cast<std::uint32_t>(text.size());
-            ast_.text_bytes.push_back(std::span{text});
+            auto const range{ast_.text_bytes.append(text)};
+            node.offset = range.offset;
+            node.count = range.count;
         } else if (s7_is_boolean(value)) {
             node.kind = NodeKind::Boolean;
             node.offset = ast_.booleans.size();

@@ -34,7 +34,7 @@ auto Ast::text(NodeIndex const index) const -> std::string_view {
     require(ioj::is_any(value.kind, {NodeKind::Symbol, NodeKind::Keyword, NodeKind::String}),
             "Invalid AST node");
     require_range(value, text_bytes.size());
-    return std::string_view{text_bytes}.substr(value.offset, value.count);
+    return text_bytes.view({value.offset, value.count});
 }
 auto Ast::boolean(NodeIndex const index) const -> bool {
     return scalar(node(index), NodeKind::Boolean, booleans) != 0;

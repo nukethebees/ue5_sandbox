@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/constrained_numbers.h>
 #include <ioj/index_span.h>
 #include <ioj/virtual_array.h>
 
@@ -14,6 +15,10 @@ namespace ioj {
 class StringStorage {
   public:
     using value_type = char;
+
+    StringStorage() noexcept = default;
+    explicit StringStorage(Positive<std::uint32_t> capacity) noexcept
+        : bytes_{capacity} {}
 
     auto operator+=(std::string_view text) noexcept -> StringStorage& {
         bytes_.push_back(std::span{text});
