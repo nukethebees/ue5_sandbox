@@ -30,8 +30,11 @@ auto select_physical_device(VkInstance instance) noexcept -> VkPhysicalDevice {
     require(result == VK_SUCCESS, "Failed to enumerate Vulkan physical devices");
 
     for (std::uint32_t i{}; i < count; ++i) {
-        VkPhysicalDeviceProperties properties{};
-        vkGetPhysicalDeviceProperties(devices[i], &properties);
+        VkPhysicalDeviceProperties2 query{};
+        query.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+
+        vkGetPhysicalDeviceProperties2(devices[i], &query);
+        auto const& properties{query.properties};
 
         if (properties.deviceType != VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ||
             properties.apiVersion < VK_API_VERSION_1_4) {
@@ -47,15 +50,19 @@ auto select_physical_device(VkInstance instance) noexcept -> VkPhysicalDevice {
 auto find_queue_family(VkPhysicalDevice device, VkSurfaceKHR surface) noexcept
     -> std::optional<std::uint32_t> {
     std::uint32_t count{};
-    vkGetPhysicalDeviceQueueFamilyProperties(device, &count, nullptr);
+    vkGetPhysicalDeviceQueueFamilyProperties2(device, &count, nullptr);
 
-    FrameArray<VkQueueFamilyProperties> families;
+    FrameArray<VkQueueFamilyProperties2> families;
     families.resize(count);
-    vkGetPhysicalDeviceQueueFamilyProperties(device, &count, families.data());
+    for (auto& family : families) {
+        family = {};
+        family.sType = VK_STRUCTURE_TYPE_QUEUE_FAMILY_PROPERTIES_2;
+    }
+    vkGetPhysicalDeviceQueueFamilyProperties2(device, &count, families.data());
 
     constexpr VkQueueFlags required{VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT};
     for (std::uint32_t i{}; i < count; ++i) {
-        if ((families[i].queueFlags & required) != required) {
+        if ((families[i].queueFamilyProperties.queueFlags & required) != required) {
             continue;
         }
 
@@ -125,6 +132,13 @@ void GpuDevice::create(VkPhysicalDevice physical_device,
     auto const result{vkCreateDevice(physical_device, &info, nullptr, &device_)};
     require(result == VK_SUCCESS, "Failed to create Vulkan logical device");
 
-    vkGetDeviceQueue(device_, queue_family_index, 0, &queue_);
+    VkDeviceQueueInfo2 const lookup{
+        .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_INFO_2,
+        .pNext = nullptr,
+        .flags = queue_info.flags,
+        .queueFamilyIndex = queue_family_index,
+        .queueIndex = 0,
+    };
+    vkGetDeviceQueue2(device_, &lookup, &queue_);
 }
 }
