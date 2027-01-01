@@ -190,46 +190,44 @@ set(sandbox_code
   ${schema}/settings.bee
 )
 
-function(bee_add_generation group target visibility)
+include(outputs.cmake)
+
+function(bee_add_generation group target)
   if(IOJ_BEE_BOOTSTRAP)
     return()
   endif()
 
-  # Skip the output root and -- in the Bee command line.
+  # The Bee command line starts with the output root and --.
+  list(GET ${group} 0 output_root)
   list(SUBLIST ${group} 2 -1 sources)
   list(TRANSFORM sources PREPEND "${PROJECT_SOURCE_DIR}/")
 
-  set(header "${CMAKE_CURRENT_BINARY_DIR}/${group}.stamp.h")
+  set(generated_files "")
+  foreach(output IN LISTS ${group}_outputs)
+    cmake_path(ABSOLUTE_PATH output BASE_DIRECTORY "${PROJECT_SOURCE_DIR}/${output_root}" NORMALIZE)
+    list(APPEND generated_files "${output}")
+  endforeach()
+
+  set(stamp "${CMAKE_CURRENT_BINARY_DIR}/${group}.stamp")
   add_custom_command(
-    OUTPUT "${header}"
+    OUTPUT "${stamp}"
+    BYPRODUCTS ${generated_files}
     COMMAND host-bee --compile ${${group}}
-    COMMAND "${CMAKE_COMMAND}" -E touch "${header}"
+    COMMAND "${CMAKE_COMMAND}" -E touch "${stamp}"
     DEPENDS host-bee ${sources}
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
     COMMENT "Generating Bee ${group}"
     VERBATIM
   )
 
-  add_custom_target(generate-${group} DEPENDS "${header}")
-  set_property(TARGET generate-${group} PROPERTY BEE_HEADER "${header}")
+  add_custom_target(generate-${group} DEPENDS "${stamp}")
+  set_property(TARGET generate-${group} PROPERTY BEE_STAMP "${stamp}")
   add_dependencies(${target} generate-${group})
-
-  # Ordering alone lets Ninja consider existing objects clean before Bee writes headers.
-  if(IOJ_IS_CLANG_CL)
-    set(include_option "/FI${header}")
-  else()
-    set(include_option "SHELL:-include \"${header}\"")
-  endif()
-
-  target_compile_options(${target}
-    ${visibility}
-      "$<${genex_cxx}:${include_option}>"
-  )
 endfunction()
 
-bee_add_generation(compiler_ir bee PUBLIC)
-bee_add_generation(compiler_language bee PUBLIC)
-bee_add_generation(sandbox_code ioj-core-headers INTERFACE)
+bee_add_generation(compiler_ir bee)
+bee_add_generation(compiler_language bee)
+bee_add_generation(sandbox_code ioj-core-headers)
 
 ioj_add_generated_static_checks(bee "compiler_ir;compiler_language" "${CMAKE_CURRENT_SOURCE_DIR}/include/bee")
 
