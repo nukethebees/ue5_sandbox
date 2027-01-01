@@ -41,11 +41,14 @@
   (copy-with game-settings
     (:collision-grid (:level-size (vector (q 20 km) (q 20 km) (q 4 km))))))
 (define swarm-camera
-  (camera :target-entity-ids '(blue-fighter-0) :distance (q 6 km) :offset-direction #(-1 -1 0.7)))
+  (camera :target-entity-ids '(swarm-lead) :distance (q 6 km) :offset-direction #(-1 -1 0.7)))
+
+(define (name-swarm-lead fighters)
+  (cons (copy-with (car fighters) (:id 'swarm-lead)) (cdr fighters)))
 
 (define (make-swarm-level fighters)
   (level :id 'fighter-swarm-benchmark
-    :settings swarm-settings :camera swarm-camera :entities fighters))
+    :settings swarm-settings :camera swarm-camera :entities (name-swarm-lead fighters)))
 
 (define (make-fighter-benchmark dimensions)
   (define fighters
@@ -55,4 +58,4 @@
     :settings (copy-with game-settings
                 (:fighters (:max-live-auto-spawned-fighters (length fighters))
                            (:health 1073741823) (:laser (:damage 0))))
-    :camera swarm-camera :entities fighters))
+    :camera swarm-camera :entities (name-swarm-lead fighters)))

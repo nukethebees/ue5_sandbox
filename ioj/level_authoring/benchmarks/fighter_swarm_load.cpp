@@ -1,5 +1,7 @@
 #include "level_processing.h"
+#include <ioj/levels/authoring/level_parser.h>
 #include <ioj/levels/entity_spawn_definition.h>
+#include <ioj/levels/level_camera_definition.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/rotator_types.h>
 #include <ioj/s7/ast.h>
@@ -7,6 +9,7 @@
 #include <ioj/s7/interpreter.h>
 #include <ioj/s7/interpreter_options.h>
 #include <ioj/s7/sources.h>
+#include <ioj/strings.h>
 #include <ioj/vector.h>
 
 #include <windows.h>
@@ -40,6 +43,13 @@ auto check_fighters(ioj::levels::LevelDefinition const& level) -> bool {
         return false;
     }
 
+    auto const& camera{level.camera()};
+    if (!camera || camera->target_entity_ids.size() != 1 ||
+        camera->target_entity_ids[0] != fighters[0].id) {
+        std::println(stderr, "Expected the camera to target the first fighter");
+        return false;
+    }
+
     constexpr std::array row_centres_cm{-100'000., -300'000., 100'000., 300'000.};
     for (std::size_t i{}; i < count; ++i) {
         auto const wing{i / 5000};
@@ -52,7 +62,7 @@ auto check_fighters(ioj::levels::LevelDefinition const& level) -> bool {
         if (fighter.archetype != ioj::levels::EntityArchetype::Fighter || fighter.team != team ||
             fighter.position != ioj::Vector3f{x, y, z} || fighter.spawn_time_seconds.get() != 0 ||
             fighter.rotation != ioj::Rotator3d{0., wing < 10 ? 90. : -90., 0.} ||
-            fighter.id.value != std::format("{:s}-fighter-{}", team, i % 50'000)) {
+            (i != 0 && !fighter.id.empty())) {
             std::println(stderr, "Unexpected fighter at row {}", i);
             return false;
         }
@@ -80,6 +90,7 @@ int main(int argc, char** argv) {
     }
 
     auto const start{Clock::now()};
+    ioj::Strings strings;
     s7::S7Sources sources;
     auto interpreter{std::make_unique<s7::Interpreter>(
         s7::InterpreterOptions{.script_library_root_utf8 = argv[1]})};
@@ -105,7 +116,7 @@ int main(int argc, char** argv) {
     interpreter.reset();
     auto const released{Clock::now()};
 
-    auto input{authoring::read_level_input(ast, ast.root)};
+    auto input{authoring::read_level_input(ast, ast.root, strings)};
 
     auto const decoded{Clock::now()};
     auto const level{authoring::detail::process_level(std::move(input))};
