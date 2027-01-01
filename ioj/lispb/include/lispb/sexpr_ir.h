@@ -1,6 +1,7 @@
 #pragma once
 #include <ioj/frame_array.h>
 #include <ioj/index_span.h>
+#include <ioj/string_storage.h>
 #include <ioj/virtual_array.h>
 
 #include <lispb/expr.h>
@@ -12,7 +13,6 @@
 #include <initializer_list>
 #include <ranges>
 #include <span>
-#include <string>
 #include <string_view>
 
 namespace lispb {
@@ -74,7 +74,7 @@ class SExprIR {
                    std::span<Expr const> values,
                    std::span<ioj::IndexSpan const> rows) -> Expr;
 
-    std::string text_bytes_;
+    ioj::StringStorage text_bytes_;
     ioj::VirtualArray<ioj::IndexSpan> text_ranges_;
     ioj::VirtualArray<ioj::IndexSpan> list_headers_;
     ioj::VirtualArray<ioj::IndexSpan> list_rows_;

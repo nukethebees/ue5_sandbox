@@ -15,6 +15,7 @@
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/setting_control_kind.h>
 #include <ioj/settings/video_settings_reader.h>
+#include <ioj/string_storage.h>
 
 #include <lispb/sexpr_renderer.h>
 
@@ -134,6 +135,7 @@ auto save_user_settings(FileManager& files,
         }};
     overrides(overrides, form, state, defaults);
     lispb::SExprRenderer renderer{ir};
+    StringStorage output;
     auto const path{files.path(personal_file)};
     auto const parent{paths::parent(path)};
     if (!parent.empty()) {
@@ -148,7 +150,7 @@ auto save_user_settings(FileManager& files,
 (import "Settings/user-defaults.scm" (preferences defaults))
 (define preferences {})
 )SCM",
-                                   renderer.render(form.build())))
+                                   renderer.render(output, form.build())))
                 .has_value(),
             "Cannot save preferences");
 }

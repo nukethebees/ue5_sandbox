@@ -1,19 +1,20 @@
 #include <lispb/sexpr_renderer.h>
 
+#include <ioj/index_span.h>
+
 #include <lispb/sexpr_ir.h>
 
 #include <utility>
 
 namespace lispb {
 
-auto SExprRenderer::render(Expr value) const -> std::string {
-    std::string result;
-    append(result, value, 0);
-
-    return result;
+auto SExprRenderer::render(ioj::StringStorage& output, Expr value) const -> std::string_view {
+    auto const first{output.size()};
+    append(output, value, 0);
+    return output.view(ioj::IndexSpan::from_half_open(first, output.size()));
 }
 
-void SExprRenderer::append_string(std::string& output, std::string_view value) const {
+void SExprRenderer::append_string(ioj::StringStorage& output, std::string_view value) const {
     output += '"';
 
     for (auto const character : value) {
@@ -51,7 +52,7 @@ void SExprRenderer::append_string(std::string& output, std::string_view value) c
     output += '"';
 }
 
-void SExprRenderer::append_values(std::string& output,
+void SExprRenderer::append_values(ioj::StringStorage& output,
                                   std::span<Expr const> values,
                                   std::size_t depth) const {
     bool first{true};
@@ -66,7 +67,7 @@ void SExprRenderer::append_values(std::string& output,
     }
 }
 
-void SExprRenderer::append(std::string& output, Expr value, std::size_t depth) const {
+void SExprRenderer::append(ioj::StringStorage& output, Expr value, std::size_t depth) const {
     switch (value.kind()) {
         case SExprKind::atom:
             output += ir_.text(value.index());
@@ -88,7 +89,9 @@ void SExprRenderer::append(std::string& output, Expr value, std::size_t depth) c
 
             for (auto const row : rows) {
                 output += '\n';
-                output.append((depth + 1) * 2, ' ');
+                for (std::size_t indent{}; indent <= depth; ++indent) {
+                    output += "  ";
+                }
                 append_values(output, ir_.children(row), depth + 1);
             }
 

@@ -45,16 +45,13 @@ auto SExprIR::handle(SExprKind kind, std::uint32_t index) -> Expr {
 
 auto SExprIR::text_expr(SExprKind kind, std::string_view value) -> Expr {
     auto const result{handle(kind, text_ranges_.size())};
-    text_ranges_.push_back(
-        {static_cast<std::uint32_t>(text_bytes_.size()), static_cast<std::uint32_t>(value.size())});
-    text_bytes_.append(value);
+    text_ranges_.push_back(text_bytes_.append(value));
 
     return result;
 }
 
 auto SExprIR::text(std::uint32_t index) const -> std::string_view {
-    auto const range{text_ranges_[index]};
-    return std::string_view{text_bytes_}.substr(range.offset, range.count);
+    return text_bytes_.view(text_ranges_[index]);
 }
 
 auto SExprIR::save_children(std::span<Expr const> values) -> ioj::IndexSpan {
