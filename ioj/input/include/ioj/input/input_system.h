@@ -13,18 +13,17 @@
 #include <cstdint>
 #include <span>
 
-namespace ioj {
-struct ObserverInputState {
-    float speed{};
-    ObserverLookMode look{ObserverLookMode::Pointer};
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wioj-bool-member"
 #endif
+
+namespace ioj {
+struct ObserverInputState {
+    float speed{};
+    ObserverLookMode look{ObserverLookMode::Pointer};
+
     bool movement_locked{};
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
 };
 
 auto level_abort_requested(PhysicalInputSystem const& devices) -> bool;
@@ -70,3 +69,7 @@ class InputSystem {
     CursorInput cursor_input_{CursorInput::Pointer};
 };
 }
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif
