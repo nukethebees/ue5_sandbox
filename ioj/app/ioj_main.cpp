@@ -36,17 +36,11 @@
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_main.h>
 
-#include <exception>
 #include <expected>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
 
 namespace ioj {
 namespace {
@@ -206,18 +200,14 @@ auto run_game(CliArgs args,
         settings.set_running_display(window.configure(*display));
     }
 
-    try {
-        Application application{errors,
-                                std::move(window),
-                                std::move(sources),
-                                std::move(settings),
-                                benchmark ? RunMode::Benchmark : RunMode::Play};
+    Application application{errors,
+                            std::move(window),
+                            std::move(sources),
+                            std::move(settings),
+                            benchmark ? RunMode::Benchmark : RunMode::Play};
 
-        application.run(args, strings);
-        return std::nullopt;
-    } catch (std::exception const& error) {
-        return errors.fatal(UnexpectedException, error.what());
-    }
+    application.run(args, strings);
+    return std::nullopt;
 }
 }
 
@@ -242,7 +232,3 @@ auto main(int argc, char** argv) -> int {
     return errors.has_fatal() ? 1 : 0;
 }
 }
-
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif

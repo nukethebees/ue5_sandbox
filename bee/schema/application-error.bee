@@ -15,7 +15,6 @@
   (value release-level-world)
   (value await-readiness)
   (value save-settings)
-  (value unexpected-exception)
   (value file-error))
 (enum application-error-severity :helpers (to-string formatter) (value warning) (value fatal))
 (packed-record application-error

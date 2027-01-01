@@ -2,7 +2,6 @@
 
 #include "app/application_command.h"
 #include "app/application_command_manager.h"
-#include "app/application_error.h"
 #include "app/application_errors.h"
 #include "app/cli_args.h"
 #include "app/launch_request.h"
@@ -42,30 +41,11 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <exception>
 #include <optional>
 #include <utility>
 
 namespace ioj {
 namespace {
-void capture_exceptions(ApplicationErrors& errors, auto operation) {
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-exceptions"
-#endif
-    try {
-        operation();
-    } catch (std::exception const& error) {
-        errors.fatal(ApplicationErrorKind::UnexpectedException, error.what());
-    } catch (...) {
-        errors.fatal(ApplicationErrorKind::UnexpectedException,
-                     "Unexpected exception while running the game");
-    }
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic pop
-#endif
-}
-
 auto capped_elapsed_seconds(std::chrono::steady_clock::time_point& previous) -> double {
     auto const now{std::chrono::steady_clock::now()};
     return std::min(0.1, std::chrono::duration<double>{now - std::exchange(previous, now)}.count());
@@ -94,7 +74,7 @@ void Application::run(CliArgs const& args, Strings& strings) {
         audio_.initialize();
     }
 
-    capture_exceptions(errors_, [&] { run_application_session(args, strings); });
+    run_application_session(args, strings);
 }
 
 /* **************************************** */
@@ -250,98 +230,90 @@ void Application::run_level_session(LaunchRequest request,
         .time_scale = PositiveFinite<double>::make(options.requested_time_scale.get()),
     };
     auto built{sim::make_level_simulation_init_data(definition, sim::LevelSimInitData{}, timing)};
-    capture_exceptions(errors_, [&] {
-        std::optional<sim::LevelResult> level_result;
-        bridge::LevelFrameStorage frame_storage;
-        sim::LevelSim simulation{std::move(built), level_result};
-        presentation::LevelPresentationSystems presentation;
-        std::chrono::steady_clock::time_point previous_frame{};
+    std::optional<sim::LevelResult> level_result;
+    bridge::LevelFrameStorage frame_storage;
+    sim::LevelSim simulation{std::move(built), level_result};
+    presentation::LevelPresentationSystems presentation;
+    std::chrono::steady_clock::time_point previous_frame{};
 
-        capture_exceptions(errors_, [&] {
-            // Schedule the level end.
-            if (!level_result && request.duration.seconds() > 0.0) {
-                auto const ticks{levels::compile_timer_duration(request.duration,
-                                                                simulation.clock().tick_rate())};
-                simulation.queue_level_end(ticks);
-            }
+    // Schedule the level end.
+    if (!level_result && request.duration.seconds() > 0.0) {
+        auto const ticks{
+            levels::compile_timer_duration(request.duration, simulation.clock().tick_rate())};
+        simulation.queue_level_end(ticks);
+    }
 
-            input_.set_camera_lock(run_mode_ == RunMode::Benchmark);
-            if (screen_ != MenuScreen::Closed) {
-                screen_ = MenuScreen::Closed;
-                menu_ui_.reset_frame_time();
-            }
+    input_.set_camera_lock(run_mode_ == RunMode::Benchmark);
+    if (screen_ != MenuScreen::Closed) {
+        screen_ = MenuScreen::Closed;
+        menu_ui_.reset_frame_time();
+    }
 
-            auto const dispatch_game_commands = [&] {
-                auto const dispatch{dispatch_commands(DispatchContext::Game, nullptr)};
-                return !errors_.has_fatal() && dispatch != DispatchResult::Leave;
-            };
+    auto const dispatch_game_commands = [&] {
+        auto const dispatch{dispatch_commands(DispatchContext::Game, nullptr)};
+        return !errors_.has_fatal() && dispatch != DispatchResult::Leave;
+    };
 
-            auto const poll_and_route_input = [&] {
-                process_input(capped_elapsed_seconds(previous_input),
-                              &simulation,
-                              &presentation,
-                              options.control_context);
-            };
+    auto const poll_and_route_input = [&] {
+        process_input(capped_elapsed_seconds(previous_input),
+                      &simulation,
+                      &presentation,
+                      options.control_context);
+    };
 
-            {
-                // Initialize level presentation.
-                auto const source_path{sources_.path(level_sources_[index.value()])};
-                auto const setup{
-                    bridge::make_level_presentation_setup(definition, source_path, options)};
-                auto init{bridge::level_init(setup, simulation)};
-                auto frame{bridge::level_frame(simulation, frame_storage)};
-                presentation.initialize(definition,
-                                        options,
-                                        simulation.clock(),
-                                        initial_observer_speed(settings_.application().observer),
-                                        init,
-                                        frame);
-            }
+    {
+        // Initialize level presentation.
+        auto const source_path{sources_.path(level_sources_[index.value()])};
+        auto const setup{bridge::make_level_presentation_setup(definition, source_path, options)};
+        auto init{bridge::level_init(setup, simulation)};
+        auto frame{bridge::level_frame(simulation, frame_storage)};
+        presentation.initialize(definition,
+                                options,
+                                simulation.clock(),
+                                initial_observer_speed(settings_.application().observer),
+                                init,
+                                frame);
+    }
 
-            auto const process_frame_input = [&] {
-                poll_and_route_input();
-                if (!dispatch_game_commands()) {
-                    return false;
-                }
+    auto const process_frame_input = [&] {
+        poll_and_route_input();
+        if (!dispatch_game_commands()) {
+            return false;
+        }
 
-                if (options.control_context == levels::ControlContext::Player) {
-                    simulation.append_player_input(input_.ship_input());
-                }
-                return true;
-            };
+        if (options.control_context == levels::ControlContext::Player) {
+            simulation.append_player_input(input_.ship_input());
+        }
+        return true;
+    };
 
-            auto const present_frame = [&](double seconds) {
-                auto frame{bridge::level_frame(simulation, frame_storage)};
-                auto const visual_seconds{simulation.state() == sim::LevelState::Running ||
-                                                  !frame.events.ticks.empty()
-                                              ? seconds
-                                              : 0.0};
-                presentation.update(simulation.clock(), visual_seconds, frame);
-                draw_menu();
-            };
+    auto const present_frame = [&](double seconds) {
+        auto frame{bridge::level_frame(simulation, frame_storage)};
+        auto const visual_seconds{
+            simulation.state() == sim::LevelState::Running || !frame.events.ticks.empty() ? seconds
+                                                                                          : 0.0};
+        presentation.update(simulation.clock(), visual_seconds, frame);
+        draw_menu();
+    };
 
-            while (!level_result) {
-                IOJ_PROFILE_SCOPE("Application::run_level_session::frame");
-                if (!process_frame_input()) {
-                    return;
-                }
+    while (!level_result) {
+        IOJ_PROFILE_SCOPE("Application::run_level_session::frame");
+        if (!process_frame_input()) {
+            break;
+        }
 
-                auto const seconds{capped_elapsed_seconds(previous_frame)};
-                level_result = simulation.advance(seconds);
-                present_frame(seconds);
-            }
+        auto const seconds{capped_elapsed_seconds(previous_frame)};
+        level_result = simulation.advance(seconds);
+        present_frame(seconds);
+    }
 
-            poll_and_route_input();
-        });
+    if (level_result) {
+        poll_and_route_input();
+    } else if (simulation.state() != sim::LevelState::Stopped) {
+        level_result = simulation.stop_run(sim::RunOutcome::make_quit());
+    }
 
-        capture_exceptions(errors_, [&] {
-            if (!level_result && simulation.state() != sim::LevelState::Stopped) {
-                level_result = simulation.stop_run(sim::RunOutcome::make_quit());
-            }
-
-            assert(level_result);
-        });
-    });
+    assert(level_result);
 }
 
 /* **************************************** */
