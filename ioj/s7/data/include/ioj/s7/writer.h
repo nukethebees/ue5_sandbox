@@ -12,12 +12,11 @@
 #include <ioj/virtual_array.h>
 
 #include <lispb/form_builder.h>
-#include <lispb/sexpr_renderer.h>
+#include <lispb/sexpr_ir.h>
 
 #include <array>
 #include <concepts>
 #include <optional>
-#include <string>
 #include <string_view>
 #include <type_traits>
 #include <vector>
@@ -46,7 +45,8 @@ auto write(SExprIR& ir, T const value) -> Expr {
 
 template <std::floating_point T>
 auto write(SExprIR& ir, T const value) -> Expr {
-    return ir.atom(format_real(value));
+    RealBuffer buffer;
+    return ir.atom(format_real(value, buffer));
 }
 
 template <typename T>
@@ -55,7 +55,7 @@ auto write(SExprIR& ir, T const value) -> Expr {
     return ir.quote(to_serialized_string(value));
 }
 
-inline auto write(SExprIR& ir, std::string const& value) -> Expr {
+inline auto write(SExprIR& ir, std::string_view value) -> Expr {
     return ir.string(value);
 }
 
@@ -139,10 +139,4 @@ auto write(SExprIR& ir, T const& value, std::string_view constructor) -> Expr {
     return form.build();
 }
 
-template <typename T>
-auto serialize(T const& value) -> std::string {
-    SExprIR ir;
-    auto const expression{write(ir, value)};
-    return lispb::SExprRenderer{ir}.render(expression);
-}
 }
