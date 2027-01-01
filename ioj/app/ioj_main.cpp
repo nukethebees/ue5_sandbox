@@ -35,10 +35,6 @@
 
 namespace ioj {
 namespace {
-struct SdlLifetime {
-    ~SdlLifetime() { SDL_Quit(); }
-};
-
 auto select_level(FileManager& files,
                   ApplicationErrors& errors,
                   std::string_view input,
@@ -110,8 +106,6 @@ auto run_game(CliArgs const& args, Strings& strings, ApplicationErrors& errors)
     auto ast{levels::authoring::read_script_file(sources, *path, std::nullopt, "level-definition")};
     auto definition{levels::authoring::parse_level(ast, ast.root, strings)};
 
-    SDL_SetMainReady();
-    SdlLifetime const sdl;
     Application application;
     if (args.launch_display_mode != LaunchDisplayMode::Headless) {
         SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -157,6 +151,8 @@ auto run_game(CliArgs const& args, Strings& strings, ApplicationErrors& errors)
 }
 
 auto main(int argc, char** argv) -> int {
+    SDL_SetMainReady();
+
     attach_parent_console();
 
     Strings strings;
@@ -171,6 +167,7 @@ auto main(int argc, char** argv) -> int {
     run_game(*cli_args, strings, errors);
 
     errors.report();
+    SDL_Quit();
     return errors.has_fatal() ? 1 : 0;
 }
 }
