@@ -7,7 +7,9 @@ target_link_libraries(ioj
 
 target_sources(ioj
   PRIVATE
-    "renderer.cpp"
+    gpu_device.cpp
+    gpu_instance.cpp
+    renderer.cpp
 )
 
 target_include_directories(ioj
