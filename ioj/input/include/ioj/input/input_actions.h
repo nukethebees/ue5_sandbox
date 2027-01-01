@@ -7,82 +7,25 @@
 #include "ioj/min_max.h"
 
 #include <array>
-#include <cassert>
 #include <cstdint>
 namespace ioj::host {
 // Logical bit width: 2.
 enum class PlayerAction : std::uint8_t {
-    OpenPause = 0,
-    RequestResume = 1,
-    ToggleSimulationPause = 2,
-    ToggleCameraLock = 3,
+    ToggleFullscreen = 0,
+    ToggleSimulationPause = 1,
+    ToggleCameraLock = 2,
 };
 } // namespace ioj::host
 namespace ioj {
 template <>
 inline constexpr MinMax<host::PlayerAction> enum_range<host::PlayerAction>{
-    host::PlayerAction::OpenPause, host::PlayerAction::ToggleCameraLock};
-} // namespace ioj
-namespace ioj::host {
-// Logical bit width: 2.
-enum class PauseMenuItem : std::uint8_t {
-    Resume = 0,
-    LevelSelect = 1,
-    Quit = 2,
-};
-[[nodiscard]] constexpr PauseMenuItem cycle_next(PauseMenuItem const value) noexcept {
-    switch (value) {
-        case PauseMenuItem::Resume: {
-            return PauseMenuItem::LevelSelect;
-        }
-        case PauseMenuItem::LevelSelect: {
-            return PauseMenuItem::Quit;
-        }
-        case PauseMenuItem::Quit: {
-            return PauseMenuItem::Resume;
-        }
-        default: {
-            assert((false));
-            return value;
-        }
-    }
-}
-[[nodiscard]] constexpr PauseMenuItem cycle_previous(PauseMenuItem const value) noexcept {
-    switch (value) {
-        case PauseMenuItem::Resume: {
-            return PauseMenuItem::Quit;
-        }
-        case PauseMenuItem::LevelSelect: {
-            return PauseMenuItem::Resume;
-        }
-        case PauseMenuItem::Quit: {
-            return PauseMenuItem::LevelSelect;
-        }
-        default: {
-            assert((false));
-            return value;
-        }
-    }
-}
-} // namespace ioj::host
-namespace ioj {
-template <>
-inline constexpr MinMax<host::PauseMenuItem> enum_range<host::PauseMenuItem>{
-    host::PauseMenuItem::Resume, host::PauseMenuItem::Quit};
+    host::PlayerAction::ToggleFullscreen, host::PlayerAction::ToggleCameraLock};
 } // namespace ioj
 namespace ioj {
 template <>
 struct EnumTraits<host::PlayerAction> {
-    static constexpr std::array values{host::PlayerAction::OpenPause,
-                                       host::PlayerAction::RequestResume,
+    static constexpr std::array values{host::PlayerAction::ToggleFullscreen,
                                        host::PlayerAction::ToggleSimulationPause,
                                        host::PlayerAction::ToggleCameraLock};
-};
-} // namespace ioj
-namespace ioj {
-template <>
-struct EnumTraits<host::PauseMenuItem> {
-    static constexpr std::array values{
-        host::PauseMenuItem::Resume, host::PauseMenuItem::LevelSelect, host::PauseMenuItem::Quit};
 };
 } // namespace ioj

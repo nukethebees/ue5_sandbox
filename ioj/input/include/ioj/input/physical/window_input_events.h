@@ -8,21 +8,18 @@
 #include <compare>
 #include <cstdint>
 namespace ioj {
-struct WindowInputEvents : PackedValueBase<WindowInputEvents, PackedStorage<std::uint8_t, 3>{}> {
+struct WindowInputEvents : PackedValueBase<WindowInputEvents, PackedStorage<std::uint8_t, 2>{}> {
   public:
-    using Base = PackedValueBase<WindowInputEvents, PackedStorage<std::uint8_t, 3>{}>;
+    using Base = PackedValueBase<WindowInputEvents, PackedStorage<std::uint8_t, 2>{}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr PackedField<storage_type, bool, 0, 1> close_requested_layout{};
     static constexpr PackedField<storage_type, bool, 1, 1> viewport_changed_layout{};
-    static constexpr PackedField<storage_type, bool, 2, 1> keyboard_changed_layout{};
     constexpr WindowInputEvents() noexcept = default;
     constexpr explicit WindowInputEvents(bool const close_requested_value,
-                                         bool const viewport_changed_value,
-                                         bool const keyboard_changed_value) noexcept
+                                         bool const viewport_changed_value) noexcept
         : Base{static_cast<storage_type>(
               packed_pack<decltype(close_requested_layout)>(close_requested_value) |
-              packed_pack<decltype(viewport_changed_layout)>(viewport_changed_value) |
-              packed_pack<decltype(keyboard_changed_layout)>(keyboard_changed_value))} {}
+              packed_pack<decltype(viewport_changed_layout)>(viewport_changed_value))} {}
     [[nodiscard]] constexpr auto operator<=>(WindowInputEvents const&) const noexcept = default;
     [[nodiscard]] constexpr bool close_requested() const noexcept {
         return extract<decltype(close_requested_layout)>();
@@ -35,12 +32,6 @@ struct WindowInputEvents : PackedValueBase<WindowInputEvents, PackedStorage<std:
     }
     constexpr void set_viewport_changed(bool const value) noexcept {
         insert<decltype(viewport_changed_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool keyboard_changed() const noexcept {
-        return extract<decltype(keyboard_changed_layout)>();
-    }
-    constexpr void set_keyboard_changed(bool const value) noexcept {
-        insert<decltype(keyboard_changed_layout)>(value);
     }
 };
 } // namespace ioj

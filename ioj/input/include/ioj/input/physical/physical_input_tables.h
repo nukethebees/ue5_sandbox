@@ -102,18 +102,11 @@ struct PhysicalButtonsRows {
         return self.states() + first;
     }
 
-    auto repeats() noexcept -> bool* { return repeats_; }
-    auto repeats() const noexcept -> bool const* { return repeats_; }
-    auto repeats(this auto& self, std::uint32_t first) noexcept {
-        assert((first <= self.size_));
-        return self.repeats() + first;
-    }
-
   private:
     static constexpr auto commitment_unit{memory::commitment_granularity};
     static constexpr std::size_t column_reservation{2147483648ULL};
     static constexpr std::size_t column_stride{column_reservation + commitment_unit};
-    static constexpr std::size_t reservation_size{3ULL * column_stride + column_reservation};
+    static constexpr std::size_t reservation_size{2ULL * column_stride + column_reservation};
 
     void take_storage(PhysicalButtonsRows& other) noexcept {
         base_ = std::exchange(other.base_, {});
@@ -122,7 +115,6 @@ struct PhysicalButtonsRows {
         keys_ = std::exchange(other.keys_, {});
         modifiers_ = std::exchange(other.modifiers_, {});
         states_ = std::exchange(other.states_, {});
-        repeats_ = std::exchange(other.repeats_, {});
     }
 
     void initialise_storage() noexcept {
@@ -133,7 +125,6 @@ struct PhysicalButtonsRows {
             std::launder(reinterpret_cast<host::Modifiers*>(base_ + column_stride + 64ULL));
         states_ =
             std::launder(reinterpret_cast<ButtonState*>(base_ + 2ULL * column_stride + 128ULL));
-        repeats_ = std::launder(reinterpret_cast<bool*>(base_ + 3ULL * column_stride + 192ULL));
     }
 
     void unchecked_grow(std::uint32_t required) noexcept {
@@ -146,7 +137,7 @@ struct PhysicalButtonsRows {
         } else {
             previous_2 = (old_capacity * 2ULL + 64ULL + commitment_unit - 1) / commitment_unit *
                          commitment_unit;
-            previous_1 = (static_cast<std::size_t>(old_capacity) + 192ULL + commitment_unit - 1) /
+            previous_1 = (static_cast<std::size_t>(old_capacity) + 128ULL + commitment_unit - 1) /
                          commitment_unit * commitment_unit;
         }
 
@@ -161,17 +152,16 @@ struct PhysicalButtonsRows {
             memory::commit_bytes_64k(start_2 + column_stride, additional_2);
         }
 
-        auto const next_1{(static_cast<std::size_t>(required) + 192ULL + commitment_unit - 1) /
+        auto const next_1{(static_cast<std::size_t>(required) + 128ULL + commitment_unit - 1) /
                           commitment_unit * commitment_unit};
         auto const additional_1{next_1 - previous_1};
         if (additional_1 > 0) {
             auto* const start_1{base + previous_1};
 
             memory::commit_bytes_64k(start_1 + 2ULL * column_stride, additional_1);
-            memory::commit_bytes_64k(start_1 + 3ULL * column_stride, additional_1);
         }
 
-        capacity_ = static_cast<std::uint32_t>(std::min((next_2 - 64ULL) / 2ULL, next_1 - 192ULL));
+        capacity_ = static_cast<std::uint32_t>(std::min((next_2 - 64ULL) / 2ULL, next_1 - 128ULL));
     }
 
     std::byte* base_{nullptr};
@@ -181,185 +171,6 @@ struct PhysicalButtonsRows {
     PhysicalKey* keys_{nullptr};
     host::Modifiers* modifiers_{nullptr};
     ButtonState* states_{nullptr};
-    bool* repeats_{nullptr};
-};
-struct PhysicalPointerButtonsRows {
-    PhysicalPointerButtonsRows() noexcept = default;
-
-    ~PhysicalPointerButtonsRows() noexcept { ioj::memory::release_bytes(base_); }
-
-    PhysicalPointerButtonsRows(PhysicalPointerButtonsRows const&) = delete;
-    auto operator=(PhysicalPointerButtonsRows const&) -> PhysicalPointerButtonsRows& = delete;
-
-    PhysicalPointerButtonsRows(PhysicalPointerButtonsRows&& other) noexcept { take_storage(other); }
-
-    auto operator=(PhysicalPointerButtonsRows&& other) noexcept -> PhysicalPointerButtonsRows& {
-        if (this != &other) {
-            memory::release_bytes(base_);
-            take_storage(other);
-        }
-
-        return *this;
-    }
-
-    auto size() const noexcept -> std::uint32_t { return size_; }
-    auto capacity() const noexcept -> std::uint32_t { return capacity_; }
-    static constexpr auto max_size() noexcept -> std::uint32_t { return 268435456; }
-
-    void reserve(std::uint32_t required) noexcept {
-        if (required > capacity_) [[unlikely]] {
-            ioj::require(required <= max_size(), "Table reservation exceeded");
-
-            unchecked_grow(required);
-        }
-    }
-
-    void resize_uninitialised(std::uint32_t size) noexcept {
-        reserve(size);
-        size_ = size;
-    }
-
-    void unchecked_resize(std::uint32_t size) noexcept {
-        assert((size <= capacity_));
-
-        size_ = size;
-    }
-
-    auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {
-        auto const first{size_};
-        assert((count <= capacity_ - first));
-
-        size_ = first + count;
-        return first;
-    }
-
-    void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
-        auto& [base, rows, committed, ... columns]{self};
-        assert((index < rows));
-
-        auto const last{--rows};
-        if (index != last) {
-            template for (auto* column : {columns...}) {
-                column[index] = column[last];
-            }
-        }
-    }
-
-    void reset() noexcept { size_ = 0; }
-
-    auto positions() noexcept -> Vector2f* { return positions_; }
-    auto positions() const noexcept -> Vector2f const* { return positions_; }
-    auto positions(this auto& self, std::uint32_t first) noexcept {
-        assert((first <= self.size_));
-        return self.positions() + first;
-    }
-
-    auto keys() noexcept -> PhysicalKey* { return keys_; }
-    auto keys() const noexcept -> PhysicalKey const* { return keys_; }
-    auto keys(this auto& self, std::uint32_t first) noexcept {
-        assert((first <= self.size_));
-        return self.keys() + first;
-    }
-
-    auto states() noexcept -> ButtonState* { return states_; }
-    auto states() const noexcept -> ButtonState const* { return states_; }
-    auto states(this auto& self, std::uint32_t first) noexcept {
-        assert((first <= self.size_));
-        return self.states() + first;
-    }
-
-    auto clicks() noexcept -> std::uint8_t* { return clicks_; }
-    auto clicks() const noexcept -> std::uint8_t const* { return clicks_; }
-    auto clicks(this auto& self, std::uint32_t first) noexcept {
-        assert((first <= self.size_));
-        return self.clicks() + first;
-    }
-
-  private:
-    static constexpr auto commitment_unit{memory::commitment_granularity};
-    static constexpr std::size_t column_reservation{2147483648ULL};
-    static constexpr std::size_t column_stride{column_reservation + commitment_unit};
-    static constexpr std::size_t reservation_size{3ULL * column_stride + column_reservation};
-
-    void take_storage(PhysicalPointerButtonsRows& other) noexcept {
-        base_ = std::exchange(other.base_, {});
-        size_ = std::exchange(other.size_, {});
-        capacity_ = std::exchange(other.capacity_, {});
-        positions_ = std::exchange(other.positions_, {});
-        keys_ = std::exchange(other.keys_, {});
-        states_ = std::exchange(other.states_, {});
-        clicks_ = std::exchange(other.clicks_, {});
-    }
-
-    void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes_64k(reservation_size);
-
-        positions_ = std::launder(reinterpret_cast<Vector2f*>(base_));
-        keys_ = std::launder(reinterpret_cast<PhysicalKey*>(base_ + column_stride + 64ULL));
-        states_ =
-            std::launder(reinterpret_cast<ButtonState*>(base_ + 2ULL * column_stride + 128ULL));
-        clicks_ =
-            std::launder(reinterpret_cast<std::uint8_t*>(base_ + 3ULL * column_stride + 192ULL));
-    }
-
-    void unchecked_grow(std::uint32_t required) noexcept {
-        auto const old_capacity{capacity_};
-        std::size_t previous_8{};
-        std::size_t previous_2{};
-        std::size_t previous_1{};
-
-        if (old_capacity == 0U) {
-            initialise_storage();
-        } else {
-            previous_8 =
-                (old_capacity * 8ULL + commitment_unit - 1) / commitment_unit * commitment_unit;
-            previous_2 = (old_capacity * 2ULL + 64ULL + commitment_unit - 1) / commitment_unit *
-                         commitment_unit;
-            previous_1 = (static_cast<std::size_t>(old_capacity) + 192ULL + commitment_unit - 1) /
-                         commitment_unit * commitment_unit;
-        }
-
-        auto* const base{base_};
-        auto const next_8{(required * 8ULL + commitment_unit - 1) / commitment_unit *
-                          commitment_unit};
-        auto const additional_8{next_8 - previous_8};
-        if (additional_8 > 0) {
-            auto* const start_8{base + previous_8};
-
-            memory::commit_bytes_64k(start_8, additional_8);
-        }
-
-        auto const next_2{(required * 2ULL + 64ULL + commitment_unit - 1) / commitment_unit *
-                          commitment_unit};
-        auto const additional_2{next_2 - previous_2};
-        if (additional_2 > 0) {
-            auto* const start_2{base + previous_2};
-
-            memory::commit_bytes_64k(start_2 + column_stride, additional_2);
-        }
-
-        auto const next_1{(static_cast<std::size_t>(required) + 192ULL + commitment_unit - 1) /
-                          commitment_unit * commitment_unit};
-        auto const additional_1{next_1 - previous_1};
-        if (additional_1 > 0) {
-            auto* const start_1{base + previous_1};
-
-            memory::commit_bytes_64k(start_1 + 2ULL * column_stride, additional_1);
-            memory::commit_bytes_64k(start_1 + 3ULL * column_stride, additional_1);
-        }
-
-        capacity_ = static_cast<std::uint32_t>(
-            std::min({next_8 / 8ULL, (next_2 - 64ULL) / 2ULL, next_1 - 192ULL}));
-    }
-
-    std::byte* base_{nullptr};
-    std::uint32_t size_{0};
-    std::uint32_t capacity_{0};
-
-    Vector2f* positions_{nullptr};
-    PhysicalKey* keys_{nullptr};
-    ButtonState* states_{nullptr};
-    std::uint8_t* clicks_{nullptr};
 };
 struct PhysicalAxesRows {
     PhysicalAxesRows() noexcept = default;
@@ -524,134 +335,6 @@ struct PhysicalMotionsRows {
 
     auto size() const noexcept -> std::uint32_t { return size_; }
     auto capacity() const noexcept -> std::uint32_t { return capacity_; }
-    static constexpr auto max_size() noexcept -> std::uint32_t { return 268435448; }
-
-    void reserve(std::uint32_t required) noexcept {
-        if (required > capacity_) [[unlikely]] {
-            ioj::require(required <= max_size(), "Table reservation exceeded");
-
-            unchecked_grow(required);
-        }
-    }
-
-    void resize_uninitialised(std::uint32_t size) noexcept {
-        reserve(size);
-        size_ = size;
-    }
-
-    void unchecked_resize(std::uint32_t size) noexcept {
-        assert((size <= capacity_));
-
-        size_ = size;
-    }
-
-    auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {
-        auto const first{size_};
-        assert((count <= capacity_ - first));
-
-        size_ = first + count;
-        return first;
-    }
-
-    void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
-        auto& [base, rows, committed, ... columns]{self};
-        assert((index < rows));
-
-        auto const last{--rows};
-        if (index != last) {
-            template for (auto* column : {columns...}) {
-                column[index] = column[last];
-            }
-        }
-    }
-
-    void reset() noexcept { size_ = 0; }
-
-    auto positions() noexcept -> Vector2f* { return positions_; }
-    auto positions() const noexcept -> Vector2f const* { return positions_; }
-    auto positions(this auto& self, std::uint32_t first) noexcept {
-        assert((first <= self.size_));
-        return self.positions() + first;
-    }
-
-    auto deltas() noexcept -> Vector2f* { return deltas_; }
-    auto deltas() const noexcept -> Vector2f const* { return deltas_; }
-    auto deltas(this auto& self, std::uint32_t first) noexcept {
-        assert((first <= self.size_));
-        return self.deltas() + first;
-    }
-
-  private:
-    static constexpr auto commitment_unit{memory::commitment_granularity};
-    static constexpr std::size_t column_reservation{2147483648ULL};
-    static constexpr std::size_t column_stride{column_reservation + commitment_unit};
-    static constexpr std::size_t reservation_size{column_stride + column_reservation};
-
-    void take_storage(PhysicalMotionsRows& other) noexcept {
-        base_ = std::exchange(other.base_, {});
-        size_ = std::exchange(other.size_, {});
-        capacity_ = std::exchange(other.capacity_, {});
-        positions_ = std::exchange(other.positions_, {});
-        deltas_ = std::exchange(other.deltas_, {});
-    }
-
-    void initialise_storage() noexcept {
-        base_ = memory::reserve_bytes_64k(reservation_size);
-
-        positions_ = std::launder(reinterpret_cast<Vector2f*>(base_));
-        deltas_ = std::launder(reinterpret_cast<Vector2f*>(base_ + column_stride + 64ULL));
-    }
-
-    void unchecked_grow(std::uint32_t required) noexcept {
-        auto const old_capacity{capacity_};
-        std::size_t previous{};
-
-        if (old_capacity == 0U) {
-            initialise_storage();
-        } else {
-            previous = old_capacity * 8ULL + 64ULL;
-        }
-
-        auto* const base{base_};
-        auto const next{(required * 8ULL + 64ULL + commitment_unit - 1) / commitment_unit *
-                        commitment_unit};
-        auto const additional{next - previous};
-        auto* const start{base + previous};
-
-        memory::commit_bytes_64k(start, additional);
-        memory::commit_bytes_64k(start + column_stride, additional);
-
-        capacity_ = static_cast<std::uint32_t>((next - 64ULL) / 8ULL);
-    }
-
-    std::byte* base_{nullptr};
-    std::uint32_t size_{0};
-    std::uint32_t capacity_{0};
-
-    Vector2f* positions_{nullptr};
-    Vector2f* deltas_{nullptr};
-};
-struct PhysicalWheelsRows {
-    PhysicalWheelsRows() noexcept = default;
-
-    ~PhysicalWheelsRows() noexcept { ioj::memory::release_bytes(base_); }
-
-    PhysicalWheelsRows(PhysicalWheelsRows const&) = delete;
-    auto operator=(PhysicalWheelsRows const&) -> PhysicalWheelsRows& = delete;
-
-    PhysicalWheelsRows(PhysicalWheelsRows&& other) noexcept { take_storage(other); }
-
-    auto operator=(PhysicalWheelsRows&& other) noexcept -> PhysicalWheelsRows& {
-        if (this != &other) {
-            memory::release_bytes(base_);
-            take_storage(other);
-        }
-
-        return *this;
-    }
-
-    auto size() const noexcept -> std::uint32_t { return size_; }
-    auto capacity() const noexcept -> std::uint32_t { return capacity_; }
     static constexpr auto max_size() noexcept -> std::uint32_t { return 268435456; }
 
     void reserve(std::uint32_t required) noexcept {
@@ -695,12 +378,122 @@ struct PhysicalWheelsRows {
 
     void reset() noexcept { size_ = 0; }
 
-    auto positions() noexcept -> Vector2f* { return positions_; }
-    auto positions() const noexcept -> Vector2f const* { return positions_; }
-    auto positions(this auto& self, std::uint32_t first) noexcept {
+    auto deltas() noexcept -> Vector2f* { return deltas_; }
+    auto deltas() const noexcept -> Vector2f const* { return deltas_; }
+    auto deltas(this auto& self, std::uint32_t first) noexcept {
         assert((first <= self.size_));
-        return self.positions() + first;
+        return self.deltas() + first;
     }
+
+  private:
+    static constexpr auto commitment_unit{memory::commitment_granularity};
+    static constexpr std::size_t column_reservation{2147483648ULL};
+    static constexpr std::size_t column_stride{column_reservation + commitment_unit};
+    static constexpr std::size_t reservation_size{column_reservation};
+
+    void take_storage(PhysicalMotionsRows& other) noexcept {
+        base_ = std::exchange(other.base_, {});
+        size_ = std::exchange(other.size_, {});
+        capacity_ = std::exchange(other.capacity_, {});
+        deltas_ = std::exchange(other.deltas_, {});
+    }
+
+    void initialise_storage() noexcept {
+        base_ = memory::reserve_bytes_64k(reservation_size);
+
+        deltas_ = std::launder(reinterpret_cast<Vector2f*>(base_));
+    }
+
+    void unchecked_grow(std::uint32_t required) noexcept {
+        auto const old_capacity{capacity_};
+        std::size_t previous{};
+
+        if (old_capacity == 0U) {
+            initialise_storage();
+        } else {
+            previous = old_capacity * 8ULL;
+        }
+
+        auto* const base{base_};
+        auto const next{(required * 8ULL + commitment_unit - 1) / commitment_unit *
+                        commitment_unit};
+        auto const additional{next - previous};
+        auto* const start{base + previous};
+
+        memory::commit_bytes_64k(start, additional);
+
+        capacity_ = static_cast<std::uint32_t>(next / 8ULL);
+    }
+
+    std::byte* base_{nullptr};
+    std::uint32_t size_{0};
+    std::uint32_t capacity_{0};
+
+    Vector2f* deltas_{nullptr};
+};
+struct PhysicalWheelsRows {
+    PhysicalWheelsRows() noexcept = default;
+
+    ~PhysicalWheelsRows() noexcept { ioj::memory::release_bytes(base_); }
+
+    PhysicalWheelsRows(PhysicalWheelsRows const&) = delete;
+    auto operator=(PhysicalWheelsRows const&) -> PhysicalWheelsRows& = delete;
+
+    PhysicalWheelsRows(PhysicalWheelsRows&& other) noexcept { take_storage(other); }
+
+    auto operator=(PhysicalWheelsRows&& other) noexcept -> PhysicalWheelsRows& {
+        if (this != &other) {
+            memory::release_bytes(base_);
+            take_storage(other);
+        }
+
+        return *this;
+    }
+
+    auto size() const noexcept -> std::uint32_t { return size_; }
+    auto capacity() const noexcept -> std::uint32_t { return capacity_; }
+    static constexpr auto max_size() noexcept -> std::uint32_t { return 536870912; }
+
+    void reserve(std::uint32_t required) noexcept {
+        if (required > capacity_) [[unlikely]] {
+            ioj::require(required <= max_size(), "Table reservation exceeded");
+
+            unchecked_grow(required);
+        }
+    }
+
+    void resize_uninitialised(std::uint32_t size) noexcept {
+        reserve(size);
+        size_ = size;
+    }
+
+    void unchecked_resize(std::uint32_t size) noexcept {
+        assert((size <= capacity_));
+
+        size_ = size;
+    }
+
+    auto unchecked_add_uninitialised(std::uint32_t count) noexcept -> std::uint32_t {
+        auto const first{size_};
+        assert((count <= capacity_ - first));
+
+        size_ = first + count;
+        return first;
+    }
+
+    void unchecked_remove_at_swap(this auto& self, std::uint32_t index) noexcept {
+        auto& [base, rows, committed, ... columns]{self};
+        assert((index < rows));
+
+        auto const last{--rows};
+        if (index != last) {
+            template for (auto* column : {columns...}) {
+                column[index] = column[last];
+            }
+        }
+    }
+
+    void reset() noexcept { size_ = 0; }
 
     auto steps() noexcept -> float* { return steps_; }
     auto steps() const noexcept -> float const* { return steps_; }
@@ -713,64 +506,46 @@ struct PhysicalWheelsRows {
     static constexpr auto commitment_unit{memory::commitment_granularity};
     static constexpr std::size_t column_reservation{2147483648ULL};
     static constexpr std::size_t column_stride{column_reservation + commitment_unit};
-    static constexpr std::size_t reservation_size{column_stride + column_reservation};
+    static constexpr std::size_t reservation_size{column_reservation};
 
     void take_storage(PhysicalWheelsRows& other) noexcept {
         base_ = std::exchange(other.base_, {});
         size_ = std::exchange(other.size_, {});
         capacity_ = std::exchange(other.capacity_, {});
-        positions_ = std::exchange(other.positions_, {});
         steps_ = std::exchange(other.steps_, {});
     }
 
     void initialise_storage() noexcept {
         base_ = memory::reserve_bytes_64k(reservation_size);
 
-        positions_ = std::launder(reinterpret_cast<Vector2f*>(base_));
-        steps_ = std::launder(reinterpret_cast<float*>(base_ + column_stride + 64ULL));
+        steps_ = std::launder(reinterpret_cast<float*>(base_));
     }
 
     void unchecked_grow(std::uint32_t required) noexcept {
         auto const old_capacity{capacity_};
-        std::size_t previous_8{};
-        std::size_t previous_4{};
+        std::size_t previous{};
 
         if (old_capacity == 0U) {
             initialise_storage();
         } else {
-            previous_8 =
-                (old_capacity * 8ULL + commitment_unit - 1) / commitment_unit * commitment_unit;
-            previous_4 = (old_capacity * 4ULL + 64ULL + commitment_unit - 1) / commitment_unit *
-                         commitment_unit;
+            previous = old_capacity * 4ULL;
         }
 
         auto* const base{base_};
-        auto const next_8{(required * 8ULL + commitment_unit - 1) / commitment_unit *
-                          commitment_unit};
-        auto const additional_8{next_8 - previous_8};
-        if (additional_8 > 0) {
-            auto* const start_8{base + previous_8};
+        auto const next{(required * 4ULL + commitment_unit - 1) / commitment_unit *
+                        commitment_unit};
+        auto const additional{next - previous};
+        auto* const start{base + previous};
 
-            memory::commit_bytes_64k(start_8, additional_8);
-        }
+        memory::commit_bytes_64k(start, additional);
 
-        auto const next_4{(required * 4ULL + 64ULL + commitment_unit - 1) / commitment_unit *
-                          commitment_unit};
-        auto const additional_4{next_4 - previous_4};
-        if (additional_4 > 0) {
-            auto* const start_4{base + previous_4};
-
-            memory::commit_bytes_64k(start_4 + column_stride, additional_4);
-        }
-
-        capacity_ = static_cast<std::uint32_t>(std::min(next_8 / 8ULL, (next_4 - 64ULL) / 4ULL));
+        capacity_ = static_cast<std::uint32_t>(next / 4ULL);
     }
 
     std::byte* base_{nullptr};
     std::uint32_t size_{0};
     std::uint32_t capacity_{0};
 
-    Vector2f* positions_{nullptr};
     float* steps_{nullptr};
 };
 } // namespace ioj

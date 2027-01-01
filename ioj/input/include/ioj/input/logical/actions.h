@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "ioj/enum_strings.h"
 #include "ioj/enum_traits.h"
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
@@ -32,25 +31,9 @@ enum class DigitalAction : std::uint8_t {
     ObserverDown = 12,
     ObserverFast = 13,
     ObserverToggleLook = 14,
-    MenuUp = 15,
-    MenuDown = 16,
-    MenuLeft = 17,
-    MenuRight = 18,
-    MenuNext = 19,
-    MenuPrevious = 20,
-    MenuAccept = 21,
-    MenuBack = 22,
-    ToggleSimulationPause = 23,
-    ToggleCameraLock = 24,
+    ToggleSimulationPause = 15,
+    ToggleCameraLock = 16,
 };
-inline constexpr std::array<DigitalAction, 4ULL> digital_action_repeatable_navigation_values{
-    DigitalAction::MenuUp,
-    DigitalAction::MenuDown,
-    DigitalAction::MenuLeft,
-    DigitalAction::MenuRight};
-[[nodiscard]] constexpr bool is_repeatable_navigation(DigitalAction const value) noexcept {
-    return value >= DigitalAction::MenuUp && value <= DigitalAction::MenuRight;
-}
 } // namespace ioj
 namespace ioj {
 template <>
@@ -82,28 +65,15 @@ inline constexpr MinMax<Axis2dAction> enum_range<Axis2dAction>{Axis2dAction::Fli
 } // namespace ioj
 namespace ioj {
 // Logical bit width: 2.
-enum class MenuInputMode : std::uint8_t {
-    Navigation = 0,
-    BindingCapture = 1,
-    TextEntry = 2,
-};
-} // namespace ioj
-namespace ioj {
-template <>
-inline constexpr MinMax<MenuInputMode> enum_range<MenuInputMode>{MenuInputMode::Navigation,
-                                                                 MenuInputMode::TextEntry};
-} // namespace ioj
-namespace ioj {
-// Logical bit width: 2.
 enum class InputContext : std::uint8_t {
-    Menu = 0,
+    Inactive = 0,
     Gameplay = 1,
     Observer = 2,
 };
 } // namespace ioj
 namespace ioj {
 template <>
-inline constexpr MinMax<InputContext> enum_range<InputContext>{InputContext::Menu,
+inline constexpr MinMax<InputContext> enum_range<InputContext>{InputContext::Inactive,
                                                                InputContext::Observer};
 } // namespace ioj
 namespace ioj {
@@ -117,130 +87,6 @@ namespace ioj {
 template <>
 inline constexpr MinMax<ObserverLookMode> enum_range<ObserverLookMode>{ObserverLookMode::Pointer,
                                                                        ObserverLookMode::Camera};
-} // namespace ioj
-namespace ioj {
-// Logical bit width: 3.
-enum class MenuCommand : std::uint8_t {
-    Up = 0,
-    Down = 1,
-    Left = 2,
-    Right = 3,
-    Next = 4,
-    Previous = 5,
-    Accept = 6,
-    Back = 7,
-};
-inline constexpr std::array<MenuCommand, 2ULL> menu_command_single_press_values{MenuCommand::Accept,
-                                                                                MenuCommand::Back};
-[[nodiscard]] constexpr bool is_single_press(MenuCommand const value) noexcept {
-    return value >= MenuCommand::Accept && value <= MenuCommand::Back;
-}
-} // namespace ioj
-namespace ioj {
-template <>
-inline constexpr MinMax<MenuCommand> enum_range<MenuCommand>{MenuCommand::Up, MenuCommand::Back};
-} // namespace ioj
-namespace ioj {
-// Logical bit width: 4.
-enum class MainMenuItem : std::uint8_t {
-    SelectLevel = 0,
-    LevelEditor = 1,
-    Video = 2,
-    Gameplay = 3,
-    Audio = 4,
-    Controls = 5,
-    Accessibility = 6,
-    System = 7,
-    Quit = 8,
-};
-[[nodiscard]] constexpr MainMenuItem cycle_next(MainMenuItem const value) noexcept {
-    switch (value) {
-        case MainMenuItem::SelectLevel: {
-            return MainMenuItem::LevelEditor;
-        }
-        case MainMenuItem::LevelEditor: {
-            return MainMenuItem::Video;
-        }
-        case MainMenuItem::Video: {
-            return MainMenuItem::Gameplay;
-        }
-        case MainMenuItem::Gameplay: {
-            return MainMenuItem::Audio;
-        }
-        case MainMenuItem::Audio: {
-            return MainMenuItem::Controls;
-        }
-        case MainMenuItem::Controls: {
-            return MainMenuItem::Accessibility;
-        }
-        case MainMenuItem::Accessibility: {
-            return MainMenuItem::System;
-        }
-        case MainMenuItem::System: {
-            return MainMenuItem::Quit;
-        }
-        case MainMenuItem::Quit: {
-            return MainMenuItem::SelectLevel;
-        }
-        default: {
-            assert((false));
-            return value;
-        }
-    }
-}
-[[nodiscard]] constexpr MainMenuItem cycle_previous(MainMenuItem const value) noexcept {
-    switch (value) {
-        case MainMenuItem::SelectLevel: {
-            return MainMenuItem::Quit;
-        }
-        case MainMenuItem::LevelEditor: {
-            return MainMenuItem::SelectLevel;
-        }
-        case MainMenuItem::Video: {
-            return MainMenuItem::LevelEditor;
-        }
-        case MainMenuItem::Gameplay: {
-            return MainMenuItem::Video;
-        }
-        case MainMenuItem::Audio: {
-            return MainMenuItem::Gameplay;
-        }
-        case MainMenuItem::Controls: {
-            return MainMenuItem::Audio;
-        }
-        case MainMenuItem::Accessibility: {
-            return MainMenuItem::Controls;
-        }
-        case MainMenuItem::System: {
-            return MainMenuItem::Accessibility;
-        }
-        case MainMenuItem::Quit: {
-            return MainMenuItem::System;
-        }
-        default: {
-            assert((false));
-            return value;
-        }
-    }
-}
-} // namespace ioj
-namespace ioj {
-template <>
-inline constexpr MinMax<MainMenuItem> enum_range<MainMenuItem>{MainMenuItem::SelectLevel,
-                                                               MainMenuItem::Quit};
-} // namespace ioj
-namespace ioj {
-// Logical bit width: 2.
-enum class BindingGroup : std::uint8_t {
-    Flight = 0,
-    Combat = 1,
-    Utility = 2,
-};
-} // namespace ioj
-namespace ioj {
-template <>
-inline constexpr MinMax<BindingGroup> enum_range<BindingGroup>{BindingGroup::Flight,
-                                                               BindingGroup::Utility};
 } // namespace ioj
 namespace ioj {
 // Logical bit width: 1.
@@ -267,9 +113,9 @@ template <>
 inline constexpr MinMax<FlightAxis> enum_range<FlightAxis>{FlightAxis::None, FlightAxis::Yaw};
 } // namespace ioj
 namespace ioj {
-struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint32_t, 25>{}> {
+struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint32_t, 17>{}> {
   public:
-    using Base = PackedValueBase<DigitalActions, PackedStorage<std::uint32_t, 25>{}>;
+    using Base = PackedValueBase<DigitalActions, PackedStorage<std::uint32_t, 17>{}>;
     using packed_integer_tag = packed::IntegerTag;
     static constexpr PackedField<storage_type, bool, 0, 1> pause_layout{};
     static constexpr PackedField<storage_type, bool, 1, 1> boost_layout{};
@@ -286,16 +132,8 @@ struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint3
     static constexpr PackedField<storage_type, bool, 12, 1> observer_down_layout{};
     static constexpr PackedField<storage_type, bool, 13, 1> observer_fast_layout{};
     static constexpr PackedField<storage_type, bool, 14, 1> observer_toggle_look_layout{};
-    static constexpr PackedField<storage_type, bool, 15, 1> menu_up_layout{};
-    static constexpr PackedField<storage_type, bool, 16, 1> menu_down_layout{};
-    static constexpr PackedField<storage_type, bool, 17, 1> menu_left_layout{};
-    static constexpr PackedField<storage_type, bool, 18, 1> menu_right_layout{};
-    static constexpr PackedField<storage_type, bool, 19, 1> menu_next_layout{};
-    static constexpr PackedField<storage_type, bool, 20, 1> menu_previous_layout{};
-    static constexpr PackedField<storage_type, bool, 21, 1> menu_accept_layout{};
-    static constexpr PackedField<storage_type, bool, 22, 1> menu_back_layout{};
-    static constexpr PackedField<storage_type, bool, 23, 1> toggle_simulation_pause_layout{};
-    static constexpr PackedField<storage_type, bool, 24, 1> toggle_camera_lock_layout{};
+    static constexpr PackedField<storage_type, bool, 15, 1> toggle_simulation_pause_layout{};
+    static constexpr PackedField<storage_type, bool, 16, 1> toggle_camera_lock_layout{};
     constexpr DigitalActions() noexcept = default;
     constexpr explicit DigitalActions(bool const pause_value,
                                       bool const boost_value,
@@ -312,14 +150,6 @@ struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint3
                                       bool const observer_down_value,
                                       bool const observer_fast_value,
                                       bool const observer_toggle_look_value,
-                                      bool const menu_up_value,
-                                      bool const menu_down_value,
-                                      bool const menu_left_value,
-                                      bool const menu_right_value,
-                                      bool const menu_next_value,
-                                      bool const menu_previous_value,
-                                      bool const menu_accept_value,
-                                      bool const menu_back_value,
                                       bool const toggle_simulation_pause_value,
                                       bool const toggle_camera_lock_value) noexcept
         : Base{static_cast<storage_type>(
@@ -338,14 +168,6 @@ struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint3
               packed_pack<decltype(observer_down_layout)>(observer_down_value) |
               packed_pack<decltype(observer_fast_layout)>(observer_fast_value) |
               packed_pack<decltype(observer_toggle_look_layout)>(observer_toggle_look_value) |
-              packed_pack<decltype(menu_up_layout)>(menu_up_value) |
-              packed_pack<decltype(menu_down_layout)>(menu_down_value) |
-              packed_pack<decltype(menu_left_layout)>(menu_left_value) |
-              packed_pack<decltype(menu_right_layout)>(menu_right_value) |
-              packed_pack<decltype(menu_next_layout)>(menu_next_value) |
-              packed_pack<decltype(menu_previous_layout)>(menu_previous_value) |
-              packed_pack<decltype(menu_accept_layout)>(menu_accept_value) |
-              packed_pack<decltype(menu_back_layout)>(menu_back_value) |
               packed_pack<decltype(toggle_simulation_pause_layout)>(toggle_simulation_pause_value) |
               packed_pack<decltype(toggle_camera_lock_layout)>(toggle_camera_lock_value))} {}
     [[nodiscard]] constexpr auto operator<=>(DigitalActions const&) const noexcept = default;
@@ -429,54 +251,6 @@ struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint3
     constexpr void set_observer_toggle_look(bool const value) noexcept {
         insert<decltype(observer_toggle_look_layout)>(value);
     }
-    [[nodiscard]] constexpr bool menu_up() const noexcept {
-        return extract<decltype(menu_up_layout)>();
-    }
-    constexpr void set_menu_up(bool const value) noexcept {
-        insert<decltype(menu_up_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool menu_down() const noexcept {
-        return extract<decltype(menu_down_layout)>();
-    }
-    constexpr void set_menu_down(bool const value) noexcept {
-        insert<decltype(menu_down_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool menu_left() const noexcept {
-        return extract<decltype(menu_left_layout)>();
-    }
-    constexpr void set_menu_left(bool const value) noexcept {
-        insert<decltype(menu_left_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool menu_right() const noexcept {
-        return extract<decltype(menu_right_layout)>();
-    }
-    constexpr void set_menu_right(bool const value) noexcept {
-        insert<decltype(menu_right_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool menu_next() const noexcept {
-        return extract<decltype(menu_next_layout)>();
-    }
-    constexpr void set_menu_next(bool const value) noexcept {
-        insert<decltype(menu_next_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool menu_previous() const noexcept {
-        return extract<decltype(menu_previous_layout)>();
-    }
-    constexpr void set_menu_previous(bool const value) noexcept {
-        insert<decltype(menu_previous_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool menu_accept() const noexcept {
-        return extract<decltype(menu_accept_layout)>();
-    }
-    constexpr void set_menu_accept(bool const value) noexcept {
-        insert<decltype(menu_accept_layout)>(value);
-    }
-    [[nodiscard]] constexpr bool menu_back() const noexcept {
-        return extract<decltype(menu_back_layout)>();
-    }
-    constexpr void set_menu_back(bool const value) noexcept {
-        insert<decltype(menu_back_layout)>(value);
-    }
     [[nodiscard]] constexpr bool toggle_simulation_pause() const noexcept {
         return extract<decltype(toggle_simulation_pause_layout)>();
     }
@@ -521,22 +295,6 @@ struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint3
                 return observer_fast();
             case DigitalAction::ObserverToggleLook:
                 return observer_toggle_look();
-            case DigitalAction::MenuUp:
-                return menu_up();
-            case DigitalAction::MenuDown:
-                return menu_down();
-            case DigitalAction::MenuLeft:
-                return menu_left();
-            case DigitalAction::MenuRight:
-                return menu_right();
-            case DigitalAction::MenuNext:
-                return menu_next();
-            case DigitalAction::MenuPrevious:
-                return menu_previous();
-            case DigitalAction::MenuAccept:
-                return menu_accept();
-            case DigitalAction::MenuBack:
-                return menu_back();
             case DigitalAction::ToggleSimulationPause:
                 return toggle_simulation_pause();
             case DigitalAction::ToggleCameraLock:
@@ -593,30 +351,6 @@ struct DigitalActions : PackedValueBase<DigitalActions, PackedStorage<std::uint3
             case DigitalAction::ObserverToggleLook:
                 set_observer_toggle_look(value);
                 return;
-            case DigitalAction::MenuUp:
-                set_menu_up(value);
-                return;
-            case DigitalAction::MenuDown:
-                set_menu_down(value);
-                return;
-            case DigitalAction::MenuLeft:
-                set_menu_left(value);
-                return;
-            case DigitalAction::MenuRight:
-                set_menu_right(value);
-                return;
-            case DigitalAction::MenuNext:
-                set_menu_next(value);
-                return;
-            case DigitalAction::MenuPrevious:
-                set_menu_previous(value);
-                return;
-            case DigitalAction::MenuAccept:
-                set_menu_accept(value);
-                return;
-            case DigitalAction::MenuBack:
-                set_menu_back(value);
-                return;
             case DigitalAction::ToggleSimulationPause:
                 set_toggle_simulation_pause(value);
                 return;
@@ -648,14 +382,6 @@ struct EnumTraits<DigitalAction> {
                                        DigitalAction::ObserverDown,
                                        DigitalAction::ObserverFast,
                                        DigitalAction::ObserverToggleLook,
-                                       DigitalAction::MenuUp,
-                                       DigitalAction::MenuDown,
-                                       DigitalAction::MenuLeft,
-                                       DigitalAction::MenuRight,
-                                       DigitalAction::MenuNext,
-                                       DigitalAction::MenuPrevious,
-                                       DigitalAction::MenuAccept,
-                                       DigitalAction::MenuBack,
                                        DigitalAction::ToggleSimulationPause,
                                        DigitalAction::ToggleCameraLock};
 };
@@ -682,56 +408,10 @@ template <>
 } // namespace ioj
 namespace ioj {
 template <>
-struct EnumTraits<MenuInputMode> {
-    static constexpr std::array values{
-        MenuInputMode::Navigation, MenuInputMode::BindingCapture, MenuInputMode::TextEntry};
-};
-} // namespace ioj
-namespace ioj {
-template <>
 struct EnumTraits<InputContext> {
     static constexpr std::array values{
-        InputContext::Menu, InputContext::Gameplay, InputContext::Observer};
+        InputContext::Inactive, InputContext::Gameplay, InputContext::Observer};
 };
-} // namespace ioj
-namespace ioj {
-template <>
-struct EnumTraits<MenuCommand> {
-    static constexpr std::array values{MenuCommand::Up,
-                                       MenuCommand::Down,
-                                       MenuCommand::Left,
-                                       MenuCommand::Right,
-                                       MenuCommand::Next,
-                                       MenuCommand::Previous,
-                                       MenuCommand::Accept,
-                                       MenuCommand::Back};
-};
-} // namespace ioj
-namespace ioj {
-template <>
-struct EnumTraits<MainMenuItem> {
-    static constexpr std::array values{MainMenuItem::SelectLevel,
-                                       MainMenuItem::LevelEditor,
-                                       MainMenuItem::Video,
-                                       MainMenuItem::Gameplay,
-                                       MainMenuItem::Audio,
-                                       MainMenuItem::Controls,
-                                       MainMenuItem::Accessibility,
-                                       MainMenuItem::System,
-                                       MainMenuItem::Quit};
-};
-} // namespace ioj
-namespace ioj {
-template <>
-struct EnumTraits<BindingGroup> {
-    static constexpr std::array values{
-        BindingGroup::Flight, BindingGroup::Combat, BindingGroup::Utility};
-};
-} // namespace ioj
-namespace ioj {
-template <>
-inline constexpr auto enum_strings<BindingGroup, Name>{
-    PackedStrings{"Flight\000Combat\000Utility", std::array<std::uint8_t, 4>{0, 7, 14, 22}}};
 } // namespace ioj
 namespace ioj {
 template <>

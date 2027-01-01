@@ -8,17 +8,15 @@
 
 #include <cstdint>
 namespace ioj {
-// Logical bit width: 4.
+// Logical bit width: 3.
 enum class PhysicalEventKind : std::uint8_t {
     Button = 0,
-    PointerButton = 1,
-    Axis = 2,
-    PointerMotion = 3,
-    Wheel = 4,
-    Text = 5,
-    Disconnect = 6,
-    FocusGained = 7,
-    FocusLost = 8,
+    Axis = 1,
+    PointerMotion = 2,
+    Wheel = 3,
+    Disconnect = 4,
+    FocusGained = 5,
+    FocusLost = 6,
 };
 } // namespace ioj
 namespace ioj {
