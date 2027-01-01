@@ -132,7 +132,8 @@ inline constexpr std::array<std::string_view, 4> texts{
     "packed-record", "tagged-union", "integer-scalar", "export-cpp"};
 
 static_assert([] {
-    for (std::size_t i{}; i < texts.size(); ++i) {
+    constexpr auto count{texts.size()};
+    for (std::size_t i{}; i < count; ++i) {
         if (try_encode_embedded(texts[i])) {
             return false;
         }
@@ -147,7 +148,8 @@ static_assert([] {
 
 inline constexpr auto ids{[] {
     std::array<StringId, texts.size()> result{};
-    for (std::uint32_t i{}; i < result.size(); ++i) {
+    constexpr auto count{texts.size()};
+    for (std::uint32_t i{}; i < count; ++i) {
         result[i] = detail::external_string_id(i + 1);
     }
     return result;
