@@ -141,28 +141,6 @@ template <>
 inline constexpr MinMax<MenuCommand> enum_range<MenuCommand>{MenuCommand::Up, MenuCommand::Back};
 } // namespace ioj
 namespace ioj {
-// Logical bit width: 3.
-enum class MenuControl : std::uint8_t {
-    ReturnToLevels = 0,
-    Launch = 1,
-    BattleSpeed = 2,
-    BattleDuration = 3,
-    SimulationOnly = 4,
-    ResetCategory = 5,
-    Apply = 6,
-};
-inline constexpr std::array<MenuControl, 2ULL> menu_control_text_entry_values{
-    MenuControl::BattleSpeed, MenuControl::BattleDuration};
-[[nodiscard]] constexpr bool is_text_entry(MenuControl const value) noexcept {
-    return value >= MenuControl::BattleSpeed && value <= MenuControl::BattleDuration;
-}
-} // namespace ioj
-namespace ioj {
-template <>
-inline constexpr MinMax<MenuControl> enum_range<MenuControl>{MenuControl::ReturnToLevels,
-                                                             MenuControl::Apply};
-} // namespace ioj
-namespace ioj {
 // Logical bit width: 4.
 enum class MainMenuItem : std::uint8_t {
     SelectLevel = 0,

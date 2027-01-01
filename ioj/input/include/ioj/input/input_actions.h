@@ -24,23 +24,15 @@ inline constexpr MinMax<host::PlayerAction> enum_range<host::PlayerAction>{
     host::PlayerAction::OpenPause, host::PlayerAction::ToggleCameraLock};
 } // namespace ioj
 namespace ioj::host {
-// Logical bit width: 3.
+// Logical bit width: 2.
 enum class PauseMenuItem : std::uint8_t {
     Resume = 0,
-    Audio = 1,
-    Controls = 2,
-    LevelSelect = 3,
-    Quit = 4,
+    LevelSelect = 1,
+    Quit = 2,
 };
 [[nodiscard]] constexpr PauseMenuItem cycle_next(PauseMenuItem const value) noexcept {
     switch (value) {
         case PauseMenuItem::Resume: {
-            return PauseMenuItem::Audio;
-        }
-        case PauseMenuItem::Audio: {
-            return PauseMenuItem::Controls;
-        }
-        case PauseMenuItem::Controls: {
             return PauseMenuItem::LevelSelect;
         }
         case PauseMenuItem::LevelSelect: {
@@ -60,14 +52,8 @@ enum class PauseMenuItem : std::uint8_t {
         case PauseMenuItem::Resume: {
             return PauseMenuItem::Quit;
         }
-        case PauseMenuItem::Audio: {
-            return PauseMenuItem::Resume;
-        }
-        case PauseMenuItem::Controls: {
-            return PauseMenuItem::Audio;
-        }
         case PauseMenuItem::LevelSelect: {
-            return PauseMenuItem::Controls;
+            return PauseMenuItem::Resume;
         }
         case PauseMenuItem::Quit: {
             return PauseMenuItem::LevelSelect;
@@ -96,10 +82,7 @@ struct EnumTraits<host::PlayerAction> {
 namespace ioj {
 template <>
 struct EnumTraits<host::PauseMenuItem> {
-    static constexpr std::array values{host::PauseMenuItem::Resume,
-                                       host::PauseMenuItem::Audio,
-                                       host::PauseMenuItem::Controls,
-                                       host::PauseMenuItem::LevelSelect,
-                                       host::PauseMenuItem::Quit};
+    static constexpr std::array values{
+        host::PauseMenuItem::Resume, host::PauseMenuItem::LevelSelect, host::PauseMenuItem::Quit};
 };
 } // namespace ioj

@@ -4,7 +4,7 @@
 #pragma once
 
 #include "ioj/enum_traits.h"
-#include "ioj/menu/menu_destination.h"
+#include "ioj/input/logical/actions.h"
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
 
@@ -107,7 +107,7 @@ struct ApplicationCommand
     using packed_integer_tag = packed::IntegerTag;
     static constexpr PackedField<storage_type, LoopControl, 29, 3> kind_layout{};
     static constexpr PackedField<storage_type, storage_type, 0, 29> launch_layout{};
-    static constexpr PackedField<storage_type, storage_type, 0, 5> navigate_layout{};
+    static constexpr PackedField<storage_type, MainMenuItem, 0, 4> navigate_layout{};
     constexpr ApplicationCommand() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(ApplicationCommand const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(LoopControl const value) noexcept {
@@ -121,10 +121,12 @@ struct ApplicationCommand
         return LaunchRequestIndex::from_raw(
             static_cast<LaunchRequestIndex::storage_type>(extract<decltype(launch_layout)>()));
     }
-    [[nodiscard]] constexpr MenuDestination navigate() const noexcept {
+    [[nodiscard]] static constexpr bool is_valid_navigate(MainMenuItem const value) noexcept {
+        return value <= navigate_layout.range.max;
+    }
+    [[nodiscard]] constexpr MainMenuItem navigate() const noexcept {
         assert((extract<decltype(kind_layout)>() == LoopControl::Navigate));
-        return MenuDestination::from_raw(
-            static_cast<MenuDestination::storage_type>(extract<decltype(navigate_layout)>()));
+        return extract<decltype(navigate_layout)>();
     }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
@@ -133,10 +135,8 @@ struct ApplicationCommand
                  extract<decltype(kind_layout)>() <= LoopControl::SynchronizeResize &&
                  extract<PackedField<storage_type, storage_type, 0, 29>>() == 0) ||
                 (extract<decltype(kind_layout)>() == LoopControl::Navigate &&
-                 extract<PackedField<storage_type, storage_type, 5, 24>>() == 0 &&
-                 MenuDestination::from_raw(static_cast<MenuDestination::storage_type>(
-                                               extract<decltype(navigate_layout)>()))
-                     .is_valid()));
+                 extract<PackedField<storage_type, storage_type, 4, 25>>() == 0 &&
+                 is_valid_navigate(extract<decltype(navigate_layout)>())));
     }
     [[nodiscard]] static constexpr ApplicationCommand
         make_launch(LaunchRequestIndex const launch_value) noexcept {
@@ -159,12 +159,11 @@ struct ApplicationCommand
         return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::SynchronizeResize));
     }
     [[nodiscard]] static constexpr ApplicationCommand
-        make_navigate(MenuDestination const navigate_value) noexcept {
-        assert((navigate_value.is_valid()));
+        make_navigate(MainMenuItem const navigate_value) noexcept {
+        assert((is_valid_navigate(navigate_value)));
         return from_raw(
             static_cast<storage_type>(packed_pack<decltype(kind_layout)>(LoopControl::Navigate) |
-                                      packed_pack<decltype(navigate_layout)>(
-                                          static_cast<storage_type>(navigate_value.raw_value()))));
+                                      packed_pack<decltype(navigate_layout)>(navigate_value)));
     }
 };
 } // namespace ioj
