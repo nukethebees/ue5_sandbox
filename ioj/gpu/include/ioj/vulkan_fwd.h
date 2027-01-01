@@ -8,6 +8,9 @@
 
 using VkInstance = struct VkInstance_T*;
 using VkSurfaceKHR = struct VkSurfaceKHR_T*;
+using VkPhysicalDevice = struct VkPhysicalDevice_T*;
+using VkDevice = struct VkDevice_T*;
+using VkQueue = struct VkQueue_T*
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
