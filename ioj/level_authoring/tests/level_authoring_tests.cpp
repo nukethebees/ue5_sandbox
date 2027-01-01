@@ -16,6 +16,7 @@
 #include <ioj/levels/team.h>
 #include <ioj/paths.h>
 #include <ioj/s7/interpreter.h>
+#include <ioj/s7/read_mode.h>
 #include <ioj/s7/reader.h>
 #include <ioj/s7/sources.h>
 #include <ioj/settings/game_graphics_preset.h>
@@ -29,6 +30,8 @@
 #include <ioj/settings/setting_control_kind.h>
 #include <ioj/settings/settings.h>
 #include <ioj/settings/window_display_settings.h>
+#include <ioj/string_encoding.h>
+#include <ioj/strings.h>
 #include <ioj/testing/files.h>
 #include <ioj/testing/flight_bindings.h>
 #include <ioj/vector.h>
@@ -49,7 +52,6 @@
 #include <string_view>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 namespace ioj::levels::authoring::tests {
 using ioj::testing::write_files;
@@ -65,11 +67,12 @@ auto module_source(std::string_view name, std::string_view value) -> std::string
     }
     return std::format("{0}(export {1})\n(define {1} {2})\n", imports, name, value);
 }
+constexpr EntityId player_id{*try_encode_embedded("ship")};
+
 auto player_entities() -> VirtualArray<EntitySpawnDefinition> {
     VirtualArray<EntitySpawnDefinition> entities;
-    entities.push_back({.id = EntityId{"player"},
-                        .archetype = EntityArchetype::PlayerFighter,
-                        .team = Team::Blue});
+    entities.push_back(
+        {.id = player_id, .archetype = EntityArchetype::PlayerFighter, .team = Team::Blue});
     return entities;
 }
 
@@ -78,7 +81,7 @@ auto checked_level(std::string id, std::initializer_list<LevelId> unlocks = {}) 
     unlock_ids.push_back(unlocks);
     return LevelDefinition{LevelId{std::move(id)},
                            std::move(unlock_ids),
-                           EntityId{"player"},
+                           player_id,
                            {},
                            {},
                            player_entities(),
@@ -341,7 +344,8 @@ TEST(IojSettings, RequiresExplicitImportsAndCompleteSettings) {
     EXPECT_DEATH(
         static_cast<void>(read_script_file(sources, missing.path(), IOJ_LEVEL_SCRIPTS, "value")),
         "");
-    EXPECT_DEATH(static_cast<void>(read_test_level(R"((level :id 'missing))")), "");
+    Strings strings;
+    EXPECT_DEATH(static_cast<void>(read_test_level(strings, R"((level :id 'missing))")), "");
     ModuleFixture incomplete{
         "value", "(settings)", R"((import "Libraries/constructors.scm" settings))"};
     EXPECT_DEATH(
@@ -393,20 +397,22 @@ TEST(IojSettings, RejectsMalformedStarfieldRecordsAndInvalidEffectiveValues) {
 TEST(IojLevelDefinition, VerifiesComponentsBeforeConstructionAndOwnsThem) {
     auto level{checked_level("owned")};
 
-    EXPECT_DEATH(static_cast<void>(LevelDefinition{
-                     LevelId{"owned"}, {}, EntityId{"player"}, {}, {}, {}, {}, {}, {}}),
-                 "");
+    EXPECT_DEATH(
+        static_cast<void>(LevelDefinition{LevelId{"owned"}, {}, player_id, {}, {}, {}, {}, {}, {}}),
+        "");
     EXPECT_EQ(level.id(), LevelId{"owned"});
     EXPECT_EQ(level.entities().size(), 1u);
 }
 
 TEST(IojLevelAuthoringReader, IntegerFieldsRequireExactInt32Values) {
-    auto const read{[](std::string_view const value) {
-        return read_test_level(std::format(
-            R"((level :settings game-settings :id 'integer :player 'player
+    Strings strings;
+    auto const read{[&](std::string_view const value) {
+        return read_test_level(strings,
+                               std::format(
+                                   R"((level :settings game-settings :id 'integer :player 'player
               :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue
                 :position #(0 0 0) :health {}))))",
-            value));
+                                   value));
     }};
 
     auto const valid{read("2147483647.0")};
@@ -418,23 +424,27 @@ TEST(IojLevelAuthoringReader, IntegerFieldsRequireExactInt32Values) {
 TEST(IojLevelAuthoringReader, ValidatesSharedSettingsAtLevelInput) {
     auto const ast{read_test_value(R"((level :id 'sky
         :settings (copy-with game-settings (:starfield (:star (:scale 0))))))")};
-    EXPECT_DEATH(static_cast<void>(read_level_input(ast, ast.root)), "");
+    Strings strings;
+    EXPECT_DEATH(static_cast<void>(read_level_input(ast, ast.root, strings)), "");
 }
 
 TEST(IojLevelAuthoringReader, DecodesGraphInputsBeforeResolvingReferences) {
     auto const ast{read_test_value(R"((level :settings game-settings :id 'typed
       :entities (list (entity :archetype 'capital-ship :team 'blue :position #(1 2 3)))
       :logic (logic (on :when (entity-destroyed 'missing) :do (win 'blue)))))")};
-    auto const input{s7::read<LevelInput>(ast, ast.root)};
+    Strings strings;
+    auto const input{s7::read<LevelInput>(ast, ast.root, s7::ReadMode::Create, strings)};
     ASSERT_EQ(input.logic.expressions[0].kind(), ExprKind::EntityDestroyed);
     EXPECT_EQ(input.logic.payloads.destroyed[input.logic.expressions[0].index()].entity,
-              EntityId{"missing"});
-    EXPECT_DEATH(static_cast<void>(parse_level(ast, ast.root)), "");
+              EntityId{strings.intern("missing")});
+    EXPECT_DEATH(static_cast<void>(parse_level(ast, ast.root, strings)), "");
 }
 
 TEST(IojLevelAuthoringReader, FloatFieldsRequireRepresentableValues) {
-    auto const read{[](std::string_view value) {
-        return read_test_level(std::format(R"(
+    Strings strings;
+    auto const read{[&](std::string_view value) {
+        return read_test_level(strings,
+                               std::format(R"(
           (level :settings game-settings :id 'floats :player 'player
             :entities (list
               (entity :id 'player :archetype 'player-fighter :team 'blue :position #(0 0 0))
@@ -449,6 +459,7 @@ TEST(IojLevelAuthoringReader, FloatFieldsRequireRepresentableValues) {
 }
 
 TEST(IojLevelAuthoringReader, RejectsInvalidLogicNumbersAndReferences) {
+    Strings strings;
     for (auto logic : {
              "(logic (define delay (timer)) (initially (start-timer delay -1)))",
              "(logic (entity-reached-position 'player #(0 +inf.0 0) 1))",
@@ -468,11 +479,12 @@ TEST(IojLevelAuthoringReader, RejectsInvalidLogicNumbersAndReferences) {
         SCOPED_TRACE(logic);
         auto source{minimal_source()};
         source.insert(source.size() - 1, std::format(" :logic {}", logic));
-        EXPECT_DEATH(read_test_level(source), "");
+        EXPECT_DEATH(read_test_level(strings, source), "");
     }
 }
 
 TEST(IojLevelAuthoringReader, RejectsCombinationalCyclesAndAuthoredLatchFeedback) {
+    Strings strings;
     for (auto logic : {
              "#(:logic (#(:all-of (1)) #(:not-of (0))) () 0 () () ())",
              "#(:logic (#(:latched-true 0)) ((0 0)) 0 () () ())",
@@ -481,7 +493,7 @@ TEST(IojLevelAuthoringReader, RejectsCombinationalCyclesAndAuthoredLatchFeedback
         SCOPED_TRACE(logic);
         auto source{minimal_source()};
         source.insert(source.size() - 1, std::format(" :logic {}", logic));
-        EXPECT_DEATH(read_test_level(source), "");
+        EXPECT_DEATH(read_test_level(strings, source), "");
     }
 }
 
@@ -501,7 +513,8 @@ TEST(IojLevelAuthoringReader, ReadsFileWithRootRelativeLibrary) {
          "(import \"Libraries/metadata.scm\" benchmark-id)\n" +
              module_source("level-definition", source)},
     }));
-    auto const result{load_level(std::nullopt, path)};
+    Strings strings;
+    auto const result{load_level(strings, std::nullopt, path)};
     EXPECT_EQ(result.id(), LevelId{"loaded"});
 
     FrameArray<char> nested_buffer;
@@ -509,27 +522,28 @@ TEST(IojLevelAuthoringReader, ReadsFileWithRootRelativeLibrary) {
     ASSERT_TRUE(CopyFileA(path.data(), nested.data(), TRUE));
     auto const draft{module_source("benchmark-id", "'draft")};
     s7::ModuleInput module{metadata, draft};
-    auto preview{load_level(directory.path(), nested, &module)};
+    auto preview{load_level(strings, directory.path(), nested, &module)};
     EXPECT_TRUE(module.imported);
     EXPECT_EQ(preview.id(), LevelId{"draft"});
-    auto saved{load_level(directory.path(), nested)};
+    auto saved{load_level(strings, directory.path(), nested)};
     EXPECT_EQ(saved.id(), LevelId{"loaded"});
 
     module.path = path;
-    auto standalone{load_level(directory.path(), nested, &module)};
+    auto standalone{load_level(strings, directory.path(), nested, &module)};
     EXPECT_FALSE(module.imported);
     EXPECT_EQ(standalone.id(), LevelId{"loaded"});
 }
 TEST(IojLevelAuthoringReader, RejectsInvalidRootScripts) {
+    Strings strings;
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     FrameArray<char> root_buffer;
     auto const root{paths::join(directory.path(), "catalog.scm", root_buffer)};
     ASSERT_TRUE(write_files({{root, "(undefined-root-function)"}}));
-    EXPECT_DEATH(static_cast<void>(read_root_file(sources, root)), "");
+    EXPECT_DEATH(static_cast<void>(read_root_file(sources, root, strings)), "");
     ASSERT_TRUE(write_files(
         {{root, module_source("catalog", "(make-catalog :levels 42 :unexpected #t)")}}));
-    EXPECT_DEATH(static_cast<void>(read_root_file(sources, root)), "");
+    EXPECT_DEATH(static_cast<void>(read_root_file(sources, root, strings)), "");
 }
 TEST(IojLevelAuthoringFiles, ReadsEmptyBinaryAndLargeFilesWithExplicitErrors) {
     TemporaryLevelDirectory directory;
@@ -569,29 +583,28 @@ TEST(IojLevelAuthoringFiles, ReadsEmptyBinaryAndLargeFilesWithExplicitErrors) {
 }
 TEST(IojLevelAuthoringReader, ParsesClosedVocabulariesWithoutTeamDeclarations) {
     auto source{minimal_source()};
-    auto const result{read_test_level(source)};
+    Strings strings;
+    auto const result{read_test_level(strings, source)};
     EXPECT_EQ(participating_team_count(result), 1u);
     ASSERT_EQ(result.entities().size(), 1u);
     EXPECT_EQ(result.entities().front().team, Team::Blue);
     EXPECT_EQ(result.entities().front().archetype, EntityArchetype::PlayerFighter);
 }
-TEST(IojLevelAuthoringReader, GeneratesLevelLocalIdsAndDefaultsRotations) {
+TEST(IojLevelAuthoringReader, PreservesAnonymousEntitiesAndDefaultsRotations) {
     auto const source{
         R"((level :settings game-settings :id 'defaults :player 'player
       :entities (list
         (entity :id 'player :archetype 'player-fighter :team 'blue :position #(0 0 0))
         (entity :archetype 'capital-ship :team 'red :position #(1 2 3))
-        (entity :id 'red-capital-ship-0 :archetype 'capital-ship :team 'red :position #(4 5 6))
+        (entity :id 'Red-Flagship :archetype 'capital-ship :team 'red :position #(4 5 6))
         (entity :archetype 'static-turret :team 'red :position #(7 8 9))
         (entity :archetype 'capital-ship :team 'red :position #(10 11 12) :spawn-time-seconds 3)
         (entity :archetype 'static-turret :team 'blue :position #(13 14 15)))))"};
-    std::vector<EntityId> const expected{EntityId{"player"},
-                                         EntityId{"red-capital-ship-1"},
-                                         EntityId{"red-capital-ship-0"},
-                                         EntityId{"red-static-turret-0"},
-                                         EntityId{"red-capital-ship-2"},
-                                         EntityId{"blue-static-turret-0"}};
-    auto const result{read_test_level(source)};
+    Strings strings;
+    auto const result{read_test_level(strings, source)};
+    std::array<EntityId, 6> expected{};
+    expected[0] = EntityId{strings.intern("player")};
+    expected[2] = EntityId{strings.intern("red-flagship")};
     ASSERT_EQ(result.entities().size(), expected.size());
     auto const count{expected.size()};
     for (std::size_t index{}; index < count; ++index) {
@@ -603,6 +616,7 @@ TEST(IojLevelAuthoringReader, GeneratesLevelLocalIdsAndDefaultsRotations) {
     }
 }
 TEST(IojLevelAuthoringReader, OptionalPropertiesStillRejectMalformedValuesAndDuplicateIds) {
+    Strings strings;
     for (auto const properties : {":id #f",
                                   ":id 17",
                                   ":id (string->symbol \"\")",
@@ -617,10 +631,11 @@ TEST(IojLevelAuthoringReader, OptionalPropertiesStillRejectMalformedValuesAndDup
             (entity :id 'player :archetype 'player-fighter :team 'blue :position #(0 0 0))
             (entity :archetype 'static-turret :team 'red :position #(1 2 3) {}))))",
             properties)};
-        EXPECT_DEATH(static_cast<void>(read_test_level(source)), "") << properties;
+        EXPECT_DEATH(static_cast<void>(read_test_level(strings, source)), "") << properties;
     }
 }
-TEST(IojLevelAuthoringReader, RestartsGeneratedIdsForEachDefinitionInOneRoot) {
+TEST(IojLevelAuthoringReader, SharesAuthoredNamesAcrossLevelsAndLeavesAnonymousIdsEmpty) {
+    Strings strings;
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     auto const root{directory.path()};
@@ -640,15 +655,17 @@ TEST(IojLevelAuthoringReader, RestartsGeneratedIdsForEachDefinitionInOneRoot) {
     ASSERT_TRUE(write_files(
         {{catalog_path,
           module_source("catalog", R"((make-catalog :levels '("first.scm" "second.scm")))")}}));
-    auto const catalog{read_root_file(sources, catalog_path)};
+    auto const catalog{read_root_file(sources, catalog_path, strings)};
     ASSERT_EQ(catalog.levels.definitions.size(), 2u);
     for (auto const& definition : catalog.levels.definitions) {
         ASSERT_EQ(definition.entities().size(), 2u);
-        EXPECT_EQ(definition.entities().back().id, EntityId{"red-static-turret-0"});
+        EXPECT_EQ(definition.entities().front().id, EntityId{strings.intern("player")});
+        EXPECT_TRUE(definition.entities().back().id.empty());
     }
 }
 TEST(IojLevelAuthoringReader, MapsPositionsAndConstructsExplicitIdsInScheme) {
-    auto const result{read_test_level(R"((level :settings game-settings :id 'formation
+    Strings strings;
+    auto const result{read_test_level(strings, R"((level :settings game-settings :id 'formation
       :camera (camera :target-entity-ids '(flagship-0 flagship-1) :distance 1000 :offset-direction #(-1 0 0))
       :entities (append
         (map (lambda (index)
@@ -659,49 +676,48 @@ TEST(IojLevelAuthoringReader, MapsPositionsAndConstructsExplicitIdsInScheme) {
                (entity :archetype 'static-turret :team 'red :position position))
              '(#(200 0 0) #(300 10 20))))))")};
     ASSERT_EQ(result.entities().size(), 4u);
-    EXPECT_EQ(result.entities()[0].id, EntityId{"flagship-0"});
-    EXPECT_EQ(result.entities()[1].id, EntityId{"flagship-1"});
+    EXPECT_EQ(result.entities()[0].id, EntityId{strings.intern("flagship-0")});
+    EXPECT_EQ(result.entities()[1].id, EntityId{strings.intern("flagship-1")});
     EXPECT_DOUBLE_EQ(result.entities()[1].position.x(), 100.0);
-    EXPECT_EQ(result.entities()[2].id, EntityId{"red-static-turret-0"});
-    EXPECT_EQ(result.entities()[3].id, EntityId{"red-static-turret-1"});
+    EXPECT_TRUE(result.entities()[2].id.empty());
+    EXPECT_TRUE(result.entities()[3].id.empty());
     EXPECT_DOUBLE_EQ(result.entities()[3].position.y(), 10.0);
     EXPECT_DOUBLE_EQ(result.entities()[3].position.z(), 20.0);
 }
 TEST(IojLevelAuthoringReader, DerivesDistinctTeamsIncludingScheduledSpawns) {
     auto entities{player_entities()};
     entities.emplace_back(
-        EntitySpawnDefinition{.id = EntityId{"reinforcement"},
-                              .archetype = EntityArchetype::CapitalShip,
+        EntitySpawnDefinition{.archetype = EntityArchetype::CapitalShip,
                               .team = Team::Red,
                               .spawn_time_seconds = NonNegativeFinite<double>{10.0}});
-    entities.emplace_back(EntitySpawnDefinition{
-        .id = EntityId{"ally"}, .archetype = EntityArchetype::CapitalShip, .team = Team::Blue});
+    entities.emplace_back(
+        EntitySpawnDefinition{.archetype = EntityArchetype::CapitalShip, .team = Team::Blue});
     LevelDefinition const valid{
-        LevelId{"teams"}, {}, EntityId{"player"}, {}, {}, std::move(entities), {}, {}, {}};
+        LevelId{"teams"}, {}, player_id, {}, {}, std::move(entities), {}, {}, {}};
     EXPECT_EQ(participating_team_count(valid), 2u);
     entities = player_entities();
-    entities.push_back({.id = EntityId{"ally"},
-                        .archetype = EntityArchetype::CapitalShip,
-                        .team = static_cast<Team>(255)});
-    EXPECT_DEATH(
-        static_cast<void>(LevelDefinition{
-            LevelId{"teams"}, {}, EntityId{"player"}, {}, {}, std::move(entities), {}, {}, {}}),
-        "");
+    entities.push_back({.archetype = EntityArchetype::CapitalShip, .team = static_cast<Team>(255)});
+    EXPECT_DEATH(static_cast<void>(LevelDefinition{
+                     LevelId{"teams"}, {}, player_id, {}, {}, std::move(entities), {}, {}, {}}),
+                 "");
 }
 TEST(IojLevelAuthoringReader, RejectsUnknownTeamAndArchetypeIndependently) {
+    Strings strings;
     auto source{minimal_source()};
     source.replace(source.find("'player-fighter"), 15, "'unknown-ship");
-    EXPECT_DEATH(read_test_level(source), "");
+    EXPECT_DEATH(read_test_level(strings, source), "");
     source = minimal_source();
     source.replace(source.find(":team 'blue"), 11, ":team 'unknown-team");
-    EXPECT_DEATH(read_test_level(source), "");
+    EXPECT_DEATH(read_test_level(strings, source), "");
 }
 TEST(IojLevelAuthoringReader, RejectsMissingPropertiesOddListsAndWrongTags) {
+    Strings strings;
     for (auto const source : {"(level)", "(level :id)", "'(level :id x)", "(level 'id 'x)"}) {
-        EXPECT_DEATH(static_cast<void>(read_test_level(source)), "") << source;
+        EXPECT_DEATH(static_cast<void>(read_test_level(strings, source)), "") << source;
     }
 }
 TEST(IojLevelAuthoringCollisionGrid, RejectsMalformedAndInvalidExplicitDimensions) {
+    Strings strings;
     for (auto const grid :
          {"(:cell-size #(0 1 1))",
           "(:level-size '(+nan.0 1 1))",
@@ -712,7 +728,7 @@ TEST(IojLevelAuthoringCollisionGrid, RejectsMalformedAndInvalidExplicitDimension
         source.replace(source.find("game-settings"),
                        13,
                        std::format("(copy-with game-settings (:collision-grid {}))", grid));
-        EXPECT_DEATH(static_cast<void>(read_test_level(source)), "") << grid;
+        EXPECT_DEATH(static_cast<void>(read_test_level(strings, source)), "") << grid;
     }
 }
 
@@ -732,12 +748,13 @@ TEST(IojLevelAuthoringCatalog, RejectsDuplicatesCyclesAndUnavailableDependencies
 }
 
 TEST(IojLevelAuthoringFixtures, ReadsEveryCheckedInLevel) {
+    Strings strings;
     s7::S7Sources sources;
     std::string_view const root{IOJ_LEVEL_SCRIPTS};
     FrameArray<char> buffer;
-    auto catalog{read_root_file(sources, paths::join(root, "catalog.scm", buffer))};
+    auto catalog{read_root_file(sources, paths::join(root, "catalog.scm", buffer), strings)};
     auto const benchmark_path{paths::join(root, "Batch_benchmark/Batch_benchmark.scm", buffer)};
-    static_cast<void>(load_level(std::nullopt, benchmark_path));
+    static_cast<void>(load_level(strings, std::nullopt, benchmark_path));
     EXPECT_FALSE(catalog.levels.definitions.empty());
 }
 }

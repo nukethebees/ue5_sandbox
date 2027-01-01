@@ -7,6 +7,7 @@
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/levels/authoring/settings_parser.h>
 #include <ioj/paths.h>
+#include <ioj/strings.h>
 
 #include <gtest/gtest.h>
 #ifndef NOMINMAX
@@ -130,12 +131,13 @@ class TemporaryLevelDirectory {
     FileId root_{make_test_directory(files_)};
 };
 
-inline auto load_level(std::optional<std::string_view> script_root,
+inline auto load_level(Strings& strings,
+                       std::optional<std::string_view> script_root,
                        std::string_view path,
                        s7::ModuleInput* module = nullptr) {
     s7::S7Sources sources;
     auto ast{read_script_file(sources, path, script_root, "level-definition", module)};
-    return parse_level(ast, ast.root);
+    return parse_level(ast, ast.root, strings);
 }
 inline auto load_settings(std::string_view path = IOJ_LEVEL_SCRIPTS
                           "/Settings/level-defaults.scm") {
@@ -143,8 +145,10 @@ inline auto load_settings(std::string_view path = IOJ_LEVEL_SCRIPTS
     auto ast{read_script_file(sources, path, IOJ_LEVEL_SCRIPTS, "game-settings")};
     return parse_settings(ast, ast.root);
 }
-inline auto read_test_level(std::string_view source, std::string_view imports = {}) {
+inline auto
+    read_test_level(Strings& strings, std::string_view source, std::string_view imports = {}) {
     return load_level(
+        strings,
         IOJ_LEVEL_SCRIPTS,
         ModuleFixture{"level-definition", source, std::format("{}\n{}", level_imports, imports)}
             .path());

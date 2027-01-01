@@ -1,4 +1,5 @@
 #include <ioj/levels/level_definition.h>
+#include <ioj/string_encoding.h>
 #include <ioj/virtual_array.h>
 
 #include <gtest/gtest.h>
@@ -9,19 +10,21 @@
 
 namespace ioj::levels::validation_tests {
 namespace {
+constexpr EntityId blue{*try_encode_embedded("blue")};
+constexpr EntityId red{*try_encode_embedded("red")};
+constexpr EntityId missing{*try_encode_embedded("other")};
+
 auto camera_settings() -> LevelCameraDefinition {
     LevelCameraDefinition camera{.offset_direction = {-1., -1., .5}, .distance = 10000.};
-    camera.target_entity_ids.push_back(EntityId{"blue"});
-    camera.target_entity_ids.push_back(EntityId{"red"});
+    camera.target_entity_ids.push_back(blue);
+    camera.target_entity_ids.push_back(red);
     return camera;
 }
 
 auto level_entities() -> VirtualArray<EntitySpawnDefinition> {
     VirtualArray<EntitySpawnDefinition> entities;
-    entities.push_back(
-        {.id = EntityId{"blue"}, .archetype = EntityArchetype::CapitalShip, .team = Team::Blue});
-    entities.push_back(
-        {.id = EntityId{"red"}, .archetype = EntityArchetype::CapitalShip, .team = Team::Red});
+    entities.push_back({.id = blue, .archetype = EntityArchetype::CapitalShip, .team = Team::Blue});
+    entities.push_back({.id = red, .archetype = EntityArchetype::CapitalShip, .team = Team::Red});
     return entities;
 }
 
@@ -100,7 +103,7 @@ TEST(LevelDefinition, RejectsMissingIdentityInvalidArchetypesAndNonfinitePlaceme
 TEST(LevelDefinition, LogicEntityReferencesAreValidated) {
     LogicDefinition logic{};
     logic.expressions.push_back(logic.payloads.add(AllExpr{}));
-    logic.expressions.push_back(logic.payloads.add(EntityDestroyedExpr{EntityId{"missing"}}));
+    logic.expressions.push_back(logic.payloads.add(EntityDestroyedExpr{missing}));
     EXPECT_DEATH(static_cast<void>(camera_level(
                      camera_settings(), level_entities(), LevelId{"camera"}, std::move(logic))),
                  "");
@@ -109,19 +112,18 @@ TEST(LevelDefinition, LogicEntityReferencesAreValidated) {
 TEST(LevelDefinition, CameraAndPlayerAreMutuallyExclusive) {
     auto entities{level_entities()};
     entities[0].archetype = EntityArchetype::PlayerFighter;
-    EXPECT_DEATH(
-        static_cast<void>(camera_level(
-            camera_settings(), std::move(entities), LevelId{"camera"}, {}, EntityId{"blue"})),
-        "");
+    EXPECT_DEATH(static_cast<void>(camera_level(
+                     camera_settings(), std::move(entities), LevelId{"camera"}, {}, blue)),
+                 "");
     EXPECT_DEATH(static_cast<void>(camera_level(std::nullopt)), "");
 }
 
 TEST(LevelDefinition, CameraTargetsMustBeUniqueDeclaredEntities) {
     auto camera{camera_settings()};
-    camera.target_entity_ids[1] = EntityId{"blue"};
+    camera.target_entity_ids[1] = blue;
     EXPECT_DEATH(static_cast<void>(camera_level(std::move(camera))), "");
     camera = camera_settings();
-    camera.target_entity_ids[0] = EntityId{"missing"};
+    camera.target_entity_ids[0] = missing;
     EXPECT_DEATH(static_cast<void>(camera_level(std::move(camera))), "");
     camera = camera_settings();
     camera.target_entity_ids.clear();

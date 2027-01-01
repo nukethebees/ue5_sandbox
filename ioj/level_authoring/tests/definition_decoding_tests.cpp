@@ -1,5 +1,6 @@
 #include "module_fixture.h"
 #include <ioj/levels/authoring/definition_catalog.h>
+#include <ioj/strings.h>
 
 #include <gtest/gtest.h>
 
@@ -22,15 +23,17 @@ constexpr char scheduled_level[]{R"(
 }
 
 TEST(S7LevelDefinition, DecodesScheduledSpawnsAndRules) {
-    auto const result{ioj::levels::authoring::tests::read_test_level(scheduled_level)};
+    Strings strings;
+    auto const result{ioj::levels::authoring::tests::read_test_level(strings, scheduled_level)};
     EXPECT_EQ(result.entities()[1].spawn_time_seconds, 1.25);
     ASSERT_EQ(result.logic().expressions[0].kind(), ExprKind::EntityDestroyed);
     EXPECT_EQ(result.logic().payloads.destroyed[result.logic().expressions[0].index()].entity,
-              EntityId{"enemy"});
+              EntityId{strings.intern("enemy")});
 }
 
 TEST(S7LevelDefinition, DecodesPlayerLevelIdAndPlacement) {
-    auto const result{ioj::levels::authoring::tests::read_test_level(R"(
+    Strings strings;
+    auto const result{ioj::levels::authoring::tests::read_test_level(strings, R"(
       (level :settings game-settings :id 'player-level :player 'player
         :logic (logic (on :when (entity-destroyed 'enemy) :do (win 'blue)))
         :entities (list
@@ -40,16 +43,18 @@ TEST(S7LevelDefinition, DecodesPlayerLevelIdAndPlacement) {
             :position #(-1000 0 0) :rotation #(0 180 0))))
     )")};
     EXPECT_EQ(result.id(), LevelId{"player-level"});
-    EXPECT_EQ(result.player_entity_id(), EntityId{"player"});
-    EXPECT_EQ(result.entity(EntityId{"player"}).position, (Vector3f{100., 200., 300.}));
-    EXPECT_EQ(result.entity(EntityId{"player"}).rotation, (Rotator3d{0., 45., 0.}));
+    EntityId const player{strings.intern("player")};
+    EXPECT_EQ(result.player_entity_id(), player);
+    EXPECT_EQ(result.entity(player).position, (Vector3f{100., 200., 300.}));
+    EXPECT_EQ(result.entity(player).rotation, (Rotator3d{0., 45., 0.}));
     ASSERT_EQ(result.logic().rules[0].effects[0].kind(), EffectKind::Win);
     EXPECT_EQ(result.logic().payloads.wins[result.logic().rules[0].effects[0].index()].team,
               Team::Blue);
 }
 
 TEST(S7LevelDefinition, LexicalHandlesPreserveSharingAndLatchedRace) {
-    auto const result{ioj::levels::authoring::tests::read_test_level(R"(
+    Strings strings;
+    auto const result{ioj::levels::authoring::tests::read_test_level(strings, R"(
       (level :settings game-settings :id 'race :player 'player
         :entities (list (entity :id 'player :archetype 'player-fighter :team 'blue :position #(0 0 0)))
         :logic (logic
@@ -80,7 +85,8 @@ TEST(S7LevelDefinition, DecodesDeclarativeUnlockCriteria) {
     std::string source{scheduled_level};
     source.insert(source.size() - 2,
                   " :unlock (list (level-completed 'first-level) (level-completed 'second-level))");
-    auto const result{ioj::levels::authoring::tests::read_test_level(source)};
+    Strings strings;
+    auto const result{ioj::levels::authoring::tests::read_test_level(strings, source)};
     std::array const expected{LevelId{"first-level"}, LevelId{"second-level"}};
     EXPECT_TRUE(std::ranges::equal(result.unlock_level_ids(), expected));
 }

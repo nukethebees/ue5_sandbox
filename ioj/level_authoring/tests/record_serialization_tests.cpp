@@ -4,6 +4,7 @@
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/paths.h>
 #include <ioj/s7/reader.h>
+#include <ioj/strings.h>
 #include <ioj/testing/files.h>
 
 #include <gtest/gtest.h>
@@ -22,7 +23,8 @@ TEST(SchemeRecords, EditorKeepsMandatoryEntityDefaultsAndOnlyTheChangedOption) {
     input.id = LevelId{"example"};
     input.entities.push_back({.spawn_time_seconds{4.0}});
 
-    auto const source{emit_editor_level_source(input)};
+    Strings strings;
+    auto const source{emit_editor_level_source(input, strings)};
     EXPECT_TRUE(source.contains(":archetype 'player-fighter"));
     EXPECT_TRUE(source.contains(":team 'white"));
     EXPECT_TRUE(source.contains(":position (float-vector"));
@@ -140,14 +142,15 @@ TEST(SchemeRecords, MinePlacementsPreserveFieldDefinitions) {
     input.mines.push_back({{123, 456, 789}});
     input.minefields.push_back({{1000, 2000, 3000}, MinefieldShape::Box, {100, 200, 300}, 0, 7});
     input.minefields.push_back({{4000, 5000, 6000}, MinefieldShape::Sphere, {}, 1000, 12});
-    auto const source{emit_editor_level_source(input)};
+    Strings strings;
+    auto const source{emit_editor_level_source(input, strings)};
     TemporaryLevelDirectory directory;
     FrameArray<char> buffer;
     auto const scene{paths::join(directory.path(), "editor-config.scm", buffer)};
     ASSERT_TRUE(testing::write_files({{scene, source}}));
     s7::S7Sources sources;
     auto const ast{read_script_file(sources, scene, IOJ_LEVEL_SCRIPTS, "scene")};
-    auto const decoded{read_level_input(ast, ast.root)};
+    auto const decoded{read_level_input(ast, ast.root, strings)};
 
     EXPECT_EQ(decoded.mines, input.mines);
     EXPECT_EQ(decoded.minefields, input.minefields);
@@ -168,11 +171,14 @@ TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {
     LevelInput input{};
     input.id = LevelId{"example"};
 
-    input.player = EntityId{"ship"};
+    Strings strings;
+    input.player = EntityId{strings.intern("player-ship")};
     input.entities.push_back(
         {.id = input.player, .archetype = EntityArchetype::PlayerFighter, .team = Team::Blue});
-    ASSERT_TRUE(testing::write_files({{entry, source}, {scene, emit_editor_level_source(input)}}));
-    auto const first{load_level(directory.path(), entry)};
+    ASSERT_TRUE(
+        testing::write_files({{entry, source}, {scene, emit_editor_level_source(input, strings)}}));
+    auto const first{load_level(strings, directory.path(), entry)};
+    EXPECT_EQ(first.player_entity_id(), input.player);
     EXPECT_EQ(first.settings().fighters.speed, 4500);
 
     FrameArray<char> defaults_buffer;
@@ -191,11 +197,12 @@ TEST(SchemeRecords, GeneratedSkeletonFollowsDefaultsAndKeepsSceneIndependent) {
       (import "Libraries/records.scm" copy-with)
       (export game-settings)
       (define game-settings (copy-with base (:fighters (:health 99)))))"}}));
-    auto const next{load_level(directory.path(), entry)};
+    auto const next{load_level(strings, directory.path(), entry)};
     EXPECT_EQ(next.settings().fighters.speed, 7300);
     EXPECT_EQ(next.settings().fighters.health.ref().value(), 99);
 
-    auto const original{load_level(directory.path(),
+    auto const original{load_level(strings,
+                                   directory.path(),
                                    ModuleFixture{"level-definition", "original-scene", R"(
       (import "Example/Example.scm" (level-definition edited-level))
       (import "Example/editor-config.scm" (scene original-scene)))"}
