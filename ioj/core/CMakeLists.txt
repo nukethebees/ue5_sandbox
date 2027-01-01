@@ -14,6 +14,7 @@ set(core_sources
   src/strings.cpp
   src/trigonometry.cpp
   src/virtual_region.cpp
+  src/mutex.cpp
   src/page_allocator.cpp
   src/memory_resource.cpp
   src/chunk_resource.cpp
@@ -31,6 +32,7 @@ target_link_libraries(ioj
 
 set_source_files_properties(
   src/files.cpp
+  src/mutex.cpp
   src/virtual_region.cpp
   src/require.cpp
   TARGET_DIRECTORY ioj
