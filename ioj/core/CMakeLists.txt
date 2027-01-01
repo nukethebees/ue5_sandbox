@@ -27,6 +27,7 @@ target_sources(ioj
 )
 target_link_libraries(ioj
   PRIVATE
+    hwy
     onecore
 )
 

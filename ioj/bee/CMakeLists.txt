@@ -188,7 +188,6 @@ set(sandbox_code
   ${schema}/level-definition.bee
   ${schema}/batch-game.bee
   ${schema}/simulation-storage.bee
-  ${schema}/sandbox-ismc.bee
   ${schema}/settings.bee
 )
 
