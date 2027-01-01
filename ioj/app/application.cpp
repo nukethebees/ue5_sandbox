@@ -102,26 +102,33 @@ void Application::run(CliArgs const& args, levels::LevelDefinition const& defini
         simulation.start();
     }
 
-    auto previous_input{std::chrono::steady_clock::now()};
-    auto previous_frame{previous_input};
-    while (!result) {
-        IOJ_PROFILE_SCOPE("Application::run::frame");
-        if (presentation_ && !presentation_->process_input(capped_elapsed_seconds(previous_input),
-                                                         simulation,
-                                                         options.control_context)) {
-            result = simulation.stop_run(sim::RunOutcome::make_quit());
-            return;
-        }
+    if (presentation_) {
+        auto previous_input{std::chrono::steady_clock::now()};
+        auto previous_frame{previous_input};
 
-        auto const seconds{presentation_ ? capped_elapsed_seconds(previous_frame)
-                                        : simulation.clock().tick_period()};
-        result = simulation.advance(seconds);
-        if (presentation_) {
+        while (!result) {
+            IOJ_PROFILE_SCOPE("Application::run::frame");
+            if (!presentation_->process_input(
+                    capped_elapsed_seconds(previous_input), simulation, options.control_context)) {
+                result = simulation.stop_run(sim::RunOutcome::make_quit());
+                return;
+            }
+
+            auto const seconds{capped_elapsed_seconds(previous_frame)};
+            result = simulation.advance(seconds);
+
             auto const visual_seconds{simulation.state() == sim::LevelState::Running ||
                                               !simulation.frame_events().ticks.empty()
                                           ? seconds
                                           : 0.0};
             presentation_->systems.update(simulation, visual_seconds);
+        }
+    } else {
+        while (!result) {
+            IOJ_PROFILE_SCOPE("Application::run::frame");
+
+            auto const seconds{simulation.clock().tick_period()};
+            result = simulation.advance(seconds);
         }
     }
 }
