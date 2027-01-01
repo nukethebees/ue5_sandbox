@@ -11,6 +11,7 @@
 #include <ioj/settings/presentation_styles_reader.h>
 #include <ioj/settings/settings.h>
 #include <ioj/settings/spark_range_reader.h>
+#include <ioj/strings.h>
 
 #include <string>
 
@@ -30,7 +31,8 @@ struct TypeReader<RawNode> {
 
 template <>
 struct TypeReader<levels::LogicDefinition> {
-    static auto read(Ast const& ast, NodeIndex node, ReadMode mode) -> levels::LogicDefinition;
+    static auto read(Ast const& ast, NodeIndex node, ReadMode mode, Strings& strings)
+        -> levels::LogicDefinition;
 };
 
 }

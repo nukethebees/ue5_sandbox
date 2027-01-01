@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/type_traits.h>
+#include <ioj/string_id.h>
 
 #include <compare>
 #include <functional>
@@ -20,26 +20,19 @@ struct LevelId {
     std::string value{};
 };
 struct EntityId {
-    EntityId() = default;
-    explicit EntityId(std::string text)
-        : value{std::move(text)} {}
-
     auto operator<=>(EntityId const&) const = default;
 
-    [[nodiscard]] auto empty() const noexcept -> bool { return value.empty(); }
+    [[nodiscard]] auto empty() const noexcept -> bool { return value == StringId{}; }
 
-    std::string value{};
+    StringId value{};
 };
 }
 
-namespace ioj::levels {
-template <typename T>
-concept Identifier = ioj::SameAsAny<T, LevelId, EntityId>;
-}
-
 namespace std {
-template <ioj::levels::Identifier Id>
-struct hash<Id> {
-    auto operator()(Id const& id) const noexcept -> size_t { return hash<string>{}(id.value); }
+template <>
+struct hash<ioj::levels::LevelId> {
+    auto operator()(ioj::levels::LevelId const& id) const noexcept -> size_t {
+        return hash<string>{}(id.value);
+    }
 };
 }

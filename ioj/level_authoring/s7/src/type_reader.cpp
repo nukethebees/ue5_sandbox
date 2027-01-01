@@ -4,6 +4,7 @@
 #include <ioj/levels/logic_payloads.h>
 #include <ioj/require.h>
 #include <ioj/s7/record_reader.h>
+#include <ioj/strings.h>
 #include <ioj/virtual_array.h>
 
 #include <array>
@@ -29,8 +30,11 @@ struct PayloadReader {
 };
 }
 
-static auto read_expression(LogicPayloadStore& store, Ast const& ast, NodeIndex node, ReadMode mode)
-    -> ExpressionRef {
+static auto read_expression(LogicPayloadStore& store,
+                            Ast const& ast,
+                            NodeIndex node,
+                            ReadMode mode,
+                            Strings& strings) -> ExpressionRef {
     auto values{tagged_record(ast, node)};
 
     auto type{try_parse_serialized_expr_kind(ast.text(values.front()))};
@@ -54,7 +58,9 @@ static auto read_expression(LogicPayloadStore& store, Ast const& ast, NodeIndex 
                 std::unreachable();
         }
     }
-    PayloadReader const read{store, ast, node, mode};
+    auto const read = [&]<typename Payload>(std::type_identity<Payload>) {
+        return store.add(s7::read<Payload>(ast, node, mode, strings));
+    };
     switch (*type) {
         case ExprKind::EntityDestroyed:
             return read(type_c<EntityDestroyedExpr>);
@@ -105,10 +111,11 @@ static auto read_effects(LogicPayloadStore& store, Ast const& ast, NodeIndex nod
 
 template <>
 struct TypeReader<SpawnGroupDefinition> {
-    static auto read(Ast const& ast, NodeIndex node, ReadMode mode) -> SpawnGroupDefinition {
+    static auto read(Ast const& ast, NodeIndex node, ReadMode mode, Strings& strings)
+        -> SpawnGroupDefinition {
         auto fields{s7::read<std::array<RawNode, 2>>(ast, node, mode)};
         auto name{read_lowercase_symbol(ast, fields[0].index)};
-        auto entities{s7::read<VirtualArray<EntityId>>(ast, fields[1].index, mode)};
+        auto entities{s7::read<VirtualArray<EntityId>>(ast, fields[1].index, mode, strings)};
         return SpawnGroupDefinition{std::move(name), std::move(entities)};
     }
 };
@@ -129,21 +136,26 @@ struct TypeReader<LatchDefinition> {
         return LatchDefinition{when, value};
     }
 };
-auto TypeReader<levels::LogicDefinition>::read(Ast const& ast, NodeIndex node, ReadMode mode)
-    -> levels::LogicDefinition {
+auto TypeReader<levels::LogicDefinition>::read(Ast const& ast,
+                                               NodeIndex node,
+                                               ReadMode mode,
+                                               Strings& strings) -> levels::LogicDefinition {
     using namespace levels;
     auto args{record_slots(ast, node, "logic", 6)};
     LogicPayloadStore store;
     auto expressions{s7::read_vector<ExpressionRef, VirtualArray<ExpressionRef>>(
-        ast, args[0], mode, [&store](Ast const& source, NodeIndex child, ReadMode child_mode) {
-            return read_expression(store, source, child, child_mode);
+        ast,
+        args[0],
+        mode,
+        [&store, &strings](Ast const& source, NodeIndex child, ReadMode child_mode) {
+            return read_expression(store, source, child, child_mode, strings);
         })};
 
     auto latches{s7::read<VirtualArray<LatchDefinition>>(ast, args[1], mode)};
 
     auto timers{s7::read<std::uint32_t>(ast, args[2], mode)};
 
-    auto groups{s7::read<VirtualArray<SpawnGroupDefinition>>(ast, args[3], mode)};
+    auto groups{s7::read<VirtualArray<SpawnGroupDefinition>>(ast, args[3], mode, strings)};
 
     auto initial{read_effects<VirtualArray<EffectRef>>(store, ast, args[4], mode)};
 
