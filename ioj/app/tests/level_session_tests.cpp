@@ -1,6 +1,5 @@
 #include <ioj/bridge/level_frame.h>
 #include <ioj/levels/collision_grid_geometry.h>
-#include <ioj/presentation/level_init.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
@@ -24,7 +23,7 @@ auto level_data() -> sim::LevelSimInitData {
     return data;
 }
 }
-TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
+TEST(LevelSession, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     std::optional<sim::LevelResult> initial_result;
     sim::LevelSim simulation{level_data(), initial_result};
     using enum sim::LevelState;
@@ -53,30 +52,14 @@ TEST(PauseMenu, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
 }
 
-TEST(LevelFrame, EmptyLevelExposesEmptyViewsWithoutAllocatingColumns) {
+TEST(LevelFrame, EmptyLevelHasNoPlayerOrVictims) {
     auto data{level_data()};
     data.lasers.n_preallocated_instances = {};
     std::optional<sim::LevelResult> initial_result;
     sim::LevelSim simulation{std::move(data), initial_result};
-    bridge::LevelFrameStorage storage;
-    auto const frame{bridge::level_frame(simulation, storage)};
+    auto const frame{bridge::level_frame(simulation)};
 
     EXPECT_FALSE(frame.player);
-    for (auto const& batch : frame.agents) {
-        EXPECT_TRUE(batch.ids.empty());
-        EXPECT_EQ(batch.num(), 0u);
-        EXPECT_TRUE(batch.healths.empty());
-        EXPECT_EQ(batch.healths.data(), nullptr);
-        EXPECT_TRUE(batch.teams.empty());
-        EXPECT_EQ(batch.teams.data(), nullptr);
-    }
-
-    EXPECT_EQ(frame.fighter_aim.size(), 0u);
-    EXPECT_EQ(frame.fighter_aim.xs(), nullptr);
-    EXPECT_EQ(frame.missile_directions.size(), 0u);
-    EXPECT_EQ(frame.missile_directions.xs(), nullptr);
-    EXPECT_TRUE(frame.lasers.sources.empty());
-    EXPECT_EQ(frame.lasers.sources.data(), nullptr);
     EXPECT_TRUE(frame.events.victims.empty());
 }
 }

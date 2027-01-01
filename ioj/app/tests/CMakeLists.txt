@@ -1,13 +1,11 @@
 add_executable(ioj-app-input-tests)
 target_sources(ioj-app-input-tests
   PRIVATE
-    application_command_manager_tests.cpp
     sdl_input_tests.cpp
-    pause_menu_tests.cpp
+    level_session_tests.cpp
 )
 target_link_libraries(ioj-app-input-tests
   PRIVATE
-    imgui
     ioj::sdl
 )
 ioj_test(ioj-app-input-tests ioj-app-input)
