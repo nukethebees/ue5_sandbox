@@ -2,17 +2,14 @@ target_include_directories(ioj-common
   INTERFACE
     include
 )
-set(runtime_exception_sources
-  src/interpreter.cpp
-  src/ast_materialization.cpp
-  src/gc_protection.cpp
-  src/sandbox_policy.cpp
-  src/script_bindings.cpp
-  src/platform/windows/script_files.cpp
-)
-target_sources(ioj-exceptions
+target_sources(ioj
   PRIVATE
-    ${runtime_exception_sources}
+    src/interpreter.cpp
+    src/ast_materialization.cpp
+    src/gc_protection.cpp
+    src/sandbox_policy.cpp
+    src/script_bindings.cpp
+    src/platform/windows/script_files.cpp
 )
 
-ioj_link_private_libraries(sandbox-s7-third-party)
+target_link_libraries(ioj PRIVATE sandbox-s7-third-party)

@@ -5,9 +5,6 @@ target_include_directories(ioj-common
 target_sources(ioj
   PRIVATE
     src/gpu_layout_check.cpp
-)
-target_sources(ioj-exceptions
-  PRIVATE
     src/soft_target_state.cpp
     src/entity_overlay.cpp
     src/explosion_effects.cpp

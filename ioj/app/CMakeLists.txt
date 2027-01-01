@@ -11,12 +11,21 @@ set_target_properties(ioj-game PROPERTIES
 target_include_directories(ioj-exceptions
   PRIVATE
     ..
-    include
 )
 
 target_sources(ioj-exceptions
   PRIVATE
     cli_args.cpp
+)
+target_link_libraries(ioj-exceptions PRIVATE CLI11::CLI11)
+
+target_include_directories(ioj
+  PRIVATE
+    ..
+    include
+)
+target_sources(ioj
+  PRIVATE
     ioj_main.cpp
     application.cpp
     application_command_manager.cpp
@@ -27,9 +36,8 @@ target_sources(ioj-exceptions
     window.cpp
     windows/system.cpp
 )
-target_link_libraries(ioj-exceptions
+target_link_libraries(ioj
   PRIVATE
-    CLI11::CLI11
     imgui
     user32
 )
@@ -38,6 +46,10 @@ target_sources(ioj-game
   PRIVATE
     main.cpp
     "${IOJ_GAME_VERSION_DIR}/ioj.rc"
+)
+target_compile_options(ioj-game
+  PRIVATE
+    "$<${genex_cxx}:${exceptions_disabled}>"
 )
 target_include_directories(ioj-game
   PRIVATE

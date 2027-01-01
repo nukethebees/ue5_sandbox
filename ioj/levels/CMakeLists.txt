@@ -6,9 +6,6 @@ target_sources(ioj
   PRIVATE
     src/player_settings_view.cpp
     src/game_settings.cpp
-)
-target_sources(ioj-exceptions
-  PRIVATE
     src/level_definition.cpp
     src/minefield.cpp
     src/entity_validation.cpp

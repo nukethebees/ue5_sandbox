@@ -7,9 +7,6 @@ target_sources(ioj
     src/packing_highway.cpp
     src/packing_scalar.cpp
     src/transform_check.cpp
-)
-target_sources(ioj-exceptions
-  PRIVATE
     src/transform_packer.cpp
 )
 
@@ -23,7 +20,7 @@ set_source_files_properties(
     COMPILE_OPTIONS "${fp_precise_options}"
 )
 
-ioj_link_private_libraries(hwy)
+target_link_libraries(ioj PRIVATE hwy)
 set_source_files_properties(src/packing_highway.cpp
   TARGET_DIRECTORY ioj
   PROPERTIES

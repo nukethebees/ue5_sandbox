@@ -86,15 +86,6 @@ foreach(target IN ITEMS ioj ioj-exceptions)
   )
 endforeach()
 
-function(ioj_link_private_libraries)
-  foreach(target IN ITEMS ioj ioj-exceptions)
-    target_link_libraries(${target}
-      PRIVATE
-        ${ARGN}
-    )
-  endforeach()
-endfunction()
-
 option(IOJ_ENABLE_PROFILING "Enable Tracy in standalone ioj targets" ON)
 
 add_subdirectory(third_party EXCLUDE_FROM_ALL)
@@ -110,7 +101,7 @@ if(WIN32)
     INTERFACE
       SDL_MAIN_HANDLED
   )
-  ioj_link_private_libraries(ioj::sdl)
+  target_link_libraries(ioj PRIVATE ioj::sdl)
 endif()
 
 add_custom_target(ioj-tests

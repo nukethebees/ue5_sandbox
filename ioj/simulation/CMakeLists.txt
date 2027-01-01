@@ -25,8 +25,6 @@ set(simulation_sources
   src/player/sim.cpp
   src/expressions/timers.cpp
   src/levels/simulation_settings.cpp
-)
-set(simulation_exception_sources
   src/entities/entity_tables.cpp
   src/levels/level_sim.cpp
   src/expressions/condition_manager.cpp
@@ -39,10 +37,6 @@ set(simulation_exception_sources
 target_sources(ioj
   PRIVATE
     ${simulation_sources}
-)
-target_sources(ioj-exceptions
-  PRIVATE
-    ${simulation_exception_sources}
 )
 
 add_subdirectory(tests)
