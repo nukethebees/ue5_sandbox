@@ -57,15 +57,15 @@
         :serialized-name ,spelling
         :groups (keyboard-key keyboard-mouse-button)))))
 
-(defmacro labeled-keys
+(defmacro device-keys
   (groups &rest keys)
   `(splice
     ,@(for/list
-      ((name code spelling label) keys)
-      `(value ,name :value ,code :serialized-name ,spelling :display-name ,label :groups ,groups))))
+      ((name code spelling) keys)
+      `(value ,name :value ,code :serialized-name ,spelling :groups ,groups))))
 
 (enum physical-key
-  :helpers (traits to-display-string to-serialized-string)
+  :helpers (traits to-serialized-string)
   (value unbound :value 0u32 :serialized-name "Unbound")
   (keyboard-keys
     (a 4u32 "A")
@@ -176,62 +176,53 @@
     (right-shift 229u32 "RightShift")
     (right-alt 230u32 "RightAlt")
     (right-command 231u32 "RightCommand"))
-  (labeled-keys
+  (device-keys
     (keyboard-mouse-button)
-    (left-mouse-button 512u32 "LeftMouseButton" "Left Mouse Button")
-    (right-mouse-button 513u32 "RightMouseButton" "Right Mouse Button")
-    (middle-mouse-button 514u32 "MiddleMouseButton" "Middle Mouse Button")
-    (thumb-mouse-button 515u32 "ThumbMouseButton" "Thumb Mouse Button")
-    (thumb-mouse-button2 516u32 "ThumbMouseButton2" "Thumb Mouse Button2"))
-  (value mouse-x :value 517u32 :serialized-name "MouseX" :display-name "Mouse X")
-  (value mouse-y :value 518u32 :serialized-name "MouseY" :display-name "Mouse Y")
-  (value mouse-scroll-up
-    :value 519u32
-    :serialized-name "MouseScrollUp"
-    :display-name "Mouse Scroll Up")
-  (value mouse-scroll-down
-    :value 520u32
-    :serialized-name "MouseScrollDown"
-    :display-name "Mouse Scroll Down")
-  (value mouse2d :value 521u32 :serialized-name "Mouse2D" :display-name "Mouse XY 2D-Axis")
-  (value mouse-wheel-axis
-    :value 522u32
-    :serialized-name "MouseWheelAxis"
-    :display-name "Mouse Wheel Axis")
-  (labeled-keys
+    (left-mouse-button 512u32 "LeftMouseButton")
+    (right-mouse-button 513u32 "RightMouseButton")
+    (middle-mouse-button 514u32 "MiddleMouseButton")
+    (thumb-mouse-button 515u32 "ThumbMouseButton")
+    (thumb-mouse-button2 516u32 "ThumbMouseButton2"))
+  (value mouse-x :value 517u32 :serialized-name "MouseX")
+  (value mouse-y :value 518u32 :serialized-name "MouseY")
+  (value mouse-scroll-up :value 519u32 :serialized-name "MouseScrollUp")
+  (value mouse-scroll-down :value 520u32 :serialized-name "MouseScrollDown")
+  (value mouse2d :value 521u32 :serialized-name "Mouse2D")
+  (value mouse-wheel-axis :value 522u32 :serialized-name "MouseWheelAxis")
+  (device-keys
     (gamepad-control gamepad-button)
-    (gamepad-face-button-bottom 768u32 "Gamepad_FaceButton_Bottom" "Gamepad Face Button Bottom")
-    (gamepad-face-button-right 769u32 "Gamepad_FaceButton_Right" "Gamepad Face Button Right")
-    (gamepad-face-button-top 770u32 "Gamepad_FaceButton_Top" "Gamepad Face Button Top")
-    (gamepad-face-button-left 771u32 "Gamepad_FaceButton_Left" "Gamepad Face Button Left")
-    (gamepad-special-left 772u32 "Gamepad_Special_Left" "Gamepad Special Left")
-    (gamepad-special-right 773u32 "Gamepad_Special_Right" "Gamepad Special Right")
-    (gamepad-left-thumbstick 774u32 "Gamepad_LeftThumbstick" "Gamepad Left Thumbstick")
-    (gamepad-right-thumbstick 775u32 "Gamepad_RightThumbstick" "Gamepad Right Thumbstick")
-    (gamepad-left-shoulder 776u32 "Gamepad_LeftShoulder" "Gamepad Left Shoulder")
-    (gamepad-right-shoulder 777u32 "Gamepad_RightShoulder" "Gamepad Right Shoulder")
-    (gamepad-d-pad-up 778u32 "Gamepad_DPad_Up" "Gamepad D-pad Up")
-    (gamepad-d-pad-down 779u32 "Gamepad_DPad_Down" "Gamepad D-pad Down")
-    (gamepad-d-pad-left 780u32 "Gamepad_DPad_Left" "Gamepad D-pad Left")
-    (gamepad-d-pad-right 781u32 "Gamepad_DPad_Right" "Gamepad D-pad Right"))
-  (labeled-keys
+    (gamepad-face-button-bottom 768u32 "Gamepad_FaceButton_Bottom")
+    (gamepad-face-button-right 769u32 "Gamepad_FaceButton_Right")
+    (gamepad-face-button-top 770u32 "Gamepad_FaceButton_Top")
+    (gamepad-face-button-left 771u32 "Gamepad_FaceButton_Left")
+    (gamepad-special-left 772u32 "Gamepad_Special_Left")
+    (gamepad-special-right 773u32 "Gamepad_Special_Right")
+    (gamepad-left-thumbstick 774u32 "Gamepad_LeftThumbstick")
+    (gamepad-right-thumbstick 775u32 "Gamepad_RightThumbstick")
+    (gamepad-left-shoulder 776u32 "Gamepad_LeftShoulder")
+    (gamepad-right-shoulder 777u32 "Gamepad_RightShoulder")
+    (gamepad-d-pad-up 778u32 "Gamepad_DPad_Up")
+    (gamepad-d-pad-down 779u32 "Gamepad_DPad_Down")
+    (gamepad-d-pad-left 780u32 "Gamepad_DPad_Left")
+    (gamepad-d-pad-right 781u32 "Gamepad_DPad_Right"))
+  (device-keys
     (gamepad-control)
-    (gamepad-left-x 782u32 "Gamepad_LeftX" "Gamepad Left X")
-    (gamepad-left-y 783u32 "Gamepad_LeftY" "Gamepad Left Y")
-    (gamepad-right-x 784u32 "Gamepad_RightX" "Gamepad Right X")
-    (gamepad-right-y 785u32 "Gamepad_RightY" "Gamepad Right Y")
-    (gamepad-left-trigger-axis 786u32 "Gamepad_LeftTriggerAxis" "Gamepad Left Trigger Axis")
-    (gamepad-right-trigger-axis 787u32 "Gamepad_RightTriggerAxis" "Gamepad Right Trigger Axis")
-    (gamepad-left-stick-up 788u32 "Gamepad_LeftStick_Up" "Gamepad Left Stick Up")
-    (gamepad-left-stick-down 789u32 "Gamepad_LeftStick_Down" "Gamepad Left Stick Down")
-    (gamepad-left-stick-right 790u32 "Gamepad_LeftStick_Right" "Gamepad Left Stick Right")
-    (gamepad-right-stick-right 791u32 "Gamepad_RightStick_Right" "Gamepad Right Stick Right")
-    (gamepad-right-stick-up 792u32 "Gamepad_RightStick_Up" "Gamepad Right Stick Up")
-    (gamepad-left-trigger 793u32 "Gamepad_LeftTrigger" "Gamepad Left Trigger")
-    (gamepad-right-trigger 794u32 "Gamepad_RightTrigger" "Gamepad Right Trigger")
-    (gamepad-left-stick-left 795u32 "Gamepad_LeftStick_Left" "Gamepad Left Stick Left")
-    (gamepad-right-stick-left 796u32 "Gamepad_RightStick_Left" "Gamepad Right Stick Left")
-    (gamepad-right-stick-down 797u32 "Gamepad_RightStick_Down" "Gamepad Right Stick Down")))
+    (gamepad-left-x 782u32 "Gamepad_LeftX")
+    (gamepad-left-y 783u32 "Gamepad_LeftY")
+    (gamepad-right-x 784u32 "Gamepad_RightX")
+    (gamepad-right-y 785u32 "Gamepad_RightY")
+    (gamepad-left-trigger-axis 786u32 "Gamepad_LeftTriggerAxis")
+    (gamepad-right-trigger-axis 787u32 "Gamepad_RightTriggerAxis")
+    (gamepad-left-stick-up 788u32 "Gamepad_LeftStick_Up")
+    (gamepad-left-stick-down 789u32 "Gamepad_LeftStick_Down")
+    (gamepad-left-stick-right 790u32 "Gamepad_LeftStick_Right")
+    (gamepad-right-stick-right 791u32 "Gamepad_RightStick_Right")
+    (gamepad-right-stick-up 792u32 "Gamepad_RightStick_Up")
+    (gamepad-left-trigger 793u32 "Gamepad_LeftTrigger")
+    (gamepad-right-trigger 794u32 "Gamepad_RightTrigger")
+    (gamepad-left-stick-left 795u32 "Gamepad_LeftStick_Left")
+    (gamepad-right-stick-left 796u32 "Gamepad_RightStick_Left")
+    (gamepad-right-stick-down 797u32 "Gamepad_RightStick_Down")))
 
 (enum flight-mapping
   :enum-array true

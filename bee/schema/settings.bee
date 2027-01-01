@@ -8,28 +8,20 @@
   (serialized-values (headless "headless") (windowed "windowed") (borderless "borderless")))
 
 (enum game-window-mode
-  :helpers (traits to-display-string to-serialized-string)
+  :helpers (traits to-serialized-string)
   (serialized-values (windowed "windowed") (borderless "borderless") (fullscreen "fullscreen")))
 
 (enum game-quality-level
-  :helpers (traits to-display-string to-serialized-string)
+  :helpers (traits to-serialized-string)
   (serialized-values (low "low") (medium "medium") (high "high") (epic "epic")))
 
-(enum game-graphics-preset
-  :helpers (traits to-display-string)
-  (value custom)
-  (value low)
-  (value medium)
-  (value high)
-  (value epic))
-
 (enum game-anti-aliasing-method
-  :helpers (traits to-display-string to-serialized-string)
+  :helpers (traits to-serialized-string)
   (value off :serialized-name "off")
-  (value fxaa :serialized-name "fxaa" :display-name "FXAA")
-  (value taa :serialized-name "taa" :display-name "TAA")
-  (value tsr :serialized-name "tsr" :display-name "TSR")
-  (value smaa :serialized-name "smaa" :display-name "SMAA"))
+  (value fxaa :serialized-name "fxaa")
+  (value taa :serialized-name "taa")
+  (value tsr :serialized-name "tsr")
+  (value smaa :serialized-name "smaa"))
 
 (record screen-resolution :comparison equality (member width i32) (member height i32))
 
@@ -88,8 +80,6 @@
   (header "ioj/levels/include/ioj/settings/game_window_mode.h" (namespace "ioj" game-window-mode))
   (header "ioj/levels/include/ioj/settings/game_quality_level.h"
     (namespace "ioj" game-quality-level))
-  (header "ioj/levels/include/ioj/settings/game_graphics_preset.h"
-    (namespace "ioj" game-graphics-preset))
   (header "ioj/levels/include/ioj/settings/game_anti_aliasing_method.h"
     (namespace "ioj" game-anti-aliasing-method))
   (header "ioj/levels/include/ioj/settings/screen_resolution.h" (namespace "ioj" screen-resolution))

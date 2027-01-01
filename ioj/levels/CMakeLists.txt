@@ -4,8 +4,6 @@ target_include_directories(ioj-common
 )
 target_sources(ioj
   PRIVATE
-    src/player_settings_view.cpp
-    src/game_settings.cpp
     src/level_definition.cpp
     src/minefield.cpp
     src/entity_validation.cpp
@@ -14,7 +12,6 @@ target_sources(ioj
     src/camera_validation.cpp
     src/collision_grid_validation.cpp
     src/configuration_validation.cpp
-    src/game_settings_edit_state.cpp
     src/team_check.cpp
 )
 

@@ -7,24 +7,13 @@
 #include <ioj/require.h>
 #include <ioj/s7/record_reader.h>
 #include <ioj/s7/sources.h>
-#include <ioj/s7/writer.h>
 #include <ioj/settings/application_settings.h>
 #include <ioj/settings/controls_settings_reader.h>
-#include <ioj/settings/game_settings.h>
 #include <ioj/settings/game_settings_state.h>
 #include <ioj/settings/screen_resolution.h>
-#include <ioj/settings/setting_control_kind.h>
 #include <ioj/settings/video_settings_reader.h>
-#include <ioj/string_storage.h>
 
-#include <bee/sexpr_renderer.h>
-
-#include <cmath>
-#include <concepts>
-#include <format>
-#include <string>
 #include <string_view>
-#include <utility>
 
 namespace ioj::levels::authoring {
 namespace {
@@ -51,25 +40,17 @@ auto read_preferences(s7::S7Sources& sources,
     require(NonNegativeFinite<float>::valid(state.video.frame_rate_limit),
             "Invalid frame rate limit");
 
-    for (auto const& descriptor : game_setting_descriptors()) {
-        if (descriptor.control_kind != SettingControlKind::FloatRange) {
-            continue;
-        }
-
-        auto const minimum{static_cast<float>(descriptor.minimum)};
-        auto const maximum{static_cast<float>(descriptor.maximum)};
-        auto const valid{visit_game_setting(
-            descriptor.id,
-            [&](auto value) {
-                if constexpr (std::same_as<decltype(value), float>) {
-                    return std::isfinite(value) && value >= minimum && value <= maximum;
-                } else {
-                    return false;
-                }
-            },
-            state)};
-        require(valid, "Preference outside allowed range");
-    }
+    auto const check = [](float value, float minimum, float maximum) {
+        require(value >= minimum && value <= maximum, "Preference outside allowed range");
+    };
+    check(state.video.resolution_scale, 50.f, 100.f);
+    check(state.audio.master_volume, 0.f, 1.f);
+    check(state.audio.music_volume, 0.f, 1.f);
+    check(state.audio.sfx_volume, 0.f, 1.f);
+    check(state.audio.ui_volume, 0.f, 1.f);
+    check(state.controls.mouse_turn_sensitivity, 0.01f, 2.f);
+    check(state.controls.gamepad_turn_sensitivity, 0.25f, 2.f);
+    check(state.controls.gamepad_turn_dead_zone, 0.f, 0.5f);
 
     return state;
 }
@@ -89,69 +70,32 @@ auto read_application_settings(s7::S7Sources& sources, std::string_view script_r
 auto read_user_settings(s7::S7Sources& sources,
                         std::string_view script_root,
                         FileId personal_file,
-                        ScreenResolution desktop) -> UserSettings {
-    FrameArray<char> buffer;
-    auto const path{paths::join(script_root, "Settings/user-defaults.scm", buffer)};
-    auto defaults{read_preferences(sources, script_root, path, desktop)};
+                        ScreenResolution desktop) -> GameSettingsState {
     auto& files{sources.files()};
     auto const attributes{files.attributes(personal_file)};
     if (!attributes) {
         require(is_missing(attributes.error()), "Cannot inspect preferences");
-        save_user_settings(files, personal_file, defaults, defaults);
-    }
-    return {defaults, read_preferences(sources, script_root, files.path(personal_file), desktop)};
-}
-
-auto save_user_settings(FileManager& files,
-                        FileId personal_file,
-                        GameSettingsState const& state,
-                        GameSettingsState const& defaults) -> void {
-    s7::SExprIR ir;
-    auto form{ir.form("copy-with", {ir.atom("defaults")})};
-    auto const overrides{
-        [&](auto const& self, auto& parent, auto const& value, auto const& original) -> bool {
-            bool changed{};
-            s7::for_each_record_field(
-                [&]<typename Field>(std::string_view key, Field const& member, Field const& base) {
-                    auto node{ir.form(std::format(":{}", key))};
-                    if constexpr (s7::Record<Field> &&
-                                  !requires { s7::RecordSchema<Field>::positional; }) {
-                        if (!self(self, node, member, base)) {
-                            return;
-                        }
-                    } else {
-                        if (member == base) {
-                            return;
-                        }
-                        node.add(s7::write(ir, member));
-                    }
-
-                    parent.add(node.build());
-                    changed = true;
-                },
-                value,
-                original);
-            return changed;
-        }};
-    overrides(overrides, form, state, defaults);
-    bee::SExprRenderer renderer{ir};
-    StringStorage output;
-    auto const path{files.path(personal_file)};
-    auto const parent{paths::parent(path)};
-    if (!parent.empty()) {
-        require(files.create_directories(files.register_path(parent)).has_value(),
-                "Cannot create preferences directory");
-    }
-    require(files
-                .write(personal_file,
-                       std::format(R"SCM((export preferences)
+        FrameArray<char> buffer;
+        auto const defaults{paths::join(script_root, "Settings/user-defaults.scm", buffer)};
+        auto state{read_preferences(sources, script_root, defaults, desktop)};
+        auto const path{files.path(personal_file)};
+        auto const parent{paths::parent(path)};
+        if (!parent.empty()) {
+            require(files.create_directories(files.register_path(parent)).has_value(),
+                    "Cannot create preferences directory");
+        }
+        require(files
+                    .write(personal_file,
+                           R"SCM((export preferences)
 (import "Libraries/records.scm" copy-with)
 (import "Libraries/constructors.scm" screen-resolution)
 (import "Settings/user-defaults.scm" (preferences defaults))
-(define preferences {})
-)SCM",
-                                   renderer.render(output, form.build())))
-                .has_value(),
-            "Cannot save preferences");
+(define preferences (copy-with defaults))
+)SCM")
+                    .has_value(),
+                "Cannot save preferences");
+        return state;
+    }
+    return read_preferences(sources, script_root, files.path(personal_file), desktop);
 }
 }
