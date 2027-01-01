@@ -11,11 +11,7 @@ void PhysicalInputState::release_gamepad() {
     held_count_ -= std::ranges::remove_if(keys, is_gamepad_control).size();
 }
 
-auto PhysicalInputState::track_button(PhysicalKey key, ButtonState edge, bool repeat) -> bool {
-    if (repeat) {
-        assert(edge == ButtonState::Pressed);
-        return std::ranges::contains(held(), key);
-    }
+auto PhysicalInputState::track_button(PhysicalKey key, ButtonState edge) -> bool {
     if (edge == ButtonState::Released) {
         auto const keys{std::span{held_}.first(held_count_)};
         auto const removed{std::ranges::remove(keys, key)};

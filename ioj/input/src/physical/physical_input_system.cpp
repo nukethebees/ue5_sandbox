@@ -101,15 +101,6 @@ void PhysicalInputSystem::set_window_modes(WindowInputMode mode) {
     if (SDL_GetWindowRelativeMouseMode(&window_) != relative) {
         SDL_SetWindowRelativeMouseMode(&window_, relative);
     }
-
-    auto const editing{focus && mode == WindowInputMode::TextEntry};
-    if (SDL_TextInputActive(&window_) != editing) {
-        if (editing) {
-            SDL_StartTextInput(&window_);
-        } else {
-            SDL_StopTextInput(&window_);
-        }
-    }
 }
 void PhysicalInputSystem::set_cursor_visible(bool visible) {
     if (visible) {
@@ -130,9 +121,6 @@ auto PhysicalInputSystem::poll() -> WindowInputEvents {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
         switch (event.type) {
-            case SDL_EVENT_KEYMAP_CHANGED:
-                window.set_keyboard_changed(true);
-                break;
             case SDL_EVENT_QUIT:
                 window.set_close_requested(true);
                 break;
@@ -188,34 +176,25 @@ void PhysicalInputSystem::collect(SDL_Event const& event) {
         case SDL_EVENT_KEY_DOWN:
         case SDL_EVENT_KEY_UP: {
             auto const key{static_cast<PhysicalKey>(event.key.scancode)};
-            if (is_keyboard_key(key)) {
-                events_.button(key,
-                               modifiers(event.key.mod),
-                               event.key.down ? Pressed : Released,
-                               event.key.repeat);
+            if (!event.key.repeat && is_keyboard_key(key)) {
+                events_.button(key, modifiers(event.key.mod), event.key.down ? Pressed : Released);
             }
             break;
         }
-        case SDL_EVENT_TEXT_INPUT:
-            events_.text_input(event.text.text);
-            return;
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
         case SDL_EVENT_MOUSE_BUTTON_UP: {
             auto const& button{event.button};
             auto const code{mouse_key(button.button)};
             if (code != PhysicalKey::Unbound) {
-                events_.pointer_button(
-                    {button.x, button.y}, code, button.down ? Pressed : Released, button.clicks);
+                events_.button(code, {}, button.down ? Pressed : Released);
             }
             break;
         }
         case SDL_EVENT_MOUSE_MOTION:
-            events_.motion({event.motion.x, event.motion.y},
-                           {event.motion.xrel, event.motion.yrel});
+            events_.motion({event.motion.xrel, event.motion.yrel});
             return;
         case SDL_EVENT_MOUSE_WHEEL:
-            events_.wheel({event.wheel.mouse_x, event.wheel.mouse_y},
-                          event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -event.wheel.y
+            events_.wheel(event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -event.wheel.y
                                                                           : event.wheel.y);
             return;
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:

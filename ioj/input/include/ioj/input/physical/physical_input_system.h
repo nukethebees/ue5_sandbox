@@ -12,7 +12,7 @@
 struct SDL_Window;
 
 namespace ioj {
-enum class WindowInputMode : std::uint8_t { Pointer, RelativeMouse, TextEntry };
+enum class WindowInputMode : std::uint8_t { Pointer, RelativeMouse };
 
 class PhysicalInputSystem {
   public:

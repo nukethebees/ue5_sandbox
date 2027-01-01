@@ -2,7 +2,6 @@
 
 #include <ioj/enum_traits.h>
 #include <ioj/input/physical/button_state.h>
-#include <ioj/input/physical/modifiers.h>
 #include <ioj/input/physical/physical_key.h>
 
 #include <array>
@@ -16,11 +15,10 @@ struct PhysicalInputState {
         return std::span{held_}.first(held_count_);
     }
     void release_gamepad();
-    auto track_button(PhysicalKey key, ButtonState edge, bool repeat = false) -> bool;
+    auto track_button(PhysicalKey key, ButtonState edge) -> bool;
     auto axis_edge(PhysicalKey key, float magnitude) -> std::optional<ButtonState>;
 
     std::array<float, 6> gamepad_axes{};
-    host::Modifiers modifiers{};
     WindowFocus focus{WindowFocus::Gained};
 
   private:

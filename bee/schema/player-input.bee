@@ -26,14 +26,6 @@
   (value observer-down)
   (value observer-fast)
   (value observer-toggle-look)
-  (value menu-up :groups (repeatable-navigation))
-  (value menu-down :groups (repeatable-navigation))
-  (value menu-left :groups (repeatable-navigation))
-  (value menu-right :groups (repeatable-navigation))
-  (value menu-next)
-  (value menu-previous)
-  (value menu-accept)
-  (value menu-back)
   (value toggle-simulation-pause)
   (value toggle-camera-lock))
 (enum axis1d-action :enum-array true :helpers (traits) (value accelerate))
@@ -42,43 +34,15 @@
   :helpers (traits)
   (value flight-turn)
   (value observer-look-delta))
-(enum menu-input-mode
-  :helpers (traits)
-  (value navigation)
-  (value binding-capture)
-  (value text-entry))
-(enum input-context :helpers (traits) (value menu) (value gameplay) (value observer))
+(enum input-context :helpers (traits) (value inactive) (value gameplay) (value observer))
 (enum observer-look-mode (value pointer) (value camera))
-(enum menu-command
-  :helpers (traits)
-  (value up)
-  (value down)
-  (value left)
-  (value right)
-  (value next)
-  (value previous)
-  (value accept :groups (single-press))
-  (value back :groups (single-press)))
-(enum main-menu-item
-  :helpers (traits cycle-next cycle-previous)
-  (value select-level)
-  (value level-editor)
-  (value video)
-  (value gameplay)
-  (value audio)
-  (value controls)
-  (value accessibility)
-  (value system)
-  (value quit))
-(enum binding-group :helpers (traits to-string) (value flight) (value combat) (value utility))
 (enum input-response :helpers (traits) (value turn-pointer-delta) (value gamepad-turn))
 (enum flight-axis :helpers (traits) (value none) (value pitch) (value yaw))
 
 (packed-record digital-actions
   (action-bits pause boost brake emergency-brake fire fire-secondary hold-to-steer observer-right
     observer-left observer-forward observer-backward observer-up observer-down observer-fast
-    observer-toggle-look menu-up menu-down menu-left menu-right menu-next menu-previous menu-accept
-    menu-back toggle-simulation-pause toggle-camera-lock))
+    observer-toggle-look toggle-simulation-pause toggle-camera-lock))
 
 ; Keyboard values are USB HID Keyboard/Keypad usages (page 0x07), matching SDL scancodes.
 ; Unbound is zero. Mouse (0x0200+) and gamepad (0x0300+) codes are project-assigned.
@@ -310,32 +274,16 @@
 
 (enum player-action
   :helpers (traits)
-  (value open-pause)
-  (value request-resume)
+  (value toggle-fullscreen)
   (value toggle-simulation-pause)
   (value toggle-camera-lock))
-(enum pause-menu-item
-  :helpers (traits cycle-next cycle-previous)
-  (value resume)
-  (value level-select)
-  (value quit))
-
-(tagged-union input-command
-  (tag input-command-kind :helpers (traits))
-  (case action player-action)
-  (case navigation menu-command)
-  (case capture physical-key)
-  (case toggle-fullscreen))
-
-(packed-record window-input-events (packed-flags close-requested viewport-changed keyboard-changed))
+(packed-record window-input-events (packed-flags close-requested viewport-changed))
 
 (enum physical-event-kind
   (value button)
-  (value pointer-button)
   (value axis)
   (value pointer-motion)
   (value wheel)
-  (value text)
   (value disconnect)
   (value focus-gained)
   (value focus-lost))
@@ -343,20 +291,11 @@
 (table physical-buttons-rows
   (column keys physical-key)
   (column modifiers modifiers)
-  (column states button-state)
-  (column repeats bool))
-
-(table physical-pointer-buttons-rows
-  (column positions input-point)
-  (column keys physical-key)
-  (column states button-state)
-  (column clicks u8))
+  (column states button-state))
 
 (table physical-axes-rows (column keys physical-key) (column positions f32))
-
-(table physical-motions-rows (column positions input-point) (column deltas input-point))
-
-(table physical-wheels-rows (column positions input-point) (column steps f32))
+(table physical-motions-rows (column deltas input-point))
+(table physical-wheels-rows (column steps f32))
 
 (export-s7 (constructors "LevelScripts/Libraries/player-input.scm" flight-bindings))
 
@@ -364,9 +303,8 @@
   (header "ioj/input/include/ioj/input/physical/button_state.h"
     (namespace "ioj" button-state window-focus))
   (header "ioj/input/include/ioj/input/logical/actions.h"
-    (namespace "ioj" digital-action axis1d-action axis2d-action menu-input-mode input-context
-      observer-look-mode menu-command main-menu-item binding-group input-response flight-axis
-      digital-actions))
+    (namespace "ioj" digital-action axis1d-action axis2d-action input-context observer-look-mode
+      input-response flight-axis digital-actions))
   (header "ioj/input/include/ioj/input/physical/physical_key.h" (namespace "ioj" physical-key))
   (header "ioj/input/include/ioj/input/logical/flight_mapping.h" (namespace "ioj" flight-mapping))
   (header "ioj/input/include/ioj/input/logical/flight_bindings.h"
@@ -379,12 +317,10 @@
   }cpp#)
     (namespace "ioj" flight-bindings))
   (header "ioj/input/include/ioj/input/physical/modifiers.h" (namespace "ioj::host" modifiers))
-  (header "ioj/input/include/ioj/input/input_actions.h"
-    (namespace "ioj::host" player-action pause-menu-item))
-  (header "ioj/input/include/ioj/input/input_command.h" (namespace "ioj" input-command))
+  (header "ioj/input/include/ioj/input/input_actions.h" (namespace "ioj::host" player-action))
   (header "ioj/input/include/ioj/input/physical/window_input_events.h"
     (namespace "ioj" window-input-events))
   (header "ioj/input/include/ioj/input/physical/event_kind.h" (namespace "ioj" physical-event-kind))
   (header "ioj/input/include/ioj/input/physical/physical_input_tables.h"
-    (namespace "ioj" physical-buttons-rows physical-pointer-buttons-rows physical-axes-rows
-      physical-motions-rows physical-wheels-rows)))
+    (namespace "ioj" physical-buttons-rows physical-axes-rows physical-motions-rows
+      physical-wheels-rows)))
