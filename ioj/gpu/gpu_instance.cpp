@@ -1,5 +1,6 @@
 #include <ioj/gpu_instance.h>
 
+#include <ioj/gpu_config.h>
 #include <ioj/require.h>
 
 #include <vulkan/vulkan.h>
@@ -10,7 +11,7 @@
 
 namespace ioj {
 GpuInstance::GpuInstance(ExtensionsView extensions) noexcept {
-    std::uint32_t extension_count{static_cast<std::uint32_t>(extensions.size())};
+    constexpr char const* validation_layer{"VK_LAYER_KHRONOS_validation"};
 
     VkApplicationInfo const application{
         .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
@@ -27,13 +28,14 @@ GpuInstance::GpuInstance(ExtensionsView extensions) noexcept {
         .pNext = {},
         .flags = {},
         .pApplicationInfo = &application,
-        .enabledLayerCount = {},
-        .ppEnabledLayerNames = {},
-        .enabledExtensionCount = extension_count,
+        .enabledLayerCount = gpu_debug ? 1u : 0u,
+        .ppEnabledLayerNames = gpu_debug ? &validation_layer : nullptr,
+        .enabledExtensionCount = static_cast<std::uint32_t>(extensions.size()),
         .ppEnabledExtensionNames = extensions.data(),
     };
 
     auto const result{vkCreateInstance(&info, nullptr, &instance_)};
+
     require(result == VK_SUCCESS, "Failed to create Vulkan instance");
 }
 
