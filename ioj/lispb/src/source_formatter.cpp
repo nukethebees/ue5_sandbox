@@ -600,7 +600,7 @@ auto format_source_file(Diagnostics& diagnostics,
     auto const config{*config_result};
 
     auto const ext{path_extension(file)};
-    auto const lispb_file{ioj::equals_ignore_case(ext, ".lispb")};
+    auto const lispb_file{ioj::equals_ignore_case(ext, ".bee")};
     constexpr std::string_view cpp_extensions[]{
         ".cpp", ".h", ".hpp", ".cc", ".cxx", ".hh", ".hxx", ".inl"};
     if (!lispb_file && std::ranges::none_of(cpp_extensions, [ext](auto candidate) {

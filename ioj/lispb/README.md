@@ -10,7 +10,7 @@ This example generates `game::Point`.
 ```
 
 `coordinate` is an alias for `f32`. The game compilation includes
-[`common-scalars.lispb`](../../lispb/schema/common-scalars.lispb) for standard C++ mappings.
+[`common-scalars.bee`](../../lispb/schema/common-scalars.bee) for standard C++ mappings.
 For a standalone compilation without that file, add `(map f32 "float")`
 inside `export-cpp`. Only `export-cpp` and `export-s7` register requests.
 
