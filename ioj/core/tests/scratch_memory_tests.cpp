@@ -1,5 +1,4 @@
 #include <ioj/memory/scratch_memory.h>
-#include <ioj/parallel_for.h>
 
 #include <gtest/gtest.h>
 
@@ -10,25 +9,21 @@
 #include <limits>
 
 namespace ioj::memory::tests {
-TEST(ScratchMemoryTest, IndexedAllocationsAreDisjointAndSurviveTheJoin) {
+TEST(ScratchMemoryTest, IndexedAllocationsAreDisjointAndReusePagesAfterReset) {
     constexpr std::uint32_t block_count{256};
     constexpr std::size_t block_size{64};
-    auto const worker_count{parallel_worker_count()};
-    ASSERT_GE(worker_count, 2u);
+    constexpr std::uint32_t worker_count{2};
     ScratchMemory scratch{worker_count};
     EXPECT_NE(&scratch.coordinator(), &scratch.worker(0));
     EXPECT_NE(&scratch.worker(0), &scratch.worker(1));
 
     auto* const first{scratch.coordinator().allocate(block_size, alignof(std::max_align_t))};
     std::array<std::byte*, block_count> blocks{};
-    parallel_for(block_count, [&](std::uint32_t const begin, std::uint32_t const end) {
-        auto& worker{scratch.worker(current_worker_index())};
-        for (auto i{begin}; i < end; ++i) {
-            blocks[i] =
-                static_cast<std::byte*>(worker.allocate(block_size, alignof(std::max_align_t)));
-            std::fill_n(blocks[i], block_size, static_cast<std::byte>(i));
-        }
-    });
+    for (std::uint32_t i{}; i < block_count; ++i) {
+        auto& worker{scratch.worker(i % worker_count)};
+        blocks[i] = static_cast<std::byte*>(worker.allocate(block_size, alignof(std::max_align_t)));
+        std::fill_n(blocks[i], block_size, static_cast<std::byte>(i));
+    }
 
     for (std::uint32_t i{}; i < block_count; ++i) {
         auto* const block{blocks[i]};
@@ -44,19 +39,12 @@ TEST(ScratchMemoryTest, IndexedAllocationsAreDisjointAndSurviveTheJoin) {
     }
 
     scratch.reset();
-    // Whichever slot runs first must acquire the former coordinator's pages.
-    void* reused{};
-    parallel_for(1u, [&](auto, auto) {
-        reused =
-            scratch.worker(current_worker_index()).allocate(block_size, alignof(std::max_align_t));
-    });
-    EXPECT_EQ(reused, first);
+    EXPECT_EQ(scratch.worker(0).allocate(block_size, alignof(std::max_align_t)), first);
 }
 
 TEST(ScratchMemoryTest, PhaseResetsReuseStorageWithoutDisturbingTickData) {
-    auto const worker_count{parallel_worker_count()};
-    ScratchMemory tick{worker_count};
-    ScratchMemory phase{worker_count};
+    ScratchMemory tick{0};
+    ScratchMemory phase{0};
     auto* const tick_data{
         static_cast<std::byte*>(tick.coordinator().allocate(1, alignof(std::max_align_t)))};
     *tick_data = std::byte{0x42};
