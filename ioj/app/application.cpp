@@ -109,6 +109,10 @@ auto Application::create(CliArgs const& args,
 }
 
 void Application::run(CliArgs const& args, levels::LevelDefinition const& definition) {
+    run_level(args, definition);
+}
+
+void Application::run_level(CliArgs const& args, levels::LevelDefinition const& definition) {
     if (presentation_) {
         presentation_->window.show(presentation_->settings);
     }
@@ -164,6 +168,11 @@ void Application::run(CliArgs const& args, levels::LevelDefinition const& defini
 
         while (!result) {
             IOJ_PROFILE_SCOPE("Application::run::frame");
+
+            if (commands_.dispatch() == DispatchResult::Quit) {
+                break;
+            }
+
             if (!presentation_->process_input(
                     capped_elapsed_seconds(previous_input), simulation, options.control_context)) {
                 result = simulation.stop_run(sim::RunOutcome::make_quit());
@@ -183,6 +192,11 @@ void Application::run(CliArgs const& args, levels::LevelDefinition const& defini
         auto const seconds{simulation.clock().tick_period()};
         while (!result) {
             IOJ_PROFILE_SCOPE("Application::run::frame");
+
+            if (commands_.dispatch() == DispatchResult::Quit) {
+                break;
+            }
+
             result = simulation.advance(seconds);
         }
     }

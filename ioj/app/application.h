@@ -56,6 +56,8 @@ class Application {
 
     void run(CliArgs const& args, levels::LevelDefinition const& definition);
   private:
+    void run_level(CliArgs const& args, levels::LevelDefinition const& definition);
+
     std::optional<Presentation> presentation_;
     ApplicationCommandManager commands_;
 };
