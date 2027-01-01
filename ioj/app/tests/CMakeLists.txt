@@ -1,6 +1,7 @@
 add_executable(ioj-app-input-tests)
 target_sources(ioj-app-input-tests
   PRIVATE
+    game_paths_tests.cpp
     sdl_input_tests.cpp
     level_session_tests.cpp
 )
