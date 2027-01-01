@@ -45,6 +45,7 @@
 #include <vulkan/vulkan.h>
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cstdint>
 #include <expected>
@@ -333,6 +334,10 @@ auto Application::run_setup(int argc, char** argv) noexcept -> int {
             .surfaceCapabilities = {},
         };
 
+        auto const& caps{capabilities.surfaceCapabilities};
+        require(caps.currentExtent.width != 0 && caps.currentExtent.height != 0,
+                "Cannot create a swapchain for a zero-sized window");
+
         auto const result{vkGetPhysicalDeviceSurfaceCapabilities2KHR(
             physical_device, &surface_info, &capabilities)};
 
@@ -358,6 +363,17 @@ auto Application::run_setup(int argc, char** argv) noexcept -> int {
         swapchain_info.minImageCount = capabilities.surfaceCapabilities.minImageCount;
         swapchain_info.imageFormat = surface_format.surfaceFormat.format;
         swapchain_info.imageColorSpace = surface_format.surfaceFormat.colorSpace;
+        swapchain_info.imageExtent = caps.currentExtent;
+        swapchain_info.imageArrayLayers = 1;
+        swapchain_info.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+        swapchain_info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
+        swapchain_info.preTransform = caps.currentTransform;
+        swapchain_info.compositeAlpha =
+            static_cast<VkCompositeAlphaFlagBitsKHR>(std::bit_floor(caps.supportedCompositeAlpha));
+        swapchain_info.presentMode = VK_PRESENT_MODE_FIFO_KHR;
+        swapchain_info.clipped = VK_TRUE;
+
+        presentation_->renderer = Renderer{gpu_device_.handle(), swapchain_info};
     }
 
     return 0;
