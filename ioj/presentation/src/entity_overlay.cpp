@@ -1,11 +1,12 @@
 #include <ioj/presentation/entity_overlay.h>
 
+#include <ioj/presentation/color4f.h>
 #include <ioj/presentation/entity_overlay_health_maximums.h>
 #include <ioj/presentation/entity_overlay_team_colours.h>
 #include <ioj/virtual_array.h>
 
 #include <algorithm>
-#include <cassert>
+#include <cmath>
 
 namespace ioj::presentation {
 auto sanitize_entity_overlay_settings(settings::EntityOverlay settings) -> settings::EntityOverlay {
@@ -15,6 +16,15 @@ auto sanitize_entity_overlay_settings(settings::EntityOverlay settings) -> setti
 }
 
 namespace entity_overlay_detail {
+auto pack_display_data(Color4f const colour) -> std::uint32_t {
+    constexpr std::uint32_t has_fill_color{1U << 2U};
+    auto const channel = [](float value) {
+        return static_cast<std::uint32_t>(std::lround(std::clamp(value, 0.f, 1.f) * 255.f));
+    };
+    return has_fill_color | (channel(colour.r) << 8U) | (channel(colour.g) << 16U) |
+           (channel(colour.b) << 24U);
+}
+
 auto inverse_maximum_health(EntityType const type, EntityOverlayHealthMaximums const maximums)
     -> float {
     std::int32_t maximum{};
@@ -39,7 +49,7 @@ auto inverse_maximum_health(EntityType const type, EntityOverlayHealthMaximums c
 }
 
 auto team_colour(EntityType const type, Team const team, EntityOverlayTeamColours const& colours)
-    -> ui::Color4f {
+    -> Color4f {
     switch (type) {
         case EntityType::CapitalShip: {
             return colours.capital_ship[team];
@@ -63,13 +73,13 @@ auto collect_entity_overlay_instances(std::span<AgentDisplayBatch const> const b
                                       EntityOverlayHealthMaximums const& maximum_health,
                                       Vector3f const origin,
                                       float const maximum_range,
-                                      VirtualArray<ui::entity_overlay::Instance>& output_instances)
+                                      VirtualArray<EntityOverlayInstance>& output_instances)
     -> EntityOverlayCollectionResult {
     auto const count{display_entity_count(batches)};
     output_instances.clear();
     output_instances.reserve(count);
-    ui::entity_overlay::Collector collector;
-    collector.begin(origin, std::max(maximum_range, 0.f));
+    auto const range{std::max(maximum_range, 0.f)};
+    auto const range_squared{range * range};
 
     for (auto const& batch : batches) {
         auto const batch_count{batch.num()};
@@ -80,26 +90,32 @@ auto collect_entity_overlay_instances(std::span<AgentDisplayBatch const> const b
             continue;
         }
 
-        auto const world_radius{entity_type_radii[entity_type]};
+        auto const radius{entity_type_radii[entity_type]};
+        auto const world_radius{std::isfinite(radius) ? std::max(radius, 0.f) : 0.f};
         for (std::uint32_t index{}; index < batch_count; ++index) {
             auto const health{batch.health(index)};
             if (health.is_dead()) {
                 continue;
             }
 
-            auto const display_data{ui::entity_overlay::pack_display_data(
-                entity_overlay_detail::team_colour(entity_type, batch.team(index), team_colours))};
-            auto const instance{
-                collector.try_add(batch.locations[index],
-                                  static_cast<float>(health.value()) * inverse_health,
-                                  world_radius,
-                                  display_data)};
-            if (instance) {
-                output_instances.push_back(*instance);
+            auto const position{batch.locations[index]};
+            auto const dx{position.x() - origin.x()};
+            auto const dy{position.y() - origin.y()};
+            auto const dz{position.z() - origin.z()};
+            if (dx * dx + dy * dy + dz * dz > range_squared) {
+                continue;
             }
+
+            auto const display_data{entity_overlay_detail::pack_display_data(
+                entity_overlay_detail::team_colour(entity_type, batch.team(index), team_colours))};
+            auto const normalized_health{static_cast<float>(health.value()) * inverse_health};
+            output_instances.push_back(
+                EntityOverlayInstance{.world_position = position,
+                                      .health = std::clamp(normalized_health, 0.f, 1.f),
+                                      .world_radius = world_radius,
+                                      .display_data = display_data});
         }
     }
-    return {.candidate_count = static_cast<std::int32_t>(output_instances.size()),
-            .invalid_health_count = collector.invalid_health_count()};
+    return {.candidate_count = static_cast<std::int32_t>(output_instances.size())};
 }
 }

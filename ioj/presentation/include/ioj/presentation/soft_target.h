@@ -2,9 +2,10 @@
 
 #include <ioj/constrained_numbers.h>
 #include <ioj/presentation/agent_display_batch.h>
+#include <ioj/presentation/color4f.h>
 #include <ioj/settings/soft_target.h>
 #include <ioj/sim/entities/entity_type_radii.h>
-#include <ioj/ui/types.h>
+#include <ioj/vector.h>
 
 #include <array>
 #include <optional>
@@ -68,7 +69,7 @@ struct SoftTargetTiming {
 
 struct WorldSoftTargetVisual {
     float scale{};
-    ui::Color4f colour{};
+    Color4f colour{};
     float pulse{};
     float range_alpha{};
 };
@@ -76,9 +77,8 @@ struct WorldSoftTargetVisual {
 auto make_world_soft_target_visual(SoftTargetMarker const& marker,
                                    settings::SoftTarget const& settings,
                                    float mesh_vertical_radius,
-                                   ui::Color4f neutral_colour,
-                                   ui::Color4f in_range_colour)
-    -> std::optional<WorldSoftTargetVisual>;
+                                   Color4f neutral_colour,
+                                   Color4f in_range_colour) -> std::optional<WorldSoftTargetVisual>;
 
 class SoftTargetState {
   public:

@@ -68,8 +68,8 @@ auto is_supported_entity_type(::ioj::sim::EntityType const type) -> bool {
 auto make_world_soft_target_visual(SoftTargetMarker const& marker,
                                    settings::SoftTarget const& settings,
                                    float const mesh_vertical_radius,
-                                   ui::Color4f const neutral_colour,
-                                   ui::Color4f const in_range_colour)
+                                   Color4f const neutral_colour,
+                                   Color4f const in_range_colour)
     -> std::optional<WorldSoftTargetVisual> {
     auto const& visual{marker.visual};
     if (!visual.entity.is_valid() || marker.visibility <= 0.f ||
@@ -91,10 +91,10 @@ auto make_world_soft_target_visual(SoftTargetMarker const& marker,
     auto const mix{[colour_alpha](float const from, float const to) {
         return std::lerp(from, to, colour_alpha);
     }};
-    ui::Color4f colour{mix(neutral_colour.r, in_range_colour.r),
-                       mix(neutral_colour.g, in_range_colour.g),
-                       mix(neutral_colour.b, in_range_colour.b),
-                       mix(neutral_colour.a, in_range_colour.a)};
+    Color4f colour{mix(neutral_colour.r, in_range_colour.r),
+                   mix(neutral_colour.g, in_range_colour.g),
+                   mix(neutral_colour.b, in_range_colour.b),
+                   mix(neutral_colour.a, in_range_colour.a)};
     colour.a = std::clamp((settings.opacity + marker.pulse * settings.pulse_opacity_boost) *
                               marker.visibility * colour.a,
                           0.f,
