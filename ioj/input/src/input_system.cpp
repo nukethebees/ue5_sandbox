@@ -72,9 +72,8 @@ auto observer_action(PhysicalKey key) -> std::optional<DigitalAction> {
 
 }
 
-InputSystem::InputSystem(ControlsSettings const& controls, ObserverSettings observer_settings)
-    : controls_{controls}
-    , observer_settings_{observer_settings}
+InputSystem::InputSystem(ObserverSettings observer_settings)
+    : observer_settings_{observer_settings}
     , observer_{.speed = initial_observer_speed(observer_settings)} {
     flight_.reset(state_);
 }
@@ -91,7 +90,7 @@ auto InputSystem::window_input_mode() const -> WindowInputMode {
     std::unreachable();
 }
 
-auto level_abort_requested(PhysicalInputSystem const& devices) -> bool {
+auto level_abort_requested(SDL_Window& window, PhysicalInputSystem const& devices) -> bool {
     auto const& buttons{devices.events().buttons};
     auto const count{buttons.size()};
     for (std::uint32_t i{}; i < count; ++i) {
@@ -101,20 +100,21 @@ auto level_abort_requested(PhysicalInputSystem const& devices) -> bool {
 
         auto const modifiers{buttons.modifiers()[i]};
         if (modifiers.left_shift() || modifiers.right_shift()) {
-            return devices.focused();
+            return devices.focused(window);
         }
     }
 
     return false;
 }
 
-auto InputSystem::poll(PhysicalInputSystem& devices) -> WindowInputEvents {
+auto InputSystem::poll(SDL_Window& window, PhysicalInputSystem& devices) -> WindowInputEvents {
     state_.begin_frame();
     commands_.clear();
-    return devices.poll();
+    return devices.poll(window);
 }
-void InputSystem::map_pending_events(PhysicalInputSystem& devices) {
-    map_events(devices, devices.events());
+void InputSystem::map_pending_events(PhysicalInputSystem& devices,
+                                     ControlsSettings const& controls) {
+    map_events(devices, devices.events(), controls);
 }
 void InputSystem::release_context() {
     flight_.reset(state_);
@@ -124,34 +124,37 @@ void InputSystem::release_context() {
     observer_.look = ObserverLookMode::Pointer;
     state_.axes_2d[Axis2dAction::ObserverLookDelta] = {};
 }
-void InputSystem::synchronize(PhysicalInputSystem& devices, InputContext context) {
+void InputSystem::synchronize(SDL_Window& window,
+                              PhysicalInputSystem& devices,
+                              InputContext context,
+                              ControlsSettings const& controls) {
     if (context != context_) {
         release_context();
         context_ = context;
-        refresh_bindings(devices);
+        refresh_bindings(devices, controls);
     }
-    devices.set_window_modes(window_input_mode());
+    devices.set_window_modes(window, window_input_mode());
 }
-void InputSystem::refresh_bindings(PhysicalInputSystem& devices) {
+void InputSystem::refresh_bindings(PhysicalInputSystem& devices, ControlsSettings const& controls) {
     flight_.reset(state_);
 
     auto& physical{devices.state()};
     if (context_ == InputContext::Gameplay && physical.focus == WindowFocus::Gained) {
         for (auto key : physical.held()) {
-            flight_.axis(state_, key, 1.f, controls_);
+            flight_.axis(state_, key, 1.f, controls);
         }
         for (std::size_t i{}; i < game_input_tables::gamepad_axes.size(); ++i) {
             flight_.axis(state_,
                          game_input_tables::gamepad_axes[i].axis,
                          physical.gamepad_axes[i],
-                         controls_);
+                         controls);
         }
     }
 }
-void InputSystem::button(PhysicalKey key, ButtonState edge) {
+void InputSystem::button(PhysicalKey key, ButtonState edge, ControlsSettings const& controls) {
     auto const first{state_.transitions.size()};
-    if (context_ == InputContext::Gameplay || is_pause_button(controls_.bindings, key)) {
-        flight_.button(state_, key, edge, controls_, context_);
+    if (context_ == InputContext::Gameplay || is_pause_button(controls.bindings, key)) {
+        flight_.button(state_, key, edge, controls, context_);
     } else if (context_ == InputContext::Observer) {
         if (auto action{observer_action(key)}) {
             state_.button(*action, edge);
@@ -182,7 +185,9 @@ void InputSystem::button(PhysicalKey key, ButtonState edge) {
         }
     }
 }
-void InputSystem::map_events(PhysicalInputSystem& devices, PhysicalInputBatch const& events) {
+void InputSystem::map_events(PhysicalInputSystem& devices,
+                             PhysicalInputBatch const& events,
+                             ControlsSettings const& controls) {
     auto const previous_cursor_input{cursor_input_};
     auto const button_keys{events.buttons.keys()};
     auto const button_modifiers{events.buttons.modifiers()};
@@ -195,25 +200,26 @@ void InputSystem::map_events(PhysicalInputSystem& devices, PhysicalInputBatch co
     for (auto const [kind, row] : events.order) {
         switch (kind) {
             case PhysicalEventKind::Button:
-                apply_button(devices, button_keys[row], button_modifiers[row], button_states[row]);
+                apply_button(
+                    devices, button_keys[row], button_modifiers[row], button_states[row], controls);
                 break;
             case PhysicalEventKind::Axis:
-                apply_axis(devices, axis_keys[row], axis_positions[row]);
+                apply_axis(devices, axis_keys[row], axis_positions[row], controls);
                 break;
             case PhysicalEventKind::PointerMotion:
-                apply_motion(devices, motion_deltas[row]);
+                apply_motion(devices, motion_deltas[row], controls);
                 break;
             case PhysicalEventKind::Wheel:
-                apply_wheel(devices, wheel_steps[row]);
+                apply_wheel(devices, wheel_steps[row], controls);
                 break;
             case PhysicalEventKind::FocusGained:
-                apply_focus(devices, WindowFocus::Gained);
+                apply_focus(devices, WindowFocus::Gained, controls);
                 break;
             case PhysicalEventKind::FocusLost:
-                apply_focus(devices, WindowFocus::Lost);
+                apply_focus(devices, WindowFocus::Lost, controls);
                 break;
             case PhysicalEventKind::Disconnect:
-                apply_disconnect(devices);
+                apply_disconnect(devices, controls);
                 break;
         }
     }
@@ -225,7 +231,8 @@ void InputSystem::map_events(PhysicalInputSystem& devices, PhysicalInputBatch co
 void InputSystem::apply_button(PhysicalInputSystem& devices,
                                PhysicalKey key,
                                host::Modifiers modifiers,
-                               ButtonState state) {
+                               ButtonState state,
+                               ControlsSettings const& controls) {
     auto& physical{devices.state()};
     if (state == ButtonState::Pressed && physical.focus == WindowFocus::Gained &&
         (key == PhysicalKey::Enter || key == PhysicalKey::NumPadEnter) &&
@@ -241,9 +248,11 @@ void InputSystem::apply_button(PhysicalInputSystem& devices,
     } else if (!is_gamepad_control(key) && !is_keyboard_key(key)) {
         cursor_input_ = CursorInput::Pointer;
     }
-    button(key, state);
+    button(key, state, controls);
 }
-void InputSystem::apply_motion(PhysicalInputSystem& devices, Vector2f delta) {
+void InputSystem::apply_motion(PhysicalInputSystem& devices,
+                               Vector2f delta,
+                               ControlsSettings const& controls) {
     auto& physical{devices.state()};
     if (physical.focus == WindowFocus::Lost) {
         return;
@@ -253,14 +262,16 @@ void InputSystem::apply_motion(PhysicalInputSystem& devices, Vector2f delta) {
     }
 
     if (context_ == InputContext::Gameplay) {
-        flight_.pointer(state_, delta, controls_);
+        flight_.pointer(state_, delta, controls);
     } else if (observer_.look == ObserverLookMode::Camera) {
         auto& look{state_.axes_2d[Axis2dAction::ObserverLookDelta]};
         look.x() += delta.x();
         look.y() -= delta.y();
     }
 }
-void InputSystem::apply_wheel(PhysicalInputSystem& devices, float steps) {
+void InputSystem::apply_wheel(PhysicalInputSystem& devices,
+                              float steps,
+                              ControlsSettings const& controls) {
     auto& physical{devices.state()};
     if (physical.focus == WindowFocus::Lost) {
         return;
@@ -275,11 +286,14 @@ void InputSystem::apply_wheel(PhysicalInputSystem& devices, float steps) {
             std::clamp(observer_.speed + steps * step, step, observer_settings_.max_speed.get());
     } else if (context_ == InputContext::Gameplay && steps != 0.f) {
         auto const key{steps > 0.f ? PhysicalKey::MouseScrollUp : PhysicalKey::MouseScrollDown};
-        button(key, ButtonState::Pressed);
-        button(key, ButtonState::Released);
+        button(key, ButtonState::Pressed, controls);
+        button(key, ButtonState::Released, controls);
     }
 }
-void InputSystem::apply_axis(PhysicalInputSystem& devices, PhysicalKey key, float position) {
+void InputSystem::apply_axis(PhysicalInputSystem& devices,
+                             PhysicalKey key,
+                             float position,
+                             ControlsSettings const& controls) {
     auto const axis{std::ranges::find(
         game_input_tables::gamepad_axes, key, &game_input_tables::GamepadAxisKeys::axis)};
     assert(axis != game_input_tables::gamepad_axes.end());
@@ -295,14 +309,14 @@ void InputSystem::apply_axis(PhysicalInputSystem& devices, PhysicalKey key, floa
 
     if (focused && context_ == InputContext::Gameplay) {
         if (edge) {
-            flight_.button(state_, key, *edge, controls_, context_);
+            flight_.button(state_, key, *edge, controls, context_);
         }
-        flight_.axis(state_, key, sample, controls_);
+        flight_.axis(state_, key, sample, controls);
     }
     auto direction = [&](PhysicalKey key, float position) {
         if (key != PhysicalKey::Unbound) {
             if (auto change{physical.axis_edge(key, position)}; change && focused) {
-                button(key, *change);
+                button(key, *change, controls);
             }
         }
     };
@@ -314,28 +328,30 @@ void InputSystem::apply_axis(PhysicalInputSystem& devices, PhysicalKey key, floa
         direction(axis->negative, -sample);
     }
 }
-void InputSystem::apply_disconnect(PhysicalInputSystem& devices) {
+void InputSystem::apply_disconnect(PhysicalInputSystem& devices, ControlsSettings const& controls) {
     auto& physical{devices.state()};
     cursor_input_ = CursorInput::Pointer;
     for (std::size_t i{}; i < game_input_tables::gamepad_axes.size(); ++i) {
         if (physical.gamepad_axes[i] != 0.f) {
-            apply_axis(devices, game_input_tables::gamepad_axes[i].axis, 0.f);
+            apply_axis(devices, game_input_tables::gamepad_axes[i].axis, 0.f, controls);
         }
     }
     for (auto key : physical.held()) {
         if (physical.focus == WindowFocus::Gained && is_gamepad_control(key)) {
-            button(key, ButtonState::Released);
+            button(key, ButtonState::Released, controls);
         }
     }
     physical.release_gamepad();
 }
-void InputSystem::apply_focus(PhysicalInputSystem& devices, WindowFocus focus) {
+void InputSystem::apply_focus(PhysicalInputSystem& devices,
+                              WindowFocus focus,
+                              ControlsSettings const& controls) {
     auto& physical{devices.state()};
     if (std::exchange(physical.focus, focus) == focus) {
         return;
     }
     if (focus == WindowFocus::Gained) {
-        refresh_bindings(devices);
+        refresh_bindings(devices, controls);
         return;
     }
 

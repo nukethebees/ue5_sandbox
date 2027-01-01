@@ -29,18 +29,21 @@ struct Presentation {
     Renderer renderer;
     GpuDevice gpu_device;
     PhysicalInputSystem devices{*window.sdl_window()};
-    InputSystem input{settings.applied().controls, settings.application().observer};
+    InputSystem input{settings.application().observer};
     presentation::LevelPresentationSystems systems;
 
     auto process_input(double seconds, sim::LevelSim& simulation, levels::ControlContext context)
         -> bool;
 };
 
-
-struct Application {
-    std::optional<Presentation> presentation;
+class Application {
+  public:
+    explicit Application(std::optional<Presentation>&& pres)
+        : presentation_{std::move(pres)} {};
 
     void run(CliArgs const& args, levels::LevelDefinition const& definition);
+  private:
+    std::optional<Presentation> presentation_;
 };
 }
 

@@ -103,7 +103,8 @@ auto run_game(CliArgs const& args, Strings& strings, ApplicationErrors& errors)
     auto ast{levels::authoring::read_script_file(sources, *path, std::nullopt, "level-definition")};
     auto definition{levels::authoring::parse_level(ast, ast.root, strings)};
 
-    Application application;
+    std::optional<Presentation> presentation{};
+
     if (args.launch_display_mode != LaunchDisplayMode::Headless) {
         SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
         if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -139,9 +140,10 @@ auto run_game(CliArgs const& args, Strings& strings, ApplicationErrors& errors)
             settings.set_running_display(window.configure(*display));
         }
 
-        application.presentation.emplace(std::move(window), std::move(settings));
+        presentation.emplace(std::move(window), std::move(settings));
     }
 
+    Application application{std::move(presentation)};
     application.run(args, definition);
     return std::nullopt;
 }

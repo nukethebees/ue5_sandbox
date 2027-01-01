@@ -61,10 +61,10 @@ class SdlPlayerInput : public ::testing::Test {
     }
     void frame(PhysicalInputSystem& devices, InputSystem& input) {
         auto& view{presentation_};
-        input.poll(devices);
+        input.poll(*window_, devices);
         auto const route{view.route};
-        input.synchronize(devices, route);
-        input.map_pending_events(devices);
+        input.synchronize(*window_, devices, route, settings_);
+        input.map_pending_events(devices, settings_);
         view.actions.append_range(input.commands());
         view.motion.reset();
         if (route == InputContext::Observer) {
@@ -116,7 +116,7 @@ TEST_F(SdlPlayerInput, AltEnterConsumesEnter) {
     ioj::testing::set_bindings(settings_.bindings,
                                {{FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::Enter}});
     PhysicalInputSystem devices{*window_};
-    InputSystem input{settings_, {}};
+    InputSystem input{{}};
     key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_LALT);
     key_event(SDLK_RETURN, SDL_SCANCODE_RETURN, SDL_KMOD_NONE, false);
     frame(devices, input);
@@ -143,7 +143,7 @@ TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossFlightAndObserver) {
             {FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::LeftShift},
         });
     PhysicalInputSystem devices{*window_};
-    InputSystem input{settings_, {}};
+    InputSystem input{{}};
     auto& view{presentation_};
     view.route = InputContext::Gameplay;
     key_event(SDLK_Z, SDL_SCANCODE_W);
@@ -177,7 +177,7 @@ TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossFlightAndObserver) {
 class LogicalPlayerInput : public SdlPlayerInput {
   protected:
     void map(PhysicalInputSystem& devices, InputSystem& input) {
-        input.map_events(devices, batch_);
+        input.map_events(devices, batch_, settings_);
         batch_.clear();
     }
     PhysicalInputBatch batch_;
@@ -185,8 +185,8 @@ class LogicalPlayerInput : public SdlPlayerInput {
 
 TEST_F(LogicalPlayerInput, NativeCursorReturnsOnMouseMotionFocusLossOrGamepadDisconnect) {
     PhysicalInputSystem devices{*window_};
-    InputSystem input{settings_, {}};
-    input.synchronize(devices, InputContext::Inactive);
+    InputSystem input{{}};
+    input.synchronize(*window_, devices, InputContext::Inactive, settings_);
     EXPECT_TRUE(SDL_CursorVisible());
 
     auto const use_gamepad = [&] {
@@ -216,8 +216,8 @@ TEST_F(LogicalPlayerInput, ConfiguredPauseProducesOneTogglePerPress) {
     settings_.bindings[FlightMapping::GeneralPauseKeyboardMouse] = PhysicalKey::Escape;
     settings_.bindings[FlightMapping::GeneralPauseGamepad] = PhysicalKey::GamepadSpecialRight;
     PhysicalInputSystem devices{*window_};
-    InputSystem input{settings_, {}};
-    input.synchronize(devices, InputContext::Gameplay);
+    InputSystem input{{}};
+    input.synchronize(*window_, devices, InputContext::Gameplay, settings_);
     for (auto key : {PhysicalKey::Escape, PhysicalKey::GamepadSpecialRight}) {
         batch_.button(key, {}, ButtonState::Pressed);
         batch_.button(key, {}, ButtonState::Pressed);
@@ -231,8 +231,8 @@ TEST_F(LogicalPlayerInput, ConfiguredPauseProducesOneTogglePerPress) {
 
 TEST_F(LogicalPlayerInput, CameraLockPreservesSpeedAndDiscardsLookAndReleasedMovement) {
     PhysicalInputSystem devices{*window_};
-    InputSystem input{settings_, {.max_speed{72000.f}, .speed_step{8000.f}}};
-    input.synchronize(devices, InputContext::Observer);
+    InputSystem input{{.max_speed{72000.f}, .speed_step{8000.f}}};
+    input.synchronize(*window_, devices, InputContext::Observer, settings_);
     batch_.button(PhysicalKey::D, {}, ButtonState::Pressed);
     batch_.button(PhysicalKey::RightMouseButton, {}, ButtonState::Pressed);
     batch_.button(PhysicalKey::RightMouseButton, {}, ButtonState::Released);
@@ -261,8 +261,8 @@ TEST_F(LogicalPlayerInput, CameraLockPreservesSpeedAndDiscardsLookAndReleasedMov
     EXPECT_FLOAT_EQ(unlocked.pitch, 0.f);
 
     input.set_camera_lock(true);
-    input.synchronize(devices, InputContext::Inactive);
-    input.synchronize(devices, InputContext::Observer);
+    input.synchronize(*window_, devices, InputContext::Inactive, settings_);
+    input.synchronize(*window_, devices, InputContext::Observer, settings_);
     batch_.order.push_back({PhysicalEventKind::FocusLost, 0});
     batch_.order.push_back({PhysicalEventKind::FocusGained, 0});
     batch_.button(PhysicalKey::W, {}, ButtonState::Pressed);
@@ -275,8 +275,8 @@ TEST_F(LogicalPlayerInput, CameraLockPreservesSpeedAndDiscardsLookAndReleasedMov
 TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
     ObserverSettings const movement{.max_speed{72000.f}, .speed_step{8000.f}};
     PhysicalInputSystem devices{*window_};
-    InputSystem input{settings_, movement};
-    input.synchronize(devices, InputContext::Observer);
+    InputSystem input{movement};
+    input.synchronize(*window_, devices, InputContext::Observer, settings_);
     batch_.button(PhysicalKey::RightMouseButton, {}, ButtonState::Pressed);
     map(devices, input);
     batch_.motion({20.f, 10.f});
@@ -307,8 +307,8 @@ TEST_F(LogicalPlayerInput, FocusLossClearsHeldActionsAndObserverMotion) {
 
     batch_.order.push_back({PhysicalEventKind::FocusGained, 0});
     map(devices, input);
-    input.synchronize(devices, InputContext::Inactive);
-    input.poll(devices);
+    input.synchronize(*window_, devices, InputContext::Inactive, settings_);
+    input.poll(*window_, devices);
     batch_.button(PhysicalKey::GamepadDPadDown, {}, ButtonState::Pressed);
     map(devices, input);
     EXPECT_TRUE(input.commands().empty());
@@ -322,7 +322,7 @@ TEST_F(SdlPlayerInput, FocusChangesAndButtonsInOnePollRespectEventOrder) {
             {FlightMapping::FlightBrakeKeyboardMouse, PhysicalKey::S},
         });
     PhysicalInputSystem devices{*window_};
-    InputSystem input{settings_, {}};
+    InputSystem input{{}};
     presentation_.route = InputContext::Gameplay;
     frame(devices, input);
     ASSERT_TRUE(push_focus(SDL_EVENT_WINDOW_FOCUS_LOST));
@@ -342,8 +342,8 @@ TEST_F(LogicalPlayerInput, SecondaryFireOnlyEmitsPressEdges) {
             {FlightMapping::FlightFireSecondaryGamepad, PhysicalKey::GamepadFaceButtonBottom},
         });
     PhysicalInputSystem devices{*window_};
-    InputSystem input{settings_, {}};
-    input.synchronize(devices, InputContext::Gameplay);
+    InputSystem input{{}};
+    input.synchronize(*window_, devices, InputContext::Gameplay, settings_);
     batch_.button(PhysicalKey::MiddleMouseButton, {}, ButtonState::Pressed);
     batch_.button(PhysicalKey::MiddleMouseButton, {}, ButtonState::Released);
     batch_.button(PhysicalKey::GamepadFaceButtonBottom, {}, ButtonState::Pressed);
@@ -363,9 +363,11 @@ TEST_F(LogicalPlayerInput, HeldAxisNeedsANewActivationAcrossContextRebindAndFocu
             {FlightMapping::FlightFirePrimaryKeyboardMouse, PhysicalKey::LeftMouseButton},
         });
     PhysicalInputSystem devices{*window_};
-    InputSystem input{settings_, {}};
+    InputSystem input{{}};
     using enum sim::player::PlayerInputKind;
-    auto route = [&](InputContext context) { input.synchronize(devices, context); };
+    auto route = [&](InputContext context) {
+        input.synchronize(*window_, devices, context, settings_);
+    };
     auto sample = [&](float value) {
         batch_.axis(PhysicalKey::GamepadRightTriggerAxis, value);
         map(devices, input);
@@ -379,7 +381,7 @@ TEST_F(LogicalPlayerInput, HeldAxisNeedsANewActivationAcrossContextRebindAndFocu
     sample(0.9f);
     sample(0.40f);
     sample(0.51f);
-    input.refresh_bindings(devices);
+    input.refresh_bindings(devices, settings_);
     sample(0.7f);
     sample(0.3f);
     sample(0.6f);
@@ -410,15 +412,15 @@ TEST_F(LogicalPlayerInput, HeldAxisNeedsANewActivationAcrossContextRebindAndFocu
 
 TEST_F(LogicalPlayerInput, RebindingFireToAnAlreadyHeldStickWaitsForNeutral) {
     PhysicalInputSystem devices{*window_};
-    InputSystem input{settings_, {}};
-    input.synchronize(devices, InputContext::Gameplay);
+    InputSystem input{{}};
+    input.synchronize(*window_, devices, InputContext::Gameplay, settings_);
     auto sample = [&](float value) {
         batch_.axis(PhysicalKey::GamepadRightX, value);
         map(devices, input);
     };
     sample(-0.8f);
     settings_.bindings[FlightMapping::FlightFirePrimaryGamepad] = PhysicalKey::GamepadRightX;
-    input.refresh_bindings(devices);
+    input.refresh_bindings(devices, settings_);
     sample(-0.6f);
     using enum sim::player::PlayerInputKind;
     EXPECT_TRUE(input.ship_input().events.empty());
@@ -440,7 +442,7 @@ TEST_F(SdlPlayerInput, UnpluggingVirtualGamepadReleasesFlightButton) {
             {FlightMapping::FlightAccelerateGamepad, PhysicalKey::GamepadLeftTriggerAxis},
         });
     PhysicalInputSystem devices{*window_};
-    InputSystem input{settings_, {}};
+    InputSystem input{{}};
     auto& view{presentation_};
     view.route = InputContext::Gameplay;
     SDL_VirtualJoystickDesc device{};

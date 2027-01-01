@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cstddef>
+#include <utility>
 
 namespace ioj {
 namespace {
@@ -85,21 +86,36 @@ constexpr std::array<PhysicalKey, SDL_GAMEPAD_AXIS_COUNT> axis_keys{
 
 }
 
-PhysicalInputSystem::PhysicalInputSystem(SDL_Window& window)
-    : window_{window} {
-    state_.focus = focused() ? WindowFocus::Gained : WindowFocus::Lost;
+PhysicalInputSystem::PhysicalInputSystem(SDL_Window& window) {
+    state_.focus = focused(window) ? WindowFocus::Gained : WindowFocus::Lost;
 }
 PhysicalInputSystem::~PhysicalInputSystem() {
     SDL_CloseGamepad(gamepad_);
 }
-auto PhysicalInputSystem::focused() const -> bool {
-    return SDL_GetKeyboardFocus() == &window_;
+
+PhysicalInputSystem::PhysicalInputSystem(PhysicalInputSystem&& other) noexcept
+    : events_{std::move(other.events_)}
+    , state_{std::move(other.state_)}
+    , gamepad_{std::exchange(other.gamepad_, nullptr)} {}
+
+auto PhysicalInputSystem::operator=(PhysicalInputSystem&& other) noexcept -> PhysicalInputSystem& {
+    if (this != &other) {
+        SDL_CloseGamepad(gamepad_);
+        events_ = std::move(other.events_);
+        state_ = std::move(other.state_);
+        gamepad_ = std::exchange(other.gamepad_, nullptr);
+    }
+    return *this;
 }
-void PhysicalInputSystem::set_window_modes(WindowInputMode mode) {
-    auto const focus{focused()};
+
+auto PhysicalInputSystem::focused(SDL_Window& window) const -> bool {
+    return SDL_GetKeyboardFocus() == &window;
+}
+void PhysicalInputSystem::set_window_modes(SDL_Window& window, WindowInputMode mode) {
+    auto const focus{focused(window)};
     auto const relative{focus && mode == WindowInputMode::RelativeMouse};
-    if (SDL_GetWindowRelativeMouseMode(&window_) != relative) {
-        SDL_SetWindowRelativeMouseMode(&window_, relative);
+    if (SDL_GetWindowRelativeMouseMode(&window) != relative) {
+        SDL_SetWindowRelativeMouseMode(&window, relative);
     }
 }
 void PhysicalInputSystem::set_cursor_visible(bool visible) {
@@ -115,31 +131,31 @@ void PhysicalInputSystem::set_cursor_visible(bool visible) {
 #pragma clang diagnostic ignored "-Wioj-union"
 #pragma clang diagnostic ignored "-Wioj-union-access"
 #endif
-auto PhysicalInputSystem::poll() -> WindowInputEvents {
+auto PhysicalInputSystem::poll(SDL_Window& window) -> WindowInputEvents {
     events_.clear();
-    WindowInputEvents window;
+    WindowInputEvents window_events;
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
         switch (event.type) {
             case SDL_EVENT_QUIT:
-                window.set_close_requested(true);
+                window_events.set_close_requested(true);
                 break;
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-                if (SDL_GetWindowFromEvent(&event) == &window_) {
-                    window.set_close_requested(true);
+                if (SDL_GetWindowFromEvent(&event) == &window) {
+                    window_events.set_close_requested(true);
                 }
                 break;
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
-                window.set_viewport_changed(true);
+                window_events.set_viewport_changed(true);
                 break;
             default:
-                collect(event);
+                collect(window, event);
                 break;
         }
     }
-    return window;
+    return window_events;
 }
-void PhysicalInputSystem::collect(SDL_Event const& event) {
+void PhysicalInputSystem::collect(SDL_Window& window, SDL_Event const& event) {
     using enum ButtonState;
     if (event.type == SDL_EVENT_GAMEPAD_ADDED || event.type == SDL_EVENT_GAMEPAD_REMOVED) {
         bool const removed{gamepad_ && event.type == SDL_EVENT_GAMEPAD_REMOVED &&
@@ -163,7 +179,7 @@ void PhysicalInputSystem::collect(SDL_Event const& event) {
         return;
     }
     auto const* target{SDL_GetWindowFromEvent(&event)};
-    if (target && target != &window_) {
+    if (target && target != &window) {
         return;
     }
     switch (event.type) {

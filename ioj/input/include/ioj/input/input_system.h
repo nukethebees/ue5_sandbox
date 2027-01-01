@@ -7,6 +7,7 @@
 #include <ioj/input/physical/physical_input_system.h>
 #include <ioj/input/physical/window_input_events.h>
 #include <ioj/settings/application_settings.h>
+#include <ioj/settings/controls_settings.h>
 #include <ioj/sim/player/player_input_frame.h>
 #include <ioj/virtual_array.h>
 
@@ -26,19 +27,24 @@ struct ObserverInputState {
     bool movement_locked{};
 };
 
-auto level_abort_requested(PhysicalInputSystem const& devices) -> bool;
+auto level_abort_requested(SDL_Window& window, PhysicalInputSystem const& devices) -> bool;
 
 class InputSystem {
   public:
-    InputSystem(ControlsSettings const& controls, ObserverSettings observer_settings);
-    auto poll(PhysicalInputSystem& devices) -> WindowInputEvents;
-    void map_pending_events(PhysicalInputSystem& devices);
+    explicit InputSystem(ObserverSettings observer_settings);
+    auto poll(SDL_Window& window, PhysicalInputSystem& devices) -> WindowInputEvents;
+    void map_pending_events(PhysicalInputSystem& devices, ControlsSettings const& controls);
     auto commands() const -> std::span<host::PlayerAction const> { return commands_; }
     auto ship_input() -> sim::player::PlayerInputFrame;
-    void synchronize(PhysicalInputSystem& devices, InputContext context);
-    void refresh_bindings(PhysicalInputSystem& devices);
+    void synchronize(SDL_Window& window,
+                     PhysicalInputSystem& devices,
+                     InputContext context,
+                     ControlsSettings const& controls);
+    void refresh_bindings(PhysicalInputSystem& devices, ControlsSettings const& controls);
 
-    void map_events(PhysicalInputSystem& devices, PhysicalInputBatch const& events);
+    void map_events(PhysicalInputSystem& devices,
+                    PhysicalInputBatch const& events,
+                    ControlsSettings const& controls);
     auto window_input_mode() const -> WindowInputMode;
     auto observer_input() const -> ObserverInput;
     void set_camera_lock(bool locked);
@@ -46,19 +52,26 @@ class InputSystem {
   private:
     enum class CursorInput : std::uint8_t { Pointer, Gamepad };
 
-    void button(PhysicalKey key, ButtonState edge);
+    void button(PhysicalKey key, ButtonState edge, ControlsSettings const& controls);
     void apply_button(PhysicalInputSystem& devices,
                       PhysicalKey key,
                       host::Modifiers modifiers,
-                      ButtonState state);
-    void apply_axis(PhysicalInputSystem& devices, PhysicalKey key, float position);
-    void apply_motion(PhysicalInputSystem& devices, Vector2f delta);
-    void apply_wheel(PhysicalInputSystem& devices, float steps);
-    void apply_focus(PhysicalInputSystem& devices, WindowFocus focus);
-    void apply_disconnect(PhysicalInputSystem& devices);
+                      ButtonState state,
+                      ControlsSettings const& controls);
+    void apply_axis(PhysicalInputSystem& devices,
+                    PhysicalKey key,
+                    float position,
+                    ControlsSettings const& controls);
+    void apply_motion(PhysicalInputSystem& devices,
+                      Vector2f delta,
+                      ControlsSettings const& controls);
+    void apply_wheel(PhysicalInputSystem& devices, float steps, ControlsSettings const& controls);
+    void apply_focus(PhysicalInputSystem& devices,
+                     WindowFocus focus,
+                     ControlsSettings const& controls);
+    void apply_disconnect(PhysicalInputSystem& devices, ControlsSettings const& controls);
     void release_context();
 
-    ControlsSettings const& controls_;
     ObserverSettings observer_settings_;
     VirtualArray<host::PlayerAction> commands_;
     VirtualArray<sim::player::PlayerInputKind> ship_events_;

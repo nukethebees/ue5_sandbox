@@ -53,8 +53,8 @@ auto input_context(sim::LevelSim const& simulation, levels::ControlContext conte
 }
 
 void Application::run(CliArgs const& args, levels::LevelDefinition const& definition) {
-    if (presentation) {
-        presentation->window.show(presentation->settings);
+    if (presentation_) {
+        presentation_->window.show(presentation_->settings);
     }
 
     auto const benchmark{args.command == CliCommand::Benchmark};
@@ -89,16 +89,16 @@ void Application::run(CliArgs const& args, levels::LevelDefinition const& defini
         simulation.queue_level_end(ticks);
     }
 
-    if (presentation) {
-        presentation->input.set_camera_lock(benchmark);
-        presentation->systems.initialize(
+    if (presentation_) {
+        presentation_->input.set_camera_lock(benchmark);
+        presentation_->systems.initialize(
             definition,
             options,
             simulation,
-            initial_observer_speed(presentation->settings.application().observer));
+            initial_observer_speed(presentation_->settings.application().observer));
     }
 
-    if (benchmark || !presentation || !presentation->settings.application().start_levels_paused) {
+    if (benchmark || !presentation_ || !presentation_->settings.application().start_levels_paused) {
         simulation.start();
     }
 
@@ -106,22 +106,22 @@ void Application::run(CliArgs const& args, levels::LevelDefinition const& defini
     auto previous_frame{previous_input};
     while (!result) {
         IOJ_PROFILE_SCOPE("Application::run::frame");
-        if (presentation && !presentation->process_input(capped_elapsed_seconds(previous_input),
+        if (presentation_ && !presentation_->process_input(capped_elapsed_seconds(previous_input),
                                                          simulation,
                                                          options.control_context)) {
             result = simulation.stop_run(sim::RunOutcome::make_quit());
             return;
         }
 
-        auto const seconds{presentation ? capped_elapsed_seconds(previous_frame)
+        auto const seconds{presentation_ ? capped_elapsed_seconds(previous_frame)
                                         : simulation.clock().tick_period()};
         result = simulation.advance(seconds);
-        if (presentation) {
+        if (presentation_) {
             auto const visual_seconds{simulation.state() == sim::LevelState::Running ||
                                               !simulation.frame_events().ticks.empty()
                                           ? seconds
                                           : 0.0};
-            presentation->systems.update(simulation, visual_seconds);
+            presentation_->systems.update(simulation, visual_seconds);
         }
     }
 }
@@ -130,8 +130,9 @@ auto Presentation::process_input(double seconds,
                                  sim::LevelSim& simulation,
                                  levels::ControlContext context) -> bool {
     IOJ_PROFILE_SCOPE("Presentation::process_input");
-    auto const events{input.poll(devices)};
-    if (events.close_requested() || level_abort_requested(devices)) {
+    auto& sdl_window{*window.sdl_window()};
+    auto const events{input.poll(sdl_window, devices)};
+    if (events.close_requested() || level_abort_requested(sdl_window, devices)) {
         return false;
     }
 
@@ -140,8 +141,9 @@ auto Presentation::process_input(double seconds,
     }
 
     auto const route{input_context(simulation, context)};
-    input.synchronize(devices, route);
-    input.map_pending_events(devices);
+    auto const& controls{settings.applied().controls};
+    input.synchronize(sdl_window, devices, route, controls);
+    input.map_pending_events(devices, controls);
     for (auto action : input.commands()) {
         using enum host::PlayerAction;
         switch (action) {
