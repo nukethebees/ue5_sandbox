@@ -107,7 +107,7 @@ void validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
             case ExprKind::EntityKillsReached: {
                 auto const& value{payloads.kills_reached[row]};
                 auto const source_count{value.entities.size()};
-                for (std::size_t j{}; j < source_count; ++j) {
+                for (std::uint32_t j{}; j < source_count; ++j) {
                     auto const& id{value.entities[j]};
                     require_entity(id);
                     require(!std::ranges::contains(std::span{value.entities}.first(j), id),
