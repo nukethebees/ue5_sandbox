@@ -23,10 +23,6 @@ auto message(ioj::FileError error) -> std::string {
     return std::format("{} failed (Windows error {})", error.operation, error.code);
 }
 
-auto trim_directory(std::string_view path) noexcept -> std::string_view {
-    return path.ends_with('\\') || path.ends_with('/') ? ioj::paths::parent(path) : path;
-}
-
 auto relative_output(Diagnostics& diagnostics,
                      std::string_view path,
                      std::string_view project) noexcept -> ErrorOr<std::string> {
@@ -75,6 +71,11 @@ auto compare_files(Diagnostics& diagnostics,
             {}, options.path_base, message(project.error())));
     }
 
+    // Trim the project directory before comparing output paths.
+    auto const directory{project->ends_with('\\') || project->ends_with('/')
+                             ? ioj::paths::parent(*project)
+                             : *project};
+
     OutputComparison result;
     auto const count{files.paths.size()};
     ioj::LinearSet<std::string> selected;
@@ -82,8 +83,8 @@ auto compare_files(Diagnostics& diagnostics,
     FrameArray<char> joined;
     FrameArray<char> bytes;
     for (std::uint32_t index{}; index < count; ++index) {
-        auto relative{relative_output(
-            diagnostics, files.files.path(files.paths[index]), trim_directory(*project))};
+        auto relative{
+            relative_output(diagnostics, files.files.path(files.paths[index]), directory)};
         RETURN_IF_ERROR(relative);
         auto const destination{ioj::paths::join(options.output_root, *relative, joined)};
         auto key{output_path_key(diagnostics, destination)};
