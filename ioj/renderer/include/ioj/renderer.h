@@ -1,6 +1,6 @@
 #pragma once
 
-#include <vulkan/vulkan.h>
+#include "vulkan_fwd.h"
 
 struct SDL_Window;
 
@@ -14,7 +14,7 @@ class Renderer {
     auto operator=(Renderer const&) -> Renderer& = delete;
 
   private:
-    [[maybe_unused]] VkInstance instance_{};
+    VkInstance instance_{};
     [[maybe_unused]] VkSurfaceKHR surface_{};
 };
 }

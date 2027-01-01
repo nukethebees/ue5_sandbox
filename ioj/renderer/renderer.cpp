@@ -4,10 +4,10 @@
 
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_vulkan.h>
+#include <vulkan/vulkan.h>
 
 namespace ioj {
 namespace {
-[[maybe_unused]]
 auto create_instance() noexcept -> VkInstance {
     Uint32 extension_count{};
     auto const extensions{SDL_Vulkan_GetInstanceExtensions(&extension_count)};
@@ -34,16 +34,22 @@ auto create_instance() noexcept -> VkInstance {
         .ppEnabledExtensionNames = extensions,
     };
 
-    constexpr VkAllocationCallbacks* allocator{nullptr};
-
     VkInstance instance{};
-    auto const result{vkCreateInstance(&info, allocator, &instance)};
+    auto const result{vkCreateInstance(&info, nullptr, &instance)};
     require(result == VK_SUCCESS, "Failed to create Vulkan instance");
 
     return instance;
 }
 }
 
-Renderer::Renderer([[maybe_unused]] SDL_Window& window) noexcept {}
-Renderer::~Renderer() = default;
+Renderer::Renderer(SDL_Window& window) noexcept
+    : instance_{create_instance()} {
+    auto const success{SDL_Vulkan_CreateSurface(&window, instance_, nullptr, &surface_)};
+    require(success, SDL_GetError());
+}
+
+Renderer::~Renderer() {
+    SDL_Vulkan_DestroySurface(instance_, surface_, nullptr);
+    vkDestroyInstance(instance_, nullptr);
+}
 }
