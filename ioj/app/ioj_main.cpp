@@ -80,9 +80,9 @@ auto run_game(CliArgs const& args,
               std::string_view project_directory,
               Strings& strings,
               ApplicationErrors& errors) -> std::optional<ErrorHandle> {
-    auto const input{args.user_directory.empty()
-                         ? std::string_view{R"(%LOCALAPPDATA%/NukeTheBees/ioj)"}
-                         : args.user_directory};
+    auto const directory{strings.view(args.user_directory)};
+    auto const input{directory.empty() ? std::string_view{R"(%LOCALAPPDATA%/NukeTheBees/ioj)"}
+                                       : directory.as_view()};
     FrameArray<char> user_buffer;
     auto const user{absolute_path(input, user_buffer)};
     if (!user) {
@@ -105,7 +105,9 @@ auto run_game(CliArgs const& args,
     auto const level{benchmark                             ? args.benchmark.level_path
                      : args.command == CliCommand::Observe ? args.observe.level
                                                            : args.play.level};
-    auto const path{select_level(files, errors, level, project_directory, benchmark)};
+    auto const input_level{strings.view(level)};
+    auto const path{
+        select_level(files, errors, input_level.as_view(), project_directory, benchmark)};
     if (!path) {
         return path.error();
     }
@@ -160,13 +162,13 @@ auto run_game(CliArgs const& args,
 auto main(int argc, char** argv) -> int {
     attach_parent_console();
 
-    auto cli_args{parse_cli_args(argc, argv)};
+    Strings strings;
+    auto cli_args{parse_cli_args(argc, argv, strings)};
     if (!cli_args) {
         return cli_args.error();
     }
 
     profiling::ExecutableLifetime const profiler{cli_args->profiling};
-    Strings strings;
     ApplicationErrors errors{strings};
 
     auto const base{SDL_GetBasePath()};

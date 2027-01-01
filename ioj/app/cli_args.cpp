@@ -6,6 +6,7 @@
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/screen_resolution.h>
 #include <ioj/settings/window_position.h>
+#include <ioj/strings.h>
 #include <ioj/vector.h>
 
 #include <CLI/CLI.hpp>
@@ -78,7 +79,14 @@ auto add_option(CLI::App& app, std::string name, Vector<T, N>& value, std::strin
         std::move(name), value, std::move(description));
 }
 
-void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
+auto intern_path(Strings& strings, StringId& path) {
+    return [&](CLI::results_t const& values) {
+        path = strings.intern(values.front());
+        return true;
+    };
+}
+
+void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation, Strings& strings) {
     app.set_version_flag("--version", std::string{game_version()});
     app.add_option(
            "--window-size",
@@ -106,12 +114,12 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
 
     auto* const play{
         app.add_subcommand("play", "Play a level from its authored viewpoint")->fallthrough()};
-    play->add_option("level", args.play.level, "S7 level path");
+    play->add_option("level", intern_path(strings, args.play.level), "S7 level path");
     play->callback([&] { args.command = CliCommand::Play; });
 
     auto* const observe{
         app.add_subcommand("observe", "Watch a level in the battle viewer")->fallthrough()};
-    observe->add_option("level", args.observe.level, "S7 level path");
+    observe->add_option("level", intern_path(strings, args.observe.level), "S7 level path");
     add_option(*observe,
                "--position",
                args.observe.camera.position,
@@ -127,12 +135,13 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
         args.observe.camera.orientation = {orientation.x(), orientation.y(), orientation.z()};
     });
 
-    app.add_option(
-        "--user-dir", args.user_directory, "Use this directory for personal preferences");
+    app.add_option("--user-dir",
+                   intern_path(strings, args.user_directory),
+                   "Use this directory for personal preferences");
 }
 }
 
-auto parse_cli_args(int argc, char** argv) noexcept -> CliResult try {
+auto parse_cli_args(int argc, char** argv, Strings& strings) noexcept -> CliResult try {
     CLI::App app{"Isle of Jebbers"};
     argv = app.ensure_utf8(argv);
     CliArgs args{};
@@ -144,7 +153,8 @@ auto parse_cli_args(int argc, char** argv) noexcept -> CliResult try {
     auto* const benchmark{
         app.add_subcommand("benchmark", "Run a level for a fixed simulation duration")
             ->fallthrough()};
-    benchmark->add_option("--level", args.benchmark.level_path, "S7 level path");
+    benchmark->add_option(
+        "--level", intern_path(strings, args.benchmark.level_path), "S7 level path");
     benchmark
         ->add_option("--seconds", args.benchmark.simulated_seconds, "In-game seconds to simulate")
         ->required();
@@ -161,7 +171,7 @@ auto parse_cli_args(int argc, char** argv) noexcept -> CliResult try {
         },
         "Select the initial display mode")};
     display_mode->type_name("{headless,windowed,borderless}");
-    add_game_options(app, args, orientation);
+    add_game_options(app, args, orientation, strings);
 
     try {
         app.parse(argc, argv);
