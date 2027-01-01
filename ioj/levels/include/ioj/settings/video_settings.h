@@ -4,8 +4,6 @@
 #pragma once
 
 #include "ioj/s7/record_schema.h"
-#include "ioj/settings/game_anti_aliasing_method.h"
-#include "ioj/settings/game_quality_level.h"
 #include "ioj/settings/game_window_mode.h"
 #include "ioj/settings/screen_resolution.h"
 
@@ -18,64 +16,21 @@
 #endif
 namespace ioj {
 struct VideoSettings {
-    static constexpr std::array<std::string_view, 17> member_names{"resolution",
-                                                                   "window_mode",
-                                                                   "vsync",
-                                                                   "bloom",
-                                                                   "motion_blur",
-                                                                   "frame_rate_limit",
-                                                                   "resolution_scale",
-                                                                   "view_distance_quality",
-                                                                   "aa_method",
-                                                                   "aa_quality",
-                                                                   "shadow_quality",
-                                                                   "global_illumination_quality",
-                                                                   "reflections_quality",
-                                                                   "post_processing_quality",
-                                                                   "texture_quality",
-                                                                   "effects_quality",
-                                                                   "shading_quality"};
+    static constexpr std::array<std::string_view, 4> member_names{
+        "resolution", "window_mode", "vsync", "frame_rate_limit"};
     bool operator==(VideoSettings const&) const = default;
     ScreenResolution resolution{};
     GameWindowMode window_mode{};
     bool vsync{};
-    bool bloom{};
-    bool motion_blur{};
     float frame_rate_limit{};
-    float resolution_scale{};
-    GameQualityLevel view_distance_quality{};
-    GameAntiAliasingMethod aa_method{};
-    GameQualityLevel aa_quality{};
-    GameQualityLevel shadow_quality{};
-    GameQualityLevel global_illumination_quality{};
-    GameQualityLevel reflections_quality{};
-    GameQualityLevel post_processing_quality{};
-    GameQualityLevel texture_quality{};
-    GameQualityLevel effects_quality{};
-    GameQualityLevel shading_quality{};
 };
 } // namespace ioj
 namespace ioj::s7 {
 template <>
 struct RecordSchema<VideoSettings> {
     static constexpr std::string_view tag{"video-settings"};
-    static constexpr std::array<std::string_view, 17> field_names{"resolution",
-                                                                  "window-mode",
-                                                                  "vsync",
-                                                                  "bloom",
-                                                                  "motion-blur",
-                                                                  "frame-rate-limit",
-                                                                  "resolution-scale",
-                                                                  "view-distance-quality",
-                                                                  "aa-method",
-                                                                  "aa-quality",
-                                                                  "shadow-quality",
-                                                                  "global-illumination-quality",
-                                                                  "reflections-quality",
-                                                                  "post-processing-quality",
-                                                                  "texture-quality",
-                                                                  "effects-quality",
-                                                                  "shading-quality"};
+    static constexpr std::array<std::string_view, 4> field_names{
+        "resolution", "window-mode", "vsync", "frame-rate-limit"};
 };
 template <>
 struct TypeReader<VideoSettings>;
