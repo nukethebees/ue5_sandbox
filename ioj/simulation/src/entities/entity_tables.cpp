@@ -141,7 +141,8 @@ void EntityTables::update_orientations() {
     auto const desired{sim::desired(rows)};
     auto const fractions{rows.fractions()};
 
-    for (std::uint32_t i{}; i < rows.size(); ++i) {
+    auto const count{rows.size()};
+    for (std::uint32_t i{}; i < count; ++i) {
         auto const a{current[i]};
         auto const b{desired[i]};
         if (a == b) {
