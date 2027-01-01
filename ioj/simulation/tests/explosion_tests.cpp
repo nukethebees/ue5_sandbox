@@ -65,9 +65,9 @@ TEST(ExplosionPresentation, GroupsByResolutionTickAndFreezesWhilePaused) {
     SimulationFrameEvents events{};
     events.explosions.push_back({{1, 2, 3}, BlastKind::Mine});
     events.explosions.push_back({{4, 5, 6}, BlastKind::Missile});
-    events.ticks.push_back({});
-    events.ticks.push_back({.explosions = 1});
-    events.ticks.push_back({.explosions = 2});
+    events.ticks.emplace_back();
+    events.ticks.emplace_back().explosions = 1;
+    events.ticks.emplace_back().explosions = 2;
     auto const frame{effects.update(clock, events)};
     ASSERT_EQ(frame.spawns.size(), 2U);
     EXPECT_EQ(frame.spawns[0].centre, events.explosions[0].location);
