@@ -13,7 +13,6 @@ target_sources(ioj-simulation-tests PRIVATE
   timer_tests.cpp
   level_authoring_integration_tests.cpp
   enum_tests.cpp
-  game_settings_tests.cpp
   test_tick_phases.cpp
   test_level_simulation.cpp
   test_player_flight.cpp

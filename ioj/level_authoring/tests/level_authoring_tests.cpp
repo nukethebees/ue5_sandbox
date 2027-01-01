@@ -2,6 +2,8 @@
 #include <ioj/constrained_numbers.h>
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
+#include <ioj/input/logical/flight_mapping.h>
+#include <ioj/input/physical/physical_key.h>
 #include <ioj/levels/authoring/game_configuration.h>
 #include <ioj/levels/authoring/level_definition_writer.h>
 #include <ioj/levels/authoring/level_inputs.h>
@@ -19,21 +21,15 @@
 #include <ioj/s7/read_mode.h>
 #include <ioj/s7/reader.h>
 #include <ioj/s7/sources.h>
-#include <ioj/settings/game_graphics_preset.h>
-#include <ioj/settings/game_setting.h>
-#include <ioj/settings/game_settings.h>
-#include <ioj/settings/game_settings_state.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/settings/screen_resolution.h>
-#include <ioj/settings/setting_control_kind.h>
 #include <ioj/settings/settings.h>
 #include <ioj/settings/window_display_settings.h>
 #include <ioj/string_encoding.h>
 #include <ioj/strings.h>
 #include <ioj/testing/files.h>
-#include <ioj/testing/flight_bindings.h>
 #include <ioj/vector.h>
 #include <ioj/virtual_array.h>
 
@@ -41,11 +37,11 @@
 
 #include <algorithm>
 #include <array>
-#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <limits>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -86,7 +82,7 @@ static_assert(!std::is_default_constructible_v<LevelDefinition>);
 static_assert(std::is_same_v<decltype(std::declval<LevelDefinition&>().entities()),
                              std::span<EntitySpawnDefinition const>>);
 
-TEST(IojSettings, ApplySavesAllEditsAndPreservesOverriddenDisplay) {
+TEST(IojSettings, LaunchAndRunningDisplayOverridesLeavePreferencesUnchanged) {
     s7::S7Sources sources;
     TemporaryLevelDirectory directory;
     FrameArray<char> path_buffer;
@@ -94,12 +90,18 @@ TEST(IojSettings, ApplySavesAllEditsAndPreservesOverriddenDisplay) {
     auto& files{sources.files()};
     auto const preferences{files.register_path(path)};
     ScreenResolution const desktop{2560, 1440};
-    auto config{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop)};
-
-    auto saved{config.applied};
-    saved.video.window_mode = GameWindowMode::Borderless;
-    saved.video.resolution = {960, 540};
-    save_user_settings(files, preferences, saved, config.defaults);
+    auto const defaults{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop)};
+    EXPECT_EQ(defaults.video.resolution, desktop);
+    EXPECT_EQ(read_user_settings(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop), defaults);
+    ASSERT_TRUE(write_files({{path, R"(
+        (import "Libraries/records.scm" copy-with)
+        (import "Libraries/constructors.scm" screen-resolution)
+        (import "Settings/user-defaults.scm" (preferences base))
+        (export preferences)
+        (define preferences (copy-with base
+          (:video (:window-mode 'borderless) (:resolution (screen-resolution 960 540))
+                  (:resolution-scale 50))
+          (:audio (:master-volume 0.75)))))"}}));
 
     PlayerSettings first;
     PlayerSettings second;
@@ -110,117 +112,12 @@ TEST(IojSettings, ApplySavesAllEditsAndPreservesOverriddenDisplay) {
     EXPECT_EQ(first.applied().video.resolution, (ScreenResolution{800, 500}));
     EXPECT_EQ(second.launch_display_mode(), LaunchDisplayMode::Borderless);
 
-    auto edited{first.applied()};
-    edited.audio.master_volume = saved.audio.master_volume == 0.25f ? 0.75f : 0.25f;
-    auto const before{first.applied()};
-    edited.video.vsync = !saved.video.vsync;
-    auto const mapping{FlightMapping::FlightBoostKeyboardMouse};
-    edited.controls.bindings[mapping] =
-        saved.controls.bindings[mapping] == PhysicalKey::B ? PhysicalKey::Unbound : PhysicalKey::B;
-
-    FrameArray<char> backup_buffer;
-    auto const backup{paths::join(directory.path(), "previous.scm", backup_buffer)};
-    ASSERT_TRUE(MoveFileA(path.data(), backup.data()));
-    ASSERT_TRUE(files.create_directory(preferences));
-    first.save_and_apply(files, preferences, before);
-    EXPECT_DEATH(static_cast<void>(first.save_and_apply(files, preferences, edited)), "");
-    EXPECT_EQ(first.applied(), before);
-    ASSERT_TRUE(files.remove_tree(preferences));
-    ASSERT_TRUE(MoveFileA(backup.data(), path.data()));
-
-    first.save_and_apply(files, preferences, edited);
-    EXPECT_EQ(first.applied(), edited);
-    EXPECT_EQ(second.applied(), saved);
-    saved.audio = edited.audio;
-    saved.video.vsync = edited.video.vsync;
-    saved.controls = edited.controls;
-    auto persisted{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop)};
-    EXPECT_EQ(persisted.applied, saved);
-}
-
-TEST(IojSettings, ReboundClearedAndResetKeysSurviveReload) {
-    s7::S7Sources sources;
-    TemporaryLevelDirectory directory;
-    FrameArray<char> path_buffer;
-    auto const path{paths::join(directory.path(), "Config/preferences.scm", path_buffer)};
-    auto& files{sources.files()};
-    auto const preferences{files.register_path(path)};
-    ScreenResolution const desktop{1920, 1080};
-    PlayerSettings settings;
-    settings.load(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop, LaunchDisplayMode::Windowed);
-    auto edited{settings.applied()};
-    ioj::testing::set_bindings(edited.controls.bindings,
-                               {
-                                   {FlightMapping::FlightBoostKeyboardMouse, PhysicalKey::B},
-                                   {FlightMapping::FlightFirePrimaryGamepad, PhysicalKey::Unbound},
-                               });
-    settings.save_and_apply(files, preferences, edited);
-    auto loaded{read_user_settings(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop)};
-    EXPECT_EQ(loaded.applied.controls.bindings, edited.controls.bindings);
-
-    edited.controls.bindings = settings.defaults().controls.bindings;
-    settings.save_and_apply(files, preferences, edited);
-    loaded = read_user_settings(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop);
-    EXPECT_EQ(loaded.applied.controls.bindings, edited.controls.bindings);
-}
-
-TEST(IojSettings, PersonalPreferencesRoundTripEveryEditableScalar) {
-    s7::S7Sources sources;
-    TemporaryLevelDirectory directory;
-    std::string_view const scripts{IOJ_LEVEL_SCRIPTS};
-    FrameArray<char> path_buffer;
-    auto const path{paths::join(directory.path(), "Settings/preferences.scm", path_buffer)};
-    auto& files{sources.files()};
-    auto const preferences{files.register_path(path)};
-    ScreenResolution const desktop{2560, 1440};
-    auto const config{read_user_settings(sources, scripts, preferences, desktop)};
-    ASSERT_EQ(config.applied, config.defaults);
-    EXPECT_EQ(config.defaults.video.resolution, desktop);
-    static_cast<void>(read_application_settings(sources, scripts));
-
-    auto changed{config.defaults};
-    for (auto const& descriptor : game_setting_descriptors()) {
-        if (descriptor.id == GameSetting::OverallQuality) {
-            continue;
-        }
-
-        SCOPED_TRACE(descriptor.label);
-        visit_game_setting(
-            descriptor.id,
-            [&]<typename T>(T original) {
-                auto replacement{original};
-                if constexpr (std::same_as<T, bool>) {
-                    replacement = !original;
-                } else if constexpr (std::same_as<T, ScreenResolution>) {
-                    replacement = {1280, 720};
-                } else if constexpr (std::same_as<T, GameWindowMode>) {
-                    replacement = original == GameWindowMode::Windowed ? GameWindowMode::Borderless
-                                                                       : GameWindowMode::Windowed;
-                } else {
-                    if (descriptor.control_kind == SettingControlKind::Choice) {
-                        auto const choices{game_setting_choices<T>(descriptor.options_provider)};
-                        auto const alternative{std::ranges::find_if(
-                            choices, [&](auto const& option) { return option.value != original; })};
-                        ASSERT_NE(alternative, choices.end());
-                        replacement = alternative->value;
-                    } else if constexpr (std::same_as<T, float>) {
-                        replacement =
-                            static_cast<float>(original == descriptor.minimum ? descriptor.maximum
-                                                                              : descriptor.minimum);
-                    }
-                }
-
-                ASSERT_NE(original, replacement);
-                ASSERT_TRUE(set_game_setting_value(changed, descriptor.id, replacement));
-            },
-            changed);
-    }
-
-    save_user_settings(files, preferences, changed, config.defaults);
-    auto const loaded{read_user_settings(sources, scripts, preferences, desktop)};
-    EXPECT_EQ(loaded.applied, changed);
-    save_user_settings(files, preferences, config.defaults, config.defaults);
-    EXPECT_EQ(read_user_settings(sources, scripts, preferences, desktop).applied, config.defaults);
+    EXPECT_EQ(first.launch_display_mode(), LaunchDisplayMode::Windowed);
+    EXPECT_EQ(second.display().resolution, (ScreenResolution{960, 540}));
+    EXPECT_EQ(second.applied().video.resolution_scale, 50.f);
+    EXPECT_EQ(second.applied().audio.master_volume, 0.75f);
+    EXPECT_EQ(read_user_settings(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop),
+              second.applied());
 }
 
 TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndRejectInvalidValues) {
@@ -247,10 +144,10 @@ TEST(IojSettings, HandEditedPreferencesSurviveUnrealSavedRemovalAndRejectInvalid
         return read_user_settings(sources, IOJ_LEVEL_SCRIPTS, preferences, {1920, 1080});
     };
     auto const loaded{read()};
-    EXPECT_EQ(loaded.applied.controls.mouse_turn_sensitivity, 2.f);
+    EXPECT_EQ(loaded.controls.mouse_turn_sensitivity, 2.f);
     ASSERT_TRUE(files.remove_tree(files.register_path(paths::parent(paths::parent(ini)))));
     auto const reloaded{read()};
-    EXPECT_EQ(reloaded.applied, loaded.applied);
+    EXPECT_EQ(reloaded, loaded);
 
     auto const invalid_source{personal_source(":mouse-turn-sensitivity -1")};
     ASSERT_TRUE(write_files({{path, invalid_source}}));
@@ -278,18 +175,15 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
     auto const read{
         [&] { return read_user_settings(sources, directory.path(), preferences, {1920, 1080}); }};
     auto const initial{read()};
-    auto personal{initial.applied};
-    personal.controls.mouse_turn_sensitivity = 2.f;
-    personal.controls.bindings[FlightMapping::FlightBoostKeyboardMouse] = PhysicalKey::B;
-    auto const invert_pitch{!initial.defaults.controls.invert_mouse_pitch};
-    personal.controls.invert_mouse_pitch = invert_pitch;
-    save_user_settings(files, preferences, personal, initial.defaults);
-    FrameArray<char> bytes;
-    auto const saved_source{files.read(preferences, bytes)};
-    ASSERT_TRUE(saved_source);
-    EXPECT_TRUE(saved_source->contains(":invert-mouse-pitch"));
-    EXPECT_FALSE(saved_source->contains(":invert-mouse-yaw"));
-    EXPECT_FALSE(saved_source->contains(":bit-options"));
+    ASSERT_TRUE(write_files({{path, R"(
+      (import "Libraries/records.scm" copy-with)
+      (import "Settings/user-defaults.scm" (preferences base))
+      (export preferences)
+      (define preferences (copy-with base
+        (:controls (:mouse-turn-sensitivity 2) (:invert-mouse-pitch #t)
+          (:bindings (:Flight.Boost.KeyboardMouse 'B) (:Flight.FirePrimary.Gamepad 'Unbound))))))"}}));
+    EXPECT_EQ(read().controls.bindings[FlightMapping::FlightFirePrimaryGamepad],
+              PhysicalKey::Unbound);
 
     FrameArray<char> original;
     ASSERT_TRUE(MoveFileA(defaults.data(), paths::join(settings, "original.scm", original).data()));
@@ -302,20 +196,19 @@ TEST(IojSettings, SavedPreferencesInheritNewDefaultsUntilOverridden) {
         (:controls (:mouse-turn-sensitivity 1) (:invert-mouse-yaw #t)
                    (:bindings (:Flight.Boost.KeyboardMouse 'G) (:Flight.Brake.KeyboardMouse 'H))))))"}}));
     auto const updated{read()};
-    EXPECT_EQ(updated.applied.audio.music_volume, 0.375f);
-    EXPECT_EQ(updated.applied.controls.bindings[FlightMapping::FlightBoostKeyboardMouse],
-              PhysicalKey::B);
-    EXPECT_EQ(updated.applied.controls.bindings[FlightMapping::FlightBrakeKeyboardMouse],
-              PhysicalKey::H);
-    EXPECT_EQ(updated.applied.controls.mouse_turn_sensitivity, 2.f);
-    EXPECT_EQ(updated.applied.controls.invert_mouse_pitch, invert_pitch);
-    EXPECT_TRUE(updated.applied.controls.invert_mouse_yaw);
-    save_user_settings(files, preferences, updated.defaults, updated.defaults);
-    auto const reset_source{files.read(preferences, bytes)};
-    ASSERT_TRUE(reset_source);
-    EXPECT_EQ(reset_source->find(":mouse-turn-sensitivity"), std::string::npos);
+    EXPECT_EQ(updated.audio.music_volume, 0.375f);
+    EXPECT_EQ(updated.controls.bindings[FlightMapping::FlightBoostKeyboardMouse], PhysicalKey::B);
+    EXPECT_EQ(updated.controls.bindings[FlightMapping::FlightBrakeKeyboardMouse], PhysicalKey::H);
+    EXPECT_EQ(updated.controls.mouse_turn_sensitivity, 2.f);
+    EXPECT_TRUE(updated.controls.invert_mouse_pitch);
+    EXPECT_TRUE(updated.controls.invert_mouse_yaw);
+    ASSERT_TRUE(files.remove_file(preferences));
     auto const reset{read()};
-    EXPECT_EQ(reset.applied, updated.defaults);
+    EXPECT_EQ(reset.controls.mouse_turn_sensitivity, 1.f);
+    EXPECT_EQ(reset.controls.bindings[FlightMapping::FlightBoostKeyboardMouse], PhysicalKey::G);
+    EXPECT_EQ(reset.controls.bindings[FlightMapping::FlightFirePrimaryGamepad],
+              initial.controls.bindings[FlightMapping::FlightFirePrimaryGamepad]);
+    EXPECT_EQ(read(), reset);
 }
 
 TEST(IojSettings, RequiresExplicitImportsAndCompleteSettings) {
