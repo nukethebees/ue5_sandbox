@@ -100,7 +100,7 @@ TEST(IojSettings, LaunchAndRunningDisplayOverridesLeavePreferencesUnchanged) {
         (export preferences)
         (define preferences (copy-with base
           (:video (:window-mode 'borderless) (:resolution (screen-resolution 960 540))
-                  (:resolution-scale 50))
+                  (:vsync #t) (:frame-rate-limit 60))
           (:audio (:master-volume 0.75)))))"}}));
 
     PlayerSettings first;
@@ -114,7 +114,8 @@ TEST(IojSettings, LaunchAndRunningDisplayOverridesLeavePreferencesUnchanged) {
 
     EXPECT_EQ(first.launch_display_mode(), LaunchDisplayMode::Windowed);
     EXPECT_EQ(second.display().resolution, (ScreenResolution{960, 540}));
-    EXPECT_EQ(second.applied().video.resolution_scale, 50.f);
+    EXPECT_TRUE(second.applied().video.vsync);
+    EXPECT_EQ(second.applied().video.frame_rate_limit, 60.f);
     EXPECT_EQ(second.applied().audio.master_volume, 0.75f);
     EXPECT_EQ(read_user_settings(sources, IOJ_LEVEL_SCRIPTS, preferences, desktop),
               second.applied());
