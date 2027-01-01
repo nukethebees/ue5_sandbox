@@ -43,7 +43,6 @@ auto read_preferences(s7::S7Sources& sources,
     auto const check = [](float value, float minimum, float maximum) {
         require(value >= minimum && value <= maximum, "Preference outside allowed range");
     };
-    check(state.video.resolution_scale, 50.f, 100.f);
     check(state.audio.master_volume, 0.f, 1.f);
     check(state.audio.music_volume, 0.f, 1.f);
     check(state.audio.sfx_volume, 0.f, 1.f);

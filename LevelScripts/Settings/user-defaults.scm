@@ -8,20 +8,7 @@
     :video (video-settings
       :window-mode 'borderless
       :vsync #f
-      :frame-rate-limit 0
-      :resolution-scale 100
-      :view-distance-quality 'epic
-      :aa-method 'off
-      :aa-quality 'epic
-      :shadow-quality 'epic
-      :global-illumination-quality 'epic
-      :reflections-quality 'epic
-      :post-processing-quality 'epic
-      :texture-quality 'epic
-      :effects-quality 'epic
-      :shading-quality 'epic
-      :bloom #t
-      :motion-blur #f)
+      :frame-rate-limit 0)
     :audio (audio-settings
       :master-volume 1
       :music-volume 1

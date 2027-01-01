@@ -11,18 +11,6 @@
   :helpers (traits to-serialized-string)
   (serialized-values (windowed "windowed") (borderless "borderless") (fullscreen "fullscreen")))
 
-(enum game-quality-level
-  :helpers (traits to-serialized-string)
-  (serialized-values (low "low") (medium "medium") (high "high") (epic "epic")))
-
-(enum game-anti-aliasing-method
-  :helpers (traits to-serialized-string)
-  (value off :serialized-name "off")
-  (value fxaa :serialized-name "fxaa")
-  (value taa :serialized-name "taa")
-  (value tsr :serialized-name "tsr")
-  (value smaa :serialized-name "smaa"))
-
 (record screen-resolution :comparison equality (member width i32) (member height i32))
 
 (record video-settings
@@ -31,20 +19,7 @@
   (member resolution screen-resolution)
   (member window-mode game-window-mode)
   (member vsync bool)
-  (member bloom bool)
-  (member motion-blur bool)
-  (member frame-rate-limit f32)
-  (member resolution-scale f32)
-  (member view-distance-quality game-quality-level)
-  (member aa-method game-anti-aliasing-method)
-  (member aa-quality game-quality-level)
-  (member shadow-quality game-quality-level)
-  (member global-illumination-quality game-quality-level)
-  (member reflections-quality game-quality-level)
-  (member post-processing-quality game-quality-level)
-  (member texture-quality game-quality-level)
-  (member effects-quality game-quality-level)
-  (member shading-quality game-quality-level))
+  (member frame-rate-limit f32))
 
 (settings-record audio-settings
   (member master-volume f32)
@@ -78,10 +53,6 @@
   (header "ioj/levels/include/ioj/settings/launch_display_mode.h"
     (namespace "ioj" launch-display-mode))
   (header "ioj/levels/include/ioj/settings/game_window_mode.h" (namespace "ioj" game-window-mode))
-  (header "ioj/levels/include/ioj/settings/game_quality_level.h"
-    (namespace "ioj" game-quality-level))
-  (header "ioj/levels/include/ioj/settings/game_anti_aliasing_method.h"
-    (namespace "ioj" game-anti-aliasing-method))
   (header "ioj/levels/include/ioj/settings/screen_resolution.h" (namespace "ioj" screen-resolution))
   (header "ioj/levels/include/ioj/settings/video_settings.h"
     (prelude

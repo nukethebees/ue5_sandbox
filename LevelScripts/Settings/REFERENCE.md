@@ -237,20 +237,7 @@ The ratios must satisfy `0 ≤ minimum-ratio ≤ desired-ratio ≤ maximum-ratio
 | `:resolution` | `(screen-resolution width height)` with positive integers, or `:none` | |
 | `:window-mode` | `GameWindowMode` | `'windowed` `'borderless` `'fullscreen` |
 | `:vsync` | `bool` | |
-| `:bloom` | `bool` | |
-| `:motion-blur` | `bool` | |
 | `:frame-rate-limit` | `Float32` | |
-| `:resolution-scale` | `Float32` | |
-| `:view-distance-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
-| `:aa-method` | `GameAntiAliasingMethod` | `'off` `'fxaa` `'taa` `'tsr` `'smaa` |
-| `:aa-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
-| `:shadow-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
-| `:global-illumination-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
-| `:reflections-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
-| `:post-processing-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
-| `:texture-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
-| `:effects-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
-| `:shading-quality` | `GameQualityLevel` | `'low` `'medium` `'high` `'epic` |
 
 ## `audio-settings`
 
