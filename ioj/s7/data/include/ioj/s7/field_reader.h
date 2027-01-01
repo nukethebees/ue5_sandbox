@@ -22,7 +22,7 @@ auto take_field(std::optional<T>& staged) -> T {
 }
 
 template <typename Record, std::size_t Index, bool Construct = false, typename T>
-void read_record_field(DecodeContext context, T& destination) {
+void read_record_field(DecodeContext context, T& destination, auto&... args) {
     if constexpr (requires { TypeReader<Record>::allows_none; }) {
         constexpr auto& fields{TypeReader<Record>::allows_none};
         if constexpr (std::ranges::find(fields, Index) != std::end(fields)) {
@@ -40,9 +40,10 @@ void read_record_field(DecodeContext context, T& destination) {
     }
 
     if constexpr (Construct) {
-        destination.emplace(read<typename T::value_type>(context.ast, context.node, context.mode));
+        destination.emplace(
+            read<typename T::value_type>(context.ast, context.node, context.mode, args...));
     } else {
-        decode_field(context, destination);
+        decode_field(context, destination, args...);
     }
 }
 }

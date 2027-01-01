@@ -25,41 +25,36 @@ void decode_record(DecodeContext context, Visit visit) {
     }
 }
 
-template <typename T, typename... Fields>
-auto read_staged_record(DecodeContext context, std::optional<Fields>... staged) -> T {
-    static_assert(sizeof...(Fields) == RecordSchema<T>::field_names.size());
-    decode_record<T>(context, [&]<std::size_t index>(DecodeContext field) {
-        read_record_field<T, index, true>(field, staged...[index]);
-    });
-
-    return T{take_field(staged)...};
-}
-
 template <typename T>
-auto construct_record(DecodeContext context) -> T {
+auto construct_record(DecodeContext context, auto&... args) -> T {
+    auto construct = [&](auto... staged) {
+        decode_record<T>(context, [&]<std::size_t index>(DecodeContext field) {
+            read_record_field<T, index, true>(field, staged...[index], args...);
+        });
+        return T{take_field(staged)...};
+    };
     static constexpr auto const& [... indices]{field_indices<RecordSchema<T>::field_names.size()>};
-    return read_staged_record<T>(
-        context,
+    return construct(
         std::optional<
             std::remove_cvref_t<decltype(record_field<indices>(std::declval<T&>()))>>{}...);
 }
 
 template <typename T>
 struct RecordReader {
-    static void decode(DecodeContext context, T& value) {
+    static void decode(DecodeContext context, T& value, auto&... args) {
         decode_record<T>(context, [&]<std::size_t index>(DecodeContext field) {
-            read_record_field<T, index>(field, record_field<index>(value));
+            read_record_field<T, index>(field, record_field<index>(value), args...);
         });
     }
 
-    static auto read(Ast const& ast, NodeIndex node, ReadMode mode) -> T {
+    static auto read(Ast const& ast, NodeIndex node, ReadMode mode, auto&... args) -> T {
         DecodeContext const context{ast, node, mode};
         if constexpr (std::default_initializable<T>) {
             T value{};
-            decode_field(context, value);
+            decode_field(context, value, args...);
             return value;
         } else {
-            return construct_record<T>(context);
+            return construct_record<T>(context, args...);
         }
     }
 };

@@ -32,7 +32,7 @@ namespace ioj::s7 {
 [[nodiscard]] auto read_number(Ast const& ast, NodeIndex node) -> double;
 
 template <typename T>
-void decode_field(DecodeContext context, T& destination);
+void decode_field(DecodeContext context, T& destination, auto&... args);
 
 template <typename T>
 concept Readable = requires(Ast const& ast, NodeIndex node, ReadMode mode) {
@@ -40,11 +40,13 @@ concept Readable = requires(Ast const& ast, NodeIndex node, ReadMode mode) {
 };
 
 template <typename T>
-[[nodiscard]] auto read(Ast const& ast, NodeIndex const node, ReadMode mode = ReadMode::Create)
-    -> T {
-    static_assert(Readable<T>,
-                  "Missing or incomplete S7 TypeReader specialization for this destination type");
-    if constexpr (Readable<T>) {
+[[nodiscard]] auto
+    read(Ast const& ast, NodeIndex const node, ReadMode mode = ReadMode::Create, auto&... args)
+        -> T {
+    if constexpr (requires { TypeReader<T>::read(ast, node, mode, args...); }) {
+        return TypeReader<T>::read(ast, node, mode, args...);
+    } else {
+        static_assert(Readable<T>, "Missing S7 reader or required reader arguments");
         return TypeReader<T>::read(ast, node, mode);
     }
 }
@@ -152,14 +154,21 @@ auto read_vector(Ast const& ast, NodeIndex node, ReadMode mode, ReadElement read
 template <typename T>
 struct TypeReader<std::vector<T>> {
     static auto read(Ast const& ast, NodeIndex node, ReadMode mode) -> std::vector<T> {
-        return read_vector<T>(ast, node, mode, s7::read<T>);
+        return read_vector<T>(
+            ast, node, mode, [](Ast const& source, NodeIndex child, ReadMode child_mode) {
+                return s7::read<T>(source, child, child_mode);
+            });
     }
 };
 
 template <typename T>
 struct TypeReader<VirtualArray<T>> {
-    static auto read(Ast const& ast, NodeIndex node, ReadMode mode) -> VirtualArray<T> {
-        return read_vector<T, VirtualArray<T>>(ast, node, mode, s7::read<T>);
+    static auto read(Ast const& ast, NodeIndex node, ReadMode mode, auto&... args)
+        -> VirtualArray<T> {
+        return read_vector<T, VirtualArray<T>>(
+            ast, node, mode, [&](Ast const& source, NodeIndex child, ReadMode child_mode) {
+                return s7::read<T>(source, child, child_mode, args...);
+            });
     }
 };
 
@@ -180,11 +189,12 @@ struct TypeReader<std::array<T, N>> {
 
 template <typename T>
 struct TypeReader<std::optional<T>> {
-    static auto read(Ast const& ast, NodeIndex const node, ReadMode mode) -> std::optional<T> {
+    static auto read(Ast const& ast, NodeIndex const node, ReadMode mode, auto&... args)
+        -> std::optional<T> {
         if (ast.node(node).kind == NodeKind::Keyword && ast.text(node) == "none") {
             return std::nullopt;
         }
-        return std::optional<T>{std::in_place, s7::read<T>(ast, node, mode)};
+        return std::optional<T>{std::in_place, s7::read<T>(ast, node, mode, args...)};
     }
 };
 
@@ -208,11 +218,13 @@ struct TypeReader<Rotator3d> {
 };
 
 template <typename T>
-void decode_field(DecodeContext context, T& destination) {
-    if constexpr (requires { TypeReader<T>::decode(context, destination); }) {
+void decode_field(DecodeContext context, T& destination, auto&... args) {
+    if constexpr (requires { TypeReader<T>::decode(context, destination, args...); }) {
+        TypeReader<T>::decode(context, destination, args...);
+    } else if constexpr (requires { TypeReader<T>::decode(context, destination); }) {
         TypeReader<T>::decode(context, destination);
     } else {
-        destination = read<T>(context.ast, context.node, context.mode);
+        destination = read<T>(context.ast, context.node, context.mode, args...);
     }
 }
 
