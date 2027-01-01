@@ -24,33 +24,25 @@ void ApplicationCommandManager::synchronize_resize() {
     commands_.push_back(ApplicationCommand::make_synchronize_resize());
 }
 
-auto ApplicationCommandManager::dispatch(DispatchContext context)
-    -> DispatchResult {
-    auto const consume = [&](std::uint32_t count, DispatchResult result) {
-        commands_.remove_prefix(count);
-        return result;
-    };
+auto ApplicationCommandManager::dispatch() -> DispatchResult {
+    while (idx_ < commands_.size()) {
+        auto const cmd{commands_[idx_]};
 
-    std::uint32_t i{};
-    for (; i < commands_.size(); ++i) {
-        auto const command{commands_[i]};
-        if (context == DispatchContext::Editor && command.kind() != LoopControl::ToggleFullscreen &&
-            command.kind() != LoopControl::SynchronizeResize) {
-            break;
-        }
-
-        // Continue consumes the command. Break leaves it for the session.
-        switch (command.kind()) {
-            case LoopControl::ToggleFullscreen:
-                return consume(i + 1, DispatchResult::ToggleFullscreen);
-            case LoopControl::SynchronizeResize:
-                return consume(i + 1, DispatchResult::SynchronizeResize);
-            case LoopControl::Quit:
+        switch (cmd.kind()) {
+            case ApplicationCommandKind::ToggleFullscreen:
+                ++idx_;
+                break;
+            case ApplicationCommandKind::SynchronizeResize:
+                ++idx_;
+                break;
+            case ApplicationCommandKind::Quit:
+                ++idx_;
+                return DispatchResult::Quit;
                 break;
         }
         break;
     }
 
-    return consume(i, i < commands_.size() ? DispatchResult::Leave : DispatchResult::Continue);
+    return DispatchResult::Continue;
 }
 }

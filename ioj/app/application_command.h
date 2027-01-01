@@ -11,7 +11,7 @@
 #include <cstdint>
 namespace ioj {
 // Logical bit width: 3.
-enum class LoopControl : std::uint8_t {
+enum class ApplicationCommandKind : std::uint8_t {
     Quit = 0,
     ToggleFullscreen = 1,
     SynchronizeResize = 2,
@@ -19,35 +19,37 @@ enum class LoopControl : std::uint8_t {
 } // namespace ioj
 namespace ioj {
 template <>
-inline constexpr MinMax<LoopControl> enum_range<LoopControl>{LoopControl::Quit,
-                                                             LoopControl::SynchronizeResize};
+inline constexpr MinMax<ApplicationCommandKind> enum_range<ApplicationCommandKind>{
+    ApplicationCommandKind::Quit, ApplicationCommandKind::SynchronizeResize};
 } // namespace ioj
 namespace ioj {
 struct ApplicationCommand : PackedValueBase<ApplicationCommand, PackedStorage<std::uint8_t, 3>{}> {
   public:
     using Base = PackedValueBase<ApplicationCommand, PackedStorage<std::uint8_t, 3>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    static constexpr PackedField<storage_type, LoopControl, 0, 3> kind_layout{};
+    static constexpr PackedField<storage_type, ApplicationCommandKind, 0, 3> kind_layout{};
     constexpr ApplicationCommand() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(ApplicationCommand const&) const noexcept = default;
-    [[nodiscard]] static constexpr bool is_valid_kind(LoopControl const value) noexcept {
+    [[nodiscard]] static constexpr bool is_valid_kind(ApplicationCommandKind const value) noexcept {
         return value <= kind_layout.range.max;
     }
-    [[nodiscard]] constexpr LoopControl kind() const noexcept {
+    [[nodiscard]] constexpr ApplicationCommandKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
-               extract<decltype(kind_layout)>() <= LoopControl::SynchronizeResize;
+               extract<decltype(kind_layout)>() <= ApplicationCommandKind::SynchronizeResize;
     }
     [[nodiscard]] static constexpr ApplicationCommand make_quit() noexcept {
-        return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::Quit));
+        return from_raw(packed_pack<decltype(kind_layout)>(ApplicationCommandKind::Quit));
     }
     [[nodiscard]] static constexpr ApplicationCommand make_toggle_fullscreen() noexcept {
-        return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::ToggleFullscreen));
+        return from_raw(
+            packed_pack<decltype(kind_layout)>(ApplicationCommandKind::ToggleFullscreen));
     }
     [[nodiscard]] static constexpr ApplicationCommand make_synchronize_resize() noexcept {
-        return from_raw(packed_pack<decltype(kind_layout)>(LoopControl::SynchronizeResize));
+        return from_raw(
+            packed_pack<decltype(kind_layout)>(ApplicationCommandKind::SynchronizeResize));
     }
 };
 } // namespace ioj

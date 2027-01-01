@@ -7,16 +7,10 @@
 #include <cstdint>
 
 namespace ioj {
-enum class MenuScreen : std::uint8_t { Main, Pause, Closed };
-
 enum class DispatchResult : std::uint8_t {
+    Quit,
     Continue,
-    Leave,
-    Launch,
-    ToggleFullscreen,
-    SynchronizeResize
 };
-enum class DispatchContext : std::uint8_t { Menu, Editor, Game, Outside };
 
 class ApplicationCommandManager {
   public:
@@ -26,9 +20,10 @@ class ApplicationCommandManager {
     void synchronize_resize();
 
     // Outside requires a request output. Only Launch writes it.
-    auto dispatch(DispatchContext context) -> DispatchResult;
+    auto dispatch() -> DispatchResult;
 
   private:
+    std::uint32_t idx_{0};
     VirtualArray<ApplicationCommand> commands_;
 };
 }
