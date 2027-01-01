@@ -1,18 +1,20 @@
 #include <ioj/levels/logic_validation.h>
 
 #include <ioj/frame_array.h>
+#include <ioj/linear_set.h>
 #include <ioj/require.h>
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <span>
-#include <unordered_set>
 #include <utility>
 
 namespace ioj::levels {
 void validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinition const> entities) {
     auto entity{[&](EntityId const& id) {
+        require(!id.empty(), "Unknown entity");
         return std::ranges::find(entities, id, &EntitySpawnDefinition::id);
     }};
     auto require_entity{
@@ -65,7 +67,12 @@ void validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
         require_expression(latch.value);
     }
 
-    std::unordered_set<EntityId> grouped;
+    std::size_t grouped_count{};
+    for (auto const& group : logic.spawn_groups) {
+        grouped_count += group.entities.size();
+    }
+    LinearSet<EntityId> grouped;
+    grouped.reserve(grouped_count);
     auto const group_count{logic.spawn_groups.size()};
     for (SpawnGroupIndex i{}; i < group_count; ++i) {
         auto const& group{logic.spawn_groups[i]};
@@ -80,7 +87,7 @@ void validate_logic(LogicDefinition const& logic, std::span<EntitySpawnDefinitio
             auto const& id{group.entities[j]};
             auto const found{entity(id)};
             require(found != entities.end(), "Unknown entity");
-            require(grouped.insert(id).second, "Entity belongs to more than one spawn group");
+            require(grouped.insert(id), "Entity belongs to more than one spawn group");
             require(found->archetype != EntityArchetype::PlayerFighter &&
                         found->spawn_time_seconds == 0.0,
                     "Explicit spawn groups cannot contain the player or scheduled entities");

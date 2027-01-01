@@ -2,6 +2,8 @@
 
 #include <ioj/frame_array.h>
 #include <ioj/index_span.h>
+#include <ioj/linear_map.h>
+#include <ioj/linear_set.h>
 #include <ioj/require.h>
 #include <ioj/rotator_math.h>
 #include <ioj/sim/expressions/expr_compilation_context.h>
@@ -15,10 +17,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <span>
-#include <unordered_map>
-#include <unordered_set>
 #include <utility>
 
 namespace ioj::levels {
@@ -56,9 +57,16 @@ void compile_level(LevelDefinition const& level, sim::LevelSimInitData& output) 
     }
 
     auto const& logic{definition.logic()};
-    std::unordered_set<EntityId> grouped;
+    std::size_t grouped_count{};
     for (auto const& group : logic.spawn_groups) {
-        grouped.insert(group.entities.begin(), group.entities.end());
+        grouped_count += group.entities.size();
+    }
+    LinearSet<EntityId> grouped;
+    grouped.reserve(grouped_count);
+    for (auto const& group : logic.spawn_groups) {
+        for (auto const& id : group.entities) {
+            grouped.unchecked_insert(id);
+        }
     }
 
     auto const level_entities{definition.entities()};
@@ -67,7 +75,8 @@ void compile_level(LevelDefinition const& level, sim::LevelSimInitData& output) 
     sources.reserve(entity_count);
     for (std::uint32_t index{}; index < entity_count; ++index) {
         auto const& entity{level_entities[static_cast<std::size_t>(index)]};
-        if (entity.archetype != EntityArchetype::PlayerFighter && !grouped.contains(entity.id)) {
+        if (entity.archetype != EntityArchetype::PlayerFighter &&
+            (entity.id.empty() || !grouped.contains(entity.id))) {
             auto tick{compile_timer_duration(Duration::make(entity.spawn_time_seconds), tick_rate)};
             sources.push_back({tick, index});
         }
@@ -81,7 +90,9 @@ void compile_level(LevelDefinition const& level, sim::LevelSimInitData& output) 
     std::uint32_t fighter_count{};
     std::uint32_t capital_count{};
     std::uint32_t turret_count{};
+    std::uint32_t named_count{};
     for (auto const& entity : level_entities) {
+        named_count += entity.id.empty() ? 0 : 1;
         fighter_count += entity.archetype == EntityArchetype::Fighter ? 1 : 0;
         capital_count += entity.archetype == EntityArchetype::CapitalShip ? 1 : 0;
         turret_count += entity.archetype == EntityArchetype::StaticTurret ? 1 : 0;
@@ -203,9 +214,13 @@ void compile_level(LevelDefinition const& level, sim::LevelSimInitData& output) 
     timers.resize(logic.timer_count);
     output.timers.add(timers.view());
 
-    std::unordered_map<EntityId, sim::LevelEntityRef> entities;
+    LinearMap<EntityId, sim::LevelEntityRef> entities;
+    entities.reserve(named_count);
     for (std::uint32_t i{}; i < entity_count; ++i) {
-        entities.emplace(level_entities[i].id, sim::LevelEntityRef{i});
+        auto const id{level_entities[i].id};
+        if (!id.empty()) {
+            entities.unchecked_insert(id, sim::LevelEntityRef{i});
+        }
     }
 
     VirtualArray<sim::ExprHandle> expressions;

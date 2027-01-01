@@ -3,18 +3,21 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 
 namespace ioj::levels::detail {
-auto validate_entities(std::span<EntitySpawnDefinition const> entities,
-                       EntityId const& player_entity_id) -> IdSet {
-    IdSet entity_ids;
-    entity_ids.reserve(entities.size());
+void validate_entities(std::span<EntitySpawnDefinition const> entities,
+                       EntityId const& player_entity_id,
+                       IdSet& entity_ids) {
+    auto const named_count{
+        std::ranges::count_if(entities, [](auto const& entity) { return !entity.id.empty(); })};
+    entity_ids.reserve(static_cast<std::size_t>(named_count));
     for (auto const& entity : entities) {
         auto const is_player{!player_entity_id.empty() && entity.id == player_entity_id};
 
-        require(entity.id.empty() || entity_ids.insert(entity.id).second, "Duplicate entity id");
+        require(entity.id.empty() || entity_ids.insert(entity.id), "Duplicate entity id");
 
         require(std::ranges::contains(EnumTraits<Team>::values, entity.team),
                 "Entity has an invalid team");
@@ -42,6 +45,5 @@ auto validate_entities(std::span<EntitySpawnDefinition const> entities,
 
     require(player_entity_id.empty() || entity_ids.contains(player_entity_id),
             "Unknown player entity");
-    return entity_ids;
 }
 }

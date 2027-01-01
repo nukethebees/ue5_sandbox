@@ -11,6 +11,7 @@
 namespace ioj::levels {
 
 auto LevelDefinition::entity(EntityId const& id) const -> EntitySpawnDefinition const& {
+    require(!id.empty(), "Unknown entity");
     auto const found{std::ranges::find(entities_, id, &EntitySpawnDefinition::id)};
     require(found != entities_.end(), "Unknown entity");
     return *found;
@@ -59,7 +60,8 @@ LevelDefinition::LevelDefinition(LevelId level_id,
     auto const has_camera{camera_.has_value()};
     require(has_player != has_camera, "Level requires exactly one player or camera");
 
-    auto const entity_ids{detail::validate_entities(entities_, player_entity_id_)};
+    detail::IdSet entity_ids;
+    detail::validate_entities(entities_, player_entity_id_, entity_ids);
     if (camera_) {
         detail::validate_camera(*camera_, entity_ids);
     }

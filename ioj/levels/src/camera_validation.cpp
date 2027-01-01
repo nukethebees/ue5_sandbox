@@ -9,10 +9,11 @@ void validate_camera(LevelCameraDefinition const& camera, IdSet const& entity_id
     require(!camera.target_entity_ids.empty(), "Initial camera has no target entities");
     IdSet targets;
     auto const target_count{camera.target_entity_ids.size()};
+    targets.reserve(target_count);
     for (std::uint32_t index{}; index < target_count; ++index) {
         auto const& id{camera.target_entity_ids[index]};
-        require(targets.insert(id).second, "Duplicate camera target");
         require(!id.empty() && entity_ids.contains(id), "Unknown camera target");
+        require(targets.insert(id), "Duplicate camera target");
     }
     require(std::isfinite(camera.distance) && camera.distance > 0.0,
             "Initial camera distance must be finite and greater than zero");
