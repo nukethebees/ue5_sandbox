@@ -1,7 +1,6 @@
 #include <ioj/sim/entities/entity_tables.h>
 
 #include <ioj/constrained_numbers.h>
-#include <ioj/parallel_for.h>
 #include <ioj/quaternion.h>
 #include <ioj/sim/entities/entity_ledger.h>
 #include <ioj/sim/vector_projections.h>
@@ -142,32 +141,30 @@ void EntityTables::update_orientations() {
     auto const desired{sim::desired(rows)};
     auto const fractions{rows.fractions()};
 
-    parallel_for(rows.size(), [=](std::uint32_t first, std::uint32_t end) noexcept {
-        for (auto i{first}; i < end; ++i) {
-            auto const a{current[i]};
-            auto const b{desired[i]};
-            if (a == b) {
-                continue;
-            }
-
-            auto const product{dot(a, b)};
-            auto const cosine{std::abs(product)};
-            auto left{1.f - fractions[i]};
-            auto right{fractions[i]};
-            if (cosine < 0.9995f) {
-                auto const angle{std::acos(cosine)};
-                left = std::sin(left * angle);
-                right = std::sin(right * angle);
-            }
-
-            right = std::copysign(right, product);
-            auto const result{normalized(Quaternion4f{a.x() * left + b.x() * right,
-                                                      a.y() * left + b.y() * right,
-                                                      a.z() * left + b.z() * right,
-                                                      a.w() * left + b.w() * right})};
-            current.set(i, result);
+    for (std::uint32_t i{}; i < rows.size(); ++i) {
+        auto const a{current[i]};
+        auto const b{desired[i]};
+        if (a == b) {
+            continue;
         }
-    });
+
+        auto const product{dot(a, b)};
+        auto const cosine{std::abs(product)};
+        auto left{1.f - fractions[i]};
+        auto right{fractions[i]};
+        if (cosine < 0.9995f) {
+            auto const angle{std::acos(cosine)};
+            left = std::sin(left * angle);
+            right = std::sin(right * angle);
+        }
+
+        right = std::copysign(right, product);
+        auto const result{normalized(Quaternion4f{a.x() * left + b.x() * right,
+                                                  a.y() * left + b.y() * right,
+                                                  a.z() * left + b.z() * right,
+                                                  a.w() * left + b.w() * right})};
+        current.set(i, result);
+    }
 }
 
 void EntityTables::integrate_motion(float dt) noexcept {

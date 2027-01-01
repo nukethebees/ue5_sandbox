@@ -21,9 +21,6 @@
 #include <ioj/vector_views.h>
 #include <ioj/world_aabb.h>
 
-#include <oneapi/tbb/blocked_range.h>
-#include <oneapi/tbb/parallel_for.h>
-
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -844,16 +841,10 @@ void SpatialQueryManager::detect_overlaps(FrameArray<OverlapEntryCount>& counts)
     auto const min_cells{sim::min_cells(bounds)};
     auto const max_cells{sim::max_cells(bounds)};
 
-    constexpr std::uint32_t grain_size{64};
-    auto const range{oneapi::tbb::blocked_range<std::uint32_t>{0, entity_count, grain_size}};
-    oneapi::tbb::parallel_for(range, [&](auto const& chunk) {
-        IOJ_PROFILE_SCOPE("overlap_count_chunk");
-        auto const end{chunk.end()};
-        for (auto row{chunk.begin()}; row < end; ++row) {
-            counts[row] = count_overlaps(
-                {min_points[row], max_points[row]}, {min_cells[row], max_cells[row]}, ids[row]);
-        }
-    });
+    for (std::uint32_t row{}; row < entity_count; ++row) {
+        counts[row] = count_overlaps(
+            {min_points[row], max_points[row]}, {min_cells[row], max_cells[row]}, ids[row]);
+    }
 }
 
 auto SpatialQueryManager::entity_collision_bounds() const noexcept -> EntityCellData const& {

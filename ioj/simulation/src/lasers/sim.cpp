@@ -1,7 +1,6 @@
 #include "ioj/sim/lasers/sim.h"
 
 #include <ioj/frame_array.h>
-#include <ioj/parallel_for.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
 #include <ioj/sim/collision/trace_scratch.h>
@@ -174,37 +173,13 @@ void Sim::handle_collisions(ActionInputs const inputs) {
     auto const velocities{sim::velocities(instances)};
     auto const lifetimes{instances.lifetimes_remaining()};
 
-    parallel_for(n,
-                 [dt,
-                  locations,
-                  velocities,
-                  lifetimes,
-                  output_ends,
-                  trace_ends,
-                  hit_locations,
-                  hit_entities,
-                  &tables = inputs.tables,
-                  &spatial_queries = inputs.spatial_query_manager](std::uint32_t const begin,
-                                                                   std::uint32_t const end) {
-                     IOJ_PROFILE_SCOPE("trace_job");
+    for (std::uint32_t i{}; i < n; ++i) {
+        auto const step{std::min(dt, std::max(0.f, lifetimes[i]))};
+        output_ends.set(i, locations[i] + velocities[i] * step);
+    }
 
-                     auto const trace_count{end - begin};
-                     auto const trace_locations{locations.slice(begin, trace_count)};
-                     auto const trace_velocities{velocities.slice(begin, trace_count)};
-                     auto const ends{output_ends.slice(begin, trace_count)};
-                     for (std::uint32_t trace_index{}; trace_index < trace_count; ++trace_index) {
-                         auto const start{trace_locations[trace_index]};
-                         auto const index{begin + trace_index};
-                         auto const step{std::min(dt, std::max(0.f, lifetimes[index]))};
-                         ends.set(trace_index, start + trace_velocities[trace_index] * step);
-                     }
-
-                     spatial_queries.trace_closest_lines(&tables,
-                                                         trace_locations,
-                                                         trace_ends.slice(begin, trace_count),
-                                                         hit_locations.slice(begin, trace_count),
-                                                         hit_entities.subspan(begin, trace_count));
-                 });
+    inputs.spatial_query_manager.trace_closest_lines(
+        &inputs.tables, locations, trace_ends, hit_locations, hit_entities);
 
     auto const [changes, first_change] = inputs.health_manager.append_uninitialised(n);
     auto& impacts{inputs.impacts};

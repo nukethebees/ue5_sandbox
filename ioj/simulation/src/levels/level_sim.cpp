@@ -3,7 +3,6 @@
 #include <ioj/enum_array.h>
 #include <ioj/frame_array.h>
 #include <ioj/memory/memory_resource.h>
-#include <ioj/parallel_for.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/sim/capital_ships/phase_interface.h>
 #include <ioj/sim/collision/spatial_query_manager.h>
@@ -33,14 +32,9 @@ namespace ioj::sim {
 // Construction and lifecycle
 /* **************************************** */
 LevelSim::LevelSim(LevelSimInitData data, std::optional<LevelResult>& tick_zero_end_result)
-    : LevelSim{std::move(data), tick_zero_end_result, parallel_worker_count()} {}
-
-LevelSim::LevelSim(LevelSimInitData&& data,
-                   std::optional<LevelResult>& tick_zero_end_result,
-                   std::uint32_t const worker_count)
     : clock_{data.clock_settings}
-    , tick_scratch_{worker_count}
-    , phase_scratch_{worker_count}
+    , tick_scratch_{0}
+    , phase_scratch_{0}
     , missiles_{data.missiles, clock_}
     , spatial_queries_{data.collision.grid_spec, data.collision.entity_bounds}
     , damage_per_overlap_detection_{data.collision.overlap_response.damage_per_overlap_detection}

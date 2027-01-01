@@ -114,10 +114,6 @@ struct LevelSim {
     /* **************************************** */
     // Subsystem setup
     /* **************************************** */
-    LevelSim(LevelSimInitData&& data,
-             std::optional<LevelResult>& tick_zero_end_result,
-             std::uint32_t worker_count);
-
     auto level_spawn_context() noexcept -> LevelSpawnContext;
     void initialise_subsystems(LevelSimInitData const& data);
 

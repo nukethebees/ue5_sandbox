@@ -3,7 +3,6 @@
 #include <ioj/countdown.h>
 #include <ioj/frame_array.h>
 #include <ioj/loop_bounds.h>
-#include <ioj/parallel_for.h>
 #include <ioj/periodic_tick_countdown.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/projectile_intercept.h>
@@ -238,24 +237,13 @@ auto Sim::num_instances() const noexcept -> std::uint32_t {
 void Sim::perform_search(EntityTables const& tables, SpatialQueryManager const& spatial_queries) {
     IOJ_PROFILE_SCOPE("turrets::Sim::perform_search");
 
-    auto const n_turrets{num_instances()};
-    if (n_turrets == 0) {
+    auto const count{num_instances()};
+    if (count == 0) {
         return;
     }
 
     auto const radius{config_.detection_radius};
 
-    parallel_for(n_turrets,
-                 [this, radius, &tables, &spatial_queries](std::uint32_t const begin,
-                                                           std::uint32_t const end) {
-                     perform_search_on_slice(begin, end, radius, tables, spatial_queries);
-                 });
-}
-void Sim::perform_search_on_slice(std::uint32_t const begin,
-                                  std::uint32_t const end,
-                                  float const radius,
-                                  EntityTables const& tables,
-                                  SpatialQueryManager const& spatial_queries) {
     constexpr std::size_t max_candidates{128};
     std::array<float, max_candidates> candidate_xs;
     std::array<float, max_candidates> candidate_ys;
@@ -272,7 +260,6 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
     std::array<std::uint32_t, max_candidates> order;
     auto const target_capacity{std::span{target_storage}};
 
-    auto const count{entities_.size()};
     PeriodicTickCountdownView<std::int16_t> const refresh_countdowns{
         {entities_.target_refresh_countdowns_remaining_ticks(), count},
         {entities_.target_refresh_countdowns_periods(), count}};
@@ -285,7 +272,7 @@ void Sim::perform_search_on_slice(std::uint32_t const begin,
     auto const fire_point_locations{sim::fire_point_locations(entities_)};
     auto const integral_biases{entities_.integral_biases()};
 
-    for (std::uint32_t i{begin}; i < end; ++i) {
+    for (std::uint32_t i{}; i < count; ++i) {
         if (!refresh_countdowns.try_consume(i)) {
             continue;
         }

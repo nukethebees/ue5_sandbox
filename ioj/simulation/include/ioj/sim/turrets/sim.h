@@ -70,11 +70,6 @@ struct Sim {
     /* **************************************** */
     void perform_search(EntityTables const& tables, SpatialQueryManager const& spatial_queries);
     void refresh_target_data(ThinkingInputs inputs) noexcept;
-    void perform_search_on_slice(std::uint32_t begin,
-                                 std::uint32_t end,
-                                 float radius,
-                                 EntityTables const& tables,
-                                 SpatialQueryManager const& spatial_queries);
 
     /* **************************************** */
     // Attacking
