@@ -11,6 +11,10 @@ class PlayerSettings;
 
 class Window {
   public:
+    Window() noexcept = default;
+    explicit Window(SDL_Window* window) noexcept
+        : window_{window} {}
+
     ~Window();
 
     Window(Window const&) = delete;
@@ -29,9 +33,6 @@ class Window {
     auto configure(WindowDisplaySettings requested) noexcept -> WindowDisplaySettings;
 
   private:
-    explicit Window(SDL_Window* window) noexcept
-        : window_{window} {}
-
     auto display() const noexcept -> WindowDisplaySettings;
 
     SDL_Window* window_{};

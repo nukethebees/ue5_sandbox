@@ -1,6 +1,7 @@
 #include "app/window.h"
 
 #include "app/engine.h"
+#include "sdl.h"
 #include <ioj/profiling/scope.h>
 #include <ioj/require.h>
 #include <ioj/settings/game_window_mode.h>
@@ -9,20 +10,10 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_video.h>
 
-#include <source_location>
 #include <utility>
 
 namespace ioj {
 static_assert(WindowPosition::automatic == SDL_WINDOWPOS_UNDEFINED);
-
-namespace {
-void require_sdl(bool success,
-                 std::source_location location = std::source_location::current()) noexcept {
-    if (!success) {
-        require(false, SDL_GetError(), location);
-    }
-}
-}
 
 Window::~Window() {
     if (window_) {

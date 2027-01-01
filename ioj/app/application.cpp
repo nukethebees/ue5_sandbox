@@ -290,13 +290,15 @@ auto Application::run_setup(int argc, char** argv) noexcept -> int {
             settings.set_running_display(window.configure(*display));
         }
 
-        presentation_.emplace(std::move(window), std::move(settings));
-
         Uint32 count{};
         auto const names{SDL_Vulkan_GetInstanceExtensions(&count)};
         require(names != nullptr, SDL_GetError());
 
         gpu_instance_ = GpuInstance{{names, count}};
+
+        WindowSurface surface{gpu_instance_.handle(), window};
+
+        presentation_.emplace(std::move(window), std::move(settings), std::move(surface));
     } else {
         gpu_instance_ = GpuInstance{GpuInstance::ExtensionsView{}};
     }

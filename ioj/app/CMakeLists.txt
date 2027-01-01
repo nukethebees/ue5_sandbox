@@ -40,6 +40,7 @@ target_sources(ioj
     engine.cpp
     game_paths.cpp
     window.cpp
+    window_surface.cpp
     windows/system.cpp
 )
 target_link_libraries(ioj

@@ -1,12 +1,13 @@
 #pragma once
 
-#include "app/application_command_manager.h"
-#include "app/application_error.h"
-#include "app/application_errors.h"
-#include "app/command_dispatch_result.h"
-#include "app/game_paths.h"
-#include "app/window.h"
+#include "application_command_manager.h"
+#include "application_error.h"
+#include "application_errors.h"
 #include "cli_args.h"
+#include "command_dispatch_result.h"
+#include "game_paths.h"
+#include "window.h"
+#include "window_surface.h"
 #include <ioj/gpu_device.h>
 #include <ioj/gpu_instance.h>
 #include <ioj/input/input_system.h>
@@ -35,12 +36,13 @@ struct CliArgs;
 class GamePaths;
 
 struct Presentation {
-    Window window;
-    PlayerSettings settings;
-    Renderer renderer;
+    Window window{};
+    PlayerSettings settings{};
+    WindowSurface surface{};
+    Renderer renderer{};
     PhysicalInputSystem devices{*window.sdl_window()};
     InputSystem input{settings.application().observer};
-    presentation::LevelPresentationSystems systems;
+    presentation::LevelPresentationSystems systems{};
 
     auto process_input(double seconds,
                        sim::LevelSim& simulation,
