@@ -146,7 +146,7 @@ TEST(Forms, PreservesKindsStructureAndSourceSpans) {
     Tokens tokens;
     Forms forms{tokens};
     auto const file{
-        sources.add("forms.lispb", R"(() (name 1i32 2f32 3.0f64 true "text" #cpp{x}cpp#))")};
+        sources.add("forms.bee", R"(() (name 1i32 2f32 3.0f64 true "text" #cpp{x}cpp#))")};
     auto const parsed{read_forms(diagnostics, strings, sources, tokens, forms, file)};
     ASSERT_TRUE(parsed);
 
@@ -230,11 +230,11 @@ TEST(InterpreterDeathTest, RequiresRepresentableIntermediateResults) {
     };
 
     test_support::TemporaryProject files{"compiler", "overflow"};
-    constexpr std::string_view sources[]{"expression.lispb"};
+    constexpr std::string_view sources[]{"expression.bee"};
     Compiler compiler;
     for (auto const& test : cases) {
         SCOPED_TRACE(test.source);
-        files.write("expression.lispb", test.source);
+        files.write("expression.bee", test.source);
         EXPECT_DEATH(static_cast<void>(compiler.compile(sources, files.root())),
                      std::string{test.message});
     }
@@ -242,8 +242,8 @@ TEST(InterpreterDeathTest, RequiresRepresentableIntermediateResults) {
 
 TEST(Compiler, EmitsEvaluatedDefaultsAndSplicedMembers) {
     Compiler compiler;
-    constexpr std::string_view sources[]{"ioj/lispb/tests/cases/values.lispb",
-                                         "lispb/schema/common-scalars.lispb"};
+    constexpr std::string_view sources[]{"ioj/lispb/tests/cases/values.bee",
+                                         "lispb/schema/common-scalars.bee"};
     auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
     ASSERT_TRUE(result);
     ASSERT_EQ(result->paths.size(), 1u);
@@ -327,11 +327,11 @@ TEST(Compiler, RejectsInvalidLiteralsArithmeticAndMacroBodies) {
     };
 
     test_support::TemporaryProject files{"compiler", "expressions"};
-    constexpr std::string_view sources[]{"expression.lispb"};
+    constexpr std::string_view sources[]{"expression.bee"};
     Compiler compiler;
     for (auto const& test : cases) {
         SCOPED_TRACE(test.source);
-        files.write("expression.lispb", test.source);
+        files.write("expression.bee", test.source);
         auto const result{compiler.compile(sources, files.root())};
         ASSERT_FALSE(result);
         EXPECT_EQ(compiler.diagnostics().kind(result.error()), test.kind);
@@ -437,12 +437,12 @@ TEST(Compiler, IdentifiesOffendingSyntaxPropertiesAndComputedOperands) {
     };
 
     test_support::TemporaryProject files{"compiler", "diagnostics"};
-    constexpr std::string_view sources[]{"input.lispb"};
+    constexpr std::string_view sources[]{"input.bee"};
     Compiler compiler;
     auto const& diagnostics{compiler.diagnostics()};
     for (auto const& test : cases) {
         SCOPED_TRACE(test.source);
-        files.write("input.lispb", test.source);
+        files.write("input.bee", test.source);
         auto const result{compiler.compile(sources, files.root())};
         ASSERT_FALSE(result);
         EXPECT_EQ(diagnostics.kind(result.error()), test.kind);
@@ -451,14 +451,14 @@ TEST(Compiler, IdentifiesOffendingSyntaxPropertiesAndComputedOperands) {
         EXPECT_EQ(test.source.substr(span.offset, span.end_offset - span.offset), test.offending);
         auto const messages{diagnostics.render(compiler.sources(), compiler.expansions())};
         ASSERT_EQ(messages.size(), 1u);
-        EXPECT_EQ(messages.front(), std::format("input.lispb:2:3: error: {}", test.message));
+        EXPECT_EQ(messages.front(), std::format("input.bee:2:3: error: {}", test.message));
     }
 }
 
 TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
     Compiler compiler;
-    constexpr std::string_view sources[]{"ioj/lispb/tests/cases/exports.lispb",
-                                         "lispb/schema/common-scalars.lispb"};
+    constexpr std::string_view sources[]{"ioj/lispb/tests/cases/exports.bee",
+                                         "lispb/schema/common-scalars.bee"};
     auto const result{compiler.compile(sources, IOJ_PROJECT_SOURCE_DIR)};
     ASSERT_TRUE(result);
     ASSERT_EQ(result->paths.size(), 6u);
@@ -537,13 +537,13 @@ TEST(Compiler, EmitsRecordDefaultsPostsAndMatchingNativeAndSchemeExports) {
 
 TEST(Compiler, RejectsReservedSchemeConstructorNames) {
     test_support::TemporaryProject files{"compiler", "reserved"};
-    files.write("reserved.lispb", R"(
+    files.write("reserved.bee", R"(
         (record copy-with)
         (export-cpp (header "Reserved.h" copy-with))
         (export-s7 (constructors "reserved.scm" copy-with)))");
 
     Compiler compiler;
-    constexpr std::string_view sources[]{"reserved.lispb"};
+    constexpr std::string_view sources[]{"reserved.bee"};
     auto const result{compiler.compile(sources, files.root())};
     ASSERT_FALSE(result);
     auto const& diagnostics{compiler.diagnostics()};
@@ -555,17 +555,17 @@ TEST(Compiler, RejectsReservedSchemeConstructorNames) {
 
 TEST(Compiler, RejectsDuplicateSchemeTagsAcrossModules) {
     test_support::TemporaryProject files{"compiler", "duplicate-tags"};
-    files.write("first.lispb", R"(
+    files.write("first.bee", R"(
         (record config)
         (export-cpp (header "First.h" (namespace "first" config)))
         (export-s7 (constructors "first.scm" config)))");
-    files.write("second.lispb", R"(
+    files.write("second.bee", R"(
         (record config)
         (export-cpp (header "Second.h" (namespace "second" config)))
         (export-s7 (constructors "second.scm" config)))");
 
     Compiler compiler;
-    constexpr std::string_view sources[]{"first.lispb", "second.lispb"};
+    constexpr std::string_view sources[]{"first.bee", "second.bee"};
     auto const result{compiler.compile(sources, files.root())};
     ASSERT_FALSE(result);
     EXPECT_EQ(compiler.diagnostics().kind(result.error()), DiagnosticKind::DuplicateS7RecordTag);
@@ -573,7 +573,7 @@ TEST(Compiler, RejectsDuplicateSchemeTagsAcrossModules) {
 
 TEST(Compiler, RejectsRecordTableCyclesWithAndWithoutExports) {
     test_support::TemporaryProject files{"compiler", "cycle"};
-    constexpr std::string_view sources[]{"cycle.lispb"};
+    constexpr std::string_view sources[]{"cycle.bee"};
     Compiler compiler;
     for (auto exports : {"",
                          R"((export-cpp (header "All.h" (namespace "data" item rows))))",
@@ -581,7 +581,7 @@ TEST(Compiler, RejectsRecordTableCyclesWithAndWithoutExports) {
                (header "Item.h" (namespace "data" item))
                (header "Rows.h" (namespace "data" rows))))"}) {
         SCOPED_TRACE(exports);
-        files.write("cycle.lispb",
+        files.write("cycle.bee",
                     std::format(R"(
             (record item (member rows rows))
             (table rows (column items item))
@@ -600,20 +600,20 @@ TEST(Compiler, RejectsRecordTableCyclesWithAndWithoutExports) {
 
 TEST(Compiler, RecompilesChangedSourcesAndRetainsEarlierOutput) {
     test_support::TemporaryProject files{"compiler", "recompile"};
-    files.write("values.lispb", R"(
+    files.write("values.bee", R"(
 (record before)
 
 (export-cpp (header "Values.h" before))
 )");
 
     Compiler compiler;
-    constexpr std::string_view sources[]{"values.lispb"};
+    constexpr std::string_view sources[]{"values.bee"};
     auto const base{files.root()};
     auto const before{compiler.compile(sources, base)};
     ASSERT_TRUE(before);
     auto const& original{*before};
 
-    files.write("values.lispb", R"(
+    files.write("values.bee", R"(
 (record after)
 
 (export-cpp (header "Values.h" after))
@@ -632,58 +632,58 @@ TEST(Compiler, RecompilesChangedSourcesAndRetainsEarlierOutput) {
 
 TEST(Compiler, ClearsDiagnosticsOnRetry) {
     test_support::TemporaryProject files{"compiler", "passes"};
-    files.write("first.lispb", ")");
-    files.write("last.lispb", "1e9999f64");
+    files.write("first.bee", ")");
+    files.write("last.bee", "1e9999f64");
     Compiler compiler;
     auto& diagnostics{compiler.diagnostics()};
-    constexpr std::string_view sources[]{"first.lispb", "last.lispb"};
+    constexpr std::string_view sources[]{"first.bee", "last.bee"};
     auto const base{files.root()};
     auto lexical{compiler.compile(sources, base)};
     ASSERT_FALSE(lexical);
-    files.write("last.lispb", "");
+    files.write("last.bee", "");
     auto syntax{compiler.compile(sources, base)};
     ASSERT_FALSE(syntax);
     EXPECT_EQ(diagnostics.size(), 1u);
     EXPECT_EQ(diagnostics.kind(syntax.error()), DiagnosticKind::ExpectedExpression);
-    files.write("first.lispb", "");
+    files.write("first.bee", "");
     EXPECT_TRUE(compiler.compile(sources, base));
     EXPECT_EQ(diagnostics.size(), 0u);
 }
 
 TEST(Compiler, RendersNestedMacroExpansionsAfterCompilationFails) {
     test_support::TemporaryProject files{"compiler", "macro-trace"};
-    files.write("macros.lispb",
+    files.write("macros.bee",
                 "(defmacro inner () 1i32)\n"
                 "(defmacro outer () '(inner))");
-    files.write("entry.lispb", "(import macros outer)\n(outer)");
+    files.write("entry.bee", "(import macros outer)\n(outer)");
 
     Compiler compiler;
     auto& diagnostics{compiler.diagnostics()};
-    constexpr std::string_view sources[]{"entry.lispb", "macros.lispb"};
+    constexpr std::string_view sources[]{"entry.bee", "macros.bee"};
     auto const result{compiler.compile(sources, files.root())};
     ASSERT_FALSE(result);
 
     auto const messages{diagnostics.render(compiler.sources(), compiler.expansions())};
     ASSERT_EQ(messages.size(), 1u);
     EXPECT_EQ(messages.front(),
-              "macros.lispb:1:20: error: macro must return syntax\n"
-              "  macro 'inner' defined at macros.lispb:1:20\n"
-              "  expanded at macros.lispb:2:21\n"
-              "  macro 'outer' defined at macros.lispb:2:20\n"
-              "  expanded at entry.lispb:2:1");
+              "macros.bee:1:20: error: macro must return syntax\n"
+              "  macro 'inner' defined at macros.bee:1:20\n"
+              "  expanded at macros.bee:2:21\n"
+              "  macro 'outer' defined at macros.bee:2:20\n"
+              "  expanded at entry.bee:2:1");
 }
 
 TEST(Compiler, RoutesExpandedDeclarationsFromOneModuleToBothOutputs) {
     test_support::TemporaryProject files{"compiler", "mixed"};
-    files.write("macros.lispb", "(defmacro keep (value) value)");
-    files.write("mixed.lispb", R"(
+    files.write("macros.bee", "(defmacro keep (value) value)");
+    files.write("mixed.bee", R"(
         (import macros keep)
 (keep (record value)) (keep (export-cpp (header "Values.h" value)))
 (keep (record other)) (keep (export-cpp (header "Other.h" other)))
     )");
 
     Compiler compiler;
-    constexpr std::string_view sources[]{"mixed.lispb", "macros.lispb"};
+    constexpr std::string_view sources[]{"mixed.bee", "macros.bee"};
     ioj::FrameArray<char> directory;
     PublicationOptions publication{.path_base = files.root(),
                                    .output_root =

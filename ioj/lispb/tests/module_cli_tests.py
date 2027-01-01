@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 EXECUTABLE = Path(sys.argv.pop(1)).resolve()
-COMMON_SCALARS = Path(__file__).resolve().parents[3] / "lispb/schema/common-scalars.lispb"
+COMMON_SCALARS = Path(__file__).resolve().parents[3] / "lispb/schema/common-scalars.bee"
 
 
 class ModuleTests(unittest.TestCase):
@@ -32,25 +32,25 @@ class ModuleTests(unittest.TestCase):
     def test_argument_and_missing_module_failures(self):
         self.invoke("--invalid", "entry", error="Unknown action")
         self.invoke("--check", error="usage:")
-        self.invoke("--compile", "entry.lispb", error="Cannot load module entry")
+        self.invoke("--compile", "entry.bee", error="Cannot load module entry")
 
     def test_exact_stems_and_independent_outputs(self):
-        self.write("packed-flags.lispb", "(define size 4u32)")
-        self.write("independent.lispb", '(record other) (export-cpp (header "Other.h" other))')
-        self.write("user.lispb", "(import packed-flags size)")
-        sources = ["user.lispb", "packed-flags.lispb", "independent.lispb"]
+        self.write("packed-flags.bee", "(define size 4u32)")
+        self.write("independent.bee", '(record other) (export-cpp (header "Other.h" other))')
+        self.write("user.bee", "(import packed-flags size)")
+        sources = ["user.bee", "packed-flags.bee", "independent.bee"]
         self.invoke("--compile", *sources)
         self.assertIn("struct Other", (self.root / "Other.h").read_text())
 
-        self.write("user.lispb", "(import packed_flags size)")
+        self.write("user.bee", "(import packed_flags size)")
         self.invoke("--check", *sources, error="Unknown Lispb module: packed_flags")
 
     def test_duplicate_stems(self):
         (self.root / "subdir").mkdir()
-        self.write("a.lispb", "")
-        self.write("subdir/a.lispb", "")
-        for path in ["./a.lispb", "subdir/a.lispb"]:
-            self.invoke("--compile", "a.lispb", path, error="duplicate module 'a'")
+        self.write("a.bee", "")
+        self.write("subdir/a.bee", "")
+        for path in ["./a.bee", "subdir/a.bee"]:
+            self.invoke("--compile", "a.bee", path, error="duplicate module 'a'")
 
     def test_check_reports_stale_output_without_rewriting_it(self):
         self.write("values", '(record value) (export-cpp (header "Value.h" value))')

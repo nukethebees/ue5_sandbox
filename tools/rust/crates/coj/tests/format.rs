@@ -151,7 +151,7 @@ fn format_runs_clang_before_requesting_worktree_lispb() {
     let repo = fixture();
     fs::write(
         repo.path().join(".code-format.json"),
-        r#"{"Roots":["src"],"Extensions":[".cpp",".lispb"],"ExcludedComponents":["generated"]}"#,
+        r#"{"Roots":["src"],"Extensions":[".cpp",".bee"],"ExcludedComponents":["generated"]}"#,
     )
     .unwrap();
     let source = repo.path().join("src/embedded.cpp");
@@ -168,6 +168,6 @@ fn format_runs_clang_before_requesting_worktree_lispb() {
     assert!(formatted.contains("auto value = R\"lispb("), "{formatted}");
 
     fs::remove_file(source).unwrap();
-    fs::write(repo.path().join("src/input.lispb"), "( x )\n").unwrap();
+    fs::write(repo.path().join("src/input.bee"), "( x )\n").unwrap();
     expect_missing_lispb();
 }

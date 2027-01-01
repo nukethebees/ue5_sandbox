@@ -4,8 +4,8 @@ set(CODEGEN_COMPILE_FIXTURE_OUTPUT "${CODEGEN_COMPILE_FIXTURE_SOURCE}/generated"
 set(fixture_schema ioj/lispb/tests/compile_fixture)
 set(compile_fixture
   ${fixture_output} --
-  ${schema}/common-scalars.lispb
-  ${fixture_schema}/cpp-compile-fixture.lispb
+  ${schema}/common-scalars.bee
+  ${fixture_schema}/cpp-compile-fixture.bee
 )
 set(compile_fixture ${compile_fixture} PARENT_SCOPE)
 lispb_add_target(generate-codegen-compile-fixture compile compile_fixture)

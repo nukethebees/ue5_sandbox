@@ -1,8 +1,8 @@
 set(soa_fixture
   ${soa_output} --
-  ${soa_output}/schema/soa-types.lispb
-  ${schema}/common-scalars.lispb
-  ${soa_output}/schema/ioj-soa-fixture.lispb
+  ${soa_output}/schema/soa-types.bee
+  ${schema}/common-scalars.bee
+  ${soa_output}/schema/ioj-soa-fixture.bee
 )
 set(soa_fixture ${soa_fixture} PARENT_SCOPE)
 lispb_add_target(generate-ioj-soa-fixture compile soa_fixture)

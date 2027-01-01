@@ -20,9 +20,9 @@ void expect_rejected(std::string_view source,
     SCOPED_TRACE(source);
     test_support::TemporaryProject project{
         "validation", testing::UnitTest::GetInstance()->current_test_info()->name()};
-    project.write("input.lispb", source);
-    constexpr std::string_view sources[]{
-        "input.lispb", IOJ_PROJECT_SOURCE_DIR "/lispb/schema/common-scalars.lispb"};
+    project.write("input.bee", source);
+    constexpr std::string_view sources[]{"input.bee",
+                                         IOJ_PROJECT_SOURCE_DIR "/lispb/schema/common-scalars.bee"};
 
     Compiler compiler;
     auto const result{compiler.compile(sources, project.root())};
@@ -172,13 +172,13 @@ TEST(Validation, ChecksInheritedDefaultsEvenInUnusedRecords) {
                     "mode");
 
     test_support::TemporaryProject project{"validation", "overrides"};
-    project.write("input.lispb", R"(
+    project.write("input.bee", R"(
         (integer-scalar positive :minimum 1u32 :maximum 15u32)
         (enum mode (value ready :value 1u32))
         (record valid (member x positive :default (positive 1u4))
                       (member y positive :default 'uninitialised)
                       (member state mode :default (mode 'ready))))");
-    constexpr std::string_view sources[]{"input.lispb"};
+    constexpr std::string_view sources[]{"input.bee"};
     Compiler compiler;
     auto const result{compiler.compile(sources, project.root())};
     ASSERT_TRUE(result);
@@ -423,7 +423,7 @@ TEST(Validation, RejectsTableOperationAndStorageCollisions) {
 
 TEST(Validation, AcceptsFormerTableNamespaceAndStorageNames) {
     test_support::TemporaryProject project{"validation", "table-names"};
-    project.write("input.lispb", R"(
+    project.write("input.bee", R"(
         (table child (column rows bool) (column growth-rows bool))
         (table class (column resolve bool) (column validate bool) (column sort bool)
                      (column column-count bool) (column capacity-blocks bool) (column growth child)
@@ -434,7 +434,7 @@ TEST(Validation, AcceptsFormerTableNamespaceAndStorageNames) {
                      (column unchecked-append bool) (column unchecked-add-defaulted bool)
                      (column num bool) (column add bool) (column base child))
         (export-cpp (header "Rows.h" child class)))");
-    constexpr std::string_view sources[]{"input.lispb"};
+    constexpr std::string_view sources[]{"input.bee"};
     Compiler compiler;
     auto const result{compiler.compile(sources, project.root())};
     ASSERT_TRUE(result);

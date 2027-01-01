@@ -119,12 +119,12 @@ TEST_F(OutputTest, MapsAbsoluteProjectPathsIntoASeparateOutputRoot) {
 
 TEST_F(OutputTest, FormatsHeadersBeforeWritingAndChecking) {
     project_.write(".clang-format", "BasedOnStyle: LLVM\nIndentWidth: 4\nLineEnding: CRLF\n");
-    project_.write("value.lispb", R"(
+    project_.write("value.bee", R"(
         (record value (member active bool))
         (export-cpp (header "Generated/Value.h" value)))");
 
     Compiler compiler;
-    constexpr std::string_view sources[]{"value.lispb"};
+    constexpr std::string_view sources[]{"value.bee"};
     auto const directory{project_.root()};
     auto const files{compiler.compile(sources, directory)};
     ASSERT_TRUE(files);

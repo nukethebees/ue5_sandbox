@@ -19,7 +19,7 @@ class FormatterTests(unittest.TestCase):
         return completed
 
     def test_bad_configuration_preserves_input(self):
-        source = self.root / "sample.lispb"
+        source = self.root / "sample.bee"
         original = b"(record   foo)"
         source.write_bytes(original)
         (self.root / ".lispb-format").write_text("(format :line-length 0u32)")
@@ -31,7 +31,7 @@ class FormatterTests(unittest.TestCase):
     def test_layout_and_idempotence(self):
         directory = self.root / "sub"
         directory.mkdir()
-        source = directory / "input.lispb"
+        source = directory / "input.bee"
         source.write_bytes(b'(record   foo :value (item   x) :other 0x001u32)\n\n\n(short   expr); keep\n')
         (self.root / ".lispb-format").write_text("(format :line-length 0x18u32 :indent-width 0b11u32)")
         (directory / ".lispb-format").write_text("(invalid)")
@@ -43,7 +43,7 @@ class FormatterTests(unittest.TestCase):
         self.assertEqual(source.stat().st_mtime_ns, timestamp)
 
     def test_list_width_does_not_replace_leaf_width(self):
-        source = self.root / "widths.lispb"
+        source = self.root / "widths.bee"
         (self.root / ".lispb-format").write_text("(format :line-length 16u32)")
         source.write_bytes(b"(one two (three four))")
         for _ in range(2):
@@ -51,7 +51,7 @@ class FormatterTests(unittest.TestCase):
             self.assertEqual(source.read_bytes(), b"(one two\n  (three four))\n")
 
     def test_long_import(self):
-        source = self.root / "imports.lispb"
+        source = self.root / "imports.bee"
         (self.root / ".lispb-format").write_text("(format :line-length 24u32)")
         source.write_text("(import provider first second third)\n(import other single)\n")
         self.fmt(source)
@@ -59,7 +59,7 @@ class FormatterTests(unittest.TestCase):
                          "(import provider\n  first\n  second\n  third)\n(import other single)\n")
 
     def test_reader_prefixes_round_trip(self):
-        source = self.root / "quote.lispb"
+        source = self.root / "quote.bee"
         source.write_bytes(b"(expression   `(/ input ,(* 2u32 4u32)))\n(quote 'name)\n"
                            b"(one :value  \t(+  1u32 2u32) ((quote other)  3u32))\n"
                            b"(two :value  ; keep  \n\t(+  3u32 4u32) :other\n5u32)\n")
@@ -71,7 +71,7 @@ class FormatterTests(unittest.TestCase):
             self.assertEqual(source.read_bytes(), expected)
 
     def test_literals_and_comments(self):
-        source = self.root / "test.lispb"
+        source = self.root / "test.bee"
         raw = b'#cpp{\r\n  ";()"   \r\n}cpp#'
         literal = br'"x\n\";y"'
         source.write_bytes(b'(one  ; comment   \n ; documentation\n\n :value '+literal+b' :code '+raw+b' ; final\n)')
@@ -103,7 +103,7 @@ class FormatterTests(unittest.TestCase):
             self.assertIn(b".lispb-format", self.fmt(".", status=2).stderr)
 
     def test_numeric_spellings(self):
-        source = self.root / "numbers.lispb"
+        source = self.root / "numbers.bee"
         source.write_bytes(b"(values   010u32 -0xFFi32 +0b1010u32 .5f32 5f64 1e3f64 1e3f32)\n")
         self.fmt(source)
         self.assertEqual(source.read_bytes(), b"(values 010u32 -0xFFi32 +0b1010u32 .5f32 5f64 1e3f64 1e3f32)\n")
@@ -111,7 +111,7 @@ class FormatterTests(unittest.TestCase):
             with self.subTest(token=token):
                 original = b"(values " + token + b")\n"
                 source.write_bytes(original)
-                self.assertIn(b"numbers.lispb:1:9:", self.fmt(source, status=2).stderr)
+                self.assertIn(b"numbers.bee:1:9:", self.fmt(source, status=2).stderr)
                 self.assertEqual(source.read_bytes(), original)
 
 if __name__ == "__main__":
