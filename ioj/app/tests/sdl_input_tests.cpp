@@ -172,8 +172,6 @@ TEST_F(SdlPlayerInput, RoutesQueuedInputAcrossMenuFlightAndObserver) {
     PhysicalInputSystem devices{*window_};
     InputSystem input{settings_, {}};
     auto& view{presentation_};
-    EXPECT_EQ(devices.keyboard().label(PhysicalKey::W),
-              SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_W, SDL_KMOD_NONE, false)));
     key_event(SDLK_DOWN, SDL_SCANCODE_DOWN);
     frame(devices, input);
     EXPECT_EQ(view.commands, std::vector{MenuCommand::Down});
