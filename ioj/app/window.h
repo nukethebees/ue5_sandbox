@@ -12,10 +12,13 @@ class PlayerSettings;
 class Window {
   public:
     ~Window();
-    Window(Window const&) = delete;
-    auto operator=(Window const&) -> Window& = delete;
 
+    Window(Window const&) = delete;
     Window(Window&& other) noexcept;
+
+    auto operator=(Window const&) -> Window& = delete;
+    auto operator=(Window&& other) noexcept -> Window&;
+
     static auto create() noexcept -> Window;
     auto desktop_resolution() const noexcept -> ScreenResolution;
     auto sdl_window() const noexcept -> SDL_Window* { return window_; }

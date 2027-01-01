@@ -33,6 +33,16 @@ Window::~Window() {
 Window::Window(Window&& other) noexcept
     : window_{std::exchange(other.window_, nullptr)} {}
 
+auto Window::operator=(Window&& other) noexcept -> Window& {
+    if (this != &other) {
+        if (window_) {
+            SDL_DestroyWindow(window_);
+        }
+        window_ = std::exchange(other.window_, nullptr);
+    }
+    return *this;
+}
+
 auto Window::create() noexcept -> Window {
     IOJ_PROFILE_SCOPE("Window::create");
     Window result{SDL_CreateWindow("Isle of Jebbers",
