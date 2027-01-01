@@ -2,16 +2,13 @@
 
 #include "app/application_command.h"
 #include "app/launch_request.h"
-#include <ioj/menu/menu_destination.h>
-#include <ioj/sim/levels/level_sim.h>
+#include <ioj/input/logical/actions.h>
 #include <ioj/virtual_array.h>
 
-#include <chrono>
 #include <cstdint>
 
 namespace ioj {
-class MainMenu;
-class PlayerSettings;
+enum class MenuScreen : std::uint8_t { Main, Pause, Closed };
 
 enum class DispatchResult : std::uint8_t {
     Continue,
@@ -30,26 +27,15 @@ class ApplicationCommandManager {
     void quit();
     void toggle_fullscreen();
     void synchronize_resize();
-    void navigate(MenuDestination destination);
+    void navigate(MainMenuItem page);
 
-    // Game supplies both simulation and previous_frame. Other contexts supply neither.
     // Outside requires a request output. Only Launch writes it.
     auto dispatch(DispatchContext context,
-                  MainMenu& menu,
-                  PlayerSettings const& settings,
-                  sim::LevelSim* simulation,
-                  std::chrono::steady_clock::time_point* previous_frame,
-                  bool presenting,
+                  MenuScreen& screen,
+                  MainMenuItem& page,
                   LaunchRequest* request) -> DispatchResult;
 
   private:
-    void dispatch_navigation(MenuDestination destination,
-                             MainMenu& menu,
-                             PlayerSettings const& settings,
-                             sim::LevelSim* simulation,
-                             std::chrono::steady_clock::time_point* previous_frame,
-                             bool presenting);
-
     VirtualArray<ApplicationCommand> commands_;
     VirtualArray<LaunchRequest> launches_;
 };

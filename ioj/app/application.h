@@ -3,21 +3,18 @@
 #include "app/application_command.h"
 #include "app/application_command_manager.h"
 #include "app/application_errors.h"
-#include "app/game_paths.h"
 #include "app/launch_request.h"
 #include "app/menu_ui.h"
 #include "app/run_mode.h"
 #include "app/window.h"
 #include <ioj/audio.h>
-#include <ioj/file_manager.h>
+#include <ioj/input/input_actions.h>
 #include <ioj/input/input_system.h>
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/physical/physical_input_system.h>
-#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
-#include <ioj/menu/main_menu.h>
 #include <ioj/presentation/level_presentation_systems.h>
 #include <ioj/s7/sources.h>
 #include <ioj/settings/player_settings.h>
@@ -26,10 +23,6 @@
 
 #include <chrono>
 #include <cstdint>
-#include <memory>
-#include <span>
-#include <string>
-#include <string_view>
 
 namespace ioj {
 struct CliArgs;
@@ -40,9 +33,6 @@ class Application {
                 Window window,
                 s7::S7Sources sources,
                 PlayerSettings settings,
-                GamePaths game_paths,
-                std::string_view scripts_directory,
-                std::string_view settings_path,
                 RunMode run_mode);
     Application(Application const&) = delete;
     Application(Application&&) = delete;
@@ -59,50 +49,32 @@ class Application {
     void draw_menu();
     void run_level_session(LaunchRequest request,
                            std::chrono::steady_clock::time_point& previous_input);
-    auto dispatch_commands(DispatchContext context,
-                           sim::LevelSim* simulation,
-                           std::chrono::steady_clock::time_point* previous_frame,
-                           LaunchRequest* request) -> DispatchResult;
+    auto dispatch_commands(DispatchContext context, LaunchRequest* request) -> DispatchResult;
     void process_input(double seconds,
                        sim::LevelSim* simulation,
                        presentation::LevelPresentationSystems* presentation,
-                       levels::ControlContext context,
-                       std::chrono::steady_clock::time_point* previous_frame);
-    void dispatch_menu_command(MenuCommand navigation);
-    auto menu_route() const -> InputRoute;
+                       levels::ControlContext context);
+    void navigate_pause(MenuCommand navigation, sim::LevelSim& simulation);
     auto level_route(sim::LevelSim const& simulation, levels::ControlContext context) const
         -> InputRoute;
-    void handle_action(host::PlayerAction action,
-                       sim::LevelSim& simulation,
-                       std::chrono::steady_clock::time_point& previous_frame);
-    void open_pause(sim::LevelSim& simulation);
-    void apply_menu(MenuUpdate update);
-    void apply_preferences();
-    void publish_catalog();
-    void clear_levels();
+    void handle_action(host::PlayerAction action, sim::LevelSim& simulation);
     auto append_level(levels::LevelDefinition&& definition, s7::S7FileIndex source) -> LevelHandle;
     auto resolve_level(LevelHandle handle) const -> LevelIndex;
-    auto level_definitions() const -> std::span<levels::LevelDefinition const> {
-        return level_definitions_;
-    }
 
     ApplicationErrors& errors_;
     ApplicationCommandManager commands_;
     Window window_;
     s7::S7Sources sources_;
     PlayerSettings settings_;
-    MainMenu menu_;
+    MenuScreen screen_{MenuScreen::Closed};
+    MainMenuItem page_{MainMenuItem::SelectLevel};
+    host::PauseMenuItem pause_item_{host::PauseMenuItem::Resume};
     MenuUi menu_ui_;
     PhysicalInputSystem devices_;
     InputSystem input_;
     Audio audio_;
-    FileManager files_;
-    GamePaths game_paths_;
-    FileId scripts_directory_;
-    FileId settings_path_;
     VirtualArray<levels::LevelDefinition> level_definitions_;
     VirtualArray<s7::S7FileIndex> level_sources_;
-    std::uint16_t level_generation_{};
     RunMode run_mode_;
 };
 }

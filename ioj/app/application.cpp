@@ -5,16 +5,13 @@
 #include "app/application_error.h"
 #include "app/application_errors.h"
 #include "app/cli_args.h"
-#include "app/game_paths.h"
 #include "app/launch_request.h"
 #include "app/level_editor.h"
 #include "app/menu_ui.h"
 #include "app/run_mode.h"
 #include "app/window.h"
-#include <ioj/bridge/level_catalog.h>
 #include <ioj/bridge/level_frame.h>
 #include <ioj/duration.h>
-#include <ioj/frame_array.h>
 #include <ioj/input/input_actions.h>
 #include <ioj/input/input_command.h>
 #include <ioj/input/input_system.h>
@@ -23,18 +20,12 @@
 #include <ioj/levels/authoring/level_parser.h>
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>
-#include <ioj/menu/main_menu.h>
-#include <ioj/menu/menu_destination.h>
-#include <ioj/paths.h>
-#include <ioj/presentation/level_catalog.h>
 #include <ioj/presentation/level_presentation_systems.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/require.h>
 #include <ioj/s7/sources.h>
-#include <ioj/settings/game_settings_edit_state.h>
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/player_settings.h>
-#include <ioj/settings/window_display_settings.h>
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -51,11 +42,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <memory>
 #include <optional>
-#include <ranges>
-#include <string>
-#include <string_view>
 #include <utility>
 
 namespace ioj {
@@ -91,9 +78,6 @@ Application::Application(ApplicationErrors& errors,
                          Window window,
                          s7::S7Sources sources,
                          PlayerSettings settings,
-                         GamePaths game_paths,
-                         std::string_view scripts_directory,
-                         std::string_view settings_path,
                          RunMode run_mode)
     : errors_{errors}
     , window_{std::move(window)}
@@ -101,12 +85,7 @@ Application::Application(ApplicationErrors& errors,
     , settings_{std::move(settings)}
     , devices_{*window_.sdl_window()}
     , input_{settings_.applied().controls, settings_.application().observer}
-    , game_paths_{std::move(game_paths)}
-    , scripts_directory_{files_.register_path(scripts_directory)}
-    , settings_path_{files_.register_path(settings_path)}
-    , run_mode_{run_mode} {
-    menu_.settings_draft().initialize(settings_.applied(), settings_.defaults());
-}
+    , run_mode_{run_mode} {}
 
 void Application::run(CliArgs const& args) {
     if (run_mode_ == RunMode::Play &&
@@ -122,7 +101,7 @@ void Application::run(CliArgs const& args) {
 /* **************************************** */
 void Application::run_application_session(CliArgs const& args) {
     auto previous_input{std::chrono::steady_clock::now()};
-    menu_.open(args.command == CliCommand::MainMenu ? MenuScreen::Main : MenuScreen::Closed);
+    screen_ = args.command == CliCommand::MainMenu ? MenuScreen::Main : MenuScreen::Closed;
     start_presentation();
 
     if (args.command != CliCommand::MainMenu) {
@@ -134,8 +113,7 @@ void Application::run_application_session(CliArgs const& args) {
 
     for (;;) {
         LaunchRequest request{};
-        auto const dispatch{
-            dispatch_commands(DispatchContext::Outside, nullptr, nullptr, &request)};
+        auto const dispatch{dispatch_commands(DispatchContext::Outside, &request)};
         if (errors_.has_fatal()) {
             return;
         }
@@ -155,11 +133,11 @@ void Application::run_application_session(CliArgs const& args) {
                 break;
         }
 
-        if (menu_.screen() != MenuScreen::Main) {
+        if (screen_ != MenuScreen::Main) {
             return;
         }
 
-        if (menu_.page() == MainMenuItem::LevelEditor) {
+        if (page_ == MainMenuItem::LevelEditor) {
             run_level_editor(previous_input);
         } else {
             run_main_menu(previous_input);
@@ -173,20 +151,14 @@ void Application::run_application_session(CliArgs const& args) {
 
 void Application::start_presentation() {
     if (settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
-        auto const& video{settings_.applied().video};
-        WindowDisplaySettings const previous{video.window_mode, video.resolution};
         window_.show(settings_);
-        menu_.settings_draft().set_running_display(previous, {video.window_mode, video.resolution});
     }
 }
 
 void Application::run_main_menu(std::chrono::steady_clock::time_point& previous_input) {
     for (;;) {
-        process_input(capped_elapsed_seconds(previous_input),
-                      nullptr,
-                      nullptr,
-                      levels::ControlContext::None,
-                      nullptr);
+        process_input(
+            capped_elapsed_seconds(previous_input), nullptr, nullptr, levels::ControlContext::None);
 
         if (present_menu_frame(DispatchContext::Menu) == DispatchResult::Leave) {
             return;
@@ -198,7 +170,7 @@ void Application::run_level_editor(std::chrono::steady_clock::time_point& previo
     LevelEditor editor;
     for (;;) {
         auto const seconds{capped_elapsed_seconds(previous_input)};
-        process_input(seconds, nullptr, nullptr, levels::ControlContext::None, nullptr);
+        process_input(seconds, nullptr, nullptr, levels::ControlContext::None);
         if (commands_.empty()) {
             editor.advance(seconds);
         }
@@ -210,13 +182,13 @@ void Application::run_level_editor(std::chrono::steady_clock::time_point& previo
 }
 
 auto Application::present_menu_frame(DispatchContext context) -> DispatchResult {
-    auto const dispatch{dispatch_commands(context, nullptr, nullptr, nullptr)};
+    auto const dispatch{dispatch_commands(context, nullptr)};
     if (errors_.has_fatal() || dispatch == DispatchResult::Leave) {
         return DispatchResult::Leave;
     }
 
     draw_menu();
-    auto const after_frame{dispatch_commands(context, nullptr, nullptr, nullptr)};
+    auto const after_frame{dispatch_commands(context, nullptr)};
     return errors_.has_fatal() ? DispatchResult::Leave : after_frame;
 }
 
@@ -253,14 +225,13 @@ void Application::queue_direct_launch(CliArgs const& args) {
 }
 
 void Application::draw_menu() {
-    auto const screen{menu_.screen()};
-    if ((screen != MenuScreen::Main && screen != MenuScreen::Pause) ||
+    if (screen_ == MenuScreen::Closed ||
         settings_.launch_display_mode() == LaunchDisplayMode::Headless) {
         return;
     }
 
-    auto const frame{
-        menu_ui_.draw(menu_, settings_.applied().video.resolution, devices_.events(), commands_)};
+    auto const frame{menu_ui_.draw(
+        screen_, page_, settings_.applied().video.resolution, devices_.events(), commands_)};
     if (run_mode_ == RunMode::Play && frame.event == MenuUiEvent::ButtonPressed) {
         audio_.play_button_pressed(settings_.applied().audio);
     }
@@ -272,7 +243,7 @@ void Application::draw_menu() {
 void Application::run_level_session(LaunchRequest request,
                                     std::chrono::steady_clock::time_point& previous_input) {
     auto const index{resolve_level(request.level_handle)};
-    auto const& definition{level_definitions()[index.value()]};
+    auto const& definition{level_definitions_[index.value()]};
     auto const& options{request.options};
     sim::LevelRunTiming const timing{
         .time_scale = PositiveFinite<double>::make(options.requested_time_scale.get()),
@@ -294,14 +265,13 @@ void Application::run_level_session(LaunchRequest request,
             }
 
             input_.set_camera_lock(run_mode_ == RunMode::Benchmark);
-            if (menu_.screen() != MenuScreen::Closed) {
-                menu_.open(MenuScreen::Closed);
+            if (screen_ != MenuScreen::Closed) {
+                screen_ = MenuScreen::Closed;
                 menu_ui_.reset_frame_time();
             }
 
             auto const dispatch_game_commands = [&] {
-                auto const dispatch{dispatch_commands(
-                    DispatchContext::Game, &simulation, &previous_frame, nullptr)};
+                auto const dispatch{dispatch_commands(DispatchContext::Game, nullptr)};
                 return !errors_.has_fatal() && dispatch != DispatchResult::Leave;
             };
 
@@ -309,8 +279,7 @@ void Application::run_level_session(LaunchRequest request,
                 process_input(capped_elapsed_seconds(previous_input),
                               &simulation,
                               &presentation,
-                              options.control_context,
-                              &previous_frame);
+                              options.control_context);
             };
 
             {
@@ -377,17 +346,10 @@ void Application::run_level_session(LaunchRequest request,
 /* **************************************** */
 // Viewport
 /* **************************************** */
-auto Application::dispatch_commands(DispatchContext context,
-                                    sim::LevelSim* simulation,
-                                    std::chrono::steady_clock::time_point* previous_frame,
-                                    LaunchRequest* request) -> DispatchResult {
+auto Application::dispatch_commands(DispatchContext context, LaunchRequest* request)
+    -> DispatchResult {
     for (;;) {
-        auto const previous_screen{menu_.screen()};
-        auto const dispatch{commands_.dispatch(
-            context, menu_, settings_, simulation, previous_frame, simulation != nullptr, request)};
-        if (previous_screen != MenuScreen::Closed && menu_.screen() == MenuScreen::Closed) {
-            menu_ui_.reset_frame_time();
-        }
+        auto const dispatch{commands_.dispatch(context, screen_, page_, request)};
 
         switch (dispatch) {
             case DispatchResult::Continue:
@@ -400,15 +362,9 @@ auto Application::dispatch_commands(DispatchContext context,
                 }
                 window_.toggle_fullscreen();
                 [[fallthrough]];
-            case DispatchResult::SynchronizeResize: {
-                auto const& video{settings_.applied().video};
-                WindowDisplaySettings const previous{video.window_mode, video.resolution};
+            case DispatchResult::SynchronizeResize:
                 window_.synchronize_resize(settings_);
-
-                menu_.settings_draft().set_running_display(previous,
-                                                           {video.window_mode, video.resolution});
                 break;
-            }
         }
     }
 }
@@ -419,10 +375,10 @@ auto Application::dispatch_commands(DispatchContext context,
 void Application::process_input(double seconds,
                                 sim::LevelSim* simulation,
                                 presentation::LevelPresentationSystems* presentation,
-                                levels::ControlContext context,
-                                std::chrono::steady_clock::time_point* previous_frame) {
+                                levels::ControlContext context) {
     IOJ_PROFILE_SCOPE("Application::process_input");
-    auto const route{simulation ? level_route(*simulation, context) : menu_route()};
+    auto const route{simulation ? level_route(*simulation, context)
+                                : InputRoute{InputContext::Menu}};
     auto const window{input_.poll(devices_)};
     if (window.close_requested() || (simulation && level_abort_requested(devices_))) {
         commands_.quit();
@@ -433,14 +389,13 @@ void Application::process_input(double seconds,
         commands_.synchronize_resize();
     }
 
-    input_.synchronize(devices_, route, menu_.input_mode());
+    input_.synchronize(devices_, route, MenuInputMode::Navigation);
     input_.map_pending_events(devices_);
     input_.repeat_navigation(devices_, seconds);
 
     for (std::size_t i{}; i < input_.commands().size(); ++i) {
         auto const command{input_.commands()[i]};
-        if (menu_.screen() == MenuScreen::Main &&
-            command.kind() != InputCommandKind::ToggleFullscreen) {
+        if (screen_ == MenuScreen::Main && command.kind() != InputCommandKind::ToggleFullscreen) {
             continue;
         }
         switch (command.kind()) {
@@ -449,16 +404,15 @@ void Application::process_input(double seconds,
                 break;
             case InputCommandKind::Action:
                 if (simulation) {
-                    handle_action(command.action(), *simulation, *previous_frame);
+                    handle_action(command.action(), *simulation);
                 }
                 break;
-            case InputCommandKind::Capture: {
-                auto& draft{menu_.settings_draft()};
-                draft.capture_binding(command.capture());
+            case InputCommandKind::Capture:
                 break;
-            }
             case InputCommandKind::Navigation:
-                dispatch_menu_command(command.navigation());
+                if (simulation && screen_ == MenuScreen::Pause) {
+                    navigate_pause(command.navigation(), *simulation);
+                }
                 break;
         }
     }
@@ -469,32 +423,44 @@ void Application::process_input(double seconds,
     }
 }
 
-void Application::dispatch_menu_command(MenuCommand navigation) {
-    auto& draft{menu_.settings_draft()};
-    if (draft.binding_edit().prompt != BindingPrompt::Closed) {
-        draft.navigate_binding(navigation);
-        return;
+void Application::navigate_pause(MenuCommand navigation, sim::LevelSim& simulation) {
+    using enum MenuCommand;
+    switch (navigation) {
+        case Up:
+        case Previous:
+            pause_item_ = cycle_previous(pause_item_);
+            return;
+        case Down:
+        case Next:
+            pause_item_ = cycle_next(pause_item_);
+            return;
+        case Back:
+            handle_action(host::PlayerAction::RequestResume, simulation);
+            return;
+        case Left:
+        case Right:
+            return;
+        case Accept:
+            break;
     }
 
-    if (menu_.screen() == MenuScreen::Pause &&
-        (menu_.focus().kind == MenuTarget::Kind::PauseItem || navigation == MenuCommand::Back) &&
-        !menu_.navigation_blocked()) {
-        if (auto item{menu_.navigate_pause(navigation)}) {
-            commands_.navigate(MenuDestination::make_pause_item(*item));
-        }
-    } else if (auto update{menu_.navigate(navigation, settings_.view())}) {
-        apply_menu(std::move(*update));
+    switch (pause_item_) {
+        case host::PauseMenuItem::Resume:
+            handle_action(host::PlayerAction::RequestResume, simulation);
+            break;
+        case host::PauseMenuItem::LevelSelect:
+            commands_.return_to_main_menu();
+            break;
+        case host::PauseMenuItem::Quit:
+            commands_.quit();
+            break;
     }
-}
-
-auto Application::menu_route() const -> InputRoute {
-    return {InputContext::Menu, menu_.screen() == MenuScreen::Pause && !menu_.navigation_blocked()};
 }
 
 auto Application::level_route(sim::LevelSim const& simulation, levels::ControlContext context) const
     -> InputRoute {
-    if (menu_.screen() != MenuScreen::Closed) {
-        return menu_route();
+    if (screen_ != MenuScreen::Closed) {
+        return {InputContext::Menu, screen_ == MenuScreen::Pause};
     }
 
     switch (context) {
@@ -510,30 +476,42 @@ auto Application::level_route(sim::LevelSim const& simulation, levels::ControlCo
         case levels::ControlContext::None:
             break;
     }
-    return menu_route();
+    return {InputContext::Menu};
 }
 
-void Application::handle_action(host::PlayerAction action,
-                                sim::LevelSim& simulation,
-                                std::chrono::steady_clock::time_point& previous_frame) {
+void Application::handle_action(host::PlayerAction action, sim::LevelSim& simulation) {
+    auto const requested{simulation.requested_state()};
+    if (requested == sim::LevelState::Stopped) {
+        return;
+    }
+
     using enum host::PlayerAction;
     switch (action) {
         case OpenPause:
-            open_pause(simulation);
+            if (screen_ == MenuScreen::Closed) {
+                screen_ = MenuScreen::Pause;
+                pause_item_ = host::PauseMenuItem::Resume;
+                if (requested == sim::LevelState::Running) {
+                    simulation.pause();
+                }
+            }
             break;
         case RequestResume:
-            if (menu_.screen() == MenuScreen::Pause && !menu_.navigation_blocked()) {
-                commands_.navigate(MenuDestination::make_pause_item(host::PauseMenuItem::Resume));
+            if (screen_ == MenuScreen::Pause) {
+                screen_ = MenuScreen::Closed;
+                menu_ui_.reset_frame_time();
+                if (requested == sim::LevelState::Paused) {
+                    simulation.resume();
+                }
             }
             break;
         case ToggleSimulationPause:
-            switch (simulation.requested_state()) {
+            switch (requested) {
                 case sim::LevelState::Running:
                     simulation.pause();
                     break;
                 case sim::LevelState::Paused:
                     simulation.resume();
-                    previous_frame = std::chrono::steady_clock::now();
                     break;
                 case sim::LevelState::Uninitialised:
                 case sim::LevelState::Stopped:
@@ -546,124 +524,18 @@ void Application::handle_action(host::PlayerAction action,
     }
 }
 
-void Application::open_pause(sim::LevelSim& simulation) {
-    if (menu_.screen() != MenuScreen::Closed || simulation.state() == sim::LevelState::Stopped) {
-        return;
-    }
-
-    menu_.open(MenuScreen::Pause);
-    if (simulation.requested_state() == sim::LevelState::Running) {
-        simulation.pause();
-    }
-}
-
-void Application::apply_menu(MenuUpdate update) {
-    if (update.operation != MenuOperation::Activate) {
-        return;
-    }
-    auto const& target{update.target};
-    if (target.kind == MenuTarget::Kind::PauseItem) {
-        commands_.navigate(MenuDestination::make_pause_item(target.pause_item()));
-        return;
-    }
-    if (target.kind == MenuTarget::Kind::Page) {
-        commands_.navigate(MenuDestination::make_page(target.page()));
-        return;
-    }
-    if (target.kind != MenuTarget::Kind::Control) {
-        return;
-    }
-    using enum MenuControl;
-    switch (target.control()) {
-        case ReturnToLevels:
-            commands_.return_to_main_menu();
-            break;
-        case Launch: {
-            auto const definitions{level_definitions()};
-            auto const& selected_level{menu_.selected_level()};
-            auto const entry{
-                std::ranges::find_if(definitions, [&selected_level](auto const& candidate) {
-                    return candidate.id().value == selected_level;
-                })};
-            Duration duration;
-            auto const options{menu_.launch_options(duration)};
-            if (!options) {
-                return;
-            }
-            if (entry == definitions.end()) {
-                errors_.warn(ApplicationErrorKind::LoadLevel,
-                             "The selected level is no longer available.");
-                return;
-            }
-            auto const index{static_cast<std::uint16_t>(entry - definitions.begin())};
-            commands_.launch({LevelHandle{index, level_generation_}, *options, duration});
-            break;
-        }
-        case Apply:
-            apply_preferences();
-            break;
-        default:
-            break;
-    }
-}
-
-/* **************************************** */
-// Preferences
-/* **************************************** */
-void Application::apply_preferences() {
-    auto const& pending{menu_.settings_draft().pending()};
-    auto const controls_changed{pending.controls != settings_.applied().controls};
-    settings_.save_and_apply(files_, settings_path_, pending);
-
-    if (controls_changed) {
-        input_.refresh_bindings(devices_);
-    }
-}
-
-/* **************************************** */
-// Level catalog
-/* **************************************** */
-void Application::publish_catalog() {
-    clear_levels();
-
-    FrameArray<char> buffer;
-    auto const catalog_path{paths::join(files_.path(scripts_directory_), "catalog.scm", buffer)};
-    auto loaded{levels::authoring::read_root_file(sources_, catalog_path)};
-    auto const rows{bridge::make_catalog_rows(loaded)};
-    auto const count{rows.levels.size()};
-    require(count <= LevelIndex::invalid, "Too many levels");
-    VirtualArray<CatalogControl> entries;
-    entries.reserve(count);
-    for (auto const& row : rows.levels) {
-        entries.push_back({row.id.value, row.category});
-    }
-    menu_.replace_catalog(std::move(entries), settings_.view());
-
-    level_definitions_.reserve(count);
-    level_sources_.reserve(count);
-    for (auto const& entry : loaded.levels.entries) {
-        append_level(std::move(loaded.levels.definitions[entry.index]), entry.source);
-    }
-}
-
-void Application::clear_levels() {
-    level_definitions_.clear();
-    level_sources_.clear();
-    ++level_generation_;
-}
-
 auto Application::append_level(levels::LevelDefinition&& definition, s7::S7FileIndex source)
     -> LevelHandle {
     auto const index{level_definitions_.size()};
     assert(index == level_sources_.size() && index < LevelIndex::invalid);
     level_definitions_.push_back(std::move(definition));
     level_sources_.push_back(source);
-    return LevelHandle{static_cast<std::uint16_t>(index), level_generation_};
+    return LevelHandle{static_cast<std::uint16_t>(index), 0};
 }
 
 auto Application::resolve_level(LevelHandle handle) const -> LevelIndex {
     assert(level_definitions_.size() == level_sources_.size());
-    assert(handle.generation() == level_generation_);
+    assert(handle.generation() == 0);
     assert(handle.index() < level_definitions_.size());
     return LevelIndex{handle.index()};
 }

@@ -59,14 +59,6 @@
   (value previous)
   (value accept :groups (single-press))
   (value back :groups (single-press)))
-(enum menu-control
-  (value return-to-levels)
-  (value launch)
-  (value battle-speed :groups (text-entry))
-  (value battle-duration :groups (text-entry))
-  (value simulation-only)
-  (value reset-category)
-  (value apply))
 (enum main-menu-item
   :helpers (traits cycle-next cycle-previous)
   (value select-level)
@@ -325,8 +317,6 @@
 (enum pause-menu-item
   :helpers (traits cycle-next cycle-previous)
   (value resume)
-  (value audio)
-  (value controls)
   (value level-select)
   (value quit))
 
@@ -375,8 +365,8 @@
     (namespace "ioj" button-state window-focus))
   (header "ioj/input/include/ioj/input/logical/actions.h"
     (namespace "ioj" digital-action axis1d-action axis2d-action menu-input-mode input-context
-      observer-look-mode menu-command menu-control main-menu-item binding-group input-response
-      flight-axis digital-actions))
+      observer-look-mode menu-command main-menu-item binding-group input-response flight-axis
+      digital-actions))
   (header "ioj/input/include/ioj/input/physical/physical_key.h" (namespace "ioj" physical-key))
   (header "ioj/input/include/ioj/input/logical/flight_mapping.h" (namespace "ioj" flight-mapping))
   (header "ioj/input/include/ioj/input/logical/flight_bindings.h"

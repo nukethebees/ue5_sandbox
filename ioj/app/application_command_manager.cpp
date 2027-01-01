@@ -2,16 +2,9 @@
 
 #include "app/application_command.h"
 #include "app/launch_request.h"
-#include <ioj/input/input_actions.h>
 #include <ioj/input/logical/actions.h>
-#include <ioj/menu/main_menu.h>
-#include <ioj/menu/menu_destination.h>
 #include <ioj/require.h>
-#include <ioj/settings/player_settings.h>
-#include <ioj/sim/levels/level_sim.h>
-#include <ioj/sim/levels/level_state.h>
 
-#include <chrono>
 #include <cstdint>
 #include <utility>
 
@@ -45,16 +38,13 @@ void ApplicationCommandManager::synchronize_resize() {
     commands_.push_back(ApplicationCommand::make_synchronize_resize());
 }
 
-void ApplicationCommandManager::navigate(MenuDestination destination) {
-    commands_.push_back(ApplicationCommand::make_navigate(destination));
+void ApplicationCommandManager::navigate(MainMenuItem page) {
+    commands_.push_back(ApplicationCommand::make_navigate(page));
 }
 
 auto ApplicationCommandManager::dispatch(DispatchContext context,
-                                         MainMenu& menu,
-                                         PlayerSettings const& settings,
-                                         sim::LevelSim* simulation,
-                                         std::chrono::steady_clock::time_point* previous_frame,
-                                         bool presenting,
+                                         MenuScreen& screen,
+                                         MainMenuItem& page,
                                          LaunchRequest* request) -> DispatchResult {
     auto const consume = [&](std::uint32_t count, DispatchResult result) {
         commands_.remove_prefix(count);
@@ -79,14 +69,14 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
             case LoopControl::SynchronizeResize:
                 return consume(i + 1, DispatchResult::SynchronizeResize);
             case LoopControl::Navigate: {
-                auto const destination{command.navigate()};
-                if (context == DispatchContext::Menu && menu.screen() == MenuScreen::Main &&
-                    destination == MenuDestination::make_page(MainMenuItem::LevelEditor)) {
-                    break;
-                }
+                if (screen == MenuScreen::Main) {
+                    auto const next{command.navigate()};
+                    if (context == DispatchContext::Menu && next == MainMenuItem::LevelEditor) {
+                        break;
+                    }
 
-                dispatch_navigation(
-                    destination, menu, settings, simulation, previous_frame, presenting);
+                    page = next;
+                }
                 continue;
             }
             case LoopControl::Launch:
@@ -97,11 +87,9 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                 break;
             case LoopControl::ReturnToMainMenu:
                 if (context == DispatchContext::Outside) {
-                    menu.open(MenuScreen::Main);
+                    screen = MenuScreen::Main;
+                    page = MainMenuItem::SelectLevel;
                     continue;
-                }
-                if (context == DispatchContext::Game) {
-                    menu.remember_level(simulation->level_id().value);
                 }
                 break;
             case LoopControl::Quit:
@@ -111,57 +99,5 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
     }
 
     return consume(i, i < commands_.size() ? DispatchResult::Leave : DispatchResult::Continue);
-}
-
-void ApplicationCommandManager::dispatch_navigation(
-    MenuDestination destination,
-    MainMenu& menu,
-    PlayerSettings const& settings,
-    sim::LevelSim* simulation,
-    std::chrono::steady_clock::time_point* previous_frame,
-    bool presenting) {
-    switch (destination.kind()) {
-        case MenuDestinationKind::Page:
-            if (menu.screen() == MenuScreen::Main) {
-                auto const page{destination.page()};
-                if (page == MainMenuItem::Quit) {
-                    quit();
-                } else {
-                    menu.select_page(page);
-                }
-            }
-            return;
-        case MenuDestinationKind::PauseItem:
-            if (menu.screen() != MenuScreen::Pause) {
-                return;
-            }
-            break;
-    }
-
-    using enum host::PauseMenuItem;
-    auto const item{destination.pause_item()};
-    switch (item) {
-        case Resume:
-            if (simulation && presenting) {
-                if (simulation->requested_state() == sim::LevelState::Paused) {
-                    simulation->resume();
-                    *previous_frame = std::chrono::steady_clock::now();
-                }
-
-                menu.open(MenuScreen::Closed);
-            }
-            return;
-        case Controls:
-        case Audio:
-            menu.select_page(item == Audio ? MainMenuItem::Audio : MainMenuItem::Controls);
-            menu.select(menu.primary_target(settings.view()));
-            return;
-        case LevelSelect:
-            return_to_main_menu();
-            return;
-        case Quit:
-            quit();
-            return;
-    }
 }
 }

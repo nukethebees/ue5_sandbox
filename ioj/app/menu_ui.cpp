@@ -6,7 +6,6 @@
 #include <ioj/input/physical/event_kind.h>
 #include <ioj/input/physical/physical_input_batch.h>
 #include <ioj/input/physical/physical_key.h>
-#include <ioj/menu/menu_destination.h>
 #include <ioj/vector.h>
 
 #include <imgui.h>
@@ -64,7 +63,7 @@ auto draw_sidebar(MainMenuItem page, ApplicationCommandManager& commands) -> Men
         if (item == MainMenuItem::Quit) {
             commands.quit();
         } else {
-            commands.navigate(MenuDestination::make_page(item));
+            commands.navigate(item);
         }
     };
 
@@ -123,7 +122,8 @@ void MenuUi::DestroyContext::operator()(ImGuiContext* context) const {
     ImGui::DestroyContext(context);
 }
 
-auto MenuUi::draw(MainMenu const& menu,
+auto MenuUi::draw(MenuScreen screen,
+                  MainMenuItem page,
                   ScreenResolution size,
                   PhysicalInputBatch const& events,
                   ApplicationCommandManager& commands) -> MenuFrame {
@@ -163,8 +163,8 @@ auto MenuUi::draw(MainMenu const& menu,
     ImGui::NewFrame();
 
     auto event{MenuUiEvent::None};
-    if (menu.screen() == MenuScreen::Main) {
-        event = main_menu(io.DisplaySize, menu.page(), commands);
+    if (screen == MenuScreen::Main) {
+        event = main_menu(io.DisplaySize, page, commands);
     } else {
         pause_menu(io.DisplaySize);
     }

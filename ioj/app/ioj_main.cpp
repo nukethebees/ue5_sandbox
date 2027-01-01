@@ -211,9 +211,6 @@ auto run_game(CliArgs args,
                                 std::move(window),
                                 std::move(sources),
                                 std::move(settings),
-                                std::move(game_paths),
-                                scripts_directory.as_view(),
-                                settings_path.as_view(),
                                 benchmark ? RunMode::Benchmark : RunMode::Play};
 
         application.run(args);

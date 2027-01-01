@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/menu/main_menu.h>
+#include <ioj/input/logical/actions.h>
 #include <ioj/settings/screen_resolution.h>
 
 #include <chrono>
@@ -12,6 +12,7 @@ struct ImGuiContext;
 
 namespace ioj {
 class ApplicationCommandManager;
+enum class MenuScreen : std::uint8_t;
 struct PhysicalInputBatch;
 
 enum class MenuUiEvent : std::uint8_t { None, ButtonPressed };
@@ -24,7 +25,8 @@ struct MenuFrame {
 class MenuUi {
   public:
     void reset_frame_time() { previous_frame_ = {}; }
-    auto draw(MainMenu const& menu,
+    auto draw(MenuScreen screen,
+              MainMenuItem page,
               ScreenResolution size,
               PhysicalInputBatch const& events,
               ApplicationCommandManager& commands) -> MenuFrame;
