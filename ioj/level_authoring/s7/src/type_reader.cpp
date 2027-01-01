@@ -1,3 +1,4 @@
+#include <ioj/levels/authoring/identifier_reader.h>
 #include <ioj/levels/authoring/input_readers.h>
 #include <ioj/levels/logic_payload_store.h>
 #include <ioj/levels/logic_payloads.h>
@@ -107,7 +108,7 @@ template <>
 struct TypeReader<SpawnGroupDefinition> {
     static auto read(Ast const& ast, NodeIndex node, ReadMode mode) -> SpawnGroupDefinition {
         auto fields{s7::read<std::array<RawNode, 2>>(ast, node, mode)};
-        auto name{read_symbol(ast, fields[0].index)};
+        auto name{read_lowercase_symbol(ast, fields[0].index)};
         auto entities{s7::read<VirtualArray<EntityId>>(ast, fields[1].index, mode)};
         return SpawnGroupDefinition{std::move(name), std::move(entities)};
     }

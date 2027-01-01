@@ -9,11 +9,9 @@ auto read_list(Ast const& ast, NodeIndex const node) -> std::span<NodeIndex cons
     require(ast.node(node).kind == NodeKind::List, "Expected a list");
     return ast.children(node);
 }
-auto read_symbol(Ast const& ast, NodeIndex const node) -> std::string {
+auto read_symbol(Ast const& ast, NodeIndex const node) -> std::string_view {
     require(ast.node(node).kind == NodeKind::Symbol, "Expected a symbol");
-    std::string result{ast.text(node)};
-    std::ranges::transform(result, result.begin(), ioj::tolower);
-    return result;
+    return ast.text(node);
 }
 auto read_number(Ast const& ast, NodeIndex const node) -> double {
     switch (ast.node(node).kind) {

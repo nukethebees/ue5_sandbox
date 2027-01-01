@@ -21,7 +21,6 @@
 #include <iterator>
 #include <optional>
 #include <span>
-#include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -29,7 +28,7 @@
 
 namespace ioj::s7 {
 [[nodiscard]] auto read_list(Ast const& ast, NodeIndex node) -> std::span<NodeIndex const>;
-[[nodiscard]] auto read_symbol(Ast const& ast, NodeIndex node) -> std::string;
+[[nodiscard]] auto read_symbol(Ast const& ast, NodeIndex node) -> std::string_view;
 [[nodiscard]] auto read_number(Ast const& ast, NodeIndex node) -> double;
 
 template <typename T>
@@ -106,14 +105,6 @@ struct TypeReader<bool> {
     static auto read(Ast const& ast, NodeIndex const node, ReadMode) -> bool {
         require(ast.node(node).kind == NodeKind::Boolean, "Expected a boolean");
         return ast.boolean(node);
-    }
-};
-
-template <>
-struct TypeReader<std::string> {
-    static auto read(Ast const& ast, NodeIndex const node, ReadMode) -> std::string {
-        require(ast.node(node).kind == NodeKind::String, "Expected a string");
-        return std::string{ast.text(node)};
     }
 };
 
