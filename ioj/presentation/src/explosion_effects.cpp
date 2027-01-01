@@ -11,7 +11,6 @@
 
 #include <algorithm>
 #include <cassert>
-#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <random>
@@ -135,8 +134,8 @@ auto ExplosionEffects::update(sim::SimClock const& clock, sim::SimulationFrameEv
 
     flush_through(clock, events.base_tick);
     auto tick{events.base_tick.value()};
-    std::size_t death_index{};
-    std::size_t explosion_index{};
+    std::uint32_t death_index{};
+    std::uint32_t explosion_index{};
     auto const* locations{events.deaths.locations()};
     auto const* victims{events.deaths.victims()};
     for (auto const& counts : events.ticks) {
