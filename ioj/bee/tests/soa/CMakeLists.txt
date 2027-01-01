@@ -10,13 +10,15 @@ bee_add_target(check-generated-ioj-soa-fixture check soa_fixture)
 
 set(core_sources "${PROJECT_SOURCE_DIR}/ioj/core/src")
 add_executable(ioj-soa-tests)
+bee_add_generation(soa_fixture)
+bee_use_generation(ioj-soa-tests PRIVATE soa_fixture)
 target_sources(ioj-soa-tests
   PRIVATE
     tests.cpp
     "${core_sources}/virtual_region.cpp"
     "${core_sources}/require.cpp"
 )
-ioj_add_generated_static_checks(ioj-soa-tests "${CMAKE_CURRENT_SOURCE_DIR}/include")
+ioj_add_generated_static_checks(ioj-soa-tests soa_fixture "${CMAKE_CURRENT_SOURCE_DIR}/include")
 set_target_properties(ioj-soa-tests PROPERTIES UNITY_BUILD OFF)
 target_include_directories(ioj-soa-tests
   PRIVATE

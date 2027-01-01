@@ -77,7 +77,6 @@ if(WIN32)
   )
 endif()
 
-ioj_add_generated_static_checks(bee "${CMAKE_CURRENT_SOURCE_DIR}/include/bee")
 target_compile_definitions(bee
   PRIVATE
     IOJ_CLANG_FORMAT_EXECUTABLE="${IOJ_CLANG_FORMAT_EXECUTABLE}"
@@ -190,6 +189,57 @@ set(sandbox_code
   ${schema}/simulation-storage.bee
   ${schema}/settings.bee
 )
+
+function(bee_add_generation group)
+  if(IOJ_BEE_BOOTSTRAP)
+    return()
+  endif()
+
+  set(inputs ${${group}})
+  list(POP_FRONT inputs output_root separator)
+  set(sources ${inputs})
+  list(TRANSFORM sources PREPEND "${PROJECT_SOURCE_DIR}/")
+  set(header "${CMAKE_CURRENT_BINARY_DIR}/${group}.stamp.h")
+  add_custom_command(
+    OUTPUT "${header}"
+    COMMAND host-bee --compile ${output_root} -- ${inputs}
+    COMMAND "${CMAKE_COMMAND}" -E touch "${header}"
+    DEPENDS host-bee ${sources}
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+    COMMENT "Generating Bee ${group}"
+    VERBATIM
+  )
+  add_custom_target(generate-${group} DEPENDS "${header}")
+  set_property(TARGET generate-${group} PROPERTY BEE_HEADER "${header}")
+endfunction()
+
+function(bee_use_generation target visibility)
+  if(IOJ_BEE_BOOTSTRAP)
+    return()
+  endif()
+
+  # Ordering alone lets Ninja consider existing objects clean before Bee writes headers.
+  foreach(group IN LISTS ARGN)
+    add_dependencies(${target} generate-${group})
+    get_target_property(header generate-${group} BEE_HEADER)
+    if(IOJ_IS_CLANG_CL)
+      set(include_option "/FI${header}")
+    else()
+      set(include_option "SHELL:-include \"${header}\"")
+    endif()
+    target_compile_options(${target}
+      ${visibility}
+        "$<${genex_cxx}:${include_option}>"
+    )
+  endforeach()
+endfunction()
+
+bee_add_generation(compiler_ir)
+bee_add_generation(compiler_language)
+bee_add_generation(sandbox_code)
+bee_use_generation(ioj-core-headers INTERFACE sandbox_code)
+bee_use_generation(bee PUBLIC compiler_ir compiler_language)
+ioj_add_generated_static_checks(bee "compiler_ir;compiler_language" "${CMAKE_CURRENT_SOURCE_DIR}/include/bee")
 
 function(bee_add_target target operation)
   set(commands)

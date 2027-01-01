@@ -139,5 +139,5 @@ set(static_check_roots
   "${CMAKE_CURRENT_SOURCE_DIR}/s7/data/include"
   "${CMAKE_CURRENT_SOURCE_DIR}/simulation/include"
 )
-ioj_add_generated_static_checks(ioj ${static_check_roots})
+ioj_add_generated_static_checks(ioj sandbox_code ${static_check_roots})
 

@@ -12,6 +12,8 @@ bee_add_target(generate-codegen-compile-fixture compile compile_fixture)
 bee_add_target(check-generated-codegen-compile-fixture check compile_fixture)
 
 add_library(codegen-generated-compile-fixture INTERFACE)
+bee_add_generation(compile_fixture)
+bee_use_generation(codegen-generated-compile-fixture INTERFACE compile_fixture)
 target_include_directories(codegen-generated-compile-fixture
   INTERFACE
     "${CODEGEN_COMPILE_FIXTURE_OUTPUT}"
@@ -56,7 +58,7 @@ target_sources(bee-generated-cpp-tests
     generated_enum_group_tests.cpp
     generated_reader_tests.cpp
 )
-ioj_add_generated_static_checks(bee-generated-cpp-tests "${CODEGEN_COMPILE_FIXTURE_OUTPUT}")
+ioj_add_generated_static_checks(bee-generated-cpp-tests compile_fixture "${CODEGEN_COMPILE_FIXTURE_OUTPUT}")
 set_target_properties(bee-generated-cpp-tests PROPERTIES UNITY_BUILD OFF)
 target_link_libraries(bee-generated-cpp-tests
   PRIVATE
