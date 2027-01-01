@@ -63,19 +63,17 @@ option(IOJ_ENABLE_PROFILING "Enable Tracy in standalone ioj targets" ON)
 
 add_subdirectory(third_party EXCLUDE_FROM_ALL)
 
-if(WIN32)
-  add_library(ioj-sdl INTERFACE)
-  add_library(ioj::sdl ALIAS ioj-sdl)
-  target_link_libraries(ioj-sdl
-    INTERFACE
-      SDL3::SDL3-static
-  )
-  target_compile_definitions(ioj-sdl
-    INTERFACE
-      SDL_MAIN_HANDLED
-  )
-  target_link_libraries(ioj PRIVATE ioj::sdl)
-endif()
+add_library(ioj-sdl INTERFACE)
+add_library(ioj::sdl ALIAS ioj-sdl)
+target_link_libraries(ioj-sdl
+  INTERFACE
+    SDL3::SDL3-static
+)
+target_compile_definitions(ioj-sdl
+  INTERFACE
+    SDL_MAIN_HANDLED
+)
+target_link_libraries(ioj PRIVATE ioj::sdl)
 
 add_custom_target(ioj-tests
   DEPENDS

@@ -9,11 +9,10 @@ target_include_directories(ioj-common
     include
 )
 
-if(WIN32)
-  target_sources(ioj
-    PRIVATE
-      src/input_system.cpp
-      src/physical/physical_input_state.cpp
-      src/physical/physical_input_system.cpp
-  )
-endif()
+target_sources(ioj
+  PRIVATE
+    src/input_system.cpp
+    src/physical/physical_input_state.cpp
+    src/physical/physical_input_system.cpp
+)
+

@@ -1,6 +1,4 @@
-if(WIN32)
-  add_subdirectory(tests)
-endif()
+add_subdirectory(tests)
 
 add_executable(ioj-game WIN32)
 add_dependencies(ioj-game game-version)
