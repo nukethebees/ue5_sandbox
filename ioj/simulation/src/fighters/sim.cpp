@@ -53,10 +53,6 @@ static auto is_instruction_complete(tasks::Instruction const instruction,
     return false;
 }
 
-static void advance_instruction(tasks::InstructionHandle& instruction) noexcept {
-    instruction = tasks::InstructionHandle{instruction.index() + 1};
-}
-
 /* **************************************** */
 // Configuration
 /* **************************************** */
@@ -225,7 +221,8 @@ void Sim::plan_instructions(ThinkingInputs const inputs) {
         auto const instruction{manager.instruction(current_instruction)};
         if (is_instruction_complete(instruction, rows)) {
             clear_task_intent(row, inputs.locations);
-            advance_instruction(current_instruction);
+            // Advance past the completed instruction.
+            current_instruction = tasks::InstructionHandle{current_instruction.index() + 1};
             continue;
         }
 
