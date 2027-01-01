@@ -4,11 +4,14 @@ add_library(ioj::werror ALIAS ioj_werror)
 add_library(ioj_warnings INTERFACE)
 add_library(ioj::warnings ALIAS ioj_warnings)
 
-if(IOJ_IS_CLANG_CL)
-  set(werror_option /WX)
+if(IOJ_IS_CLANG)
+  target_compile_options(ioj_werror
+    INTERFACE
+      "$<${genex_cxx}:-Werror>"
+  )
+
   set(warning_options
-    /W4
-    /wd4324
+    -WCL4 # Enable -Wall and -Wextra. clang-cl interprets -Wall as -Weverything.
     -Wpedantic # Warn about language extensions outside the selected C++ standard.
     -Wcast-align # Warn when a cast increases the required pointer alignment.
     -Wcast-qual # Warn when a cast removes type qualifiers such as const.
@@ -38,19 +41,18 @@ if(IOJ_IS_CLANG_CL)
     -Wweak-vtables # Warn when a virtual table has no out-of-line key function.
     -Wzero-as-null-pointer-constant # Warn when literal zero is used as a null pointer.
   )
-else()
-  set(werror_option -Werror)
-  set(warning_options -Wall -Wextra -Wpedantic)
+  target_compile_options(ioj_warnings
+    INTERFACE
+      ${warning_options}
+  )
 endif()
 
-target_compile_options(ioj_werror
-  INTERFACE
-    "$<${genex_cxx}:${werror_option}>"
-)
-target_compile_options(ioj_warnings
-  INTERFACE
-    ${warning_options}
-)
+if(IOJ_IS_CLANG_CL)
+  target_compile_options(ioj_warnings
+    INTERFACE
+      /wd4324
+  )
+endif()
 
 add_library(ioj_codegen_warnings INTERFACE)
 add_library(ioj::codegen_warnings ALIAS ioj_codegen_warnings)
