@@ -138,13 +138,12 @@ void validate_presentation(settings::Presentation const& styles) {
     validate_overlay(styles.entity_overlay);
 }
 
-void validate_entity_definitions(settings::EntityDefinitions const& definitions) {
-    require(is_finite(definitions.turret.fire_point), "Expected a finite fire point");
-}
 }
 
 void validate_configuration(settings::Settings const& settings) {
-    validate_entity_definitions(settings.entity_definitions);
+    // Validate the turret fire point and detection radius.
+    require(is_finite(settings.entity_definitions.turret.fire_point),
+            "Expected a finite fire point");
     require(std::isfinite(settings.turrets.detection_radius), "Expected a finite number");
 
     auto const& points{settings.entity_geometry.fighter_launch_points};
