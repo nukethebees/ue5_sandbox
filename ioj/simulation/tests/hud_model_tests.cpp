@@ -64,15 +64,14 @@ TEST(HudModel, PlayerStatusAndFlightRetainPayloads) {
     WorldlessSimulationTest harness{std::move(data).compile()};
 
     presentation::HudModel hud;
-    bridge::LevelFrameStorage storage;
-    auto const initial{bridge::level_frame(harness.simulation(), storage)};
+    auto const initial{bridge::level_frame(harness.simulation())};
     hud.initialise(initial.entity_counts, initial.player);
     ASSERT_TRUE(hud.player_data());
     EXPECT_EQ(hud.player_data()->health.health.value(), 37);
     EXPECT_EQ(hud.player_data()->health.max_health.value(), 100);
 
     auto const& aim_socket{hud.player_data()->aim_socket};
-    EXPECT_EQ(aim_socket, initial.player->middle_socket);
+    EXPECT_EQ(aim_socket, initial.player->aim_socket);
     EXPECT_TRUE(almost_equal(aim_socket.location, Vector3f{10.f, 21.f, 31.f}, 1.e-5f));
     EXPECT_TRUE(almost_equal(aim_socket.forward(), Vector3f{0.f, 1.f, 0.f}, 1.e-5f));
 
@@ -84,7 +83,7 @@ TEST(HudModel, PlayerStatusAndFlightRetainPayloads) {
     EXPECT_FALSE(changes.player_flight());
     ASSERT_TRUE(hud.player_data());
     EXPECT_EQ(hud.player_data()->health, initial.player->health);
-    EXPECT_EQ(hud.player_data()->aim_socket, initial.player->middle_socket);
+    EXPECT_EQ(hud.player_data()->aim_socket, initial.player->aim_socket);
 }
 
 }

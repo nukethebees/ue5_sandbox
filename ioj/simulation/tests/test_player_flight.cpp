@@ -349,8 +349,7 @@ TEST(PlayerFlight, LethalContactPublishesAtResolutionAndStoppedAdvanceClearsDeat
     ASSERT_NE(retired, nullptr);
     EXPECT_EQ(retired->entity_id(), id);
 
-    bridge::LevelFrameStorage storage;
-    EXPECT_FALSE(bridge::level_frame(simulation, storage).player);
+    EXPECT_FALSE(bridge::level_frame(simulation).player);
 
     auto const result{simulation.stop_run(RunOutcome::make_quit())};
     ASSERT_TRUE(result);
@@ -359,7 +358,7 @@ TEST(PlayerFlight, LethalContactPublishesAtResolutionAndStoppedAdvanceClearsDeat
     simulation.advance(0.0);
     EXPECT_EQ(events.deaths.size(), 0u);
 
-    EXPECT_FALSE(bridge::level_frame(simulation, storage).player);
+    EXPECT_FALSE(bridge::level_frame(simulation).player);
 }
 
 TEST(PlayerFlight, HeldBoostStartsOnlyWhenBrakeReleases) {
