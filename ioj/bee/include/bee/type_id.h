@@ -114,7 +114,7 @@ inline constexpr std::array<TypeKind, 2ULL> type_kind_fundamental_integer_values
 namespace ioj {
 template <>
 inline constexpr MinMax<bee::TypeKind> enum_range<bee::TypeKind>{bee::TypeKind::Boolean,
-                                                                     bee::TypeKind::Nil};
+                                                                 bee::TypeKind::Nil};
 } // namespace ioj
 namespace bee {
 struct TypeId : ioj::PackedValueBase<TypeId, ioj::PackedStorage<std::uint32_t, 32>{}> {

@@ -480,8 +480,8 @@ inline constexpr auto enum_strings<bee::DiagnosticKind, Display>{PackedStrings{
     "fmt all <file>\000Packed projection has no fixed-width encoding: {}\000Packed C++ owners "
     "require an encoding between 1 and 64 bits: {}\000Invalid value exceeds the owning storage: "
     "{}\000Packed enum members require an unsigned encoding: {}\000Tagged union discriminator and "
-    "payload exceed the encoding: {}\000unknown top-level Bee declaration '{}'\000Invalid S7 "
-    "field name '{}'\000Duplicate S7 field name: {}\000No .clang-format found for generated file: "
+    "payload exceed the encoding: {}\000unknown top-level Bee declaration '{}'\000Invalid S7 field "
+    "name '{}'\000Duplicate S7 field name: {}\000No .clang-format found for generated file: "
     "{}\000Invalid logical identifier '{}'\000Duplicate S7 record tag '{}'\000Duplicate S7 record "
     "function '{}'\000Duplicate generated output path: {}\000Generated output path is outside the "
     "output root: {}\000duplicate module '{}'\000{} must be a list\000{}: unterminated raw "
@@ -530,15 +530,15 @@ inline constexpr auto enum_strings<bee::DiagnosticKind, Display>{PackedStrings{
     "expects a row with {} fields\000evaluation depth limit of {} exceeded",
     std::array<std::uint16_t, 171>{
         0,    8,    34,   60,   86,   105,  137,  177,  213,  238,  272,  315,  356,  402,  444,
-        475,  504,  566,  601,  641,  706,  745,  773,  831,  868,  914,  941,  995,  1019, 1063,
-        1094, 1121, 1166, 1210, 1250, 1295, 1325, 1363, 1401, 1443, 1487, 1572, 1601, 1630, 1661,
-        1690, 1714, 1740, 1764, 1816, 1891, 1926, 1963, 1991, 2016, 2095, 2118, 2152, 2182, 2206,
-        2256, 2320, 2365, 2418, 2481, 2522, 2549, 2577, 2623, 2655, 2684, 2718, 2754, 2807, 2829,
-        2847, 2875, 2908, 2930, 2970, 3020, 3041, 3073, 3111, 3161, 3181, 3214, 3264, 3330, 3344,
-        3379, 3426, 3463, 3517, 3559, 3620, 3647, 3692, 3729, 3781, 3810, 3862, 3885, 3908, 3928,
-        3954, 3978, 4007, 4026, 4058, 4083, 4112, 4135, 4170, 4198, 4217, 4242, 4264, 4358, 4388,
-        4418, 4457, 4489, 4522, 4552, 4585, 4608, 4640, 4680, 4707, 4765, 4798, 4834, 4885, 4940,
-        4988, 5025, 5062, 5125, 5145, 5166, 5217, 5252, 5284, 5329, 5371, 5402, 5443, 5477, 5511,
-        5537, 5585, 5615, 5631, 5679, 5713, 5742, 5775, 5804, 5830, 5916, 5992, 6080, 6133, 6176,
-        6208, 6242, 6286, 6326, 6364, 6402}}};
+        475,  504,  566,  601,  641,  706,  743,  771,  829,  866,  912,  939,  993,  1017, 1061,
+        1092, 1119, 1164, 1208, 1248, 1293, 1323, 1361, 1399, 1441, 1485, 1570, 1599, 1628, 1659,
+        1688, 1712, 1738, 1762, 1814, 1889, 1924, 1961, 1989, 2014, 2093, 2116, 2150, 2180, 2204,
+        2254, 2318, 2363, 2416, 2479, 2518, 2545, 2573, 2619, 2651, 2680, 2714, 2750, 2803, 2825,
+        2843, 2871, 2904, 2926, 2966, 3016, 3037, 3069, 3107, 3157, 3177, 3210, 3260, 3326, 3340,
+        3375, 3422, 3459, 3513, 3555, 3616, 3643, 3688, 3725, 3777, 3806, 3858, 3881, 3904, 3924,
+        3950, 3974, 4003, 4022, 4054, 4079, 4108, 4131, 4166, 4194, 4213, 4236, 4258, 4352, 4382,
+        4412, 4451, 4483, 4516, 4546, 4579, 4602, 4634, 4674, 4701, 4759, 4792, 4828, 4879, 4934,
+        4982, 5019, 5056, 5119, 5139, 5160, 5211, 5246, 5278, 5323, 5365, 5396, 5437, 5471, 5505,
+        5531, 5579, 5609, 5625, 5673, 5705, 5734, 5767, 5796, 5822, 5908, 5984, 6072, 6125, 6168,
+        6200, 6234, 6278, 6318, 6356, 6394}}};
 } // namespace ioj

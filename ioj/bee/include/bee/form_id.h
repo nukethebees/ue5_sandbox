@@ -37,7 +37,7 @@ inline constexpr std::array<FormKind, 7ULL> form_kind_leaf_values{FormKind::Symb
 namespace ioj {
 template <>
 inline constexpr MinMax<bee::FormKind> enum_range<bee::FormKind>{bee::FormKind::Symbol,
-                                                                     bee::FormKind::List};
+                                                                 bee::FormKind::List};
 } // namespace ioj
 namespace bee {
 struct FormLocalIndex
@@ -105,8 +105,6 @@ struct FormId : ioj::PackedValueBase<FormId, ioj::PackedStorage<std::uint32_t, 2
         return Base::is_valid() && is_valid_kind(extract<decltype(kind_layout)>());
     }
 
-    [[nodiscard]] constexpr auto is_leaf() const noexcept -> bool {
-        return ::bee::is_leaf(kind());
-    }
+    [[nodiscard]] constexpr auto is_leaf() const noexcept -> bool { return ::bee::is_leaf(kind()); }
 };
 } // namespace bee

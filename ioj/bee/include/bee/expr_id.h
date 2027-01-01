@@ -32,7 +32,7 @@ enum class ExprKind : std::uint8_t {
 namespace ioj {
 template <>
 inline constexpr MinMax<bee::ExprKind> enum_range<bee::ExprKind>{bee::ExprKind::ExportCpp,
-                                                                     bee::ExprKind::ExportConfig};
+                                                                 bee::ExprKind::ExportConfig};
 } // namespace ioj
 namespace bee {
 struct ExprLocalIdx : ioj::PackedValueBase<ExprLocalIdx, ioj::PackedStorage<std::uint32_t, 32>{}> {

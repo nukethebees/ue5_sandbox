@@ -27,5 +27,5 @@ enum class TokenKind : std::uint8_t {
 namespace ioj {
 template <>
 inline constexpr MinMax<bee::TokenKind> enum_range<bee::TokenKind>{bee::TokenKind::Symbol,
-                                                                       bee::TokenKind::End};
+                                                                   bee::TokenKind::End};
 } // namespace ioj
