@@ -12,26 +12,38 @@
 #include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_sim.h>
 
+#include <optional>
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+
 namespace ioj {
 struct CliArgs;
 
-class Application {
-  public:
-    Application(Window window, PlayerSettings settings);
+struct Presentation {
+    Window window;
+    PlayerSettings settings;
+    GpuInstance gpu_instance;
+    Renderer renderer;
+    GpuDevice gpu_device;
+    PhysicalInputSystem devices{*window.sdl_window()};
+    InputSystem input{settings.applied().controls, settings.application().observer};
+    presentation::LevelPresentationSystems systems;
+
+    auto process_input(double seconds, sim::LevelSim& simulation, levels::ControlContext context)
+        -> bool;
+};
+
+
+struct Application {
+    std::optional<Presentation> presentation;
+
     void run(CliArgs const& args, levels::LevelDefinition const& definition);
-
-  private:
-    auto process_input(double seconds,
-                       sim::LevelSim& simulation,
-                       presentation::LevelPresentationSystems& presentation,
-                       levels::ControlContext context) -> bool;
-
-    Window window_;
-    PlayerSettings settings_;
-    GpuInstance gpu_instance_;
-    [[maybe_unused]] Renderer renderer_;
-    [[maybe_unused]] GpuDevice gpu_device_;
-    PhysicalInputSystem devices_;
-    InputSystem input_;
 };
 }
+
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic pop
+#endif

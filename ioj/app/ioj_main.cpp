@@ -5,8 +5,6 @@
 #include "app/cli_args.h"
 #include "app/engine.h"
 #include "app/window.h"
-#include <ioj/constrained_numbers.h>
-#include <ioj/duration.h>
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
 #include <ioj/frame_array.h>
@@ -20,12 +18,6 @@
 #include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/settings/window_position.h>
-#include <ioj/sim/levels/level_compilation.h>
-#include <ioj/sim/levels/level_result.h>
-#include <ioj/sim/levels/level_sim.h>
-#include <ioj/sim/levels/level_sim_init_data.h>
-#include <ioj/sim/levels/level_simulation_builder.h>
-#include <ioj/sim/time/sim_clock.h>
 #include <ioj/strings.h>
 
 #include <SDL3/SDL_error.h>
@@ -95,27 +87,6 @@ auto select_level(FileManager& files,
     return files.path(files.register_path(*path));
 }
 
-void run_headless(BenchmarkArgs const& args, levels::LevelDefinition const& definition) {
-    sim::LevelRunTiming const timing{.time_scale = PositiveFinite<double>::make(args.game_speed)};
-    auto built{sim::make_level_simulation_init_data(definition, sim::LevelSimInitData{}, timing)};
-
-    std::optional<sim::LevelResult> result;
-    sim::LevelSim simulation{std::move(built), result};
-    if (result) {
-        return;
-    }
-
-    auto const& clock{simulation.clock()};
-    auto const ticks{
-        levels::compile_timer_duration(Duration::make(args.simulated_seconds), clock.tick_rate())};
-
-    simulation.queue_level_end(ticks);
-    simulation.start();
-    while (!result) {
-        result = simulation.advance(clock.tick_period());
-    }
-}
-
 auto run_game(CliArgs const& args, std::string_view project_directory) -> int {
     auto const input{args.user_directory.empty()
                          ? std::string_view{R"(%LOCALAPPDATA%/NukeTheBees/ioj)"}
@@ -150,46 +121,46 @@ auto run_game(CliArgs const& args, std::string_view project_directory) -> int {
     Strings strings;
     auto ast{levels::authoring::read_script_file(sources, *path, std::nullopt, "level-definition")};
     auto definition{levels::authoring::parse_level(ast, ast.root, strings)};
-    if (benchmark && args.launch_display_mode == LaunchDisplayMode::Headless) {
-        run_headless(args.benchmark, definition);
-        return 0;
-    }
 
     SDL_SetMainReady();
-    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     SdlLifetime const sdl;
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
-        return sdl_failure();
-    }
-
-    if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
-        return sdl_failure();
-    }
-
-    auto requested_mode{args.launch_display_mode};
-    if (!requested_mode && args.initial_window_position != WindowPosition{}) {
-        requested_mode = LaunchDisplayMode::Windowed;
-    }
-
-    auto window{Window::create()};
-    auto const desktop{window.desktop_resolution()};
-
-    FrameArray<char> scripts_buffer;
-    auto const scripts{paths::join(project_directory, "LevelScripts", scripts_buffer)};
-    PlayerSettings settings;
-    settings.load(sources, scripts, preferences, desktop, requested_mode);
-
-    if (auto display{
-            initial_display(requested_mode, args.initial_window_size, settings.display())}) {
-        if (display->mode == GameWindowMode::Windowed &&
-            args.initial_window_position != WindowPosition{}) {
-            window.set_position(args.initial_window_position);
+    Application application;
+    if (args.launch_display_mode != LaunchDisplayMode::Headless) {
+        SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+        if (!SDL_Init(SDL_INIT_VIDEO)) {
+            return sdl_failure();
         }
 
-        settings.set_running_display(window.configure(*display));
+        if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
+            return sdl_failure();
+        }
+
+        auto requested_mode{args.launch_display_mode};
+        if (!requested_mode && args.initial_window_position != WindowPosition{}) {
+            requested_mode = LaunchDisplayMode::Windowed;
+        }
+
+        auto window{Window::create()};
+        auto const desktop{window.desktop_resolution()};
+
+        FrameArray<char> scripts_buffer;
+        auto const scripts{paths::join(project_directory, "LevelScripts", scripts_buffer)};
+        PlayerSettings settings;
+        settings.load(sources, scripts, preferences, desktop, requested_mode);
+
+        if (auto display{
+                initial_display(requested_mode, args.initial_window_size, settings.display())}) {
+            if (display->mode == GameWindowMode::Windowed &&
+                args.initial_window_position != WindowPosition{}) {
+                window.set_position(args.initial_window_position);
+            }
+
+            settings.set_running_display(window.configure(*display));
+        }
+
+        application.presentation.emplace(std::move(window), std::move(settings));
     }
 
-    Application application{std::move(window), std::move(settings)};
     application.run(args, definition);
     return 0;
 }

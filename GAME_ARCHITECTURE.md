@@ -5,14 +5,14 @@
 ```mermaid
 flowchart TD
     CLI[play, observe or benchmark] --> D[LevelDefinition]
-    D --> S[LevelSim]
-    D -->|windowed or borderless session| A[Application]
-    SDL[SDL events] --> A
-    A -->|fullscreen and resize| W[Window]
-    A -->|player input, pause and resume| S
-    A -->|camera input| V[LevelPresentationSystems]
+    D --> A[Application]
+    A -->|elapsed time or headless tick period| S[LevelSim]
+    A -->|windowed or borderless| P[Presentation]
+    SDL[SDL events] --> P
+    P -->|fullscreen and resize| W[Window]
+    P -->|player input, pause and resume| S
+    P -->|camera input| V[LevelPresentationSystems]
     S -->|HUD data and frame events| V
-    D -->|headless benchmark| B[Fixed period loop] --> S
 ```
 
 ## Presentation
@@ -40,15 +40,14 @@ Visual time freezes while paused unless the frame contains completed ticks.
 flowchart TD
     Build[Construct LevelSim] -->|tick-zero result| Exit
     Build -->|unfinished| Ready[Schedule benchmark timer if requested]
-    Ready --> Input[Poll input]
+    Ready --> Frame{Presentation?}
+    Frame -->|yes| Input[Poll input]
     Input -->|close or Shift+End| Stop[Stop run] --> Exit
     Input --> Advance[Advance simulation]
-    Advance --> Present[Update presentation]
-    Present -->|active| Input
+    Frame -->|no, use tick period| Advance
+    Advance --> Present[Update presentation if present]
+    Present -->|active| Frame
     Present -->|finished| Exit[Exit process]
-    Ready -->|headless benchmark| Tick[Advance by tick period]
-    Tick -->|active| Tick
-    Tick -->|finished| Exit
 ```
 
 ## Memory Hierarchy

@@ -12,7 +12,6 @@
 #include <ioj/levels/launch_options.h>
 #include <ioj/presentation/level_presentation_systems.h>
 #include <ioj/profiling/scope.h>
-#include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/level_result.h>
@@ -53,15 +52,9 @@ auto input_context(sim::LevelSim const& simulation, levels::ControlContext conte
 }
 }
 
-Application::Application(Window window, PlayerSettings settings)
-    : window_{std::move(window)}
-    , settings_{std::move(settings)}
-    , devices_{*window_.sdl_window()}
-    , input_{settings_.applied().controls, settings_.application().observer} {}
-
 void Application::run(CliArgs const& args, levels::LevelDefinition const& definition) {
-    if (args.launch_display_mode != LaunchDisplayMode::Headless) {
-        window_.show(settings_);
+    if (presentation) {
+        presentation->window.show(presentation->settings);
     }
 
     auto const benchmark{args.command == CliCommand::Benchmark};
@@ -96,12 +89,16 @@ void Application::run(CliArgs const& args, levels::LevelDefinition const& defini
         simulation.queue_level_end(ticks);
     }
 
-    input_.set_camera_lock(benchmark);
-    presentation::LevelPresentationSystems presentation;
-    presentation.initialize(
-        definition, options, simulation, initial_observer_speed(settings_.application().observer));
+    if (presentation) {
+        presentation->input.set_camera_lock(benchmark);
+        presentation->systems.initialize(
+            definition,
+            options,
+            simulation,
+            initial_observer_speed(presentation->settings.application().observer));
+    }
 
-    if (benchmark || !settings_.application().start_levels_paused) {
+    if (benchmark || !presentation || !presentation->settings.application().start_levels_paused) {
         simulation.start();
     }
 
@@ -109,49 +106,48 @@ void Application::run(CliArgs const& args, levels::LevelDefinition const& defini
     auto previous_frame{previous_input};
     while (!result) {
         IOJ_PROFILE_SCOPE("Application::run::frame");
-        if (!process_input(capped_elapsed_seconds(previous_input),
-                           simulation,
-                           presentation,
-                           options.control_context)) {
+        if (presentation && !presentation->process_input(capped_elapsed_seconds(previous_input),
+                                                         simulation,
+                                                         options.control_context)) {
             result = simulation.stop_run(sim::RunOutcome::make_quit());
             return;
         }
 
-        auto const seconds{capped_elapsed_seconds(previous_frame)};
+        auto const seconds{presentation ? capped_elapsed_seconds(previous_frame)
+                                        : simulation.clock().tick_period()};
         result = simulation.advance(seconds);
-        auto const visual_seconds{simulation.state() == sim::LevelState::Running ||
-                                          !simulation.frame_events().ticks.empty()
-                                      ? seconds
-                                      : 0.0};
-        presentation.update(simulation, visual_seconds);
+        if (presentation) {
+            auto const visual_seconds{simulation.state() == sim::LevelState::Running ||
+                                              !simulation.frame_events().ticks.empty()
+                                          ? seconds
+                                          : 0.0};
+            presentation->systems.update(simulation, visual_seconds);
+        }
     }
 }
 
-auto Application::process_input(double seconds,
-                                sim::LevelSim& simulation,
-                                presentation::LevelPresentationSystems& presentation,
-                                levels::ControlContext context) -> bool {
-    IOJ_PROFILE_SCOPE("Application::process_input");
-    auto const window{input_.poll(devices_)};
-    if (window.close_requested() || level_abort_requested(devices_)) {
+auto Presentation::process_input(double seconds,
+                                 sim::LevelSim& simulation,
+                                 levels::ControlContext context) -> bool {
+    IOJ_PROFILE_SCOPE("Presentation::process_input");
+    auto const events{input.poll(devices)};
+    if (events.close_requested() || level_abort_requested(devices)) {
         return false;
     }
 
-    if (window.viewport_changed()) {
-        window_.synchronize_resize(settings_);
+    if (events.viewport_changed()) {
+        window.synchronize_resize(settings);
     }
 
     auto const route{input_context(simulation, context)};
-    input_.synchronize(devices_, route);
-    input_.map_pending_events(devices_);
-    for (auto action : input_.commands()) {
+    input.synchronize(devices, route);
+    input.map_pending_events(devices);
+    for (auto action : input.commands()) {
         using enum host::PlayerAction;
         switch (action) {
             case ToggleFullscreen:
-                if (settings_.launch_display_mode() != LaunchDisplayMode::Headless) {
-                    window_.toggle_fullscreen();
-                    window_.synchronize_resize(settings_);
-                }
+                window.toggle_fullscreen();
+                window.synchronize_resize(settings);
                 break;
             case ToggleSimulationPause:
                 switch (simulation.requested_state()) {
@@ -167,15 +163,15 @@ auto Application::process_input(double seconds,
                 }
                 break;
             case ToggleCameraLock:
-                input_.toggle_camera_lock();
+                input.toggle_camera_lock();
                 break;
         }
     }
 
     if (route == InputContext::Observer) {
-        presentation.advance_camera(input_.observer_input(), seconds);
+        systems.advance_camera(input.observer_input(), seconds);
     } else if (route == InputContext::Gameplay) {
-        simulation.append_player_input(input_.ship_input());
+        simulation.append_player_input(input.ship_input());
     }
 
     return true;
