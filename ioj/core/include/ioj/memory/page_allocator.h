@@ -1,9 +1,9 @@
 #pragma once
 
 #include <ioj/memory/virtual_region.h>
+#include <ioj/mutex.h>
 
 #include <cstddef>
-#include <mutex>
 
 namespace ioj::memory {
 class PageAllocator {
@@ -23,6 +23,6 @@ class PageAllocator {
   private:
     VirtualRegion region_;
     std::size_t next_page_{};
-    std::mutex mutex_;
+    Mutex mutex_;
 };
 }
