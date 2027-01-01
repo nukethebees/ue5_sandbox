@@ -5,7 +5,6 @@
 #include <ioj/require.h>
 
 #include <algorithm>
-#include <span>
 #include <utility>
 
 namespace ioj::levels {
@@ -26,7 +25,6 @@ auto participating_team_count(LevelDefinition const& definition) -> std::size_t 
 }
 
 LevelDefinition::LevelDefinition(LevelId level_id,
-                                 VirtualArray<LevelId> unlock_level_ids,
                                  EntityId player_entity_id,
                                  std::optional<LevelCameraDefinition> camera,
                                  LogicDefinition logic,
@@ -35,7 +33,6 @@ LevelDefinition::LevelDefinition(LevelId level_id,
                                  VirtualArray<Minefield> minefields,
                                  settings::Settings settings)
     : id_{std::move(level_id)}
-    , unlock_level_ids_{std::move(unlock_level_ids)}
     , player_entity_id_{std::move(player_entity_id)}
     , camera_{std::move(camera)}
     , logic_{std::move(logic)}
@@ -46,15 +43,6 @@ LevelDefinition::LevelDefinition(LevelId level_id,
     , grid_spec_{detail::validate_collision_grid(settings_.collision_grid)} {
     require(!id_.empty(), "Level definition has no stable id");
     validate_minefield_radii(minefields_);
-
-    auto const unlock_count{unlock_level_ids_.size()};
-    for (std::uint32_t index{}; index < unlock_count; ++index) {
-        auto const& id{unlock_level_ids_[index]};
-        require(!id.empty(), "Level-completed unlock criterion has no level id");
-        require(id != id_, "Level depends on itself");
-        require(!std::ranges::contains(std::span{unlock_level_ids_}.first(index), id),
-                "Duplicate unlock criterion");
-    }
 
     auto const has_player{!player_entity_id_.empty()};
     auto const has_camera{camera_.has_value()};

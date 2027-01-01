@@ -2,7 +2,7 @@
 
 #include <ioj/constrained_numbers.h>
 #include <ioj/files.h>
-#include <ioj/levels/authoring/definition_catalog.h>
+#include <ioj/levels/authoring/script_file.h>
 #include <ioj/paths.h>
 #include <ioj/require.h>
 #include <ioj/s7/record_reader.h>

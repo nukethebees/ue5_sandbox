@@ -22,7 +22,6 @@ namespace ioj::levels {
 class LevelDefinition {
   public:
     LevelDefinition(LevelId level_id,
-                    VirtualArray<LevelId> unlock_level_ids,
                     EntityId player_entity_id,
                     std::optional<LevelCameraDefinition> camera,
                     LogicDefinition logic,
@@ -32,9 +31,6 @@ class LevelDefinition {
                     settings::Settings settings);
 
     [[nodiscard]] auto id() const -> LevelId const& { return id_; }
-    [[nodiscard]] auto unlock_level_ids() const -> std::span<LevelId const> {
-        return unlock_level_ids_;
-    }
     [[nodiscard]] auto player_entity_id() const -> EntityId const& { return player_entity_id_; }
     [[nodiscard]] auto camera() const -> std::optional<LevelCameraDefinition> const& {
         return camera_;
@@ -51,7 +47,6 @@ class LevelDefinition {
     [[nodiscard]] auto entity(EntityId const& id) const -> EntitySpawnDefinition const&;
   private:
     LevelId id_;
-    VirtualArray<LevelId> unlock_level_ids_;
     EntityId player_entity_id_;
     std::optional<LevelCameraDefinition> camera_;
     LogicDefinition logic_;

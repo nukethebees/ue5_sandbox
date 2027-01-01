@@ -50,10 +50,6 @@ auto emit_editor_level_source(LevelInput const& level, Strings const& strings) -
         form.field("id", write(ir, level.id));
     }
     form.field("settings", ir.atom("game-settings"));
-    if (!level.unlock.empty()) {
-        constructors += " level-completed";
-        form.field("unlock", s7::write(ir, level.unlock));
-    }
     if (!level.player.empty()) {
         form.field("player", write(ir, level.player, strings));
     }

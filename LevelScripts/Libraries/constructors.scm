@@ -17,12 +17,12 @@
 (import "Libraries/records.scm" ioj-constructor ioj-logic-record ioj-register-record)
 
 (export aiming-cursor application attachment-transform attack-distance-band-value audio-settings bright-star-settings
-        camera capital-ship-definition capital-ship-sim-config capital-presentation catalog
+        camera capital-ship-definition capital-ship-sim-config capital-presentation
         overlap-response-config collision-visualization controls-settings dust-lane-settings entity
         entity-definitions entity-geometry entity-overlay explosion
         explosion-effect fighters fighter-presentation flight-bindings galactic-band-settings
         galactic-core-settings galactic-haze-settings generation-settings gpu-sparks hud impact-sparks laser
-        laser-sim-config laser-projectiles-presentation fighter-launch-point level level-completed
+        laser-sim-config laser-projectiles-presentation fighter-launch-point level
         mesh-bounds mine-placement minefield mines missiles nebular-knot-settings observer player-ship
         player-presentation presentation screen-resolution
         settings soft-target space-dust-tuning spark-range-endpoints star-settings starfield-settings stellar-cluster-settings
@@ -42,16 +42,14 @@
 (ioj-register-record :start-timer #(:timer :seconds))
 
 (define camera (ioj-constructor :camera #(:target-entity-ids :offset-direction :distance) #f))
-(define level-completed (ioj-constructor :level-completed #(:level-id) #t))
 (define strict-entity
   (ioj-constructor :entity
     #(:id :archetype :team :position :rotation :spawn-time-seconds :health :laser-damage
       :initial-spawn-delay :spawn-cooldown) #f))
 (define strict-level
   (ioj-constructor :level
-    #(:id :unlock :player :camera :settings :logic
+    #(:id :player :camera :settings :logic
       :mines :minefields :entities) #f))
-(define strict-catalog (ioj-constructor :catalog #(:levels) #f))
 
 (define laser
   (ioj-constructor :laser
@@ -141,8 +139,6 @@
         (set! arguments (cons (car rest) (cons (cadr rest) arguments)))))
     (apply constructor arguments)))
 
-(define (catalog . args)
-  (with-defaults strict-catalog args :levels ()))
 
 (define (entity . args)
   (with-defaults strict-entity args
@@ -151,7 +147,7 @@
 
 (define (level . args)
   (with-defaults strict-level args
-    :unlock () :player :none :camera :none
+    :player :none :camera :none
     :logic (ioj-logic-record () () 0 () () ())
     :mines () :minefields () :entities ()))
 

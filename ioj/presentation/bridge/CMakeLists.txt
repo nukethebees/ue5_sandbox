@@ -4,6 +4,5 @@ target_include_directories(ioj-common
 )
 target_sources(ioj
   PRIVATE
-    src/level_catalog.cpp
     src/level_frame.cpp
 )
