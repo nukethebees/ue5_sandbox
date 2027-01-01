@@ -2,6 +2,7 @@
 
 #include <ioj/presentation/explosion_effects.h>
 #include <ioj/presentation/hud_model.h>
+#include <ioj/presentation/level_frame.h>
 #include <ioj/presentation/observer_camera.h>
 #include <ioj/presentation/spark_queue.h>
 #include <ioj/team_array.h>
@@ -14,7 +15,7 @@ struct LaunchOptions;
 }
 
 namespace ioj::presentation {
-struct LevelInit;
+enum class ObserverCameraState : std::uint8_t { Inactive, Active };
 
 class LevelPresentationSystems {
   public:
@@ -22,25 +23,20 @@ class LevelPresentationSystems {
                     levels::LaunchOptions const& options,
                     sim::SimClock const& clock,
                     float observer_speed,
-                    LevelInit& init,
-                    LevelFrame& frame);
-    void update(sim::SimClock const& clock, double seconds, LevelFrame& frame);
+                    LevelFrame const& frame);
+    void update(sim::SimClock const& clock, double seconds, LevelFrame const& frame);
     void advance_camera(ObserverInput const& input, double seconds);
 
   private:
-    enum class Mode : std::uint8_t { SimulationOnly, Visual, VisualWithCamera };
-
     void initialize_sparks(settings::Presentation const& styles);
-    auto update_sparks(float seconds, FrameEvents const& events) -> SparkFrameView;
-    void initialize_hud(sim::HudSettings settings, LevelFrame& frame);
-    void update_hud(double seconds, LevelFrame& frame);
+    void update_sparks(float seconds, FrameEvents const& events);
 
     void initialize_camera(levels::LevelDefinition const& definition,
                            levels::LaunchOptions const& options,
                            float speed);
 
-    Mode mode_{Mode::SimulationOnly};
     ExplosionEffects explosions_;
+    ObserverCameraState camera_state_{ObserverCameraState::Inactive};
     ObserverCamera observer_camera_;
     SparkQueue sparks_{0};
     SparkBurstStyle spark_style_{};

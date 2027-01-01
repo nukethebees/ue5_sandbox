@@ -19,19 +19,19 @@ namespace ioj::presentation {
 class HudModel {
   public:
     void configure(sim::HudSettings settings) { settings_ = settings; }
-    void initialise(sim::EntityCounts const& counts, std::optional<PlayerFrame> const& player);
+    void initialise(sim::EntityCounts const& counts, std::optional<PlayerHudData> const& player);
     void deactivate();
     auto advance(double delta_seconds,
                  sim::EntityCounts const& counts,
-                 std::optional<PlayerFrame> const& player) -> HudChanges;
-    auto force_sample(sim::EntityCounts const& counts, std::optional<PlayerFrame> const& player)
+                 std::optional<PlayerHudData> const& player) -> HudChanges;
+    auto force_sample(sim::EntityCounts const& counts, std::optional<PlayerHudData> const& player)
         -> HudChanges;
 
     auto active() const -> bool { return update_timers_.num() == 2; }
     auto entity_count_data() const -> sim::EntityCounts const& { return entity_count_data_; }
     auto player_data() const -> std::optional<PlayerHudData> const& { return player_data_; }
   private:
-    auto tick(sim::EntityCounts const& counts, std::optional<PlayerFrame> const& player)
+    auto tick(sim::EntityCounts const& counts, std::optional<PlayerHudData> const& player)
         -> HudChanges;
 
     sim::HudSettings settings_;

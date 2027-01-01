@@ -4,7 +4,6 @@
 (import ioj-levels team)
 (import ioj-simulation-model laser-source)
 (import ioj-vectors quaternion4fs vectors3f)
-(import health health)
 (import sim-tick tick-count)
 
 (table fighter-entity-data
@@ -100,8 +99,6 @@
 
 (table fixed-orientations-columns (column orientations quaternion4fs))
 
-(table team-agent-display-rows (column healths health) (column teams team))
-
 (export-cpp
   (header "ioj/simulation/include/ioj/sim/fighters/fighter_entity_data.h"
     (namespace "ioj::sim" fighter-entity-data))
@@ -130,6 +127,4 @@
   (header "ioj/simulation/include/ioj/sim/entities/turning_orientations_columns.h"
     (namespace "ioj::sim" turning-orientations-columns))
   (header "ioj/simulation/include/ioj/sim/entities/fixed_orientations_columns.h"
-    (namespace "ioj::sim" fixed-orientations-columns))
-  (header "ioj/presentation/bridge/include/ioj/bridge/display_rows.h"
-    (namespace "ioj::bridge" team-agent-display-rows)))
+    (namespace "ioj::sim" fixed-orientations-columns)))

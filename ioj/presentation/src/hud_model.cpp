@@ -14,7 +14,7 @@ auto replace(T& current, T const& next) -> bool {
 }
 
 void HudModel::initialise(sim::EntityCounts const& counts,
-                          std::optional<PlayerFrame> const& player) {
+                          std::optional<PlayerHudData> const& player) {
     deactivate();
     tick_loop_.initialise();
     std::array const periods{settings_.player_status_update_period,
@@ -33,7 +33,7 @@ void HudModel::deactivate() {
 }
 auto HudModel::advance(double const delta_seconds,
                        sim::EntityCounts const& counts,
-                       std::optional<PlayerFrame> const& player) -> HudChanges {
+                       std::optional<PlayerHudData> const& player) -> HudChanges {
     HudChanges changes{};
     if (!active()) {
         return changes;
@@ -45,14 +45,14 @@ auto HudModel::advance(double const delta_seconds,
     }
     return changes;
 }
-auto HudModel::tick(sim::EntityCounts const& counts, std::optional<PlayerFrame> const& player)
+auto HudModel::tick(sim::EntityCounts const& counts, std::optional<PlayerHudData> const& player)
     -> HudChanges {
     HudChanges changes{};
     update_timers_.tick(1);
     auto const sample_status{update_timers_.try_consume(0)};
     if (player) {
         changes.set_player_flight(
-            hud_detail::replace(player_data_->aim_socket, player->middle_socket));
+            hud_detail::replace(player_data_->aim_socket, player->aim_socket));
         if (sample_status) {
             changes.set_player_status(hud_detail::replace(player_data_->health, player->health));
         }
@@ -63,7 +63,7 @@ auto HudModel::tick(sim::EntityCounts const& counts, std::optional<PlayerFrame> 
     return changes;
 }
 auto HudModel::force_sample(sim::EntityCounts const& counts,
-                            std::optional<PlayerFrame> const& player) -> HudChanges {
+                            std::optional<PlayerHudData> const& player) -> HudChanges {
     if (!active()) {
         return {};
     }
@@ -71,13 +71,13 @@ auto HudModel::force_sample(sim::EntityCounts const& counts,
     changes.set_entity_counts(hud_detail::replace(entity_count_data_, counts));
     if (player) {
         if (!player_data_) {
-            player_data_.emplace(player->health, player->middle_socket);
+            player_data_ = player;
             changes.set_player_status(true);
             changes.set_player_flight(true);
         } else {
             changes.set_player_status(hud_detail::replace(player_data_->health, player->health));
             changes.set_player_flight(
-                hud_detail::replace(player_data_->aim_socket, player->middle_socket));
+                hud_detail::replace(player_data_->aim_socket, player->aim_socket));
         }
     }
     return changes;

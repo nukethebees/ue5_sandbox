@@ -3,16 +3,13 @@
 #include <ioj/frame_array.h>
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
-#include <ioj/levels/presentation_mode.h>
 #include <ioj/levels/team.h>
 #include <ioj/presentation/level_frame.h>
-#include <ioj/presentation/level_init.h>
 #include <ioj/presentation/observer_camera.h>
 #include <ioj/presentation/sparks.h>
 #include <ioj/rotator3d.h>
 #include <ioj/settings/presentation.h>
 #include <ioj/sim/entities/entity_type.h>
-#include <ioj/sim/levels/hud_settings.h>
 #include <ioj/sim/sim_tick.h>
 #include <ioj/srgb_colour.h>
 
@@ -69,43 +66,30 @@ void LevelPresentationSystems::initialize(levels::LevelDefinition const& definit
                                           levels::LaunchOptions const& options,
                                           sim::SimClock const& clock,
                                           float const observer_speed,
-                                          LevelInit& init,
-                                          LevelFrame& frame) {
-    if (options.presentation_mode == levels::PresentationMode::SimulationOnly) {
-        return;
-    }
-
-    mode_ = Mode::Visual;
+                                          LevelFrame const& frame) {
     auto const& settings{definition.settings()};
     explosions_.initialize(settings.presentation, clock);
-    init.explosion_configurations = explosions_.configurations();
     initialize_sparks(settings.presentation);
-    initialize_hud(settings.hud, frame);
+    hud_.configure(settings.hud);
+    hud_.initialise(frame.entity_counts, frame.player);
 
+    camera_state_ = ObserverCameraState::Inactive;
     if (options.observer_camera || definition.camera()) {
         initialize_camera(definition, options, observer_speed);
-        mode_ = Mode::VisualWithCamera;
-        frame.camera = &observer_camera_;
+        camera_state_ = ObserverCameraState::Active;
     }
 }
 
 void LevelPresentationSystems::update(sim::SimClock const& clock,
                                       double const seconds,
-                                      LevelFrame& frame) {
-    if (mode_ == Mode::SimulationOnly) {
-        return;
-    }
-
-    frame.explosions = explosions_.update(clock, frame.events);
-    frame.sparks = update_sparks(static_cast<float>(seconds), frame.events);
-    update_hud(seconds, frame);
-    if (mode_ == Mode::VisualWithCamera) {
-        frame.camera = &observer_camera_;
-    }
+                                      LevelFrame const& frame) {
+    explosions_.update(clock, frame.events);
+    update_sparks(static_cast<float>(seconds), frame.events);
+    hud_.advance(seconds, frame.entity_counts, frame.player);
 }
 
 void LevelPresentationSystems::advance_camera(ObserverInput const& input, double const seconds) {
-    if (mode_ == Mode::VisualWithCamera) {
+    if (camera_state_ == ObserverCameraState::Active) {
         observer_camera_.advance(input, seconds);
     }
 }
@@ -122,8 +106,7 @@ void LevelPresentationSystems::initialize_sparks(settings::Presentation const& s
     spark_colours_[Team::Yellow] = spark_detail::linear_colour(palette.yellow);
 }
 
-auto LevelPresentationSystems::update_sparks(float const seconds, FrameEvents const& events)
-    -> SparkFrameView {
+void LevelPresentationSystems::update_sparks(float const seconds, FrameEvents const& events) {
     sparks_.clear_pending();
     sparks_.advance(seconds);
     if (spark_style_.count > 0) {
@@ -154,16 +137,6 @@ auto LevelPresentationSystems::update_sparks(float const seconds, FrameEvents co
             tick.set_value(tick.value() + 1);
         }
     }
-    return {sparks_.bursts(), sparks_.effect_time(), sparks_.dropped_bursts()};
-}
-
-void LevelPresentationSystems::initialize_hud(sim::HudSettings const settings, LevelFrame& frame) {
-    hud_.configure(settings);
-    hud_.initialise(frame.entity_counts, frame.player);
-}
-
-void LevelPresentationSystems::update_hud(double const seconds, LevelFrame& frame) {
-    hud_.advance(seconds, frame.entity_counts, frame.player);
 }
 
 void LevelPresentationSystems::initialize_camera(levels::LevelDefinition const& definition,
