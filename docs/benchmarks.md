@@ -53,13 +53,13 @@ Fighter loading writes timings and peak memory to `.local/benchmarks/fighter-swa
 
 | Action | Command |
 |---|---|
-| Measure rendering | `./ioj.exe benchmark --level <path> --seconds 20 --display-mode windowed` |
+| Measure windowed simulation and presentation | `./ioj.exe benchmark --level <path> --seconds 20 --display-mode windowed` |
 | Build the game | `cmake --preset win-x64-clangcl-release-unity` then `cmake --build --preset win-x64-clangcl-release-unity --target ioj-game` |
 | Measure a headless level | `./out/build/win-x64-clangcl-release-unity/ioj/app/ioj.exe --display-mode headless benchmark --level LevelScripts/Batch_benchmark/Batch_benchmark.scm --seconds 20` |
 | Profile a headless level | `./out/build/win-x64-clangcl-release-unity/ioj/app/ioj.exe --profiling --display-mode headless benchmark --level $level --seconds 60` |
 | Summarize simulation ticks | `& $driver tracy-report --trace .local/benchmarks/run.tracy --filter 'LevelSim::advance_tick' --sort p95` |
 
-Supply a positive duration in simulated seconds. Rendered benchmarks use the same elapsed time as gameplay, capped at 100 ms per frame. Headless runs supply one tick period per iteration. In both modes, `--game-speed` scales simulation time (integer 1–100, default 1). The level can end earlier through its own rules.
+Supply a positive duration in simulated seconds. Windowed and borderless benchmarks use the same elapsed time as gameplay, capped at 100 ms per frame. Headless runs supply one tick period per iteration. In both modes, `--game-speed` scales simulation time (integer 1–100, default 1). The level can end earlier through its own rules.
 
 Profiling is off by default. In Tracy-enabled builds, place `--profiling` before `benchmark`. Execution starts immediately. Connect Tracy to `127.0.0.1` while the level runs and save the capture as `.local/benchmarks/run.tracy`.
 

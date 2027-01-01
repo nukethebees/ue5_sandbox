@@ -30,6 +30,7 @@ Run from the repository root using PowerShell 7. After initializing submodules, 
 | Install tools | `.\scripts\CompileTools.ps1 [--help]` |
 | Regenerate presets | `python cmake/presets/generate.py` |
 | Regenerate code | `cmake --build --preset $p --target generate-code` |
+| Build the game | `cmake --build --preset $p --target ioj-game` |
 | Build the game library | `cmake --build --preset $p --target ioj` |
 | Build simulation tests | `cmake --build --preset $p --target ioj-simulation-tests` |
 | Run simulation tests | `ctest --preset $p -L '^ioj-simulation$' -LE soak` |
@@ -41,3 +42,13 @@ Run Rust tests from `tools/rust` so rustup selects the pinned toolchain.
 | Test all Rust crates | `cargo test --locked --workspace` |
 | Test coj | `cargo test --locked -p coj` |
 | Test benchmark-tools | `cargo test --locked -p benchmark-tools` |
+
+## Run a level
+
+For Debug Unity, run `out/build/win-x64-clangcl-debug-unity/ioj/app/ioj.exe`. For play and observe, place [LevelScripts](LevelScripts/README.md) in the preset build directory alongside `ioj/`. Relative level paths resolve from that directory.
+
+- `ioj.exe play LevelScripts/DevThreeSecondFailure/DevThreeSecondFailure.scm` uses the authored viewpoint.
+- `ioj.exe observe LevelScripts/big_battle/big_battle.scm` uses the observer camera.
+- [Headless benchmarks](docs/benchmarks.md#game-and-profiling) also accept paths relative to the working directory.
+
+Use the configured pause binding to pause or resume, P in observer mode, Alt+Enter for fullscreen and Shift+End to exit. Each invocation ends with the level. Run `ioj.exe --help` for options.

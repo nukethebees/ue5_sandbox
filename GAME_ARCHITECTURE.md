@@ -4,33 +4,22 @@
 
 ```mermaid
 flowchart TD
-    subgraph IOJ
-        A[Application] -->|owns| L[ActiveLevel]
-        A -->|owns and advances during the editor loop| Editor[LevelEditor]
-        L -->|owns| S[LevelSim]
-        L -->|owns| V[LevelPresentationSystems]
-        S -->|state and events| V
-        V -->|presentation data| A
-        S -->|frame data| A
-        A -->|owns and supplies mouse input| UI[Dear ImGui menu UI]
-        Menu[IOJ menu navigation and settings] -->|screen and selected page| UI
-        A -->|owns and calls named producers| Commands[ApplicationCommandManager]
-        UI -->|navigate or quit| Commands
-        A -->|dispatch in child or between children| Commands
-        Commands -->|navigation and prompt closure| Menu
-        Commands -->|Continue, Leave, Launch or error| A
-        UI -->|borrowed ImDrawData* and button presses| A
-        A -->|owns and plays button beep at applied volume| Audio["Audio<br/>miniaudio"]
-    end
-    SDL[SDL input] --> A
-    A --> Menu
+    CLI[play, observe or benchmark] --> D[LevelDefinition]
+    D --> S[LevelSim]
+    D -->|windowed or borderless session| A[Application]
+    SDL[SDL events] --> A
+    A -->|fullscreen and resize| W[Window]
+    A -->|player input, pause and resume| S
+    A -->|camera input| V[LevelPresentationSystems]
+    S -->|HUD data and frame events| V
+    D -->|headless benchmark| B[Fixed period loop] --> S
 ```
 
 ## Presentation
 
 ```mermaid
 flowchart LR
-    subgraph Native["Native — ActiveLevel"]
+    subgraph Native["Native presentation"]
         Sim[LevelSim] -->|state/events| P["LevelPresentationSystems<br/>Explosions, HudModel, ObserverCamera, SparkQueue"]
         Input[Observer input] --> P
     end
@@ -38,9 +27,9 @@ flowchart LR
 
 | Native system | Clock |
 | --- | --- |
-| Explosions | Completed simulation ticks, including renderer aging/expiry. |
+| Explosions | Completed simulation ticks. |
 | HUD | Fixed cadence over visual time. |
-| Sparks | Visual time, shared with renderer. |
+| Sparks | Visual time. |
 | Observer camera | Observer-routed input time. |
 
 Visual time freezes while paused unless the frame contains completed ticks.
@@ -49,28 +38,18 @@ Visual time freezes while paused unless the frame contains completed ticks.
 
 ```mermaid
 flowchart TD
-    Launch[Start game] -->|menu selection or direct launch| Build[Construct ActiveLevel]
-    Build -->|tick-zero result| Keep[Level session keeps first LevelResult]
-    Build -->|unfinished| Duration{Duration supplied?}
-    Duration -->|yes| Queue[Schedule finish timer] --> Ready[Await initialization]
-    Duration -->|no| Ready
-    Ready --> Run[Advance and present]
-    Run --> Dispatch[Dispatch authored events and scheduled timers]
-    Dispatch -->|Finished or Won| Keep
-    Dispatch -->|active| Run
-    Keep --> Final[Present final frame once initialized]
-    Final --> Input[Process replies and input] --> Close[Close level]
-    Keep -->|failure| Close
-    Ready -->|cancel or failure| Close
-    Run -->|interruption| Close
-    Close -->|unfinished| Stop[Quit]
-    Close -->|already stopped| Release[Finish presentation and destroy ActiveLevel]
-    Stop --> Release
-    Release --> Next[Process pending commands or shut down]
-    Next -->|another level| Build
+    Build[Construct LevelSim] -->|tick-zero result| Exit
+    Build -->|unfinished| Ready[Schedule benchmark timer if requested]
+    Ready --> Input[Poll input]
+    Input -->|close or Shift+End| Stop[Stop run] --> Exit
+    Input --> Advance[Advance simulation]
+    Advance --> Present[Update presentation]
+    Present -->|active| Input
+    Present -->|finished| Exit[Exit process]
+    Ready -->|headless benchmark| Tick[Advance by tick period]
+    Tick -->|active| Tick
+    Tick -->|finished| Exit
 ```
-
-[Application failure handling](ioj/app/README.md#failure-handling).
 
 ## Memory Hierarchy
 
@@ -125,13 +104,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Catalog["catalog.scm"] --> S[Scheme level]
-    Direct[play or observe] --> S
+    Direct[play, observe or benchmark] --> S[Scheme level]
     S -->|evaluate imports| R[S7 interpreter]
     R -->|level-definition| A[Native readers and validation]
     A --> Definition[LevelDefinition]
-    Definition --> N[ActiveLevel]
-    N -->|setup and initial frame| View[Level presentation]
+    Definition --> N[LevelSim]
+    N -->|initial frame| View[Level presentation]
 ```
 
 [Level authoring guide](LevelScripts/README.md)
@@ -182,7 +160,7 @@ flowchart LR
   reads or moves those rows.
 * The player controller integrates position, velocity and orientation once per tick.
   The bridge publishes `LevelFrame::player` from live columns only while the player is alive.
-  When player updates stop, the pawn, camera and HUD retain their last player state.
+  When player updates stop, the HUD retains its last player state.
   Other level presentation continues normally.
 
 ### Dense spatial lookups
