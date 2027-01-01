@@ -3,8 +3,6 @@
 (export scene)
 (define scene (level
   :id 'defend-capital
-  :title "defend_capital"
-  :description ""
   :settings game-settings
   :player 'playership
   :entities (list

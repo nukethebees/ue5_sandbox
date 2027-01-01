@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ioj/levels/level_metadata.h>
+#include <ioj/levels/identifiers.h>
 #include <ioj/settings/geometry_shapes.h>
 #include <ioj/settings/ordnance.h>
 #include <ioj/settings/tick_settings.h>
@@ -47,7 +47,7 @@ struct LevelSimInitData {
     LevelEventManager level_events;
     ConditionManager conditions;
     Timers timers;
-    levels::LevelMetadata level_metadata;
+    levels::LevelId level_id;
 
     CollisionInitData collision;
 };

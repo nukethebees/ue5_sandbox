@@ -42,16 +42,13 @@ void assign_generated_entity_ids(std::span<EntitySpawnDefinition> entities) {
 }
 
 auto detail::process_level(LevelInput input) -> LevelDefinition {
-    LevelMetadata metadata{
-        std::move(input.id), std::move(input.title), std::move(input.description), input.par_time};
-
     VirtualArray<LevelId> unlocks;
     for (auto& criterion : input.unlock) {
         unlocks.push_back(std::move(criterion.level_id));
     }
 
     assign_generated_entity_ids(input.entities);
-    return LevelDefinition{std::move(metadata),
+    return LevelDefinition{std::move(input.id),
                            std::move(unlocks),
                            std::move(input.player),
                            std::move(input.camera),

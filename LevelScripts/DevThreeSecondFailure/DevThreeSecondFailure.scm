@@ -8,8 +8,6 @@
 (define level-definition
   (level :settings game-settings
     :id 'dev-three-second-failure
-    :title "Dev: Three-Second Failure"
-    :description "Development-only level that guarantees a timeout after three seconds."
 
     :player 'player
 

@@ -41,11 +41,7 @@ auto emit_editor_level_source(LevelInput const& level) -> std::string {
     if (!level.id.empty()) {
         form.field("id", write(ir, level.id));
     }
-    form.field("title", s7::write(ir, level.title));
-    form.field("description", s7::write(ir, level.description));
     form.field("settings", ir.atom("game-settings"));
-    auto const write_value{[&ir](auto const& value) { return s7::write(ir, value); }};
-    form.optional_field("par-time", level.par_time, write_value);
     if (!level.unlock.empty()) {
         constructors += " level-completed";
         form.field("unlock", s7::write(ir, level.unlock));

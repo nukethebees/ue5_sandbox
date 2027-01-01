@@ -2,8 +2,8 @@
 
 #include <ioj/levels/collision_grid_geometry.h>
 #include <ioj/levels/entity_spawn_definition.h>
+#include <ioj/levels/identifiers.h>
 #include <ioj/levels/level_camera_definition.h>
-#include <ioj/levels/level_metadata.h>
 #include <ioj/levels/logic_definition.h>
 #include <ioj/levels/mine_placements.h>
 #include <ioj/settings/settings.h>
@@ -21,7 +21,7 @@ namespace ioj::levels {
 // Own a validated definition. Construction verifies values and cross-component references.
 class LevelDefinition {
   public:
-    LevelDefinition(LevelMetadata metadata,
+    LevelDefinition(LevelId level_id,
                     VirtualArray<LevelId> unlock_level_ids,
                     EntityId player_entity_id,
                     std::optional<LevelCameraDefinition> camera,
@@ -31,7 +31,7 @@ class LevelDefinition {
                     VirtualArray<Minefield> minefields,
                     settings::Settings settings);
 
-    [[nodiscard]] auto metadata() const -> LevelMetadata const& { return metadata_; }
+    [[nodiscard]] auto id() const -> LevelId const& { return id_; }
     [[nodiscard]] auto unlock_level_ids() const -> std::span<LevelId const> {
         return unlock_level_ids_;
     }
@@ -50,7 +50,7 @@ class LevelDefinition {
     // Require an entity ID belonging to this definition.
     [[nodiscard]] auto entity(EntityId const& id) const -> EntitySpawnDefinition const&;
   private:
-    LevelMetadata metadata_;
+    LevelId id_;
     VirtualArray<LevelId> unlock_level_ids_;
     EntityId player_entity_id_;
     std::optional<LevelCameraDefinition> camera_;

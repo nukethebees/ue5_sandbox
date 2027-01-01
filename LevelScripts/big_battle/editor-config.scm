@@ -3,8 +3,6 @@
 (export scene)
 (define scene (level
   :id 'big-battle
-  :title "big_battle"
-  :description ""
   :settings game-settings
   :player 'bp-testspaceship
   :entities (list

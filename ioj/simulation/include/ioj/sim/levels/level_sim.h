@@ -1,4 +1,5 @@
 #pragma once
+#include <ioj/levels/identifiers.h>
 #include <ioj/memory/memory_resource.h>
 #include <ioj/memory/scratch_memory.h>
 #include <ioj/sim/capital_ships/sim.h>
@@ -105,7 +106,7 @@ struct LevelSim {
     auto events() noexcept -> LevelEventManager& { return event_manager_; }
     auto events() const noexcept -> LevelEventManager const& { return event_manager_; }
     auto task_manager() const noexcept -> tasks::TaskManager const& { return task_manager_; }
-    auto level_metadata() const noexcept -> levels::LevelMetadata const& { return level_metadata_; }
+    auto level_id() const noexcept -> levels::LevelId const& { return level_id_; }
     auto spatial_query_manager() const noexcept -> SpatialQueryManager const& {
         return spatial_queries_;
     }
@@ -152,7 +153,7 @@ struct LevelSim {
     tasks::TaskManager task_manager_;
     ConditionManager conditions_;
     Timers timers_;
-    levels::LevelMetadata level_metadata_;
+    levels::LevelId level_id_;
     LevelEventManager event_manager_;
     LevelSpawnManager spawn_manager_;
 };

@@ -1,7 +1,7 @@
 #pragma once
 
+#include <ioj/levels/identifiers.h>
 #include <ioj/levels/level_catalog_category.h>
-#include <ioj/levels/level_metadata.h>
 #include <ioj/virtual_array.h>
 
 namespace ioj::presentation {
@@ -11,7 +11,7 @@ namespace ioj::presentation {
 #pragma clang diagnostic ignored "-Wioj-optional-member"
 #endif
 struct LevelListing {
-    levels::LevelMetadata metadata;
+    levels::LevelId id;
     levels::authoring::LevelCatalogCategory category{};
     std::size_t team_count{};
     std::size_t entity_count{};

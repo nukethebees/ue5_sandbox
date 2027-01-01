@@ -10,6 +10,6 @@
 namespace ioj::s7 {
 template <>
 struct TypeReader<levels::authoring::LevelInput> : RecordReader<levels::authoring::LevelInput> {
-    static constexpr std::array<std::size_t, 1> allows_none{5U};
+    static constexpr std::array<std::size_t, 1> allows_none{2U};
 };
 } // namespace ioj::s7

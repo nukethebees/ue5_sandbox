@@ -101,7 +101,7 @@ auto ApplicationCommandManager::dispatch(DispatchContext context,
                     continue;
                 }
                 if (context == DispatchContext::Game) {
-                    menu.remember_level(simulation->level_metadata().id.value);
+                    menu.remember_level(simulation->level_id().value);
                 }
                 break;
             case LoopControl::Quit:

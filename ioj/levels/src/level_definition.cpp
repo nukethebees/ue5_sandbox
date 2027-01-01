@@ -1,12 +1,10 @@
 #include "validation.h"
-#include <ioj/ascii.h>
 #include <ioj/enum_array.h>
 #include <ioj/levels/configuration_validation.h>
 #include <ioj/levels/logic_validation.h>
 #include <ioj/require.h>
 
 #include <algorithm>
-#include <cmath>
 #include <span>
 #include <utility>
 
@@ -26,7 +24,7 @@ auto participating_team_count(LevelDefinition const& definition) -> std::size_t 
     return static_cast<std::size_t>(std::ranges::count(present, true));
 }
 
-LevelDefinition::LevelDefinition(LevelMetadata metadata,
+LevelDefinition::LevelDefinition(LevelId level_id,
                                  VirtualArray<LevelId> unlock_level_ids,
                                  EntityId player_entity_id,
                                  std::optional<LevelCameraDefinition> camera,
@@ -35,7 +33,7 @@ LevelDefinition::LevelDefinition(LevelMetadata metadata,
                                  VirtualArray<MinePlacement> mines,
                                  VirtualArray<Minefield> minefields,
                                  settings::Settings settings)
-    : metadata_{std::move(metadata)}
+    : id_{std::move(level_id)}
     , unlock_level_ids_{std::move(unlock_level_ids)}
     , player_entity_id_{std::move(player_entity_id)}
     , camera_{std::move(camera)}
@@ -45,21 +43,14 @@ LevelDefinition::LevelDefinition(LevelMetadata metadata,
     , minefields_{std::move(minefields)}
     , settings_{std::move(settings)}
     , grid_spec_{detail::validate_collision_grid(settings_.collision_grid)} {
-    require(!metadata_.id.empty(), "Level definition has no stable id");
-    require(!blank(metadata_.title), "Level definition has no title");
-    if (metadata_.par_time_seconds) {
-        auto const par_time{*metadata_.par_time_seconds};
-        require(std::isfinite(par_time) && par_time > 0.0f,
-                "Level par time must be finite and greater than zero");
-        require(!player_entity_id_.empty(), "Level par time requires a player-controlled level");
-    }
+    require(!id_.empty(), "Level definition has no stable id");
     validate_minefield_radii(minefields_);
 
     auto const unlock_count{unlock_level_ids_.size()};
     for (std::uint32_t index{}; index < unlock_count; ++index) {
         auto const& id{unlock_level_ids_[index]};
         require(!id.empty(), "Level-completed unlock criterion has no level id");
-        require(id != metadata_.id, "Level depends on itself");
+        require(id != id_, "Level depends on itself");
         require(!std::ranges::contains(std::span{unlock_level_ids_}.first(index), id),
                 "Duplicate unlock criterion");
     }

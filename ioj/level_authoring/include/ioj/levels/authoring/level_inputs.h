@@ -22,9 +22,6 @@
 namespace ioj::levels::authoring {
 struct LevelInput {
     LevelId id{};
-    std::string title{};
-    std::string description{""};
-    std::optional<float> par_time{};
     VirtualArray<UnlockInput> unlock{};
     EntityId player{};
     std::optional<ioj::levels::LevelCameraDefinition> camera{};
@@ -42,18 +39,8 @@ namespace ioj::s7 {
 template <>
 struct RecordSchema<levels::authoring::LevelInput> {
     static constexpr std::string_view tag{"level"};
-    static constexpr std::array<std::string_view, 12> field_names{"id",
-                                                                  "title",
-                                                                  "description",
-                                                                  "par-time",
-                                                                  "unlock",
-                                                                  "player",
-                                                                  "camera",
-                                                                  "settings",
-                                                                  "logic",
-                                                                  "mines",
-                                                                  "minefields",
-                                                                  "entities"};
+    static constexpr std::array<std::string_view, 9> field_names{
+        "id", "unlock", "player", "camera", "settings", "logic", "mines", "minefields", "entities"};
 };
 template <>
 struct TypeReader<levels::authoring::LevelInput>;

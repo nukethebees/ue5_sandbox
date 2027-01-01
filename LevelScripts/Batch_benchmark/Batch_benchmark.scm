@@ -7,7 +7,6 @@
 
 (define level-definition (level
   :id 'batch-benchmark
-  :title "Batch Benchmark"
 
   ;; Include the elevated capital ships and their fighter spawn slots.
   :settings (copy-with game-settings

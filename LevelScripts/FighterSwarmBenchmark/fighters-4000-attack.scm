@@ -20,7 +20,7 @@
                 :initial-spawn-delay (q 1 minute))))
 
 (define level-definition
-  (level :id 'fighter-attack-benchmark :title "4,000 Fighter Capital Attack"
+  (level :id 'fighter-attack-benchmark
     :settings (copy-with game-settings
                 (:fighters (:max-live-auto-spawned-fighters (length fighters))
                            (:health 1073741823)))

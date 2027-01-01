@@ -49,7 +49,7 @@ LevelSim::LevelSim(LevelSimInitData&& data,
                               data.missiles.fire_cooldown}
     , conditions_{std::move(data.conditions)}
     , timers_{std::move(data.timers)}
-    , level_metadata_{std::move(data.level_metadata)}
+    , level_id_{std::move(data.level_id)}
     , event_manager_{std::move(data.level_events)}
     , spawn_manager_{
           std::move(data.fighter_launch_points),

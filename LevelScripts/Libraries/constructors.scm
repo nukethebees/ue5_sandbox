@@ -49,7 +49,7 @@
       :initial-spawn-delay :spawn-cooldown) #f))
 (define strict-level
   (ioj-constructor :level
-    #(:id :title :description :par-time :unlock :player :camera :settings :logic
+    #(:id :unlock :player :camera :settings :logic
       :mines :minefields :entities) #f))
 (define strict-catalog (ioj-constructor :catalog #(:levels) #f))
 
@@ -151,7 +151,7 @@
 
 (define (level . args)
   (with-defaults strict-level args
-    :description "" :par-time :none :unlock () :player :none :camera :none
+    :unlock () :player :none :camera :none
     :logic (ioj-logic-record () () 0 () () ())
     :mines () :minefields () :entities ()))
 

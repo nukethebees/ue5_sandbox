@@ -583,7 +583,7 @@ void Application::apply_menu(MenuUpdate update) {
             auto const& selected_level{menu_.selected_level()};
             auto const entry{
                 std::ranges::find_if(definitions, [&selected_level](auto const& candidate) {
-                    return candidate.metadata().id.value == selected_level;
+                    return candidate.id().value == selected_level;
                 })};
             Duration duration;
             auto const options{menu_.launch_options(duration)};
@@ -635,7 +635,7 @@ void Application::publish_catalog() {
     VirtualArray<CatalogControl> entries;
     entries.reserve(count);
     for (auto const& row : rows.levels) {
-        entries.push_back({row.metadata.id.value, row.category});
+        entries.push_back({row.id.value, row.category});
     }
     menu_.replace_catalog(std::move(entries), settings_.view());
 

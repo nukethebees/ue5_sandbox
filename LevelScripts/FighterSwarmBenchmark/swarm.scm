@@ -44,14 +44,14 @@
   (camera :target-entity-ids '(blue-fighter-0) :distance (q 6 km) :offset-direction #(-1 -1 0.7)))
 
 (define (make-swarm-level fighters)
-  (level :id 'fighter-swarm-benchmark :title "100,000 Fighter Swarm"
+  (level :id 'fighter-swarm-benchmark
     :settings swarm-settings :camera swarm-camera :entities fighters))
 
 (define (make-fighter-benchmark dimensions)
   (define fighters
     (append (grid-wing 'blue #(0 90 0) (vector 0 (q -825 m) 0) dimensions)
             (grid-wing 'red #(0 -90 0) (vector 0 (q 825 m) 0) dimensions)))
-  (level :id 'fighter-scheduling-benchmark :title "Fighter Scheduling Benchmark"
+  (level :id 'fighter-scheduling-benchmark
     :settings (copy-with game-settings
                 (:fighters (:max-live-auto-spawned-fighters (length fighters))
                            (:health 1073741823) (:laser (:damage 0))))

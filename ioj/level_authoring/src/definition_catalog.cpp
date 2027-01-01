@@ -25,8 +25,7 @@ void validate_catalog(DefinitionStorage<LevelDefinition> const& levels) {
     std::unordered_map<LevelId, std::uint32_t> indices;
     auto const count{definitions.size()};
     for (std::uint32_t index{}; index < count; ++index) {
-        require(indices.emplace(definitions[index].metadata().id, index).second,
-                "Duplicate level id");
+        require(indices.emplace(definitions[index].id(), index).second, "Duplicate level id");
     }
     // Explicit frames bound host stack usage even for long catalog dependency chains.
     struct Frame {

@@ -7,7 +7,7 @@ Copy [DevThreeSecondFailure](DevThreeSecondFailure/DevThreeSecondFailure.scm) to
 (import "Settings/level-defaults.scm" game-settings)
 (export level-definition)
 (define level-definition
-  (level :id 'example :title "Example" :settings game-settings :player 'pilot
+  (level :id 'example :settings game-settings :player 'pilot
     :entities (list (entity :id 'pilot :archetype 'player-fighter :team 'blue :position #(0 0 0)))))
 ```
 
@@ -21,7 +21,7 @@ The [public constructors](Libraries/constructors.scm) accept keywords once in an
 | --- | --- | --- |
 | `catalog` | None | Empty levels |
 | `entity` | `:archetype`, `:team`, `:position` | Zero rotation and spawn time, absent ID and overrides |
-| `level` | `:id`, `:title`, `:settings` | Empty description, collections and fresh logic, absent par time, player and camera |
+| `level` | `:id`, `:settings` | Empty collections, fresh logic, absent player and camera |
 | `minefield` | `:position`, `:shape`, `:count` | Zero half-extents and radius |
 | `video-settings` | All except `:resolution` | Absent resolution |
 
