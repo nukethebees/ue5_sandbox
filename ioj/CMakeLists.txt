@@ -56,19 +56,7 @@ target_link_libraries(ioj
   PRIVATE
     ioj::core_pch
     ioj::warnings
-)
-
-if(IOJ_IS_CLANG_CL)
-  set(exceptions_disabled /EHs-c-)
-  set(exceptions_enabled /EHsc)
-else()
-  set(exceptions_disabled -fno-exceptions)
-  set(exceptions_enabled -fexceptions)
-endif()
-
-target_compile_options(ioj
-  PRIVATE
-    ${exceptions_disabled}
+    ioj::no-exceptions
 )
 
 target_compile_definitions(ioj

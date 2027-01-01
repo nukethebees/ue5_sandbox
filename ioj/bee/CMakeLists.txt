@@ -9,11 +9,6 @@ set(independent_core_sources
   ../core/src/string_lookup.cpp
   ../core/src/strings.cpp
 )
-set_source_files_properties(${independent_core_sources}
-  PROPERTIES
-    COMPILE_OPTIONS "${exceptions_disabled}"
-    SKIP_PRECOMPILE_HEADERS ON
-)
 
 add_library(bee STATIC)
 target_sources(bee
@@ -94,6 +89,7 @@ target_link_libraries(bee
     ioj::codegen_pch
     ioj::warnings
     ioj::codegen_warnings
+    ioj::no-exceptions
 )
 
 add_subdirectory(cli EXCLUDE_FROM_ALL)

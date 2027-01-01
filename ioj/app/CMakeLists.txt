@@ -14,15 +14,13 @@ target_sources(ioj-cli
   PRIVATE
     cli_args.cpp
 )
-target_compile_options(ioj-cli
-  PRIVATE
-    ${exceptions_enabled}
-)
+
 target_link_libraries(ioj-cli
   PRIVATE
     ioj::common
     ioj::core_pch
     ioj::warnings
+    ioj::exceptions
     bee-form-output
     CLI11::CLI11
 )
@@ -57,10 +55,6 @@ target_sources(ioj-game
     main.cpp
     "${IOJ_GAME_VERSION_DIR}/ioj.rc"
 )
-target_compile_options(ioj-game
-  PRIVATE
-    "$<${genex_cxx}:${exceptions_disabled}>"
-)
 target_include_directories(ioj-game
   PRIVATE
     "$<${genex_rc}:${CMAKE_C_STANDARD_INCLUDE_DIRECTORIES}>"
@@ -72,5 +66,6 @@ target_link_options(ioj-game
 target_link_libraries(ioj-game
   PRIVATE
     ioj
+    ioj::no-exceptions
 )
 ioj_stage_runtime_dependencies(ioj-game)
