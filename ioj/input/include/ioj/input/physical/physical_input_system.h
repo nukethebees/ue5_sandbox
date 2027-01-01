@@ -1,6 +1,5 @@
 #pragma once
 
-#include <ioj/input/physical/keyboard_layout.h>
 #include <ioj/input/physical/physical_input_batch.h>
 #include <ioj/input/physical/physical_input_state.h>
 #include <ioj/input/physical/window_input_events.h>
@@ -27,7 +26,6 @@ class PhysicalInputSystem {
     auto poll() -> WindowInputEvents;
     auto events() const -> PhysicalInputBatch const& { return events_; }
     auto state() -> PhysicalInputState& { return state_; }
-    auto keyboard() const -> KeyboardLayout const& { return layout_; }
     auto focused() const -> bool;
   private:
     // SDL_Event is the SDL input ABI.
@@ -41,7 +39,6 @@ class PhysicalInputSystem {
 #endif
 
     SDL_Window& window_;
-    KeyboardLayout layout_;
     PhysicalInputBatch events_;
     PhysicalInputState state_;
     SDL_Gamepad* gamepad_{};

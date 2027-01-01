@@ -5,19 +5,10 @@
 #include <SDL3/SDL_video.h>
 
 #include <array>
-#include <utility>
+#include <cstddef>
 
 namespace ioj {
 namespace {
-void refresh_keyboard_layout(KeyboardLayout& layout) {
-    for (auto key : physical_key_keyboard_key_values) {
-        auto const scan{static_cast<SDL_Scancode>(key)};
-        auto const logical{SDL_GetKeyFromScancode(scan, SDL_KMOD_NONE, false)};
-        auto const* name{SDL_GetKeyName(logical)};
-        layout.names[std::to_underlying(key)] = *name ? name : SDL_GetScancodeName(scan);
-    }
-}
-
 auto pad_button(std::size_t button) -> PhysicalKey {
     switch (button) {
         case SDL_GAMEPAD_BUTTON_SOUTH:
@@ -97,7 +88,6 @@ constexpr std::array<PhysicalKey, SDL_GAMEPAD_AXIS_COUNT> axis_keys{
 PhysicalInputSystem::PhysicalInputSystem(SDL_Window& window)
     : window_{window} {
     state_.focus = focused() ? WindowFocus::Gained : WindowFocus::Lost;
-    refresh_keyboard_layout(layout_);
 }
 PhysicalInputSystem::~PhysicalInputSystem() {
     SDL_CloseGamepad(gamepad_);
@@ -141,7 +131,6 @@ auto PhysicalInputSystem::poll() -> WindowInputEvents {
     while (SDL_PollEvent(&event)) {
         switch (event.type) {
             case SDL_EVENT_KEYMAP_CHANGED:
-                refresh_keyboard_layout(layout_);
                 window.set_keyboard_changed(true);
                 break;
             case SDL_EVENT_QUIT:
