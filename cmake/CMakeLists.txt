@@ -5,7 +5,7 @@ if(IOJ_IS_CLANG_CL)
     INTERFACE
       /EHsc
   )
-else()
+elseif(IOJ_IS_CLANG_GNU)
   target_compile_options(ioj-exceptions
     INTERFACE
       -fexceptions
@@ -20,7 +20,7 @@ if(IOJ_IS_CLANG_CL)
     INTERFACE
       /EHs-c-
   )
-else()
+elseif(IOJ_IS_CLANG_GNU)
   target_compile_options(ioj-no-exceptions
     INTERFACE
       -fno-exceptions

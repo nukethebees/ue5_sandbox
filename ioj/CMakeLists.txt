@@ -24,7 +24,7 @@ endif()
 
 if(IOJ_IS_CLANG_CL)
   set(default_options -fstrict-aliasing /GR-)
-else()
+elseif(IOJ_IS_CLANG_GNU)
   set(default_options -fno-rtti)
 endif()
 target_compile_options(ioj_defaults
