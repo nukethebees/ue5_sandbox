@@ -1,6 +1,8 @@
 #include "app/application.h"
 
+#include "app/application_errors.h"
 #include "app/cli_args.h"
+#include "app/game_paths.h"
 #include "app/window.h"
 #include <ioj/constrained_numbers.h>
 #include <ioj/duration.h>
@@ -12,7 +14,10 @@
 #include <ioj/levels/launch_options.h>
 #include <ioj/presentation/level_presentation_systems.h>
 #include <ioj/profiling/scope.h>
+#include <ioj/settings/game_window_mode.h>
+#include <ioj/settings/launch_display_mode.h>
 #include <ioj/settings/player_settings.h>
+#include <ioj/settings/window_position.h>
 #include <ioj/sim/levels/level_compilation.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
@@ -23,8 +28,13 @@
 #include <ioj/sim/levels/simulation_frame_events.h>
 #include <ioj/sim/time/sim_clock.h>
 
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_hints.h>
+#include <SDL3/SDL_init.h>
+
 #include <algorithm>
 #include <chrono>
+#include <expected>
 #include <optional>
 #include <utility>
 
@@ -50,6 +60,52 @@ auto input_context(sim::LevelSim const& simulation, levels::ControlContext conte
 
     return InputContext::Inactive;
 }
+}
+
+auto Application::create(CliArgs const& args,
+                         GamePaths const& paths,
+                         s7::S7Sources& sources,
+                         ApplicationErrors& errors) -> std::expected<Application, ErrorHandle> {
+    if (args.launch_display_mode == LaunchDisplayMode::Headless) {
+        return std::expected<Application, ErrorHandle>{std::in_place};
+    }
+
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        return std::unexpected{errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError())};
+    }
+
+    if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
+        return std::unexpected{errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError())};
+    }
+
+    auto requested_mode{args.launch_display_mode};
+    if (!requested_mode && args.initial_window_position != WindowPosition{}) {
+        requested_mode = LaunchDisplayMode::Windowed;
+    }
+
+    auto window{Window::create()};
+    auto const desktop{window.desktop_resolution()};
+
+    PlayerSettings settings;
+    settings.load(sources,
+                  sources.files().path(paths.scripts_directory),
+                  paths.preferences_path,
+                  desktop,
+                  requested_mode);
+
+    if (auto display{
+            initial_display(requested_mode, args.initial_window_size, settings.display())}) {
+        if (display->mode == GameWindowMode::Windowed &&
+            args.initial_window_position != WindowPosition{}) {
+            window.set_position(args.initial_window_position);
+        }
+
+        settings.set_running_display(window.configure(*display));
+    }
+
+    return std::expected<Application, ErrorHandle>{
+        std::in_place, std::move(window), std::move(settings)};
 }
 
 void Application::run(CliArgs const& args, levels::LevelDefinition const& definition) {

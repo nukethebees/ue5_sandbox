@@ -7,7 +7,6 @@
 #include "app/cli_args.h"
 #include "app/engine.h"
 #include "app/game_paths.h"
-#include "app/window.h"
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
 #include <ioj/frame_array.h>
@@ -17,21 +16,14 @@
 #include <ioj/paths.h>
 #include <ioj/profiling/executable_lifetime.h>
 #include <ioj/s7/sources.h>
-#include <ioj/settings/game_window_mode.h>
-#include <ioj/settings/launch_display_mode.h>
-#include <ioj/settings/player_settings.h>
-#include <ioj/settings/window_position.h>
 #include <ioj/strings.h>
 
-#include <SDL3/SDL_error.h>
-#include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_main.h>
 
 #include <expected>
 #include <optional>
 #include <string_view>
-#include <utility>
 
 namespace ioj {
 namespace {
@@ -103,48 +95,12 @@ auto run_game(CliArgs const& args, Strings& strings, ApplicationErrors& errors)
     auto ast{levels::authoring::read_script_file(sources, *path, std::nullopt, "level-definition")};
     auto definition{levels::authoring::parse_level(ast, ast.root, strings)};
 
-    std::optional<Presentation> presentation{};
-
-    if (args.launch_display_mode != LaunchDisplayMode::Headless) {
-        SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-        if (!SDL_Init(SDL_INIT_VIDEO)) {
-            return errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError());
-        }
-
-        if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
-            return errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError());
-        }
-
-        auto requested_mode{args.launch_display_mode};
-        if (!requested_mode && args.initial_window_position != WindowPosition{}) {
-            requested_mode = LaunchDisplayMode::Windowed;
-        }
-
-        auto window{Window::create()};
-        auto const desktop{window.desktop_resolution()};
-
-        PlayerSettings settings;
-        settings.load(sources,
-                      files.path(game_paths.scripts_directory),
-                      preferences,
-                      desktop,
-                      requested_mode);
-
-        if (auto display{
-                initial_display(requested_mode, args.initial_window_size, settings.display())}) {
-            if (display->mode == GameWindowMode::Windowed &&
-                args.initial_window_position != WindowPosition{}) {
-                window.set_position(args.initial_window_position);
-            }
-
-            settings.set_running_display(window.configure(*display));
-        }
-
-        presentation.emplace(std::move(window), std::move(settings));
+    auto application{Application::create(args, game_paths, sources, errors)};
+    if (!application) {
+        return application.error();
     }
 
-    Application application{std::move(presentation)};
-    application.run(args, definition);
+    application->run(args, definition);
     return std::nullopt;
 }
 }

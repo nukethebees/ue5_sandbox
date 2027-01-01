@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/application_command_manager.h"
+#include "app/application_error.h"
 #include "app/window.h"
 #include <ioj/gpu_device.h>
 #include <ioj/gpu_instance.h>
@@ -10,10 +11,13 @@
 #include <ioj/levels/level_definition.h>
 #include <ioj/presentation/level_presentation_systems.h>
 #include <ioj/renderer.h>
+#include <ioj/s7/sources.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_sim.h>
 
+#include <expected>
 #include <optional>
+#include <utility>
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -21,7 +25,9 @@
 #endif
 
 namespace ioj {
+class ApplicationErrors;
 struct CliArgs;
+class GamePaths;
 
 struct Presentation {
     Window window;
@@ -39,8 +45,14 @@ struct Presentation {
 
 class Application {
   public:
-    explicit Application(std::optional<Presentation>&& pres)
-        : presentation_{std::move(pres)} {};
+    Application() = default;
+    Application(Window&& window, PlayerSettings&& settings)
+        : presentation_{std::in_place, std::move(window), std::move(settings)} {}
+
+    static auto create(CliArgs const& args,
+                       GamePaths const& paths,
+                       s7::S7Sources& sources,
+                       ApplicationErrors& errors) -> std::expected<Application, ErrorHandle>;
 
     void run(CliArgs const& args, levels::LevelDefinition const& definition);
   private:
