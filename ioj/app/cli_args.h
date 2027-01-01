@@ -46,6 +46,8 @@ struct CliArgs {
     std::optional<LaunchDisplayMode> launch_display_mode;
     std::optional<ScreenResolution> initial_window_size;
     bool profiling{};
+
+    auto get_level() const noexcept -> StringId;
 };
 
 using CliResult = std::expected<CliArgs, int>;

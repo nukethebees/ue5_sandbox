@@ -198,6 +198,21 @@ auto parse_cli_args(int argc, char** argv, Strings& strings) noexcept -> CliResu
     std::fputs("Unexpected error parsing command-line arguments.\n", stderr);
     return std::unexpected{1};
 }
+
+auto CliArgs::get_level() const noexcept -> StringId {
+    switch (command) {
+        case CliCommand::Observe:
+            return observe.level;
+        case CliCommand::Play:
+            return play.level;
+        case CliCommand::Benchmark:
+            return benchmark.level_path;
+        default:
+            break;
+    }
+
+    return {};
+}
 }
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
