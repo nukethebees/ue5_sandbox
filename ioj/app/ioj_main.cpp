@@ -82,10 +82,9 @@ auto run_game(CliArgs const& args, Strings& strings, ApplicationErrors& errors)
     }
 
     auto const benchmark{args.command == CliCommand::Benchmark};
-    auto const level{args.get_level()};
-    auto const input_level{strings.view(level)};
+    auto const input_level{strings.view(args.get_level())};
     auto const path{select_level(
-        files, errors, input_level.as_view(), files.path(game_paths.project_directory), benchmark)};
+        files, errors, input_level, files.path(game_paths.project_directory), benchmark)};
     if (!path) {
         return path.error();
     }

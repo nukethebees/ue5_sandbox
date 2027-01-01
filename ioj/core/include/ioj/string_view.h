@@ -68,6 +68,11 @@ class StringView {
     }
     auto as_view() const&& -> std::string_view = delete;
 
+    [[nodiscard]] constexpr operator std::string_view(this StringView const& self) noexcept {
+        return self.as_view();
+    }
+    operator std::string_view(this StringView const&&) = delete;
+
   private:
     [[nodiscard]] static auto checked_size(std::size_t length) noexcept -> std::uint32_t {
         require(length <= std::numeric_limits<std::uint32_t>::max(), "StringView length overflow");
