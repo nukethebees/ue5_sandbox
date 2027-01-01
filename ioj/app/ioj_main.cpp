@@ -76,12 +76,12 @@ auto run_game(CliArgs const& args, Strings& strings, ApplicationErrors& errors)
     -> std::optional<ErrorHandle> {
     s7::S7Sources sources;
     auto& files{sources.files()};
-    auto const game_paths{GamePaths::create(strings, files, errors, args)};
-    if (!game_paths) {
-        return game_paths.error();
+    GamePaths game_paths{};
+    if (auto err{game_paths.create(strings, files, errors, args)}) {
+        return *err;
     }
 
-    auto const preferences{game_paths->preferences_path};
+    auto const preferences{game_paths.preferences_path};
     if (args.command == CliCommand::Reset) {
         if (auto result{files.remove_file(preferences)}; !result) {
             return errors.add_file_error(files.path(preferences), result.error());
@@ -94,11 +94,8 @@ auto run_game(CliArgs const& args, Strings& strings, ApplicationErrors& errors)
                      : args.command == CliCommand::Observe ? args.observe.level
                                                            : args.play.level};
     auto const input_level{strings.view(level)};
-    auto const path{select_level(files,
-                                 errors,
-                                 input_level.as_view(),
-                                 files.path(game_paths->project_directory),
-                                 benchmark)};
+    auto const path{select_level(
+        files, errors, input_level.as_view(), files.path(game_paths.project_directory), benchmark)};
     if (!path) {
         return path.error();
     }
@@ -127,7 +124,7 @@ auto run_game(CliArgs const& args, Strings& strings, ApplicationErrors& errors)
 
         PlayerSettings settings;
         settings.load(sources,
-                      files.path(game_paths->scripts_directory),
+                      files.path(game_paths.scripts_directory),
                       preferences,
                       desktop,
                       requested_mode);

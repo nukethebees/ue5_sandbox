@@ -16,10 +16,10 @@ namespace ioj {
 auto GamePaths::create(Strings const& strings,
                        FileManager& files,
                        ApplicationErrors& errors,
-                       CliArgs const& args) noexcept -> std::expected<GamePaths, ErrorHandle> {
+                       CliArgs const& args) noexcept -> std::optional<ErrorHandle> {
     auto const base{SDL_GetBasePath()};
     if (!base) {
-        return std::unexpected{errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError())};
+        return {errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError())};
     }
 
     // SDL includes the trailing separator in its UTF-8 executable directory.
@@ -32,16 +32,15 @@ auto GamePaths::create(Strings const& strings,
     FrameArray<char> user_buffer;
     auto const user{absolute_path(input, user_buffer)};
     if (!user) {
-        return std::unexpected{errors.add_file_error(input, user.error())};
+        return errors.add_file_error(input, user.error());
     }
 
     FrameArray<char> joined;
-    return GamePaths{
-        .project_directory = files.register_path(project),
-        .user_directory = files.register_path(*user),
-        .scripts_directory = files.register_path(paths::join(project, "LevelScripts", joined)),
-        .preferences_path =
-            files.register_path(paths::join(*user, "Config/preferences.scm", joined)),
-    };
+    project_directory = files.register_path(project);
+    user_directory = files.register_path(*user);
+    scripts_directory = files.register_path(paths::join(project, "LevelScripts", joined));
+    preferences_path = files.register_path(paths::join(*user, "Config/preferences.scm", joined));
+
+    return {};
 }
 }

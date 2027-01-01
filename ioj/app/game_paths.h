@@ -3,19 +3,19 @@
 #include "app/application_error.h"
 #include <ioj/file_manager.h>
 
-#include <expected>
+#include <optional>
 
 namespace ioj {
 class ApplicationErrors;
 struct CliArgs;
 class Strings;
 
-struct GamePaths {
-    [[nodiscard]] static auto create(Strings const& strings,
-                                     FileManager& files,
-                                     ApplicationErrors& errors,
-                                     CliArgs const& args) noexcept
-        -> std::expected<GamePaths, ErrorHandle>;
+class GamePaths {
+  public:
+    [[nodiscard]] auto create(Strings const& strings,
+                              FileManager& files,
+                              ApplicationErrors& errors,
+                              CliArgs const& args) noexcept -> std::optional<ErrorHandle>;
 
     FileId project_directory;
     FileId user_directory;
