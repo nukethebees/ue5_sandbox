@@ -7,7 +7,6 @@
 #include <ioj/gfx/explosion_spawn_range.h>
 #include <ioj/gfx/explosion_style_index.h>
 #include <ioj/presentation/burst.h>
-#include <ioj/presentation/level_frame.h>
 #include <ioj/settings/presentation.h>
 #include <ioj/sim/sim_tick.h>
 #include <ioj/virtual_array.h>
@@ -18,6 +17,7 @@
 
 namespace ioj::sim {
 struct SimClock;
+struct SimulationFrameEvents;
 }
 
 namespace ioj::presentation {
@@ -25,7 +25,8 @@ class ExplosionEffects {
   public:
     void initialize(settings::Presentation const& styles, sim::SimClock const& clock);
     auto configurations() const -> std::span<ExplosionConfiguration const>;
-    auto update(sim::SimClock const& clock, FrameEvents const& events) -> ExplosionFrameView;
+    auto update(sim::SimClock const& clock, sim::SimulationFrameEvents const& events)
+        -> ExplosionFrameView;
 
   private:
     struct Pending {

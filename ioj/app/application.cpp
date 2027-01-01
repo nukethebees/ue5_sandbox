@@ -2,7 +2,6 @@
 
 #include "app/cli_args.h"
 #include "app/window.h"
-#include <ioj/bridge/level_frame.h>
 #include <ioj/constrained_numbers.h>
 #include <ioj/duration.h>
 #include <ioj/input/input_actions.h>
@@ -22,6 +21,7 @@
 #include <ioj/sim/levels/level_simulation_builder.h>
 #include <ioj/sim/levels/level_state.h>
 #include <ioj/sim/levels/run_outcome.h>
+#include <ioj/sim/levels/simulation_frame_events.h>
 #include <ioj/sim/time/sim_clock.h>
 
 #include <algorithm>
@@ -98,14 +98,8 @@ void Application::run(CliArgs const& args, levels::LevelDefinition const& defini
 
     input_.set_camera_lock(benchmark);
     presentation::LevelPresentationSystems presentation;
-    {
-        auto frame{bridge::level_frame(simulation)};
-        presentation.initialize(definition,
-                                options,
-                                simulation.clock(),
-                                initial_observer_speed(settings_.application().observer),
-                                frame);
-    }
+    presentation.initialize(
+        definition, options, simulation, initial_observer_speed(settings_.application().observer));
 
     if (benchmark || !settings_.application().start_levels_paused) {
         simulation.start();
@@ -125,11 +119,11 @@ void Application::run(CliArgs const& args, levels::LevelDefinition const& defini
 
         auto const seconds{capped_elapsed_seconds(previous_frame)};
         result = simulation.advance(seconds);
-        auto frame{bridge::level_frame(simulation)};
-        auto const visual_seconds{
-            simulation.state() == sim::LevelState::Running || !frame.events.ticks.empty() ? seconds
-                                                                                          : 0.0};
-        presentation.update(simulation.clock(), visual_seconds, frame);
+        auto const visual_seconds{simulation.state() == sim::LevelState::Running ||
+                                          !simulation.frame_events().ticks.empty()
+                                      ? seconds
+                                      : 0.0};
+        presentation.update(simulation, visual_seconds);
     }
 }
 

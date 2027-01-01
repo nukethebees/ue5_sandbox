@@ -159,7 +159,7 @@ flowchart LR
 * Each spawning subsystem initialises every spatial field in its new rows before any system
   reads or moves those rows.
 * The player controller integrates position, velocity and orientation once per tick.
-  The bridge publishes `LevelFrame::player` from live columns only while the player is alive.
+  Presentation samples player HUD data from live columns only while the player is alive.
   When player updates stop, the HUD retains its last player state.
   Other level presentation continues normally.
 

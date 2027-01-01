@@ -17,5 +17,4 @@ target_sources(ioj
     src/sparks.cpp
 )
 
-add_subdirectory(bridge)
 add_subdirectory(tests)

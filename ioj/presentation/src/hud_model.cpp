@@ -1,5 +1,10 @@
 #include <ioj/presentation/hud_model.h>
 
+#include <ioj/sim/entities/entity_tables.h>
+#include <ioj/sim/entities/entity_type.h>
+#include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/player/sim.h>
+
 #include <array>
 #include <cmath>
 
@@ -11,6 +16,20 @@ auto replace(T& current, T const& next) -> bool {
     current = next;
     return changed;
 }
+}
+
+auto sample_player_hud(sim::LevelSim const& simulation) -> std::optional<PlayerHudData> {
+    auto const* player{simulation.player_ship_simulation()};
+    auto const& tables{simulation.entity_tables()};
+    if (!player || !player->is_alive(tables)) {
+        return std::nullopt;
+    }
+
+    constexpr auto type{sim::EntityType::PlayerShip};
+    RigidTransform3f const transform{tables.orientations(type)[0], tables.locations(type)[0]};
+    return PlayerHudData{.health = player->health(tables),
+                         .aim_socket =
+                             player->middle_socket() * player->body_transform() * transform};
 }
 
 void HudModel::initialise(sim::EntityCounts const& counts,

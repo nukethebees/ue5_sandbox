@@ -4,13 +4,16 @@
 #include <ioj/levels/launch_options.h>
 #include <ioj/levels/level_definition.h>
 #include <ioj/levels/team.h>
-#include <ioj/presentation/level_frame.h>
+#include <ioj/presentation/hud_model.h>
 #include <ioj/presentation/observer_camera.h>
 #include <ioj/presentation/sparks.h>
 #include <ioj/rotator3d.h>
 #include <ioj/settings/presentation.h>
 #include <ioj/sim/entities/entity_type.h>
+#include <ioj/sim/levels/level_sim.h>
+#include <ioj/sim/levels/simulation_frame_events.h>
 #include <ioj/sim/sim_tick.h>
+#include <ioj/sim/vector_projections.h>
 #include <ioj/srgb_colour.h>
 
 #include <array>
@@ -64,14 +67,14 @@ auto impact_seed(sim::SimTick const tick, Vector3f const location, std::uint32_t
 
 void LevelPresentationSystems::initialize(levels::LevelDefinition const& definition,
                                           levels::LaunchOptions const& options,
-                                          sim::SimClock const& clock,
-                                          float const observer_speed,
-                                          LevelFrame const& frame) {
+                                          sim::LevelSim const& simulation,
+                                          float const observer_speed) {
     auto const& settings{definition.settings()};
-    explosions_.initialize(settings.presentation, clock);
+    explosions_.initialize(settings.presentation, simulation.clock());
     initialize_sparks(settings.presentation);
     hud_.configure(settings.hud);
-    hud_.initialise(frame.entity_counts, frame.player);
+    hud_.initialise(simulation.entity_ledger().count_alive_per_team_and_type(),
+                    sample_player_hud(simulation));
 
     camera_state_ = ObserverCameraState::Inactive;
     if (options.observer_camera || definition.camera()) {
@@ -80,12 +83,13 @@ void LevelPresentationSystems::initialize(levels::LevelDefinition const& definit
     }
 }
 
-void LevelPresentationSystems::update(sim::SimClock const& clock,
-                                      double const seconds,
-                                      LevelFrame const& frame) {
-    explosions_.update(clock, frame.events);
-    update_sparks(static_cast<float>(seconds), frame.events);
-    hud_.advance(seconds, frame.entity_counts, frame.player);
+void LevelPresentationSystems::update(sim::LevelSim const& simulation, double const seconds) {
+    auto const& events{simulation.frame_events()};
+    explosions_.update(simulation.clock(), events);
+    update_sparks(static_cast<float>(seconds), events);
+    hud_.advance(seconds,
+                 simulation.entity_ledger().count_alive_per_team_and_type(),
+                 sample_player_hud(simulation));
 }
 
 void LevelPresentationSystems::advance_camera(ObserverInput const& input, double const seconds) {
@@ -106,16 +110,20 @@ void LevelPresentationSystems::initialize_sparks(settings::Presentation const& s
     spark_colours_[Team::Yellow] = spark_detail::linear_colour(palette.yellow);
 }
 
-void LevelPresentationSystems::update_sparks(float const seconds, FrameEvents const& events) {
+void LevelPresentationSystems::update_sparks(float const seconds,
+                                             sim::SimulationFrameEvents const& events) {
     sparks_.clear_pending();
     sparks_.advance(seconds);
     if (spark_style_.count > 0) {
+        auto const locations{sim::locations(events.laser_impacts)};
+        auto const directions{sim::emission_directions(events.laser_impacts)};
+        auto const* sources{events.laser_impacts.sources()};
         auto tick{events.base_tick};
         std::uint32_t first{};
         for (auto const counts : events.ticks) {
             for (auto index{first}; index < counts.impacts; ++index) {
-                auto const location{events.impact_locations[index]};
-                auto const source{events.impact_sources[index]};
+                auto const location{locations[index]};
+                auto const source{sources[index]};
                 Vector3f colour{1.f, 1.f, 1.f};
                 switch (source.type) {
                     case sim::EntityType::PlayerShip:
@@ -128,7 +136,7 @@ void LevelPresentationSystems::update_sparks(float const seconds, FrameEvents co
                 }
                 sparks_.queue(
                     {.emission = {.location = location,
-                                  .direction = events.impact_emission_directions[index],
+                                  .direction = directions[index],
                                   .colour = colour,
                                   .seed = spark_detail::impact_seed(tick, location, index - first)},
                      .style = spark_style_});

@@ -1,7 +1,9 @@
 #include <ioj/presentation/explosion_effects.h>
 
 #include <ioj/duration.h>
+#include <ioj/sim/entities/entity_type.h>
 #include <ioj/sim/levels/blast_kind.h>
+#include <ioj/sim/levels/simulation_frame_events.h>
 #include <ioj/sim/tick_count.h>
 #include <ioj/sim/time/sim_clock.h>
 #include <ioj/sim/time/sim_time.h>
@@ -126,7 +128,7 @@ void ExplosionEffects::prepare_capital(sim::SimClock const& clock,
     }
 }
 
-auto ExplosionEffects::update(sim::SimClock const& clock, FrameEvents const& events)
+auto ExplosionEffects::update(sim::SimClock const& clock, sim::SimulationFrameEvents const& events)
     -> ExplosionFrameView {
     spawns_.clear();
     ranges_.clear();
@@ -135,12 +137,14 @@ auto ExplosionEffects::update(sim::SimClock const& clock, FrameEvents const& eve
     auto tick{events.base_tick.value()};
     std::size_t death_index{};
     std::size_t explosion_index{};
+    auto const* locations{events.deaths.locations()};
+    auto const* victims{events.deaths.victims()};
     for (auto const& counts : events.ticks) {
         auto const death_tick{sim::SimTick{++tick}};
         for (; death_index < counts.deaths; ++death_index) {
-            auto const location{events.death_locations[death_index]};
+            auto const location{locations[death_index]};
             using enum sim::EntityType;
-            switch (events.victims[death_index].entity_type()) {
+            switch (victims[death_index].entity_type()) {
                 case Missile:
                 case Mine:
                     break;
