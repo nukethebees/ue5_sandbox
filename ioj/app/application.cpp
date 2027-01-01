@@ -10,6 +10,7 @@
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
 #include <ioj/frame_array.h>
+#include <ioj/gpu_device.h>
 #include <ioj/input/input_actions.h>
 #include <ioj/input/input_system.h>
 #include <ioj/input/logical/actions.h>
@@ -41,9 +42,11 @@
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_vulkan.h>
+#include <vulkan/vulkan.h>
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <expected>
 #include <optional>
 #include <string_view>
@@ -294,13 +297,67 @@ auto Application::run_setup(int argc, char** argv) noexcept -> int {
         auto const names{SDL_Vulkan_GetInstanceExtensions(&count)};
         require(names != nullptr, SDL_GetError());
 
-        gpu_instance_ = GpuInstance{{names, count}};
+        FrameArray<char const*> extensions;
+        for (Uint32 i{}; i < count; ++i) {
+            extensions.push_back(names[i]);
+        }
+        extensions.push_back(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME);
+        gpu_instance_ = GpuInstance{extensions.view()};
 
         WindowSurface surface{gpu_instance_.handle(), window};
 
         presentation_.emplace(std::move(window), std::move(settings), std::move(surface));
     } else {
         gpu_instance_ = GpuInstance{GpuInstance::ExtensionsView{}};
+    }
+
+    auto const physical_device{select_physical_device(gpu_instance_.handle())};
+    require(physical_device != nullptr, "No discrete Vulkan GPU found");
+
+    auto const surface{presentation_ ? presentation_->surface.handle() : nullptr};
+    auto const queue_family{find_queue_family(physical_device, surface)};
+    require(queue_family.has_value(), "Selected GPU has no suitable queue family");
+
+    gpu_device_.create(physical_device, *queue_family, surface);
+
+    if (surface) {
+        VkPhysicalDeviceSurfaceInfo2KHR const surface_info{
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SURFACE_INFO_2_KHR,
+            .pNext = nullptr,
+            .surface = surface,
+        };
+
+        VkSurfaceCapabilities2KHR capabilities{
+            .sType = VK_STRUCTURE_TYPE_SURFACE_CAPABILITIES_2_KHR,
+            .pNext = nullptr,
+            .surfaceCapabilities = {},
+        };
+
+        auto const result{vkGetPhysicalDeviceSurfaceCapabilities2KHR(
+            physical_device, &surface_info, &capabilities)};
+
+        require(result == VK_SUCCESS, "Failed to query Vulkan surface capabilities");
+
+        VkSurfaceFormat2KHR surface_format{
+            .sType = VK_STRUCTURE_TYPE_SURFACE_FORMAT_2_KHR,
+            .pNext = nullptr,
+            .surfaceFormat = {},
+        };
+
+        std::uint32_t format_count{1};
+        auto const format_result{vkGetPhysicalDeviceSurfaceFormats2KHR(
+            physical_device, &surface_info, &format_count, &surface_format)};
+
+        require((format_result == VK_SUCCESS || format_result == VK_INCOMPLETE) &&
+                    format_count == 1,
+                "Failed to retrieve a Vulkan surface format");
+
+        VkSwapchainCreateInfoKHR swapchain_info{};
+        swapchain_info.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
+        swapchain_info.surface = surface;
+        swapchain_info.minImageCount = capabilities.surfaceCapabilities.minImageCount;
+        swapchain_info.imageFormat = surface_format.surfaceFormat.format;
+        swapchain_info.imageColorSpace = surface_format.surfaceFormat.colorSpace;
     }
 
     return 0;
