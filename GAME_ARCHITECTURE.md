@@ -79,11 +79,9 @@ flowchart TD
     L[LevelSim] -->|owns| T[Tick ScratchMemory]
     L -->|owns| P[Phase ScratchMemory]
     T --> TC["Coordinator ChunkResource<br/>Fire IDs and removal lists"]
-    T --> TW["Worker ChunkResources<br/>One per arena slot"]
     P --> PC["Coordinator ChunkResource<br/>Queries, navigation, traces and overlap counts"]
-    P --> PW["Worker ChunkResources<br/>One per arena slot"]
-    TC & TW -->|acquire pages| TP[Tick PageAllocator]
-    PC & PW -->|acquire pages| PP[Phase PageAllocator]
+    TC -->|acquire pages| TP[Tick PageAllocator]
+    PC -->|acquire pages| PP[Phase PageAllocator]
     TP --> TV[Tick VirtualRegion]
     PP --> PV[Phase VirtualRegion]
 
@@ -91,13 +89,10 @@ flowchart TD
     V[Independent virtual reservations] --> C[Virtual arrays and generated SoA tables]
 ```
 
-* Serial work uses the coordinator. Parallel queries write disjoint slices of preallocated buffers
-  or use stack storage. A callback needing worker scratch selects its current oneTBB slot inside
-  the callback, in the arena used to size the workers.
 * Reset phase scratch after each of Thinking, Action, Resolution and ResolutionCommit. Tick scratch
   survives all four phases and resets after tick completion, before event dispatch.
-* Once jobs have joined and all dependent containers and views are finished, reset every child
-  of that owner, then rewind its page allocator. Committed pages remain available for reuse.
+* Once all dependent containers and views are finished, reset the coordinator, then rewind its
+  page allocator. Committed pages remain available for reuse.
 
 ## Settings and configuration
 
@@ -161,7 +156,7 @@ flowchart LR
     Dense --> Turning[TurningOrientationsColumns]
     Dense --> Fixed[FixedOrientationsColumns]
     Motion -->|Fighter and Missile component pointers| Move[Integrate positions]
-    Turning -->|Fighter quaternion views and fractions| Turn[Parallel quaternion SLERP]
+    Turning -->|Fighter quaternion views and fractions| Turn[Quaternion SLERP]
     Motion <-->|PlayerShip| Controller[Player controller in Action]
     Turning <-->|PlayerShip| Controller
 ```

@@ -8,7 +8,6 @@ set(CLI11_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(CLI11_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory(cli11 EXCLUDE_FROM_ALL)
 
-add_subdirectory(oneTBB_integration EXCLUDE_FROM_ALL)
 
 if(WIN32)
   add_library(miniaudio STATIC EXCLUDE_FROM_ALL)

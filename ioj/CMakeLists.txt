@@ -47,7 +47,6 @@ target_link_libraries(ioj-common
   INTERFACE
     ioj::defaults
     ioj::core_headers
-    TBB::tbb
 )
 
 add_library(ioj STATIC)
