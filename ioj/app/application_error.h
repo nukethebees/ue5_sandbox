@@ -30,8 +30,7 @@ enum class ApplicationErrorKind : std::uint8_t {
     ReleaseLevelWorld = 10,
     AwaitReadiness = 11,
     SaveSettings = 12,
-    UnexpectedException = 13,
-    FileError = 14,
+    FileError = 13,
 };
 } // namespace ioj
 namespace ioj {
@@ -153,12 +152,12 @@ struct ErrorHandle : PackedValueBase<ErrorHandle, PackedStorage<std::uint32_t, 3
 } // namespace ioj
 namespace ioj {
 template <>
-inline constexpr auto enum_strings<ApplicationErrorKind, Name>{PackedStrings{
-    "LocateFiles\000LoadSettings\000SdlError\000StartEngine\000TickEngine\000ShutdownEngine\000Crit"
-    "icalEngineFailure\000LoadCatalog\000LoadLevel\000InitializeLevel\000ReleaseLevelWorld\000Await"
-    "Readiness\000SaveSettings\000UnexpectedException\000FileError",
-    std::array<std::uint8_t, 16>{
-        0, 12, 25, 34, 46, 57, 72, 94, 106, 116, 132, 150, 165, 178, 198, 208}}};
+inline constexpr auto enum_strings<ApplicationErrorKind, Name>{
+    PackedStrings{"LocateFiles\000LoadSettings\000SdlError\000StartEngine\000TickEngine\000Shutdown"
+                  "Engine\000CriticalEngineFailure\000LoadCatalog\000LoadLevel\000InitializeLevel"
+                  "\000ReleaseLevelWorld\000AwaitReadiness\000SaveSettings\000FileError",
+                  std::array<std::uint8_t, 15>{
+                      0, 12, 25, 34, 46, 57, 72, 94, 106, 116, 132, 150, 165, 178, 188}}};
 } // namespace ioj
 namespace std {
 template <>
