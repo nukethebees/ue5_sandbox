@@ -67,8 +67,8 @@ TEST(S7LevelDefinition, LexicalHandlesPreserveSharingAndLatchedRace) {
     EXPECT_EQ(logic.latches[0].when, 0);
     EXPECT_EQ(logic.latches[0].value, 2);
     ASSERT_EQ(logic.expressions[4].kind(), ExprKind::All);
-    EXPECT_EQ(logic.payloads.all[logic.expressions[4].index()].children,
-              (std::vector<ExprIndex>{0, 3}));
+    EXPECT_TRUE(std::ranges::equal(logic.payloads.all[logic.expressions[4].index()].children,
+                                   std::array<ExprIndex, 2>{0, 3}));
     ASSERT_EQ(logic.rules.size(), 2);
     ASSERT_EQ(logic.rules[0].effects[0].kind(), EffectKind::Win);
     EXPECT_EQ(logic.payloads.wins[logic.rules[0].effects[0].index()].team, Team::Blue);

@@ -55,8 +55,10 @@ TEST(Latches, UnsetUntilEnabledAndCommitted) {
 TEST(Latches, CapturesBothValuesOnlyOnceIncludingBeforeCommit) {
     for (bool const value : {false, true}) {
         Samples samples;
+        levels::NotExpr negation;
+        negation.children.push_back(1);
         auto const handles{
-            samples.compile(levels::AllExpr{}, levels::TimerElapsedExpr{0}, levels::NotExpr{{1}})};
+            samples.compile(levels::AllExpr{}, levels::TimerElapsedExpr{0}, std::move(negation))};
         auto& conditions{samples.conditions};
         auto const latch{conditions.add_latch({handles[0], handles[value ? 2 : 1]})};
         samples.evaluate();

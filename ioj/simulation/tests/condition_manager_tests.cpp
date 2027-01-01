@@ -1,3 +1,4 @@
+#include <ioj/levels/logic_indices.h>
 #include <ioj/levels/logic_payload_store.h>
 #include <ioj/memory/memory_resource.h>
 #include <ioj/sim/entities/entity_ledger.h>
@@ -6,14 +7,22 @@
 #include <ioj/sim/expressions/expr_compilation_context.h>
 #include <ioj/sim/expressions/expr_evaluation_context.h>
 #include <ioj/sim/expressions/timers.h>
+#include <ioj/virtual_array.h>
 
 #include <gtest/gtest.h>
 
 #include <array>
+#include <initializer_list>
 #include <span>
 
 namespace ioj::sim::expression_tests {
 using namespace ioj::levels;
+
+auto children(std::initializer_list<ExprIndex> indices) -> VirtualArray<ExprIndex> {
+    VirtualArray<ExprIndex> result;
+    result.push_back(std::span{indices});
+    return result;
+}
 
 TEST(Expressions, BooleanOperatorsEvaluateSharedLeavesInDependencyOrder) {
     EntityLedger ledger;
@@ -21,12 +30,12 @@ TEST(Expressions, BooleanOperatorsEvaluateSharedLeavesInDependencyOrder) {
     auto& scratch{memory::new_delete_resource()};
     LogicPayloadStore payloads;
     std::array const nodes{
-        payloads.add(AllExpr{{1, 2}}),
-        payloads.add(NotExpr{{3}}),
-        payloads.add(XorExpr{{3, 4, 4}}),
+        payloads.add(AllExpr{children({1, 2})}),
+        payloads.add(NotExpr{children({3})}),
+        payloads.add(XorExpr{children({3, 4, 4})}),
         payloads.add(TimerElapsedExpr{0}),
         payloads.add(TimerElapsedExpr{1}),
-        payloads.add(AnyExpr{{3, 4}}),
+        payloads.add(AnyExpr{children({3, 4})}),
         payloads.add(AllExpr{}),
         payloads.add(AnyExpr{}),
         payloads.add(XorExpr{}),
@@ -69,7 +78,7 @@ TEST(Expressions, LatchObservationsAndCompositesUseTheSameCycleSample) {
     std::array const nodes{
         payloads.add(AllExpr{}),
         payloads.add(LatchedTrueExpr{0}),
-        payloads.add(AllExpr{{1}}),
+        payloads.add(AllExpr{children({1})}),
         payloads.add(LatchedTrueExpr{1}),
         payloads.add(LatchedFalseExpr{0}),
     };
@@ -98,9 +107,9 @@ TEST(Expressions, SharedDagEvaluatesChildrenFirstWithoutRetiringSharedLeaves) {
     auto const first{timers.add()};
     auto const second{timers.add()};
     LogicPayloadStore payloads;
-    std::array const nodes{payloads.add(AllExpr{.children = {1, 2}}),
-                           payloads.add(AllExpr{.children = {3, 3, 4}}),
-                           payloads.add(AnyExpr{.children = {3, 4}}),
+    std::array const nodes{payloads.add(AllExpr{children({1, 2})}),
+                           payloads.add(AllExpr{children({3, 3, 4})}),
+                           payloads.add(AnyExpr{children({3, 4})}),
                            payloads.add(TimerElapsedExpr{0}),
                            payloads.add(TimerElapsedExpr{1})};
     std::array const timer_handles{first, second};
