@@ -5,13 +5,12 @@
 #include <ioj/sim/explosions/explosions.h>
 #include <ioj/sim/health_manager.h>
 #include <ioj/sim/levels/blast_kind.h>
+#include <ioj/sim/levels/simulation_frame_events.h>
 #include <ioj/sim/missiles/missiles.h>
 #include <ioj/sim/time/sim_clock.h>
 #include <ioj/virtual_array.h>
 
 #include <gtest/gtest.h>
-
-#include <array>
 
 namespace ioj::sim::tests {
 TEST(ExplosionSystem, DamageStacksAndHitsTouchingBoxesOnce) {
@@ -63,17 +62,15 @@ TEST(ExplosionPresentation, GroupsByResolutionTickAndFreezesWhilePaused) {
         advance_to(clock, SimulationPhase::ResolutionCommit);
         clock.complete_tick();
     }
-    std::array<ExplosionEvent, 2> const blasts{
-        {{{1, 2, 3}, BlastKind::Mine}, {{4, 5, 6}, BlastKind::Missile}}};
-    std::array<FrameEventCounts, 3> ticks{};
-    ticks[1].explosions = 1;
-    ticks[2].explosions = 2;
-    presentation::FrameEvents events{};
-    events.ticks = ticks;
-    events.explosions = blasts;
+    SimulationFrameEvents events{};
+    events.explosions.push_back({{1, 2, 3}, BlastKind::Mine});
+    events.explosions.push_back({{4, 5, 6}, BlastKind::Missile});
+    events.ticks.push_back({});
+    events.ticks.push_back({.explosions = 1});
+    events.ticks.push_back({.explosions = 2});
     auto const frame{effects.update(clock, events)};
     ASSERT_EQ(frame.spawns.size(), 2U);
-    EXPECT_EQ(frame.spawns[0].centre, blasts[0].location);
+    EXPECT_EQ(frame.spawns[0].centre, events.explosions[0].location);
     EXPECT_NE(frame.spawns[0].configuration, frame.spawns[1].configuration);
     ASSERT_EQ(frame.ranges.size(), 2U);
     EXPECT_FLOAT_EQ(frame.ranges[0].spawn_time, 0.5f);

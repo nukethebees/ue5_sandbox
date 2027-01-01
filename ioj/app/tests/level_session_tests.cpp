@@ -1,5 +1,5 @@
-#include <ioj/bridge/level_frame.h>
 #include <ioj/levels/collision_grid_geometry.h>
+#include <ioj/presentation/hud_model.h>
 #include <ioj/sim/levels/level_result.h>
 #include <ioj/sim/levels/level_sim.h>
 #include <ioj/sim/levels/level_sim_init_data.h>
@@ -52,14 +52,13 @@ TEST(LevelSession, ImmediateResumeWaitsOnlyForTheQueuedSimulationPause) {
     EXPECT_EQ(simulation.clock().get_completed_ticks().value(), 1u);
 }
 
-TEST(LevelFrame, EmptyLevelHasNoPlayerOrVictims) {
+TEST(LevelSession, EmptyLevelHasNoPlayerOrVictims) {
     auto data{level_data()};
     data.lasers.n_preallocated_instances = {};
     std::optional<sim::LevelResult> initial_result;
     sim::LevelSim simulation{std::move(data), initial_result};
-    auto const frame{bridge::level_frame(simulation)};
 
-    EXPECT_FALSE(frame.player);
-    EXPECT_TRUE(frame.events.victims.empty());
+    EXPECT_FALSE(presentation::sample_player_hud(simulation));
+    EXPECT_EQ(simulation.frame_events().deaths.size(), 0u);
 }
 }

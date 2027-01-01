@@ -1,6 +1,6 @@
 #include "support/simulation_test_support.h"
-#include <ioj/bridge/level_frame.h>
 #include <ioj/levels/collision_grid_geometry.h>
+#include <ioj/presentation/hud_model.h>
 #include <ioj/sim/entities/entity_tables.h>
 #include <ioj/sim/entities/health_type.h>
 #include <ioj/sim/entities/ship_health.h>
@@ -349,7 +349,7 @@ TEST(PlayerFlight, LethalContactPublishesAtResolutionAndStoppedAdvanceClearsDeat
     ASSERT_NE(retired, nullptr);
     EXPECT_EQ(retired->entity_id(), id);
 
-    EXPECT_FALSE(bridge::level_frame(simulation).player);
+    EXPECT_FALSE(presentation::sample_player_hud(simulation));
 
     auto const result{simulation.stop_run(RunOutcome::make_quit())};
     ASSERT_TRUE(result);
@@ -358,7 +358,7 @@ TEST(PlayerFlight, LethalContactPublishesAtResolutionAndStoppedAdvanceClearsDeat
     simulation.advance(0.0);
     EXPECT_EQ(events.deaths.size(), 0u);
 
-    EXPECT_FALSE(bridge::level_frame(simulation).player);
+    EXPECT_FALSE(presentation::sample_player_hud(simulation));
 }
 
 TEST(PlayerFlight, HeldBoostStartsOnlyWhenBrakeReleases) {

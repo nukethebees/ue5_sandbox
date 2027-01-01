@@ -1,7 +1,7 @@
 #include "support/simulation_test_support.h"
-#include <ioj/bridge/level_frame.h>
 #include <ioj/presentation/hud_model.h>
 #include <ioj/sim/entities/team_entity_array.h>
+#include <ioj/sim/levels/level_sim.h>
 #include <ioj/vector_value_math.h>
 
 #include <numbers>
@@ -64,26 +64,28 @@ TEST(HudModel, PlayerStatusAndFlightRetainPayloads) {
     WorldlessSimulationTest harness{std::move(data).compile()};
 
     presentation::HudModel hud;
-    auto const initial{bridge::level_frame(harness.simulation())};
-    hud.initialise(initial.entity_counts, initial.player);
+    auto const& simulation{harness.simulation()};
+    auto const initial{presentation::sample_player_hud(simulation)};
+    ASSERT_TRUE(initial);
+    auto counts{simulation.entity_ledger().count_alive_per_team_and_type()};
+    hud.initialise(counts, initial);
     ASSERT_TRUE(hud.player_data());
     EXPECT_EQ(hud.player_data()->health.health.value(), 37);
     EXPECT_EQ(hud.player_data()->health.max_health.value(), 100);
 
     auto const& aim_socket{hud.player_data()->aim_socket};
-    EXPECT_EQ(aim_socket, initial.player->aim_socket);
+    EXPECT_EQ(aim_socket, initial->aim_socket);
     EXPECT_TRUE(almost_equal(aim_socket.location, Vector3f{10.f, 21.f, 31.f}, 1.e-5f));
     EXPECT_TRUE(almost_equal(aim_socket.forward(), Vector3f{0.f, 1.f, 0.f}, 1.e-5f));
 
-    auto counts{initial.entity_counts};
     counts[player.team, EntityType::PlayerShip] = 0;
     auto const changes{hud.advance(0.25, counts, std::nullopt)};
     EXPECT_TRUE(changes.entity_counts());
     EXPECT_FALSE(changes.player_status());
     EXPECT_FALSE(changes.player_flight());
     ASSERT_TRUE(hud.player_data());
-    EXPECT_EQ(hud.player_data()->health, initial.player->health);
-    EXPECT_EQ(hud.player_data()->aim_socket, initial.player->aim_socket);
+    EXPECT_EQ(hud.player_data()->health, initial->health);
+    EXPECT_EQ(hud.player_data()->aim_socket, initial->aim_socket);
 }
 
 }
