@@ -96,7 +96,8 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation) {
         ->transform(CLI::Validator{normalize_window_coordinate, ""})
         ->type_name("X Y");
 
-    app.require_subcommand(0, 1);
+    app.require_subcommand(1);
+    app.failure_message(CLI::FailureMessage::help);
     auto* const reset{app.add_subcommand("reset", "Delete personal preferences and exit")
                           ->fallthrough()
                           ->require_subcommand(1)};
@@ -164,10 +165,6 @@ auto parse_cli_args(int argc, char** argv) noexcept -> CliResult try {
 
     try {
         app.parse(argc, argv);
-        if (args.command == CliCommand::MainMenu &&
-            args.launch_display_mode == LaunchDisplayMode::Headless) {
-            throw CLI::ValidationError("--display-mode", "the main menu requires a visible window");
-        }
         if (app.count("--window-position") && args.launch_display_mode &&
             *args.launch_display_mode != LaunchDisplayMode::Windowed) {
             throw CLI::ValidationError("--window-position", "requires a windowed display");

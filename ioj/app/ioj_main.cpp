@@ -7,14 +7,13 @@
 #include "app/cli_args.h"
 #include "app/engine.h"
 #include "app/game_paths.h"
-#include "app/run_mode.h"
 #include "app/window.h"
 #include <ioj/constrained_numbers.h>
 #include <ioj/duration.h>
 #include <ioj/file_manager.h>
 #include <ioj/files.h>
-#include <ioj/levels/authoring/definition_catalog.h>
 #include <ioj/levels/authoring/level_parser.h>
+#include <ioj/levels/authoring/script_file.h>
 #include <ioj/paths.h>
 #include <ioj/profiling/executable_lifetime.h>
 #include <ioj/s7/sources.h>
@@ -191,7 +190,7 @@ auto run_game(CliArgs args,
     settings.load(sources, scripts_directory.as_view(), preferences, desktop, requested_mode);
 
     if (auto display{
-            initial_display(requested_mode, args.initial_window_size, settings.saved_display())}) {
+            initial_display(requested_mode, args.initial_window_size, settings.display())}) {
         if (display->mode == GameWindowMode::Windowed &&
             args.initial_window_position != WindowPosition{}) {
             window.set_position(args.initial_window_position);
@@ -200,13 +199,13 @@ auto run_game(CliArgs args,
         settings.set_running_display(window.configure(*display));
     }
 
-    Application application{errors,
-                            std::move(window),
-                            std::move(sources),
-                            std::move(settings),
-                            benchmark ? RunMode::Benchmark : RunMode::Play};
-
-    application.run(args, strings);
+    auto const path{benchmark                             ? args.benchmark.level_path
+                    : args.command == CliCommand::Observe ? args.observe.level
+                                                          : args.play.level};
+    auto ast{levels::authoring::read_script_file(sources, path, std::nullopt, "level-definition")};
+    auto definition{levels::authoring::parse_level(ast, ast.root, strings)};
+    Application application{std::move(window), std::move(settings)};
+    application.run(args, definition);
     return std::nullopt;
 }
 }

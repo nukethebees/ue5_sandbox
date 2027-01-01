@@ -8,39 +8,7 @@ set(CLI11_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(CLI11_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory(cli11 EXCLUDE_FROM_ALL)
 
-
 if(WIN32)
-  add_library(miniaudio STATIC EXCLUDE_FROM_ALL)
-  target_sources(miniaudio
-    PRIVATE
-      miniaudio/miniaudio.c
-  )
-  target_include_directories(miniaudio SYSTEM
-    PUBLIC
-      "${CMAKE_CURRENT_SOURCE_DIR}/miniaudio"
-  )
-  target_link_libraries(miniaudio
-    PRIVATE
-      ioj::asan
-  )
-
-  add_library(imgui STATIC EXCLUDE_FROM_ALL)
-  target_sources(imgui
-    PRIVATE
-      imgui/imgui.cpp
-      imgui/imgui_draw.cpp
-      imgui/imgui_tables.cpp
-      imgui/imgui_widgets.cpp
-  )
-  target_include_directories(imgui SYSTEM
-    PUBLIC
-      "${CMAKE_CURRENT_SOURCE_DIR}/imgui"
-  )
-  target_link_libraries(imgui
-    PRIVATE
-      ioj::asan
-  )
-
   if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|x86_64)$")
     set(SDL_CPU_X64 ON CACHE BOOL "Detected architecture X64" FORCE)
   endif()

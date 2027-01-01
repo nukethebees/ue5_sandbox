@@ -17,7 +17,7 @@
 #endif
 
 namespace ioj {
-enum class CliCommand : std::uint8_t { MainMenu, Play, Observe, Benchmark, Reset };
+enum class CliCommand : std::uint8_t { Play, Observe, Benchmark, Reset };
 
 struct BenchmarkArgs {
     std::string_view level_path{};
@@ -35,7 +35,7 @@ struct ObserveArgs {
 };
 
 struct CliArgs {
-    CliCommand command{CliCommand::MainMenu};
+    CliCommand command{};
     PlayArgs play;
     ObserveArgs observe;
     BenchmarkArgs benchmark;
