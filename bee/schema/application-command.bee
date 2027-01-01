@@ -1,0 +1,13 @@
+(define application-command-bits 32u32)
+(define loop-control-bits 3u32)
+(define command-payload-bits (- application-command-bits loop-control-bits))
+
+(tagged-union application-command
+  (tag loop-control :bit-width loop-control-bits)
+  (case quit)
+  (case toggle-fullscreen)
+  (case synchronize-resize))
+
+(export-cpp
+  (header "ioj/app/application_command.h"
+    (namespace "ioj" application-command)))

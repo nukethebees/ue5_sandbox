@@ -39,6 +39,7 @@ target_sources(ioj
   PRIVATE
     ioj_main.cpp
     application.cpp
+    application_command_manager.cpp
     application_errors.cpp
     engine.cpp
     game_paths.cpp

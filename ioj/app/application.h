@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/application_command_manager.h"
 #include "app/window.h"
 #include <ioj/gpu_device.h>
 #include <ioj/gpu_instance.h>
@@ -44,6 +45,7 @@ class Application {
     void run(CliArgs const& args, levels::LevelDefinition const& definition);
   private:
     std::optional<Presentation> presentation_;
+    ApplicationCommandManager commands_;
 };
 }
 

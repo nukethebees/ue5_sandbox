@@ -169,6 +169,7 @@ set(sandbox_code
   ${schema}/player-input.bee
   ${schema}/string-id.bee
   ${schema}/application-error.bee
+  ${schema}/application-command.bee
   ${schema}/s7-presentation-settings.bee
   ${schema}/s7-starfield-settings.bee
   ${schema}/simulation-settings.bee
