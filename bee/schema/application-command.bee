@@ -8,6 +8,13 @@
   (case toggle-fullscreen)
   (case synchronize-resize))
 
+(tagged-union command-dispatch-result
+  (tag command-dispatch-result-kind)
+  (case quit)
+  (case continue)
+  (case launch-level u16))
+
 (export-cpp
+  (header "ioj/app/command_dispatch_result.h" (namespace "ioj" command-dispatch-result))
   (header "ioj/app/application_command.h"
     (namespace "ioj" application-command)))
