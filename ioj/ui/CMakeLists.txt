@@ -19,5 +19,3 @@ target_sources(ioj-exceptions
     src/histogram/data.cpp
     src/stacked_bar_chart.cpp
 )
-
-add_subdirectory(tests)

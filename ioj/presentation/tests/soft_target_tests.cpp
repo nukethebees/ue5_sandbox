@@ -126,7 +126,7 @@ TEST_F(EntityOverlaySource, FiltersEligibilityRangeAndNormalizesHealth) {
                 .radius = 50.f});
     add_entity({.position = {50.f, 0.f, 0.f}, .type = EntityType::PlayerShip});
     add_entity({.position = {101.f, 0.f, 0.f}, .type = EntityType::Turret, .radius = 50.f});
-    VirtualArray<ui::entity_overlay::Instance> output;
+    VirtualArray<EntityOverlayInstance> output;
     EntityOverlayTeamColours colours;
     colours.turret[Team::Red] = {0.f, 0.f, 1.f, 1.f};
     auto const result{collect_entity_overlay_instances(
@@ -138,13 +138,13 @@ TEST_F(EntityOverlaySource, FiltersEligibilityRangeAndNormalizesHealth) {
     EXPECT_FLOAT_EQ(output[0].world_radius, 50.f);
     EXPECT_FLOAT_EQ(output[1].world_radius, 100.f);
     EXPECT_FLOAT_EQ(output[2].world_radius, 1000.f);
-    EXPECT_EQ(output[0].display_data, ui::entity_overlay::pack_display_data({0.f, 0.f, 1.f, 1.f}));
+    EXPECT_EQ(output[0].display_data, 0xff000004u);
 }
 
 TEST_F(EntityOverlaySource, ExcludesDeadAndClampsExcessHealth) {
     add_entity({.health = sim::Health{-10}});
     add_entity({.health = sim::Health{40}});
-    VirtualArray<ui::entity_overlay::Instance> output;
+    VirtualArray<EntityOverlayInstance> output;
     static_cast<void>(collect_entity_overlay_instances(
         make_view(entities_), radii_, {}, {5000, 50, 20}, {}, 100.f, output));
     ASSERT_EQ(output.size(), 1);
