@@ -1,0 +1,68 @@
+#pragma once
+
+#include "app/application_error.h"
+#include <ioj/files.h>
+#include <ioj/string_view.h>
+#include <ioj/strings.h>
+#include <ioj/virtual_array.h>
+
+#include <string_view>
+
+namespace ioj {
+namespace detail {
+struct FileError {
+    StringId id;
+    ioj::FileError code;
+};
+}
+
+class ApplicationErrors {
+  public:
+    explicit ApplicationErrors(Strings& strings) noexcept
+        : strings_{strings} {}
+
+    auto add(ApplicationErrorKind kind,
+             ApplicationErrorSeverity severity,
+             std::string_view message) noexcept -> ErrorHandle {
+        auto const handle{ErrorHandle{errors_.size()}};
+        errors_.emplace_back(kind, severity, strings_.intern(message));
+        return handle;
+    }
+
+    auto warn(ApplicationErrorKind kind, std::string_view message) noexcept -> ErrorHandle {
+        return add(kind, ApplicationErrorSeverity::Warning, message);
+    }
+
+    auto fatal(ApplicationErrorKind kind, std::string_view message) noexcept -> ErrorHandle {
+        return add(kind, ApplicationErrorSeverity::Fatal, message);
+    }
+
+    auto add_file_error(std::string_view path, FileError code) noexcept -> ErrorHandle {
+        auto const handle{ErrorHandle{errors_.size()}};
+        auto const id{strings_.intern(path)};
+
+        file_errors_.emplace_back(detail::FileError{id, code});
+        errors_.emplace_back(ApplicationErrorKind::FileError, ApplicationErrorSeverity::Fatal, id);
+
+        return handle;
+    }
+
+    auto has_fatal() noexcept -> bool {
+        while (checked_ < errors_.size()) {
+            if (errors_[checked_].severity() == ApplicationErrorSeverity::Fatal) {
+                return true;
+            }
+            ++checked_;
+        }
+        return false;
+    }
+
+    void report() const;
+
+  private:
+    Strings& strings_;
+    VirtualArray<ApplicationError> errors_;
+    VirtualArray<detail::FileError> file_errors_;
+    VirtualArray<ApplicationError>::size_type checked_{};
+};
+}

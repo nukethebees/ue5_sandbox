@@ -39,6 +39,7 @@ target_sources(ioj
   PRIVATE
     ioj_main.cpp
     application.cpp
+    application_errors.cpp
     engine.cpp
     window.cpp
     windows/system.cpp
