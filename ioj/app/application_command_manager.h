@@ -4,6 +4,7 @@
 #include <ioj/input/logical/actions.h>
 #include <ioj/virtual_array.h>
 
+#include <cassert>
 #include <cstdint>
 
 namespace ioj {
@@ -14,14 +15,18 @@ enum class DispatchResult : std::uint8_t {
 
 class ApplicationCommandManager {
   public:
+    auto remaining_commands() const noexcept -> std::span<ApplicationCommand const> {
+        return std::span{commands_}.subspan(idx_);
+    }
+    void consume(std::uint32_t const n) noexcept {
+        idx_ += n;
+        assert(idx_ <= commands_.size());
+    }
+
     auto empty() const noexcept -> bool;
-    void quit();
-    void toggle_fullscreen();
-    void synchronize_resize();
-
-    // Outside requires a request output. Only Launch writes it.
-    auto dispatch() -> DispatchResult;
-
+    void quit() noexcept;
+    void toggle_fullscreen() noexcept;
+    void synchronize_resize() noexcept;
   private:
     std::uint32_t idx_{0};
     VirtualArray<ApplicationCommand> commands_;

@@ -39,8 +39,9 @@ struct Presentation {
     InputSystem input{settings.application().observer};
     presentation::LevelPresentationSystems systems;
 
-    auto process_input(double seconds, sim::LevelSim& simulation, levels::ControlContext context)
-        -> bool;
+    auto process_input(double seconds,
+                       sim::LevelSim& simulation,
+                       levels::ControlContext context) noexcept -> bool;
 };
 
 class Application {
@@ -52,11 +53,13 @@ class Application {
     static auto create(CliArgs const& args,
                        GamePaths const& paths,
                        s7::S7Sources& sources,
-                       ApplicationErrors& errors) -> std::expected<Application, ErrorHandle>;
+                       ApplicationErrors& errors) noexcept
+        -> std::expected<Application, ErrorHandle>;
 
-    void run(CliArgs const& args, levels::LevelDefinition const& definition);
+    void run(CliArgs const& args, levels::LevelDefinition const& definition) noexcept;
   private:
-    void run_level(CliArgs const& args, levels::LevelDefinition const& definition);
+    void run_level(CliArgs const& args, levels::LevelDefinition const& definition) noexcept;
+    auto dispatch_commands() noexcept -> DispatchResult;
 
     std::optional<Presentation> presentation_;
     ApplicationCommandManager commands_;

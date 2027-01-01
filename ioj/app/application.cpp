@@ -65,7 +65,8 @@ auto input_context(sim::LevelSim const& simulation, levels::ControlContext conte
 auto Application::create(CliArgs const& args,
                          GamePaths const& paths,
                          s7::S7Sources& sources,
-                         ApplicationErrors& errors) -> std::expected<Application, ErrorHandle> {
+                         ApplicationErrors& errors) noexcept
+    -> std::expected<Application, ErrorHandle> {
     if (args.launch_display_mode == LaunchDisplayMode::Headless) {
         return std::expected<Application, ErrorHandle>{std::in_place};
     }
@@ -108,11 +109,45 @@ auto Application::create(CliArgs const& args,
         std::in_place, std::move(window), std::move(settings)};
 }
 
-void Application::run(CliArgs const& args, levels::LevelDefinition const& definition) {
+auto Application::dispatch_commands() noexcept -> DispatchResult {
+    auto const cmds{commands_.remaining_commands()};
+    std::uint32_t i{0};
+
+    for (auto const cmd : cmds) {
+        switch (cmd.kind()) {
+            case ApplicationCommandKind::ToggleFullscreen:
+                ++i;
+                break;
+            case ApplicationCommandKind::SynchronizeResize:
+                ++i;
+                break;
+            case ApplicationCommandKind::Quit:
+                ++i;
+                commands_.consume(i);
+                return DispatchResult::Quit;
+        }
+        break;
+    }
+
+    commands_.consume(i);
+    return DispatchResult::Continue;
+}
+
+void Application::run(CliArgs const& args, levels::LevelDefinition const& definition) noexcept {
+    auto const cmd{dispatch_commands()};
+
+    switch (cmd) {
+        case DispatchResult::Quit:
+            return;
+        default:
+            break;
+    }
+
     run_level(args, definition);
 }
 
-void Application::run_level(CliArgs const& args, levels::LevelDefinition const& definition) {
+void Application::run_level(CliArgs const& args,
+                            levels::LevelDefinition const& definition) noexcept {
     if (presentation_) {
         presentation_->window.show(presentation_->settings);
     }
@@ -169,7 +204,7 @@ void Application::run_level(CliArgs const& args, levels::LevelDefinition const& 
         while (!result) {
             IOJ_PROFILE_SCOPE("Application::run::frame");
 
-            if (commands_.dispatch() == DispatchResult::Quit) {
+            if (dispatch_commands() == DispatchResult::Quit) {
                 break;
             }
 
@@ -193,7 +228,7 @@ void Application::run_level(CliArgs const& args, levels::LevelDefinition const& 
         while (!result) {
             IOJ_PROFILE_SCOPE("Application::run::frame");
 
-            if (commands_.dispatch() == DispatchResult::Quit) {
+            if (dispatch_commands() == DispatchResult::Quit) {
                 break;
             }
 
@@ -204,7 +239,7 @@ void Application::run_level(CliArgs const& args, levels::LevelDefinition const& 
 
 auto Presentation::process_input(double seconds,
                                  sim::LevelSim& simulation,
-                                 levels::ControlContext context) -> bool {
+                                 levels::ControlContext context) noexcept -> bool {
     IOJ_PROFILE_SCOPE("Presentation::process_input");
     auto& sdl_window{*window.sdl_window()};
     auto const events{input.poll(sdl_window, devices)};
