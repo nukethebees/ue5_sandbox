@@ -1,12 +1,15 @@
 (define application-command-bits 32u32)
 (define application-command-kind-bits 3u32)
-(define command-payload-bits (- application-command-bits application-command-kind-bits))
+
+(define command-payload-bits 
+  (- application-command-bits application-command-kind-bits))
 
 (tagged-union application-command
   (tag application-command-kind :bit-width application-command-kind-bits)
   (case quit)
   (case toggle-fullscreen)
-  (case synchronize-resize))
+  (case synchronize-resize)
+  (case launch-level u32))
 
 (tagged-union command-dispatch-result
   (tag command-dispatch-result-kind)

@@ -1,125 +1,20 @@
 #include "ioj_main.h"
 
 #include "app/application.h"
-#include "app/application_error.h"
-#include "app/application_errors.h"
 #include "app/cli.h"
-#include "app/cli_args.h"
-#include "app/engine.h"
-#include "app/game_paths.h"
-#include <ioj/file_manager.h>
-#include <ioj/files.h>
-#include <ioj/frame_array.h>
-#include <ioj/levels/authoring/level_parser.h>
-#include <ioj/levels/authoring/script_file.h>
-#include <ioj/levels/level_definition.h>
-#include <ioj/paths.h>
-#include <ioj/profiling/executable_lifetime.h>
-#include <ioj/s7/sources.h>
-#include <ioj/strings.h>
 
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_main.h>
 
-#include <expected>
-#include <optional>
-#include <string_view>
-
 namespace ioj {
-namespace {
-auto select_level(FileManager& files,
-                  ApplicationErrors& errors,
-                  std::string_view input,
-                  std::string_view project,
-                  bool benchmark) -> std::expected<std::string_view, ErrorHandle> {
-    auto const id{files.register_path(input)};
-    auto const absolute{
-        input.starts_with("\\\\") || input.starts_with("//") ||
-        (input.size() >= 3 && input[1] == ':' && (input[2] == '/' || input[2] == '\\'))};
-    FrameArray<char> joined;
-    auto selected{absolute || benchmark ? id
-                                        : files.register_path(paths::join(project, input, joined))};
-    auto file{files.open_read(selected)};
-    if (!file && benchmark && !absolute) {
-        if (!is_missing(file.error())) {
-            auto const status{files.attributes(id)};
-            if (!status || !status->directory()) {
-                return std::unexpected{errors.add_file_error(input, file.error())};
-            }
-        }
-
-        selected = files.register_path(paths::join(project, input, joined));
-        file = files.open_read(selected);
-    }
-    if (!file) {
-        return std::unexpected{errors.add_file_error(files.path(selected), file.error())};
-    }
-
-    FrameArray<char> buffer;
-    auto const path{absolute_path(files.path(selected), buffer)};
-    if (!path) {
-        return std::unexpected{errors.add_file_error(files.path(selected), path.error())};
-    }
-
-    return files.path(files.register_path(*path));
-}
-
-auto run_game(CliArgs const& args, Strings& strings, ApplicationErrors& errors)
-    -> std::optional<ErrorHandle> {
-    s7::S7Sources sources;
-    auto& files{sources.files()};
-    GamePaths game_paths{};
-    if (auto err{game_paths.create(strings, files, errors, args)}) {
-        return *err;
-    }
-
-    auto const preferences{game_paths.preferences_path};
-    if (args.command == CliCommand::Reset) {
-        if (auto result{files.remove_file(preferences)}; !result) {
-            return errors.add_file_error(files.path(preferences), result.error());
-        }
-        return std::nullopt;
-    }
-
-    auto const benchmark{args.command == CliCommand::Benchmark};
-    auto const input_level{strings.view(args.get_level())};
-    auto const path{select_level(
-        files, errors, input_level, files.path(game_paths.project_directory), benchmark)};
-    if (!path) {
-        return path.error();
-    }
-
-    auto ast{levels::authoring::read_script_file(sources, *path, std::nullopt, "level-definition")};
-    auto definition{levels::authoring::parse_level(ast, ast.root, strings)};
-
-    auto application{Application::create(args, game_paths, sources, errors)};
-    if (!application) {
-        return application.error();
-    }
-
-    application->run(args, definition);
-    return std::nullopt;
-}
-}
-
 auto main(int argc, char** argv) -> int {
     SDL_SetMainReady();
-
     attach_parent_console();
 
-    Strings strings;
-    auto cli_args{parse_cli_args(argc, argv, strings)};
-    if (!cli_args) {
-        return cli_args.error();
-    }
+    auto const game_err_code{Application{}.run(argc, argv)};
 
-    profiling::ExecutableLifetime const profiler{cli_args->profiling};
-    ApplicationErrors errors{strings};
-
-    run_game(*cli_args, strings, errors);
-
-    errors.report();
     SDL_Quit();
-    return errors.has_fatal() ? 1 : 0;
+
+    return game_err_code;
 }
 }

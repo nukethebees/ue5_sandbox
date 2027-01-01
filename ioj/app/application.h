@@ -2,7 +2,11 @@
 
 #include "app/application_command_manager.h"
 #include "app/application_error.h"
+#include "app/application_errors.h"
+#include "app/command_dispatch_result.h"
+#include "app/game_paths.h"
 #include "app/window.h"
+#include "cli_args.h"
 #include <ioj/gpu_device.h>
 #include <ioj/gpu_instance.h>
 #include <ioj/input/input_system.h>
@@ -14,6 +18,7 @@
 #include <ioj/s7/sources.h>
 #include <ioj/settings/player_settings.h>
 #include <ioj/sim/levels/level_sim.h>
+#include <ioj/strings.h>
 
 #include <expected>
 #include <optional>
@@ -47,22 +52,25 @@ struct Presentation {
 class Application {
   public:
     Application() = default;
-    Application(Window&& window, PlayerSettings&& settings)
-        : presentation_{std::in_place, std::move(window), std::move(settings)} {}
 
-    static auto create(CliArgs const& args,
-                       GamePaths const& paths,
-                       s7::S7Sources& sources,
-                       ApplicationErrors& errors) noexcept
-        -> std::expected<Application, ErrorHandle>;
-
-    void run(CliArgs const& args, levels::LevelDefinition const& definition) noexcept;
+    auto run(int argc, char** argv) noexcept -> int;
   private:
-    void run_level(CliArgs const& args, levels::LevelDefinition const& definition) noexcept;
-    auto dispatch_commands() noexcept -> DispatchResult;
+    auto run_setup(int argc, char** argv) noexcept -> int;
 
+    void queue_level(LaunchRequest request) noexcept;
+    void run_level(levels::LevelDefinition const& definition) noexcept;
+    auto main_loop() noexcept -> int;
+
+    auto dispatch_command() noexcept -> CommandDispatchResult;
+
+    GamePaths game_paths_{};
+    s7::S7Sources sources_;
+    Strings strings_{};
+    ApplicationErrors errors_{strings_};
+    CliArgs cli_args_{};
     std::optional<Presentation> presentation_;
     ApplicationCommandManager commands_;
+    VirtualArray<levels::LevelDefinition> level_definitions_;
 };
 }
 

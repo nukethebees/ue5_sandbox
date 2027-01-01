@@ -7,6 +7,7 @@
 #include "ioj/min_max.h"
 #include "ioj/packed_value.h"
 
+#include <cassert>
 #include <compare>
 #include <cstdint>
 namespace ioj {
@@ -15,19 +16,22 @@ enum class ApplicationCommandKind : std::uint8_t {
     Quit = 0,
     ToggleFullscreen = 1,
     SynchronizeResize = 2,
+    LaunchLevel = 3,
 };
 } // namespace ioj
 namespace ioj {
 template <>
 inline constexpr MinMax<ApplicationCommandKind> enum_range<ApplicationCommandKind>{
-    ApplicationCommandKind::Quit, ApplicationCommandKind::SynchronizeResize};
+    ApplicationCommandKind::Quit, ApplicationCommandKind::LaunchLevel};
 } // namespace ioj
 namespace ioj {
-struct ApplicationCommand : PackedValueBase<ApplicationCommand, PackedStorage<std::uint8_t, 3>{}> {
+struct ApplicationCommand
+    : PackedValueBase<ApplicationCommand, PackedStorage<std::uint64_t, 35>{}> {
   public:
-    using Base = PackedValueBase<ApplicationCommand, PackedStorage<std::uint8_t, 3>{}>;
+    using Base = PackedValueBase<ApplicationCommand, PackedStorage<std::uint64_t, 35>{}>;
     using packed_integer_tag = packed::IntegerTag;
-    static constexpr PackedField<storage_type, ApplicationCommandKind, 0, 3> kind_layout{};
+    static constexpr PackedField<storage_type, ApplicationCommandKind, 32, 3> kind_layout{};
+    static constexpr PackedField<storage_type, std::uint32_t, 0, 32> launch_level_layout{};
     constexpr ApplicationCommand() noexcept = delete;
     [[nodiscard]] constexpr auto operator<=>(ApplicationCommand const&) const noexcept = default;
     [[nodiscard]] static constexpr bool is_valid_kind(ApplicationCommandKind const value) noexcept {
@@ -36,9 +40,15 @@ struct ApplicationCommand : PackedValueBase<ApplicationCommand, PackedStorage<st
     [[nodiscard]] constexpr ApplicationCommandKind kind() const noexcept {
         return extract<decltype(kind_layout)>();
     }
+    [[nodiscard]] constexpr std::uint32_t launch_level() const noexcept {
+        assert((extract<decltype(kind_layout)>() == ApplicationCommandKind::LaunchLevel));
+        return extract<decltype(launch_level_layout)>();
+    }
     [[nodiscard]] constexpr bool is_valid() const noexcept {
         return Base::is_valid() &&
-               extract<decltype(kind_layout)>() <= ApplicationCommandKind::SynchronizeResize;
+               ((extract<decltype(kind_layout)>() <= ApplicationCommandKind::SynchronizeResize &&
+                 extract<PackedField<storage_type, storage_type, 0, 32>>() == 0) ||
+                extract<decltype(kind_layout)>() == ApplicationCommandKind::LaunchLevel);
     }
     [[nodiscard]] static constexpr ApplicationCommand make_quit() noexcept {
         return from_raw(packed_pack<decltype(kind_layout)>(ApplicationCommandKind::Quit));
@@ -50,6 +60,12 @@ struct ApplicationCommand : PackedValueBase<ApplicationCommand, PackedStorage<st
     [[nodiscard]] static constexpr ApplicationCommand make_synchronize_resize() noexcept {
         return from_raw(
             packed_pack<decltype(kind_layout)>(ApplicationCommandKind::SynchronizeResize));
+    }
+    [[nodiscard]] static constexpr ApplicationCommand
+        make_launch_level(std::uint32_t const launch_level_value) noexcept {
+        return from_raw(static_cast<storage_type>(
+            packed_pack<decltype(kind_layout)>(ApplicationCommandKind::LaunchLevel) |
+            packed_pack<decltype(launch_level_layout)>(launch_level_value)));
     }
 };
 } // namespace ioj

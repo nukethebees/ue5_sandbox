@@ -2,17 +2,25 @@
 
 #include "app/application_errors.h"
 #include "app/cli_args.h"
+#include "app/engine.h"
 #include "app/game_paths.h"
 #include "app/window.h"
 #include <ioj/constrained_numbers.h>
 #include <ioj/duration.h>
+#include <ioj/file_manager.h>
+#include <ioj/files.h>
+#include <ioj/frame_array.h>
 #include <ioj/input/input_actions.h>
 #include <ioj/input/input_system.h>
 #include <ioj/input/logical/actions.h>
 #include <ioj/input/observer_speed.h>
+#include <ioj/levels/authoring/level_parser.h>
+#include <ioj/levels/authoring/script_file.h>
 #include <ioj/levels/control_context.h>
 #include <ioj/levels/launch_options.h>
+#include <ioj/paths.h>
 #include <ioj/presentation/level_presentation_systems.h>
+#include <ioj/profiling/executable_lifetime.h>
 #include <ioj/profiling/scope.h>
 #include <ioj/settings/game_window_mode.h>
 #include <ioj/settings/launch_display_mode.h>
@@ -36,6 +44,7 @@
 #include <chrono>
 #include <expected>
 #include <optional>
+#include <string_view>
 #include <utility>
 
 namespace ioj {
@@ -60,102 +69,240 @@ auto input_context(sim::LevelSim const& simulation, levels::ControlContext conte
 
     return InputContext::Inactive;
 }
-}
 
-auto Application::create(CliArgs const& args,
-                         GamePaths const& paths,
-                         s7::S7Sources& sources,
-                         ApplicationErrors& errors) noexcept
-    -> std::expected<Application, ErrorHandle> {
-    if (args.launch_display_mode == LaunchDisplayMode::Headless) {
-        return std::expected<Application, ErrorHandle>{std::in_place};
-    }
+auto select_level(FileManager& files,
+                  ApplicationErrors& errors_,
+                  std::string_view input,
+                  std::string_view project,
+                  bool benchmark) -> std::expected<std::string_view, ErrorHandle> {
+    auto const id{files.register_path(input)};
+    auto const absolute{
+        input.starts_with("\\\\") || input.starts_with("//") ||
+        (input.size() >= 3 && input[1] == ':' && (input[2] == '/' || input[2] == '\\'))};
 
-    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
-        return std::unexpected{errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError())};
-    }
+    FrameArray<char> joined;
+    auto selected{absolute || benchmark ? id
+                                        : files.register_path(paths::join(project, input, joined))};
+    auto file{files.open_read(selected)};
 
-    if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
-        return std::unexpected{errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError())};
-    }
-
-    auto requested_mode{args.launch_display_mode};
-    if (!requested_mode && args.initial_window_position != WindowPosition{}) {
-        requested_mode = LaunchDisplayMode::Windowed;
-    }
-
-    auto window{Window::create()};
-    auto const desktop{window.desktop_resolution()};
-
-    PlayerSettings settings;
-    settings.load(sources,
-                  sources.files().path(paths.scripts_directory),
-                  paths.preferences_path,
-                  desktop,
-                  requested_mode);
-
-    if (auto display{
-            initial_display(requested_mode, args.initial_window_size, settings.display())}) {
-        if (display->mode == GameWindowMode::Windowed &&
-            args.initial_window_position != WindowPosition{}) {
-            window.set_position(args.initial_window_position);
+    if (!file && benchmark && !absolute) {
+        if (!is_missing(file.error())) {
+            auto const status{files.attributes(id)};
+            if (!status || !status->directory()) {
+                return std::unexpected{errors_.add_file_error(input, file.error())};
+            }
         }
 
-        settings.set_running_display(window.configure(*display));
+        selected = files.register_path(paths::join(project, input, joined));
+        file = files.open_read(selected);
     }
 
-    return std::expected<Application, ErrorHandle>{
-        std::in_place, std::move(window), std::move(settings)};
+    if (!file) {
+        return std::unexpected{errors_.add_file_error(files.path(selected), file.error())};
+    }
+
+    FrameArray<char> buffer;
+    auto const path{absolute_path(files.path(selected), buffer)};
+    if (!path) {
+        return std::unexpected{errors_.add_file_error(files.path(selected), path.error())};
+    }
+
+    return files.path(files.register_path(*path));
 }
 
-auto Application::dispatch_commands() noexcept -> DispatchResult {
+}
+
+auto Application::dispatch_command() noexcept -> CommandDispatchResult {
+    assert(commands_.have_outstanding_commands());
+
     auto const cmds{commands_.remaining_commands()};
-    std::uint32_t i{0};
+    auto const launches{commands_.launch_requests()};
 
-    for (auto const cmd : cmds) {
-        switch (cmd.kind()) {
-            case ApplicationCommandKind::ToggleFullscreen:
-                ++i;
-                break;
-            case ApplicationCommandKind::SynchronizeResize:
-                ++i;
-                break;
-            case ApplicationCommandKind::Quit:
-                ++i;
-                commands_.consume(i);
-                return DispatchResult::Quit;
+    auto const cmd{cmds[0]};
+
+    switch (cmd.kind()) {
+        case ApplicationCommandKind::ToggleFullscreen: {
+            commands_.consume(1);
+            return CommandDispatchResult::make_continue();
         }
-        break;
+        case ApplicationCommandKind::SynchronizeResize: {
+            commands_.consume(1);
+            return CommandDispatchResult::make_continue();
+        }
+        case ApplicationCommandKind::Quit: {
+            commands_.consume(1);
+            return CommandDispatchResult::make_quit();
+        }
+
+        case ApplicationCommandKind::LaunchLevel: {
+            auto const level_request_idx{cmd.launch_level()};
+            auto const& request{launches[level_request_idx]};
+
+            auto& files{sources_.files()};
+            auto const input_level{strings_.view(request.level_path)};
+
+            auto const path{select_level(files,
+                                         errors_,
+                                         input_level,
+                                         files.path(game_paths_.project_directory),
+                                         cli_args_.command == CliCommand::Benchmark)};
+            if (!path) {
+                commands_.consume(1);
+                return CommandDispatchResult::make_quit();
+            }
+
+            auto ast{levels::authoring::read_script_file(
+                sources_, *path, std::nullopt, "level-definition")};
+
+            constexpr auto max_levels{
+                static_cast<std::uint32_t>(std::numeric_limits<std::uint16_t>::max())};
+
+            auto const n_levels{level_definitions_.size()};
+
+            require(n_levels < max_levels, "Check can fit a new level");
+
+            level_definitions_.push_back(levels::authoring::parse_level(ast, ast.root, strings_));
+
+            commands_.consume(1);
+
+            return CommandDispatchResult::make_launch_level(static_cast<std::uint16_t>(n_levels));
+        }
     }
 
-    commands_.consume(i);
-    return DispatchResult::Continue;
+    return CommandDispatchResult::make_continue();
 }
 
-void Application::run(CliArgs const& args, levels::LevelDefinition const& definition) noexcept {
-    auto const cmd{dispatch_commands()};
+void Application::queue_level(LaunchRequest request) noexcept {
+    commands_.add_command(std::move(request));
+}
 
-    switch (cmd) {
-        case DispatchResult::Quit:
-            return;
-        default:
-            break;
+auto Application::run(int argc, char** argv) noexcept -> int {
+    auto cleanup{[&](int const ec) -> int {
+        errors_.report();
+        return errors_.has_fatal() ? 1 : ec;
+    }};
+
+    if (auto const ec{run_setup(argc, argv)}; ec) {
+        return cleanup(ec);
     }
 
-    run_level(args, definition);
+    if (auto const ec{main_loop()}) {
+        return cleanup(ec);
+    }
+
+    return cleanup(0);
 }
 
-void Application::run_level(CliArgs const& args,
-                            levels::LevelDefinition const& definition) noexcept {
+auto Application::main_loop() noexcept -> int {
+    if (!commands_.have_outstanding_commands()) {
+        return 0;
+    }
+
+    while (true) {
+        using Kind = CommandDispatchResultKind;
+        auto const cmd{dispatch_command()};
+
+        switch (cmd.kind()) {
+            case Kind::Quit:
+                return 0;
+            case Kind::Continue:
+                break;
+            case Kind::LaunchLevel: {
+                auto const level_idx{cmd.launch_level()};
+                auto const& level{level_definitions_[level_idx]};
+                run_level(level);
+                break;
+            }
+            default:
+                break;
+        }
+    }
+
+    return 0;
+}
+
+auto Application::run_setup(int argc, char** argv) noexcept -> int {
+    {
+        auto cli_args{parse_cli_args(argc, argv, strings_)};
+        if (!cli_args) {
+            return cli_args.error();
+        }
+        cli_args_ = std::move(*cli_args);
+    }
+
+    profiling::ExecutableLifetime const profiler{cli_args_.profiling};
+
+    auto& files{sources_.files()};
+    if (auto err{game_paths_.create(strings_, files, errors_, cli_args_)}) {
+        return 1;
+    }
+
+    auto const preferences{game_paths_.preferences_path};
+    if (cli_args_.command == CliCommand::Reset) {
+        if (auto result{files.remove_file(preferences)}; !result) {
+            errors_.add_file_error(files.path(preferences), result.error());
+            return 1;
+        }
+        return 0;
+    }
+
+    auto const input_level{strings_.view(cli_args_.get_level())};
+    if (!input_level.empty()) {
+        queue_level(LaunchRequest{cli_args_.get_level(), {}, Duration::make(100.0)});
+    }
+
+    if (cli_args_.launch_display_mode != LaunchDisplayMode::Headless) {
+        SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+        if (!SDL_Init(SDL_INIT_VIDEO)) {
+            errors_.fatal(ApplicationErrorKind::SdlError, SDL_GetError());
+            return 1;
+        }
+
+        if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
+            errors_.fatal(ApplicationErrorKind::SdlError, SDL_GetError());
+            return 1;
+        }
+
+        auto requested_mode{cli_args_.launch_display_mode};
+        if (!requested_mode && cli_args_.initial_window_position != WindowPosition{}) {
+            requested_mode = LaunchDisplayMode::Windowed;
+        }
+
+        auto window{Window::create()};
+        auto const desktop{window.desktop_resolution()};
+
+        PlayerSettings settings;
+        settings.load(sources_,
+                      files.path(game_paths_.scripts_directory),
+                      game_paths_.preferences_path,
+                      desktop,
+                      requested_mode);
+
+        if (auto display{initial_display(
+                requested_mode, cli_args_.initial_window_size, settings.display())}) {
+            if (display->mode == GameWindowMode::Windowed &&
+                cli_args_.initial_window_position != WindowPosition{}) {
+                window.set_position(cli_args_.initial_window_position);
+            }
+
+            settings.set_running_display(window.configure(*display));
+        }
+
+        presentation_.emplace(std::move(window), std::move(settings));
+    }
+
+    return 0;
+}
+
+void Application::run_level(levels::LevelDefinition const& definition) noexcept {
     if (presentation_) {
         presentation_->window.show(presentation_->settings);
     }
 
-    auto const benchmark{args.command == CliCommand::Benchmark};
+    auto const benchmark{cli_args_.command == CliCommand::Benchmark};
     levels::LaunchOptions options;
-    if (args.command == CliCommand::Observe) {
-        options.observer_camera = args.observe.camera;
+    if (cli_args_.command == CliCommand::Observe) {
+        options.observer_camera = cli_args_.observe.camera;
     } else if (benchmark && !definition.camera()) {
         options.observer_camera = levels::ObserverCameraPose{};
     }
@@ -165,7 +312,8 @@ void Application::run_level(CliArgs const& args,
     }
 
     if (benchmark) {
-        options.requested_time_scale = levels::launch::TimeScale::make(args.benchmark.game_speed);
+        options.requested_time_scale =
+            levels::launch::TimeScale::make(cli_args_.benchmark.game_speed);
     }
 
     sim::LevelRunTiming const timing{
@@ -180,7 +328,7 @@ void Application::run_level(CliArgs const& args,
 
     if (benchmark) {
         auto const ticks{levels::compile_timer_duration(
-            Duration::make(args.benchmark.simulated_seconds), simulation.clock().tick_rate())};
+            Duration::make(cli_args_.benchmark.simulated_seconds), simulation.clock().tick_rate())};
         simulation.queue_level_end(ticks);
     }
 
@@ -204,7 +352,8 @@ void Application::run_level(CliArgs const& args,
         while (!result) {
             IOJ_PROFILE_SCOPE("Application::run::frame");
 
-            if (dispatch_commands() == DispatchResult::Quit) {
+            auto const cmd{dispatch_command()};
+            if (cmd.kind() == CommandDispatchResultKind::Quit) {
                 break;
             }
 
@@ -228,7 +377,8 @@ void Application::run_level(CliArgs const& args,
         while (!result) {
             IOJ_PROFILE_SCOPE("Application::run::frame");
 
-            if (dispatch_commands() == DispatchResult::Quit) {
+            auto const cmd{dispatch_command()};
+            if (cmd.kind() == CommandDispatchResultKind::Quit) {
                 break;
             }
 

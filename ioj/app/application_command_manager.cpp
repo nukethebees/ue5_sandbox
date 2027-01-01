@@ -23,4 +23,9 @@ void ApplicationCommandManager::toggle_fullscreen() noexcept {
 void ApplicationCommandManager::synchronize_resize() noexcept {
     commands_.push_back(ApplicationCommand::make_synchronize_resize());
 }
+
+void ApplicationCommandManager::add_command(LaunchRequest request) noexcept {
+    commands_.push_back(ApplicationCommand::make_launch_level(launch_requests_.size()));
+    launch_requests_.push_back(request);
+}
 }

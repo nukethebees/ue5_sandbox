@@ -7,6 +7,11 @@
 
 #include <optional>
 
+#ifdef IOJ_NATIVE_POLICY_ACTIVE
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wioj-optional-member"
+#endif
+
 namespace ioj::levels {
 
 namespace launch {
@@ -26,17 +31,13 @@ struct ObserverCameraPose {
     Rotator3f orientation{};
 };
 
-#ifdef IOJ_NATIVE_POLICY_ACTIVE
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wioj-optional-member"
-#endif
 struct LaunchOptions {
     launch::TimeScale requested_time_scale{launch::default_time_scale};
     ControlContext control_context{ControlContext::Player};
     std::optional<ObserverCameraPose> observer_camera{};
 };
+}
+
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
-
-}
