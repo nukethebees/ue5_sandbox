@@ -8,19 +8,32 @@ set_target_properties(ioj-game PROPERTIES
   OUTPUT_NAME ioj
 )
 
-foreach(target IN ITEMS ioj ioj-exceptions)
+# Isolate CLI11's exception handling from the exception-free game.
+add_library(ioj-cli OBJECT)
+target_sources(ioj-cli
+  PRIVATE
+    cli_args.cpp
+)
+target_compile_options(ioj-cli
+  PRIVATE
+    ${exceptions_enabled}
+)
+target_link_libraries(ioj-cli
+  PRIVATE
+    ioj::common
+    ioj::core_pch
+    ioj::warnings
+    bee-form-output
+    CLI11::CLI11
+)
+
+foreach(target IN ITEMS ioj ioj-cli)
   target_include_directories(${target}
     PRIVATE
       ..
       include
   )
 endforeach()
-
-target_sources(ioj-exceptions
-  PRIVATE
-    cli_args.cpp
-)
-target_link_libraries(ioj-exceptions PRIVATE CLI11::CLI11)
 
 target_sources(ioj
   PRIVATE
@@ -36,6 +49,7 @@ target_sources(ioj
 )
 target_link_libraries(ioj
   PRIVATE
+    ioj-cli
     imgui
     user32
 )

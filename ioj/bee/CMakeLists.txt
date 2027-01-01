@@ -123,10 +123,6 @@ target_link_libraries(bee-form-output
     ioj::codegen_warnings
 )
 target_link_libraries(ioj PUBLIC bee-form-output)
-target_link_libraries(ioj-exceptions
-  PRIVATE
-    bee-form-output
-)
 
 set(schema bee/schema)
 set(compiler_schema ioj/bee/schema)

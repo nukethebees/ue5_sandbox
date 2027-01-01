@@ -50,16 +50,12 @@ target_link_libraries(ioj-common
 )
 
 add_library(ioj STATIC)
-add_library(ioj-exceptions OBJECT)
 target_link_libraries(ioj
   PUBLIC
     ioj::common
   PRIVATE
-    ioj-exceptions
-)
-target_link_libraries(ioj-exceptions
-  PRIVATE
-    ioj::common
+    ioj::core_pch
+    ioj::warnings
 )
 
 if(IOJ_IS_CLANG_CL)
@@ -73,18 +69,6 @@ target_compile_options(ioj
   PRIVATE
     ${exceptions_disabled}
 )
-target_compile_options(ioj-exceptions
-  PRIVATE
-    ${exceptions_enabled}
-)
-
-foreach(target IN ITEMS ioj ioj-exceptions)
-  target_link_libraries(${target}
-    PRIVATE
-      ioj::core_pch
-      ioj::warnings
-  )
-endforeach()
 
 option(IOJ_ENABLE_PROFILING "Enable Tracy in standalone ioj targets" ON)
 
