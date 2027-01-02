@@ -28,7 +28,12 @@ class Renderer {
     VkSwapchainKHR swapchain_{nullptr};
     VirtualArray<VkImage> images_;
     VirtualArray<VkImageView> image_views_;
+
     VkCommandPool command_pool_{nullptr};
     VkCommandBuffer command_buffer_{nullptr};
+
+    VkSemaphore image_available_{nullptr};
+    VirtualArray<VkSemaphore> render_finished_;
+    VkFence frame_finished_{nullptr};
 };
 }

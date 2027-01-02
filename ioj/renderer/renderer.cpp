@@ -55,6 +55,23 @@ Renderer::Renderer(VkDevice device,
     allocation.commandBufferCount = 1;
     vk_require(vkAllocateCommandBuffers(device_, &allocation, &command_buffer_),
                "Failed to allocate renderer command buffer");
+
+    VkSemaphoreCreateInfo semaphore_info{};
+    semaphore_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+    vk_require(vkCreateSemaphore(device_, &semaphore_info, nullptr, &image_available_),
+               "Failed to create image-available semaphore");
+
+    auto const semaphores{render_finished_.add_uninitialised(image_count)};
+    for (auto& semaphore : semaphores) {
+        vk_require(vkCreateSemaphore(device_, &semaphore_info, nullptr, &semaphore),
+                   "Failed to create render-finished semaphore");
+    }
+
+    VkFenceCreateInfo fence_info{};
+    fence_info.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+    fence_info.flags = VK_FENCE_CREATE_SIGNALED_BIT;
+    vk_require(vkCreateFence(device_, &fence_info, nullptr, &frame_finished_),
+               "Failed to create frame fence");
 }
 
 Renderer::~Renderer() {
@@ -67,7 +84,10 @@ Renderer::Renderer(Renderer&& other) noexcept
     , images_{std::move(other.images_)}
     , image_views_{std::move(other.image_views_)}
     , command_pool_{std::exchange(other.command_pool_, VK_NULL_HANDLE)}
-    , command_buffer_{std::exchange(other.command_buffer_, VK_NULL_HANDLE)} {}
+    , command_buffer_{std::exchange(other.command_buffer_, VK_NULL_HANDLE)}
+    , image_available_{std::exchange(other.image_available_, VK_NULL_HANDLE)}
+    , render_finished_{std::move(other.render_finished_)}
+    , frame_finished_{std::exchange(other.frame_finished_, VK_NULL_HANDLE)} {}
 
 auto Renderer::operator=(Renderer&& other) noexcept -> Renderer& {
     if (this != &other) {
@@ -76,13 +96,26 @@ auto Renderer::operator=(Renderer&& other) noexcept -> Renderer& {
         swapchain_ = std::exchange(other.swapchain_, VK_NULL_HANDLE);
         images_ = std::move(other.images_);
         image_views_ = std::move(other.image_views_);
+
         command_pool_ = std::exchange(other.command_pool_, VK_NULL_HANDLE);
         command_buffer_ = std::exchange(other.command_buffer_, VK_NULL_HANDLE);
+
+        image_available_ = std::exchange(other.image_available_, VK_NULL_HANDLE);
+        render_finished_ = std::move(other.render_finished_);
+        frame_finished_ = std::exchange(other.frame_finished_, VK_NULL_HANDLE);
     }
     return *this;
 }
 
 void Renderer::destroy() noexcept {
+    if (device_) {
+        vkDestroyFence(device_, frame_finished_, nullptr);
+        for (auto const semaphore : render_finished_) {
+            vkDestroySemaphore(device_, semaphore, nullptr);
+        }
+        vkDestroySemaphore(device_, image_available_, nullptr);
+    }
+
     if (command_pool_) {
         vkDestroyCommandPool(device_, command_pool_, nullptr);
     }
