@@ -3,6 +3,8 @@
 #include <ioj/virtual_array.h>
 #include <ioj/vulkan_fwd.h>
 
+#include <cstdint>
+
 namespace ioj {
 class Renderer {
   public:
