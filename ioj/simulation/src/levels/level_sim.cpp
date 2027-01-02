@@ -196,12 +196,14 @@ void LevelSim::advance_tick(float const tick_period) {
     auto* const ship{player_ship_simulation_.is_alive(entity_tables_) ? &player_ship_simulation_
                                                                       : nullptr};
 
+    // Preparation
     {
+        IOJ_PROFILE_SCOPE("Preparation");
+
         fighters::PreparationInterface fighters_phase{fighters_simulation_};
         turrets::PreparationInterface turrets_phase{turrets_simulation_};
         lasers::PreparationInterface lasers_phase{lasers_simulation_};
 
-        IOJ_PROFILE_SCOPE("Preparation");
         clock_.transition_to(SimulationPhase::Preparation);
 
         auto const spawn_context{level_spawn_context()};
@@ -221,163 +223,162 @@ void LevelSim::advance_tick(float const tick_period) {
     {
         auto& tick_coordinator{tick_scratch_.coordinator()};
         FrameArray<lasers::LaserIndex> laser_removals{&tick_coordinator};
+
+        FrameArray<EntityId> fighter_fire_ids{&tick_coordinator};
+        player::FireRequests player_fire_requests{};
+
+        // Thinking
         {
-            FrameArray<EntityId> fighter_fire_ids{&tick_coordinator};
-            player::FireRequests player_fire_requests{};
+            IOJ_PROFILE_SCOPE("Thinking");
 
-            {
-                fighters::ThinkingInterface fighters_phase{fighters_simulation_};
-                turrets::ThinkingInterface turrets_phase{turrets_simulation_};
+            fighters::ThinkingInterface fighters_phase{fighters_simulation_};
+            turrets::ThinkingInterface turrets_phase{turrets_simulation_};
 
-                IOJ_PROFILE_SCOPE("Thinking");
-                clock_.transition_to(SimulationPhase::Thinking);
+            clock_.transition_to(SimulationPhase::Thinking);
 
-                auto& phase_coordinator{phase_scratch_.coordinator()};
-                task_manager_.allocate({
-                    .ledger = entity_ledger_,
-                    .events = event_manager_,
-                    .conditions = conditions_,
-                    .entities = spawn_manager_.entity_ids(),
-                    .executors = entity_tables_.executors(),
-                    .scratch_resource = phase_coordinator,
-                });
+            auto& phase_coordinator{phase_scratch_.coordinator()};
+            task_manager_.allocate({
+                .ledger = entity_ledger_,
+                .events = event_manager_,
+                .conditions = conditions_,
+                .entities = spawn_manager_.entity_ids(),
+                .executors = entity_tables_.executors(),
+                .scratch_resource = phase_coordinator,
+            });
 
-                spawn_manager_.queue_fighter_spawns(
-                    tick_period, entity_tables_, spatial_queries_.local_entity_bounds());
+            spawn_manager_.queue_fighter_spawns(
+                tick_period, entity_tables_, spatial_queries_.local_entity_bounds());
 
-                turrets::ThinkingInputs const turret_inputs{
-                    entity_tables_,
-                    clock_,
-                    spatial_queries_,
-                    lasers_simulation_,
-                    phase_coordinator,
-                };
-                auto const& fighters{fighters_simulation_.entities()};
-                auto const fighter_ids{fighters.entity_ids()};
-                auto const shared_locations{entity_tables_.locations(EntityType::Fighter)};
-                auto const shared_rows{entity_tables_.rows(EntityType::Fighter)};
-                auto const fighter_count{fighters.size()};
-                FrameArray<float> xs{&phase_coordinator};
-                FrameArray<float> ys{&phase_coordinator};
-                FrameArray<float> zs{&phase_coordinator};
-                xs.resize(fighter_count);
-                ys.resize(fighter_count);
-                zs.resize(fighter_count);
-                Vec3fView<false> const local_locations{
-                    fighter_count, xs.data(), ys.data(), zs.data()};
-                for (std::uint32_t row{}; row < fighter_count; ++row) {
-                    local_locations.set(row,
-                                        shared_locations[shared_rows[fighter_ids[row].index()]]);
-                }
+            turrets::ThinkingInputs const turret_inputs{
+                entity_tables_,
+                clock_,
+                spatial_queries_,
+                lasers_simulation_,
+                phase_coordinator,
+            };
 
-                fighters::ThinkingInputs const fighter_inputs{
-                    .entity_tables = entity_tables_,
-                    .locations = {fighter_count, xs.data(), ys.data(), zs.data()},
-                    .clock = clock_,
-                    .task_manager = task_manager_,
-                    .collision_radius = spatial_queries_.entity_type_radius(EntityType::Fighter),
-                    .spatial_query_manager = spatial_queries_,
-                    .scratch_resource = phase_coordinator,
-                    .pending_fire_ids = fighter_fire_ids,
-                };
+            auto const& fighters{fighters_simulation_.entities()};
+            auto const fighter_ids{fighters.entity_ids()};
+            auto const shared_locations{entity_tables_.locations(EntityType::Fighter)};
+            auto const shared_rows{entity_tables_.rows(EntityType::Fighter)};
 
-                turrets_phase.think(turret_inputs);
-                fighters_phase.think(fighter_inputs);
-                if (ship) {
-                    player_fire_requests = player::ThinkingInterface{*ship}.think(
-                        tick_period, entity_tables_, input_queue_.view(), frame_events_.player);
-                    input_queue_.clear_events();
-                }
+            auto const fighter_count{fighters.size()};
+            FrameArray<float> xs{&phase_coordinator};
+            FrameArray<float> ys{&phase_coordinator};
+            FrameArray<float> zs{&phase_coordinator};
+            xs.resize(fighter_count);
+            ys.resize(fighter_count);
+            zs.resize(fighter_count);
+            Vec3fView<false> const local_locations{fighter_count, xs.data(), ys.data(), zs.data()};
 
-                entity_tables_.update_orientations();
-                fighters_phase.generate_fire_commands(fighter_inputs);
-                turrets_phase.generate_fire_commands(turret_inputs);
+            for (std::uint32_t row{}; row < fighter_count; ++row) {
+                local_locations.set(row, shared_locations[shared_rows[fighter_ids[row].index()]]);
             }
-            phase_scratch_.reset();
 
-            {
-                fighters::ActionInterface fighters_phase{fighters_simulation_};
-                lasers::ActionInterface lasers_phase{lasers_simulation_};
+            fighters::ThinkingInputs const fighter_inputs{
+                .entity_tables = entity_tables_,
+                .locations = {fighter_count, xs.data(), ys.data(), zs.data()},
+                .clock = clock_,
+                .task_manager = task_manager_,
+                .collision_radius = spatial_queries_.entity_type_radius(EntityType::Fighter),
+                .spatial_query_manager = spatial_queries_,
+                .scratch_resource = phase_coordinator,
+                .pending_fire_ids = fighter_fire_ids,
+            };
 
-                IOJ_PROFILE_SCOPE("Action");
-                clock_.transition_to(SimulationPhase::Action);
-
-                auto& phase_coordinator{phase_scratch_.coordinator()};
-                {
-                    lasers::ActionInputs const inputs{
-                        frame_events_.laser_impacts,
-                        tick_period,
-                        health_manager_,
-                        spatial_queries_,
-                        entity_tables_,
-                        phase_coordinator,
-                        laser_removals,
-                    };
-                    lasers_phase.simulate(inputs);
-                    explosions_.resolve(
-                        spatial_queries_, health_manager_, frame_events_.explosions);
-                }
-
-                if (ship) {
-                    auto const input{input_queue_.view()};
-                    player::ActionInputs const inputs{
-                        .laser_simulation = lasers_simulation_,
-                        .missiles = missiles_,
-                        .tables = entity_tables_,
-                        .dt = tick_period,
-                        .pitch = input.pitch,
-                        .yaw = input.yaw,
-                        .fire_requests = player_fire_requests,
-                    };
-                    player::ActionInterface{*ship}.apply_movement(inputs);
-                }
-
-                {
-                    fighters::ActionInputs const fighter_inputs{
-                        lasers_simulation_,
-                        fighter_fire_ids,
-                        entity_tables_,
-                    };
-                    entity_tables_.integrate_motion(tick_period);
-                    fighters_phase.emit_fire_commands(fighter_inputs);
-                }
-
-                detect_and_handle_overlaps(phase_coordinator);
-                missiles_.expire(health_manager_);
+            turrets_phase.think(turret_inputs);
+            fighters_phase.think(fighter_inputs);
+            if (ship) {
+                player_fire_requests = player::ThinkingInterface{*ship}.think(
+                    tick_period, entity_tables_, input_queue_.view(), frame_events_.player);
+                input_queue_.clear_events();
             }
-            phase_scratch_.reset();
+
+            entity_tables_.update_orientations();
+            fighters_phase.generate_fire_commands(fighter_inputs);
+            turrets_phase.generate_fire_commands(turret_inputs);
         }
+        phase_scratch_.reset();
 
+        // Action
         {
+            IOJ_PROFILE_SCOPE("Action");
+
+            fighters::ActionInterface fighters_phase{fighters_simulation_};
+            lasers::ActionInterface lasers_phase{lasers_simulation_};
+
+            clock_.transition_to(SimulationPhase::Action);
+
+            auto& phase_coordinator{phase_scratch_.coordinator()};
+            lasers_phase.simulate({
+                frame_events_.laser_impacts,
+                tick_period,
+                health_manager_,
+                spatial_queries_,
+                entity_tables_,
+                phase_coordinator,
+                laser_removals,
+            });
+            explosions_.resolve(spatial_queries_, health_manager_, frame_events_.explosions);
+
+            if (ship) {
+                auto const input{input_queue_.view()};
+                player::ActionInputs const inputs{
+                    .laser_simulation = lasers_simulation_,
+                    .missiles = missiles_,
+                    .tables = entity_tables_,
+                    .dt = tick_period,
+                    .pitch = input.pitch,
+                    .yaw = input.yaw,
+                    .fire_requests = player_fire_requests,
+                };
+                player::ActionInterface{*ship}.apply_movement(inputs);
+            }
+
+            entity_tables_.integrate_motion(tick_period);
+            fighters_phase.emit_fire_commands({
+                lasers_simulation_,
+                fighter_fire_ids,
+                entity_tables_,
+            });
+
+            detect_and_handle_overlaps(phase_coordinator);
+            missiles_.expire(health_manager_);
+        }
+        phase_scratch_.reset();
+
+        // Resolution
+        {
+            IOJ_PROFILE_SCOPE("Resolution");
+
             auto removals{make_enum_array<EntityType>(
                 [&tick_coordinator] noexcept { return FrameArray<EntityId>{&tick_coordinator}; })};
 
-            IOJ_PROFILE_SCOPE("Resolution");
             clock_.transition_to(SimulationPhase::Resolution);
 
-            {
-                health_manager_.resolve_changes(entity_tables_,
-                                                entity_ledger_,
-                                                missiles_,
-                                                explosions_,
-                                                clock_.get_completed_ticks(),
-                                                frame_events_.deaths,
-                                                removals);
-                if (!removals[EntityType::Fighter].empty()) {
-                    task_manager_.unregister_dead_fighters(entity_ledger_);
-                }
-
-                // Evaluate final health and deaths before retirement.
-                conditions_.commit_latches();
-                timers_.tick(1);
-                assert(is_lookup_allowed(clock_));
-                conditions_.evaluate({entity_ledger_,
-                                      timers_,
-                                      spawn_manager_.entity_ids(),
-                                      entity_tables_,
-                                      phase_scratch_.coordinator()});
-                event_manager_.collect_ready(conditions_);
+            health_manager_.resolve_changes(entity_tables_,
+                                            entity_ledger_,
+                                            missiles_,
+                                            explosions_,
+                                            clock_.get_completed_ticks(),
+                                            frame_events_.deaths,
+                                            removals);
+            if (!removals[EntityType::Fighter].empty()) {
+                task_manager_.unregister_dead_fighters(entity_ledger_);
             }
+
+            // Evaluate final health and deaths before retirement.
+            conditions_.commit_latches();
+            timers_.tick(1);
+            assert(is_lookup_allowed(clock_));
+            conditions_.evaluate({
+                entity_ledger_,
+                timers_,
+                spawn_manager_.entity_ids(),
+                entity_tables_,
+                phase_scratch_.coordinator(),
+            });
+            event_manager_.collect_ready(conditions_);
             phase_scratch_.reset();
 
             capital_ships::ResolutionCommitInterface capital_ships_commit{
