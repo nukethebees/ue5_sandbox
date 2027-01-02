@@ -20,6 +20,7 @@ target_sources(ioj
   PRIVATE
     gpu_device.cpp
     gpu_instance.cpp
+    vulkan.cpp
 )
 
 target_include_directories(ioj
