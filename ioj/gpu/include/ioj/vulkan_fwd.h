@@ -14,6 +14,9 @@ using VkQueue = struct VkQueue_T*;
 using VkSwapchainKHR = struct VkSwapchainKHR_T*;
 struct VkSwapchainCreateInfoKHR;
 
+using VkImage = struct VkImage_T*;
+using VkImageView = struct VkImageView_T*;
+
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
