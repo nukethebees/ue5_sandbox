@@ -118,9 +118,15 @@ void GpuDevice::create(VkPhysicalDevice physical_device,
 
     constexpr char const* swapchain_extension{VK_KHR_SWAPCHAIN_EXTENSION_NAME};
 
+    VkPhysicalDeviceVulkan13Features features{};
+    features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+    features.dynamicRendering = VK_TRUE;
+    features.synchronization2 = VK_TRUE;
+
     VkDeviceCreateInfo info{};
 
     info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+    info.pNext = &features;
     info.queueCreateInfoCount = 1;
     info.pQueueCreateInfos = &queue_info;
 
