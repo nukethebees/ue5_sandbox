@@ -185,9 +185,12 @@ class FrameArray {
     }
 
     void destroy_from(size_type const first) noexcept {
-        while (size_ > first) {
-            std::destroy_at(data_ + --size_);
+        if constexpr (!std::is_trivially_destructible_v<T>) {
+            if (first < size_) {
+                std::destroy_n(data_ + first, size_ - first);
+            }
         }
+        size_ = first;
     }
 
     void replace_storage(T* const new_data, size_type const new_capacity) noexcept {
