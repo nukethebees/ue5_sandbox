@@ -25,12 +25,15 @@ struct CliArgs {
     CliCommand command{};
 
     WindowPosition initial_window_position{};
-    StringId user_directory{};
     std::optional<LaunchDisplayMode> launch_display_mode;
     std::optional<ScreenResolution> initial_window_size;
     bool profiling{};
     StringId level{};
     int game_speed{1};
+
+    // Directories
+    StringId user_dir{};
+    StringId level_scripts_dir{};
 
     // Benchmarking
     double simulated_seconds{};

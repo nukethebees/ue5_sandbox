@@ -17,8 +17,7 @@ class GamePaths {
                               ApplicationErrors& errors,
                               CliArgs const& args) noexcept -> std::optional<ErrorHandle>;
 
-    FileId project_directory;
-    FileId user_directory;
+    FileId user_dir;
     FileId scripts_directory;
     FileId preferences_path;
 };

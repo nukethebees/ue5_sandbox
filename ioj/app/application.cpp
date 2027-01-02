@@ -77,44 +77,21 @@ auto input_context(sim::LevelSim const& simulation, levels::ControlContext conte
     return InputContext::Inactive;
 }
 
-auto select_level(FileManager& files,
-                  ApplicationErrors& errors_,
-                  std::string_view input,
-                  std::string_view project,
-                  bool benchmark) -> std::expected<std::string_view, ErrorHandle> {
-    auto const id{files.register_path(input)};
-    auto const absolute{
-        input.starts_with("\\\\") || input.starts_with("//") ||
-        (input.size() >= 3 && input[1] == ':' && (input[2] == '/' || input[2] == '\\'))};
-
-    FrameArray<char> joined;
-    auto selected{absolute || benchmark ? id
-                                        : files.register_path(paths::join(project, input, joined))};
-    auto file{files.open_read(selected)};
-
-    if (!file && benchmark && !absolute) {
-        if (!is_missing(file.error())) {
-            auto const status{files.attributes(id)};
-            if (!status || !status->directory()) {
-                return std::unexpected{errors_.add_file_error(input, file.error())};
-            }
-        }
-
-        selected = files.register_path(paths::join(project, input, joined));
-        file = files.open_read(selected);
-    }
-
-    if (!file) {
-        return std::unexpected{errors_.add_file_error(files.path(selected), file.error())};
-    }
-
+auto select_level(FileManager& files, ApplicationErrors& errors, std::string_view input)
+    -> std::expected<std::string_view, ErrorHandle> {
     FrameArray<char> buffer;
-    auto const path{absolute_path(files.path(selected), buffer)};
+    auto const path{absolute_path(input, buffer)};
     if (!path) {
-        return std::unexpected{errors_.add_file_error(files.path(selected), path.error())};
+        return std::unexpected{errors.add_file_error(input, path.error())};
     }
 
-    return files.path(files.register_path(*path));
+    auto const id{files.register_path(*path)};
+    auto file{files.open_read(id)};
+    if (!file) {
+        return std::unexpected{errors.add_file_error(files.path(id), file.error())};
+    }
+
+    return files.path(id);
 }
 
 }
@@ -148,11 +125,7 @@ auto Application::dispatch_command() noexcept -> CommandDispatchResult {
             auto& files{sources_.files()};
             auto const input_level{strings_.view(request.level_path)};
 
-            auto const path{select_level(files,
-                                         errors_,
-                                         input_level,
-                                         files.path(game_paths_.project_directory),
-                                         cli_args_.command == CliCommand::Benchmark)};
+            auto const path{select_level(files, errors_, input_level)};
             if (!path) {
                 commands_.consume(1);
                 return CommandDispatchResult::make_quit();

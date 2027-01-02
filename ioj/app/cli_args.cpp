@@ -134,8 +134,12 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation, Strin
     });
 
     app.add_option("--user-dir",
-                   intern_path(strings, args.user_directory),
+                   intern_path(strings, args.user_dir),
                    "Use this directory for personal preferences");
+
+    app.add_option("--level-scripts-dir",
+                   intern_path(strings, args.level_scripts_dir),
+                   "Level scripts directory (default: LevelScripts in the working directory)");
 }
 }
 

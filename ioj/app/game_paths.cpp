@@ -7,9 +7,6 @@
 #include <ioj/paths.h>
 #include <ioj/strings.h>
 
-#include <SDL3/SDL_error.h>
-#include <SDL3/SDL_filesystem.h>
-
 #include <string_view>
 
 namespace ioj {
@@ -17,16 +14,17 @@ auto GamePaths::create(Strings const& strings,
                        FileManager& files,
                        ApplicationErrors& errors,
                        CliArgs const& args) noexcept -> std::optional<ErrorHandle> {
-    auto const base{SDL_GetBasePath()};
-    if (!base) {
-        return {errors.fatal(ApplicationErrorKind::SdlError, SDL_GetError())};
+    auto const override_dir{strings.view(args.level_scripts_dir)};
+    auto const scripts_input{override_dir.empty() ? std::string_view{"LevelScripts"}
+                                                  : override_dir.as_view()};
+
+    FrameArray<char> scripts_buffer;
+    auto const scripts{absolute_path(scripts_input, scripts_buffer)};
+    if (!scripts) {
+        return errors.add_file_error(scripts_input, scripts.error());
     }
 
-    // SDL includes the trailing separator in its UTF-8 executable directory.
-    auto const binary_directory{paths::parent(base)};
-    auto const project{paths::parent(paths::parent(binary_directory))};
-
-    auto const directory{strings.view(args.user_directory)};
+    auto const directory{strings.view(args.user_dir)};
     auto const input{directory.empty() ? std::string_view{R"(%LOCALAPPDATA%/NukeTheBees/ioj)"}
                                        : directory.as_view()};
     FrameArray<char> user_buffer;
@@ -36,10 +34,9 @@ auto GamePaths::create(Strings const& strings,
     }
 
     FrameArray<char> joined;
-    project_directory = files.register_path(project);
-    user_directory = files.register_path(*user);
-    scripts_directory = files.register_path(paths::join(project, "LevelScripts", joined));
+    user_dir = files.register_path(*user);
     preferences_path = files.register_path(paths::join(*user, "Config/preferences.scm", joined));
+    scripts_directory = files.register_path(*scripts);
 
     return {};
 }
