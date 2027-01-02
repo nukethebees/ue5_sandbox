@@ -21,33 +21,22 @@ class Strings;
 
 enum class CliCommand : std::uint8_t { Play, Observe, Benchmark, Reset };
 
-struct BenchmarkArgs {
-    StringId level_path{};
-    double simulated_seconds{};
-    int game_speed{1};
-};
-
-struct PlayArgs {
-    StringId level{};
-};
-
-struct ObserveArgs {
-    StringId level{};
-    levels::ObserverCameraPose camera;
-};
-
 struct CliArgs {
     CliCommand command{};
-    PlayArgs play;
-    ObserveArgs observe;
-    BenchmarkArgs benchmark;
+
     WindowPosition initial_window_position{};
     StringId user_directory{};
     std::optional<LaunchDisplayMode> launch_display_mode;
     std::optional<ScreenResolution> initial_window_size;
     bool profiling{};
+    StringId level{};
+    int game_speed{1};
 
-    auto get_level() const noexcept -> StringId;
+    // Benchmarking
+    double simulated_seconds{};
+
+    // Observer
+    levels::ObserverCameraPose camera;
 };
 
 using CliResult = std::expected<CliArgs, int>;

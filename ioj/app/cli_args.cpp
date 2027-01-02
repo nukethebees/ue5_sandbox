@@ -114,16 +114,14 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation, Strin
 
     auto* const play{
         app.add_subcommand("play", "Play a level from its authored viewpoint")->fallthrough()};
-    play->add_option("level", intern_path(strings, args.play.level), "S7 level path");
+    play->add_option("level", intern_path(strings, args.level), "S7 level path");
     play->callback([&] { args.command = CliCommand::Play; });
 
     auto* const observe{
         app.add_subcommand("observe", "Watch a level in the battle viewer")->fallthrough()};
-    observe->add_option("level", intern_path(strings, args.observe.level), "S7 level path");
-    add_option(*observe,
-               "--position",
-               args.observe.camera.position,
-               "Initial world position (default 0 0 0)")
+    observe->add_option("level", intern_path(strings, args.level), "S7 level path");
+    add_option(
+        *observe, "--position", args.camera.position, "Initial world position (default 0 0 0)")
         ->check(validate_camera_component)
         ->type_name("X Y Z");
     add_option(
@@ -132,7 +130,7 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation, Strin
         ->type_name("PITCH YAW ROLL");
     observe->callback([&] {
         args.command = CliCommand::Observe;
-        args.observe.camera.orientation = {orientation.x(), orientation.y(), orientation.z()};
+        args.camera.orientation = {orientation.x(), orientation.y(), orientation.z()};
     });
 
     app.add_option("--user-dir",
@@ -153,12 +151,10 @@ auto parse_cli_args(int argc, char** argv, Strings& strings) noexcept -> CliResu
     auto* const benchmark{
         app.add_subcommand("benchmark", "Run a level for a fixed simulation duration")
             ->fallthrough()};
-    benchmark->add_option(
-        "--level", intern_path(strings, args.benchmark.level_path), "S7 level path");
-    benchmark
-        ->add_option("--seconds", args.benchmark.simulated_seconds, "In-game seconds to simulate")
+    benchmark->add_option("--level", intern_path(strings, args.level), "S7 level path");
+    benchmark->add_option("--seconds", args.simulated_seconds, "In-game seconds to simulate")
         ->required();
-    benchmark->add_option("--game-speed", args.benchmark.game_speed, "Simulation speed multiplier")
+    benchmark->add_option("--game-speed", args.game_speed, "Simulation speed multiplier")
         ->check(CLI::Range(1, 100));
     benchmark->callback([&] { args.command = CliCommand::Benchmark; });
 
@@ -180,8 +176,7 @@ auto parse_cli_args(int argc, char** argv, Strings& strings) noexcept -> CliResu
             throw CLI::ValidationError("--window-position", "requires a windowed display");
         }
         if (args.command == CliCommand::Benchmark &&
-            (!std::isfinite(args.benchmark.simulated_seconds) ||
-             args.benchmark.simulated_seconds <= 0.0)) {
+            (!std::isfinite(args.simulated_seconds) || args.simulated_seconds <= 0.0)) {
             throw CLI::ValidationError("--seconds", "expected a finite positive duration");
         }
         if (args.initial_window_size && args.launch_display_mode != LaunchDisplayMode::Windowed) {
@@ -197,21 +192,6 @@ auto parse_cli_args(int argc, char** argv, Strings& strings) noexcept -> CliResu
 } catch (...) {
     std::fputs("Unexpected error parsing command-line arguments.\n", stderr);
     return std::unexpected{1};
-}
-
-auto CliArgs::get_level() const noexcept -> StringId {
-    switch (command) {
-        case CliCommand::Observe:
-            return observe.level;
-        case CliCommand::Play:
-            return play.level;
-        case CliCommand::Benchmark:
-            return benchmark.level_path;
-        default:
-            break;
-    }
-
-    return {};
 }
 }
 

@@ -249,9 +249,9 @@ auto Application::run_setup(int argc, char** argv) noexcept -> int {
         return 0;
     }
 
-    auto const input_level{strings_.view(cli_args_.get_level())};
+    auto const input_level{strings_.view(cli_args_.level)};
     if (!input_level.empty()) {
-        queue_level(LaunchRequest{cli_args_.get_level(), {}, Duration::make(100.0)});
+        queue_level(LaunchRequest{cli_args_.level, {}, Duration::make(100.0)});
     }
 
     if (cli_args_.launch_display_mode != LaunchDisplayMode::Headless) {
@@ -384,7 +384,7 @@ void Application::run_level(levels::LevelDefinition const& definition) noexcept 
     auto const benchmark{cli_args_.command == CliCommand::Benchmark};
     levels::LaunchOptions options;
     if (cli_args_.command == CliCommand::Observe) {
-        options.observer_camera = cli_args_.observe.camera;
+        options.observer_camera = cli_args_.camera;
     } else if (benchmark && !definition.camera()) {
         options.observer_camera = levels::ObserverCameraPose{};
     }
@@ -394,8 +394,7 @@ void Application::run_level(levels::LevelDefinition const& definition) noexcept 
     }
 
     if (benchmark) {
-        options.requested_time_scale =
-            levels::launch::TimeScale::make(cli_args_.benchmark.game_speed);
+        options.requested_time_scale = levels::launch::TimeScale::make(cli_args_.game_speed);
     }
 
     sim::LevelRunTiming const timing{
@@ -409,8 +408,8 @@ void Application::run_level(levels::LevelDefinition const& definition) noexcept 
     }
 
     if (benchmark) {
-        auto const ticks{levels::compile_timer_duration(
-            Duration::make(cli_args_.benchmark.simulated_seconds), simulation.clock().tick_rate())};
+        auto const ticks{levels::compile_timer_duration(Duration::make(cli_args_.simulated_seconds),
+                                                        simulation.clock().tick_rate())};
         simulation.queue_level_end(ticks);
     }
 
