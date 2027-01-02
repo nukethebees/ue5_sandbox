@@ -20,6 +20,9 @@ using VkImageView = struct VkImageView_T*;
 using VkCommandPool = struct VkCommandPool_T*;
 using VkCommandBuffer = struct VkCommandBuffer_T*;
 
+using VkSemaphore = struct VkSemaphore_T*;
+using VkFence = struct VkFence_T*;
+
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic pop
 #endif
