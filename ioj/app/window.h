@@ -31,6 +31,7 @@ class Window {
     void synchronize_resize(PlayerSettings& settings) noexcept;
     void toggle_fullscreen() noexcept;
     auto configure(WindowDisplaySettings requested) noexcept -> WindowDisplaySettings;
+    auto is_hidden_or_minimized() const noexcept -> bool;
 
   private:
     auto display() const noexcept -> WindowDisplaySettings;

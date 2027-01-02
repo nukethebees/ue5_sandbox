@@ -102,4 +102,8 @@ auto Window::display() const noexcept -> WindowDisplaySettings {
                                                                       : GameWindowMode::Windowed;
     return actual;
 }
+
+auto Window::is_hidden_or_minimized() const noexcept -> bool {
+    return (SDL_GetWindowFlags(window_) & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED)) != 0;
+}
 }
