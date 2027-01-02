@@ -1,7 +1,7 @@
 #include <ioj/gpu_instance.h>
 
 #include <ioj/gpu_config.h>
-#include <ioj/require.h>
+#include <ioj/vulkan.h>
 
 #include <vulkan/vulkan.h>
 
@@ -36,7 +36,7 @@ GpuInstance::GpuInstance(ExtensionsView extensions) noexcept {
 
     auto const result{vkCreateInstance(&info, nullptr, &instance_)};
 
-    require(result == VK_SUCCESS, "Failed to create Vulkan instance");
+    vk_require(result, "Failed to create Vulkan instance");
 }
 
 GpuInstance::~GpuInstance() {

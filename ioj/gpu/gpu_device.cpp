@@ -2,6 +2,7 @@
 
 #include <ioj/frame_array.h>
 #include <ioj/require.h>
+#include <ioj/vulkan.h>
 
 #include <vulkan/vulkan.h>
 
@@ -17,7 +18,7 @@ auto select_physical_device(VkInstance instance) noexcept -> VkPhysicalDevice {
 
     do {
         result = vkEnumeratePhysicalDevices(instance, &count, nullptr);
-        require(result == VK_SUCCESS, "Failed to count Vulkan physical devices");
+        vk_require(result, "Failed to count Vulkan physical devices");
 
         if (count == 0) {
             return VK_NULL_HANDLE;
@@ -27,7 +28,7 @@ auto select_physical_device(VkInstance instance) noexcept -> VkPhysicalDevice {
         result = vkEnumeratePhysicalDevices(instance, &count, devices.data());
     } while (result == VK_INCOMPLETE);
 
-    require(result == VK_SUCCESS, "Failed to enumerate Vulkan physical devices");
+    vk_require(result, "Failed to enumerate Vulkan physical devices");
 
     for (std::uint32_t i{}; i < count; ++i) {
         VkPhysicalDeviceProperties2 query{};
@@ -69,8 +70,8 @@ auto find_queue_family(VkPhysicalDevice device, VkSurfaceKHR surface) noexcept
         // surface can be null in headless
         if (surface) {
             VkBool32 supported{};
-            auto const result{vkGetPhysicalDeviceSurfaceSupportKHR(device, i, surface, &supported)};
-            require(result == VK_SUCCESS, "Failed to query Vulkan presentation support");
+            vk_require(vkGetPhysicalDeviceSurfaceSupportKHR(device, i, surface, &supported),
+                       "Failed to query Vulkan presentation support");
 
             if (!supported) {
                 continue;
@@ -135,8 +136,8 @@ void GpuDevice::create(VkPhysicalDevice physical_device,
         info.ppEnabledExtensionNames = &swapchain_extension;
     }
 
-    auto const result{vkCreateDevice(physical_device, &info, nullptr, &device_)};
-    require(result == VK_SUCCESS, "Failed to create Vulkan logical device");
+    vk_require(vkCreateDevice(physical_device, &info, nullptr, &device_),
+               "Failed to create Vulkan logical device");
 
     VkDeviceQueueInfo2 const lookup{
         .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_INFO_2,
