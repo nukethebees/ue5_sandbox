@@ -201,11 +201,7 @@ auto Application::run(int argc, char** argv) noexcept -> int {
 }
 
 auto Application::main_loop() noexcept -> int {
-    if (!commands_.have_outstanding_commands()) {
-        return 0;
-    }
-
-    while (true) {
+    while (commands_.have_outstanding_commands()) {
         using Kind = CommandDispatchResultKind;
         auto const cmd{dispatch_command()};
 
@@ -438,9 +434,11 @@ void Application::run_level(levels::LevelDefinition const& definition) noexcept 
         while (!result) {
             IOJ_PROFILE_SCOPE("Application::run::frame");
 
-            auto const cmd{dispatch_command()};
-            if (cmd.kind() == CommandDispatchResultKind::Quit) {
-                break;
+            if (commands_.have_outstanding_commands()) {
+                auto const cmd{dispatch_command()};
+                if (cmd.kind() == CommandDispatchResultKind::Quit) {
+                    break;
+                }
             }
 
             if (!presentation_->process_input(
@@ -465,9 +463,11 @@ void Application::run_level(levels::LevelDefinition const& definition) noexcept 
         while (!result) {
             IOJ_PROFILE_SCOPE("Application::run::frame");
 
-            auto const cmd{dispatch_command()};
-            if (cmd.kind() == CommandDispatchResultKind::Quit) {
-                break;
+            if (commands_.have_outstanding_commands()) {
+                auto const cmd{dispatch_command()};
+                if (cmd.kind() == CommandDispatchResultKind::Quit) {
+                    break;
+                }
             }
 
             result = simulation.advance(seconds);
