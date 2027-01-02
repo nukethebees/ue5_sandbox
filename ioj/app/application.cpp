@@ -37,6 +37,7 @@
 #include <ioj/sim/levels/run_outcome.h>
 #include <ioj/sim/levels/simulation_frame_events.h>
 #include <ioj/sim/time/sim_clock.h>
+#include <ioj/vulkan.h>
 
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_hints.h>
@@ -334,9 +335,9 @@ auto Application::run_setup(int argc, char** argv) noexcept -> int {
             .surfaceCapabilities = {},
         };
 
-        require(vkGetPhysicalDeviceSurfaceCapabilities2KHR(
-                    physical_device, &surface_info, &capabilities) == VK_SUCCESS,
-                "Failed to query Vulkan surface capabilities");
+        vk_require(vkGetPhysicalDeviceSurfaceCapabilities2KHR(
+                       physical_device, &surface_info, &capabilities),
+                   "Failed to query Vulkan surface capabilities");
 
         auto const& caps{capabilities.surfaceCapabilities};
         require(caps.currentExtent.width != 0 && caps.currentExtent.height != 0,
@@ -373,7 +374,7 @@ auto Application::run_setup(int argc, char** argv) noexcept -> int {
         swapchain_info.presentMode = VK_PRESENT_MODE_FIFO_KHR;
         swapchain_info.clipped = VK_TRUE;
 
-        presentation_->renderer = Renderer{gpu_device_.handle(), swapchain_info};
+        presentation_->renderer = Renderer{gpu_device_.handle(), *queue_family, swapchain_info};
     }
 
     return 0;

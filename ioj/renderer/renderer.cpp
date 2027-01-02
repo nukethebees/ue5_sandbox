@@ -9,7 +9,9 @@
 #include <utility>
 
 namespace ioj {
-Renderer::Renderer(VkDevice device, VkSwapchainCreateInfoKHR const& info) noexcept
+Renderer::Renderer(VkDevice device,
+                   std::uint32_t queue_family_index,
+                   VkSwapchainCreateInfoKHR const& info) noexcept
     : device_{device} {
     vk_require(vkCreateSwapchainKHR(device_, &info, nullptr, &swapchain_),
                "Failed to create Vulkan swapchain");
@@ -39,6 +41,20 @@ Renderer::Renderer(VkDevice device, VkSwapchainCreateInfoKHR const& info) noexce
                    "Failed to create swapchain image view");
         image_views_.push_back(view);
     }
+
+    VkCommandPoolCreateInfo pool_info{};
+    pool_info.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+    pool_info.queueFamilyIndex = queue_family_index;
+    vk_require(vkCreateCommandPool(device_, &pool_info, nullptr, &command_pool_),
+               "Failed to create renderer command pool");
+
+    VkCommandBufferAllocateInfo allocation{};
+    allocation.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+    allocation.commandPool = command_pool_;
+    allocation.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    allocation.commandBufferCount = 1;
+    vk_require(vkAllocateCommandBuffers(device_, &allocation, &command_buffer_),
+               "Failed to allocate renderer command buffer");
 }
 
 Renderer::~Renderer() {
@@ -49,7 +65,9 @@ Renderer::Renderer(Renderer&& other) noexcept
     : device_{std::exchange(other.device_, VK_NULL_HANDLE)}
     , swapchain_{std::exchange(other.swapchain_, VK_NULL_HANDLE)}
     , images_{std::move(other.images_)}
-    , image_views_{std::move(other.image_views_)} {}
+    , image_views_{std::move(other.image_views_)}
+    , command_pool_{std::exchange(other.command_pool_, VK_NULL_HANDLE)}
+    , command_buffer_{std::exchange(other.command_buffer_, VK_NULL_HANDLE)} {}
 
 auto Renderer::operator=(Renderer&& other) noexcept -> Renderer& {
     if (this != &other) {
@@ -58,11 +76,17 @@ auto Renderer::operator=(Renderer&& other) noexcept -> Renderer& {
         swapchain_ = std::exchange(other.swapchain_, VK_NULL_HANDLE);
         images_ = std::move(other.images_);
         image_views_ = std::move(other.image_views_);
+        command_pool_ = std::exchange(other.command_pool_, VK_NULL_HANDLE);
+        command_buffer_ = std::exchange(other.command_buffer_, VK_NULL_HANDLE);
     }
     return *this;
 }
 
 void Renderer::destroy() noexcept {
+    if (command_pool_) {
+        vkDestroyCommandPool(device_, command_pool_, nullptr);
+    }
+
     if (swapchain_) {
         for (auto const view : image_views_) {
             vkDestroyImageView(device_, view, nullptr);

@@ -7,7 +7,9 @@ namespace ioj {
 class Renderer {
   public:
     Renderer() noexcept = default;
-    Renderer(VkDevice device, VkSwapchainCreateInfoKHR const& info) noexcept;
+    Renderer(VkDevice device,
+             std::uint32_t queue_family_index,
+             VkSwapchainCreateInfoKHR const& info) noexcept;
 
     ~Renderer();
 
@@ -20,9 +22,11 @@ class Renderer {
   private:
     void destroy() noexcept;
 
-    VkDevice device_{};
-    VkSwapchainKHR swapchain_{};
+    VkDevice device_{nullptr};
+    VkSwapchainKHR swapchain_{nullptr};
     VirtualArray<VkImage> images_;
     VirtualArray<VkImageView> image_views_;
+    VkCommandPool command_pool_{nullptr};
+    VkCommandBuffer command_buffer_{nullptr};
 };
 }
