@@ -21,11 +21,17 @@ class Renderer {
     auto operator=(Renderer const&) -> Renderer& = delete;
     auto operator=(Renderer&& other) noexcept -> Renderer&;
 
+    void draw_frame(VkQueue graphics_queue) noexcept;
   private:
+    void record_clear_commands(std::uint32_t image_index) noexcept;
     void destroy() noexcept;
 
     VkDevice device_{nullptr};
     VkSwapchainKHR swapchain_{nullptr};
+
+    std::uint32_t image_width_{};
+    std::uint32_t image_height_{};
+
     VirtualArray<VkImage> images_;
     VirtualArray<VkImageView> image_views_;
 

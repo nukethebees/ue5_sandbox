@@ -456,7 +456,9 @@ void Application::run_level(levels::LevelDefinition const& definition) noexcept 
                                               !simulation.frame_events().ticks.empty()
                                           ? seconds
                                           : 0.0};
+
             presentation_->systems.update(simulation, visual_seconds);
+            presentation_->renderer.draw_frame(gpu_device_.queue());
         }
     } else {
         auto const seconds{simulation.clock().tick_period()};
