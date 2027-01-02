@@ -14,14 +14,11 @@
 #include <array>
 #include <charconv>
 #include <cmath>
-#include <cstddef>
 #include <cstdio>
 #include <expected>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
-#include <utility>
 
 #ifdef IOJ_NATIVE_POLICY_ACTIVE
 #pragma clang diagnostic push
@@ -29,74 +26,73 @@
 #endif
 
 namespace ioj {
-namespace {
-template <typename T>
-auto parse_number(std::string_view text, T& value) -> bool {
-    auto const end{text.data() + text.size()};
-    auto const result{std::from_chars(text.data(), end, value)};
-    return result.ec == std::errc{} && result.ptr == end;
-}
-
-auto parse_resolution(std::string_view text) -> std::optional<ioj::ScreenResolution> {
-    auto const separator{text.find('x')};
-    ioj::ScreenResolution size{};
-    if (separator == text.npos || !parse_number(text.substr(0, separator), size.width) ||
-        !parse_number(text.substr(separator + 1), size.height) || size.width <= 0 ||
-        size.height <= 0) {
-        return {};
+auto parse_cli_args(int argc, char** argv, Strings& strings) noexcept -> CliResult try {
+    CLI::App app{"Isle of Jebbers"};
+    argv = app.ensure_utf8(argv);
+    CliArgs args{};
+    if constexpr (profiling::available) {
+        app.add_flag("--profiling", args.profiling, "Enable Tracy profiling")
+            ->disable_flag_override();
     }
 
-    return size;
-}
+    auto const intern_path{[&strings](StringId& path) {
+        return [&strings, &path](CLI::results_t const& values) {
+            path = strings.intern(values.front());
+            return true;
+        };
+    }};
+    auto* const benchmark{
+        app.add_subcommand("benchmark", "Run a level for a fixed simulation duration")
+            ->fallthrough()};
+    benchmark->add_option("--level", intern_path(args.level), "S7 level path");
+    benchmark->add_option("--seconds", args.simulated_seconds, "In-game seconds to simulate")
+        ->required();
+    benchmark->add_option("--game-speed", args.game_speed, "Simulation speed multiplier")
+        ->check(CLI::Range(1, 100));
+    benchmark->callback([&] { args.command = CliCommand::Benchmark; });
 
-auto validate_camera_component(std::string_view text) -> std::string {
-    if (text.starts_with('+') && !text.starts_with("+-")) {
-        text.remove_prefix(1);
-    }
-
-    float value{};
-    if (!parse_number(text, value) || !std::isfinite(value)) {
-        return "expected a finite decimal number";
-    }
-
-    return {};
-}
-
-auto normalize_window_coordinate(std::string& text) -> std::string {
-    int value{};
-    if (!parse_number(text, value)) {
-        return "expected a decimal integer";
-    }
-
-    text = std::to_string(value);
-    return {};
-}
-
-template <typename T, std::size_t N>
-auto add_option(CLI::App& app, std::string name, Vector<T, N>& value, std::string description)
-    -> CLI::Option* {
-    return app.add_option<Vector<T, N>, std::array<T, N>>(
-        std::move(name), value, std::move(description));
-}
-
-auto intern_path(Strings& strings, StringId& path) {
-    return [&](CLI::results_t const& values) {
-        path = strings.intern(values.front());
-        return true;
-    };
-}
-
-void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation, Strings& strings) {
+    auto* const display_mode{app.add_option(
+        "--display-mode",
+        [&](CLI::results_t const& values) {
+            args.launch_display_mode = try_parse_serialized_launch_display_mode(values.front());
+            return args.launch_display_mode.has_value();
+        },
+        "Select the initial display mode")};
+    display_mode->type_name("{headless,windowed,borderless}");
     app.set_version_flag("--version", std::string{game_version()});
+
+    auto const parse_number{[](std::string_view text, auto& value) {
+        auto const end{text.data() + text.size()};
+        auto const result{std::from_chars(text.data(), end, value)};
+        return result.ec == std::errc{} && result.ptr == end;
+    }};
     app.add_option(
            "--window-size",
            [&](CLI::results_t const& values) {
-               args.initial_window_size = parse_resolution(values.front());
-               return args.initial_window_size.has_value();
+               std::string_view const text{values.front()};
+               auto const separator{text.find('x')};
+               ScreenResolution size{};
+               if (separator == text.npos || !parse_number(text.substr(0, separator), size.width) ||
+                   !parse_number(text.substr(separator + 1), size.height) || size.width <= 0 ||
+                   size.height <= 0) {
+                   return false;
+               }
+
+               args.initial_window_size = size;
+               return true;
            },
            "Initial client size for windowed mode")
         ->type_name("WIDTHxHEIGHT");
 
+    auto const normalize_window_coordinate{[&](std::string& text) -> std::string {
+        int value{};
+        if (!parse_number(text, value)) {
+            return "expected a decimal integer";
+        }
+
+        text = std::to_string(value);
+        return {};
+    }};
     app.add_option<WindowPosition, std::array<int, 2>>(
            "--window-position",
            args.initial_window_position,
@@ -114,18 +110,33 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation, Strin
 
     auto* const play{
         app.add_subcommand("play", "Play a level from its authored viewpoint")->fallthrough()};
-    play->add_option("level", intern_path(strings, args.level), "S7 level path");
+    play->add_option("level", intern_path(args.level), "S7 level path");
     play->callback([&] { args.command = CliCommand::Play; });
 
     auto* const observe{
         app.add_subcommand("observe", "Watch a level in the battle viewer")->fallthrough()};
-    observe->add_option("level", intern_path(strings, args.level), "S7 level path");
-    add_option(
-        *observe, "--position", args.camera.position, "Initial world position (default 0 0 0)")
+    observe->add_option("level", intern_path(args.level), "S7 level path");
+    auto const validate_camera_component{[&](std::string_view text) -> std::string {
+        if (text.starts_with('+') && !text.starts_with("+-")) {
+            text.remove_prefix(1);
+        }
+
+        float value{};
+        if (!parse_number(text, value) || !std::isfinite(value)) {
+            return "expected a finite decimal number";
+        }
+
+        return {};
+    }};
+    observe
+        ->add_option<Vector3f, std::array<float, 3>>(
+            "--position", args.camera.position, "Initial world position (default 0 0 0)")
         ->check(validate_camera_component)
         ->type_name("X Y Z");
-    add_option(
-        *observe, "--orientation", orientation, "Initial rotation in degrees (default 0 0 0)")
+    Vector3f orientation{};
+    observe
+        ->add_option<Vector3f, std::array<float, 3>>(
+            "--orientation", orientation, "Initial rotation in degrees (default 0 0 0)")
         ->check(validate_camera_component)
         ->type_name("PITCH YAW ROLL");
     observe->callback([&] {
@@ -133,45 +144,12 @@ void add_game_options(CLI::App& app, CliArgs& args, Vector3f& orientation, Strin
         args.camera.orientation = {orientation.x(), orientation.y(), orientation.z()};
     });
 
-    app.add_option("--user-dir",
-                   intern_path(strings, args.user_dir),
-                   "Use this directory for personal preferences");
+    app.add_option(
+        "--user-dir", intern_path(args.user_dir), "Use this directory for personal preferences");
 
     app.add_option("--level-scripts-dir",
-                   intern_path(strings, args.level_scripts_dir),
+                   intern_path(args.level_scripts_dir),
                    "Level scripts directory (default: LevelScripts in the working directory)");
-}
-}
-
-auto parse_cli_args(int argc, char** argv, Strings& strings) noexcept -> CliResult try {
-    CLI::App app{"Isle of Jebbers"};
-    argv = app.ensure_utf8(argv);
-    CliArgs args{};
-    if constexpr (profiling::available) {
-        app.add_flag("--profiling", args.profiling, "Enable Tracy profiling")
-            ->disable_flag_override();
-    }
-
-    auto* const benchmark{
-        app.add_subcommand("benchmark", "Run a level for a fixed simulation duration")
-            ->fallthrough()};
-    benchmark->add_option("--level", intern_path(strings, args.level), "S7 level path");
-    benchmark->add_option("--seconds", args.simulated_seconds, "In-game seconds to simulate")
-        ->required();
-    benchmark->add_option("--game-speed", args.game_speed, "Simulation speed multiplier")
-        ->check(CLI::Range(1, 100));
-    benchmark->callback([&] { args.command = CliCommand::Benchmark; });
-
-    Vector3f orientation{};
-    auto* const display_mode{app.add_option(
-        "--display-mode",
-        [&](CLI::results_t const& values) {
-            args.launch_display_mode = try_parse_serialized_launch_display_mode(values.front());
-            return args.launch_display_mode.has_value();
-        },
-        "Select the initial display mode")};
-    display_mode->type_name("{headless,windowed,borderless}");
-    add_game_options(app, args, orientation, strings);
 
     try {
         app.parse(argc, argv);
