@@ -334,10 +334,9 @@ auto Application::run_setup(int argc, char** argv) noexcept -> int {
             .surfaceCapabilities = {},
         };
 
-        auto const result{vkGetPhysicalDeviceSurfaceCapabilities2KHR(
-            physical_device, &surface_info, &capabilities)};
-
-        require(result == VK_SUCCESS, "Failed to query Vulkan surface capabilities");
+        require(vkGetPhysicalDeviceSurfaceCapabilities2KHR(
+                    physical_device, &surface_info, &capabilities) == VK_SUCCESS,
+                "Failed to query Vulkan surface capabilities");
 
         auto const& caps{capabilities.surfaceCapabilities};
         require(caps.currentExtent.width != 0 && caps.currentExtent.height != 0,
@@ -350,12 +349,13 @@ auto Application::run_setup(int argc, char** argv) noexcept -> int {
         };
 
         std::uint32_t format_count{1};
-        auto const format_result{vkGetPhysicalDeviceSurfaceFormats2KHR(
-            physical_device, &surface_info, &format_count, &surface_format)};
+        {
+            auto const result{vkGetPhysicalDeviceSurfaceFormats2KHR(
+                physical_device, &surface_info, &format_count, &surface_format)};
 
-        require((format_result == VK_SUCCESS || format_result == VK_INCOMPLETE) &&
-                    format_count == 1,
-                "Failed to retrieve a Vulkan surface format");
+            require((result == VK_SUCCESS || result == VK_INCOMPLETE) && format_count == 1,
+                    "Failed to retrieve a Vulkan surface format");
+        }
 
         VkSwapchainCreateInfoKHR swapchain_info{};
         swapchain_info.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
