@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ioj/virtual_array.h>
 #include <ioj/vulkan_fwd.h>
 
 namespace ioj {
@@ -21,5 +22,7 @@ class Renderer {
 
     VkDevice device_{};
     VkSwapchainKHR swapchain_{};
+    VirtualArray<VkImage> images_;
+    VirtualArray<VkImageView> image_views_;
 };
 }
